@@ -3132,6 +3132,7 @@
       white-space: nowrap;
     }
 
+    .campaign-node-pill.is-done,
     .campaign-node-pill.is-cleared {
       border-color: var(--accent-green);
       color: var(--accent-green);
@@ -3141,6 +3142,193 @@
       border-color: var(--accent-gold);
       color: var(--accent-gold);
       background: rgba(255, 216, 77, 0.12);
+    }
+
+    /* ======================== 天下輿圖（大世界總覽） ======================== */
+    .world-atlas-box {
+      border: 2px solid #c99a4a;
+      background: #17120c;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .world-atlas-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffd87a;
+    }
+
+    .world-atlas-stats {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #b9e4ff;
+      white-space: nowrap;
+    }
+
+    .world-atlas-canvas-wrap {
+      position: relative;
+      width: 100%;
+      border: 1px solid rgba(255, 216, 128, 0.45);
+      background: #1c4158;
+      overflow: hidden;
+    }
+
+    #world-atlas-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      max-height: 205px;
+      display: block;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .world-atlas-callout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 7px;
+      background: #0f1628;
+      border: 1px solid var(--atlas-accent, rgba(255, 216, 77, 0.55));
+      border-left: 3px solid var(--atlas-accent, #ffd84d);
+      min-width: 0;
+    }
+
+    .world-atlas-callout .seg-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .world-atlas-callout-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .world-atlas-callout-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .world-atlas-callout-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ======================== 各章武將／BOSS 專屬視覺識別 ======================== */
+    .unit-row.is-boss-sig {
+      border-left: 3px solid var(--boss-frame, var(--accent-red));
+      background: linear-gradient(90deg, color-mix(in srgb, var(--boss-frame, #ff5454) 16%, var(--bg-row)) 0%, var(--bg-row) 62%);
+    }
+
+    .unit-voxel-slot {
+      position: relative;
+    }
+
+    .boss-slot-emblem {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+      min-width: 12px;
+      height: 12px;
+      padding: 0 1px;
+      font-size: 8px;
+      line-height: 11px;
+      text-align: center;
+      background: #0a0d16;
+      border: 1px solid var(--boss-frame, #ffd84d);
+      color: #fff;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .boss-corner-pill {
+      font-size: 8.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      padding: 1px 3px;
+      border: 1px solid var(--boss-frame, #ff6b6b);
+      background: color-mix(in srgb, var(--boss-frame, #ff5454) 18%, #0a0e18);
+      color: var(--boss-frame, #ffd87a);
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: 0.2px;
+    }
+
+    .boss-dialog-portrait {
+      position: relative;
+    }
+
+    .boss-portrait-corner {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      padding: 1px 4px;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1.2;
+      background: rgba(8, 10, 18, 0.92);
+      border-top: 1px solid var(--boss-frame, #ffd84d);
+      border-left: 1px solid var(--boss-frame, #ffd84d);
+      color: var(--boss-frame, #ffd84d);
+      pointer-events: none;
+    }
+
+    .boss-dialog-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+
+    .boss-class-chip {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border: 1px solid var(--boss-frame, #ff6b6b);
+      background: color-mix(in srgb, var(--boss-frame, #ff5454) 16%, #0c1220);
+      color: var(--boss-frame, #ffd87a);
+      white-space: nowrap;
+    }
+
+    .duel-icon-box {
+      position: relative;
+    }
+
+    #map-hud-title.is-atlas-trigger {
+      cursor: pointer;
+      border-bottom: 1px dashed rgba(255, 216, 77, 0.55);
+    }
+
+    #map-hud-title.is-atlas-trigger:hover {
+      color: #fff6c2;
+    }
+
+    @media (orientation: landscape) and (max-height: 440px) {
+      #world-atlas-canvas {
+        max-height: 146px;
+      }
+      .boss-corner-pill {
+        font-size: 8px;
+        padding: 0 2px;
+      }
     }
 
     /* 五丈原機關解謎原生 Modal（嚴格 <=92dvh，直橫式零溢出） */
@@ -3526,7 +3714,7 @@
     <section id="map-screen" class="hidden" aria-label="蛇甘平原地圖探索">
       <header class="map-hud retro-box">
         <div class="map-hud-left">
-          <span class="hud-title" id="map-hud-title">蛇甘平原</span>
+          <span class="hud-title is-atlas-trigger" id="map-hud-title" role="button" tabindex="0" title="開啟天下輿圖總覽與切換戰役">蛇甘平原</span>
           <span class="hud-tag zone-camp" id="map-zone-tag">起點營地</span>
           <span class="hud-tag safe-pill" id="map-status-tag">安全區</span>
           <button type="button" class="hud-sw-update-btn hidden" id="btn-map-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
@@ -3836,8 +4024,9 @@
     <dialog id="boss-confirm-dialog" class="boss-dialog retro-box" aria-labelledby="boss-confirm-title">
       <div class="boss-dialog-shell">
         <div class="boss-dialog-head">
-          <span class="boss-dialog-portrait" id="boss-confirm-portrait" aria-hidden="true"></span>
-          <div>
+          <span class="boss-dialog-portrait" id="boss-confirm-portrait" aria-hidden="true"><span class="boss-portrait-corner" id="boss-confirm-corner">魏猛將</span></span>
+          <div style="min-width:0;flex:1;">
+            <div class="boss-dialog-badges" id="boss-confirm-badges"></div>
             <h1 class="boss-dialog-title" id="boss-confirm-title">隘口守將・縛虎申</h1>
             <p class="boss-dialog-quote" id="boss-confirm-quote">「休想越過蛇甘平原隘口一步！來吧，飛信隊！」</p>
           </div>
@@ -3847,7 +4036,7 @@
         </p>
         <form method="dialog" class="boss-dialog-actions">
           <button type="submit" value="cancel" class="confirm-btn">暫緩撤步</button>
-          <button type="submit" value="fight" class="confirm-btn danger" autofocus>迎戰縛虎申！</button>
+          <button type="submit" value="fight" class="confirm-btn danger" id="btn-boss-fight" autofocus>迎戰縛虎申！</button>
         </form>
       </div>
     </dialog>
@@ -4506,8 +4695,9 @@
         mapTitle: '蛇甘平原',
         terrain: '丘陵',
         bossSummary: '縛虎申＋魏重步兵甲/乙＋魏弓手甲/乙',
+        atlasPos: { x: 0.17, y: 0.64, region: '秦・關中南原', lvTag: 'Lv.1', flagshipBossKey: 'bakukoshin' },
         nodes: [
-          { id: 'shakan_boss', type: 'battle', order: 1, label: '東北隘口・縛虎申', x: 830, y: 112, requires: [] }
+          { id: 'shakan_boss', type: 'battle', order: 1, label: '東北隘口・縛虎申', x: 830, y: 112, requires: [], bossKey: 'bakukoshin' }
         ],
         hiddenItems: [
           { id: 'chest_rations', name: '行軍乾糧箱', effect: '軍糧 +3', hint: '南側草叢內搜尋' },
@@ -4530,20 +4720,42 @@
         mapTitle: '馬陽山谷',
         terrain: '山林',
         bossSummary: '馬陽前關→南翼烽火→北渡古砦→趙莊本陣',
+        atlasPos: { x: 0.41, y: 0.28, region: '趙西・北境山關', lvTag: 'Lv.2', flagshipBossKey: 'ch2_zhaozhuang' },
         mapTheme: {
           hudShort: 'Ch.2 馬陽',
           campLabel: '馬陽前進營地・安全區',
           zoneCamp: '馬陽營地',
           zoneRoad: '山林官道',
-          bgStops: ['#182822', '#233228', '#332922'],
+          bgStops: ['#16261f', '#213327', '#30271e'],
           roadOuter: 'rgba(54, 42, 34, 0.85)',
           roadInner: '#6b5842',
           dustColor: '#d9f2b4',
           clearTag: '馬陽全破'
         },
+        mapLayout: {
+          style: 'mountain_horseshoe',
+          spawn: { x: 118, y: 452, facing: 1 },
+          campZone: { x: 28, y: 376, w: 188, h: 150 },
+          roadWaypoints: [
+            { x: 118, y: 452 }, { x: 146, y: 318 }, { x: 215, y: 210 },
+            { x: 342, y: 126 }, { x: 485, y: 118 }, { x: 638, y: 148 },
+            { x: 735, y: 224 }, { x: 794, y: 326 }, { x: 806, y: 434 }
+          ],
+          rivers: [
+            { width: 28, color: '#1b4e68', foam: 'rgba(155, 224, 255, 0.35)', pts: [[640, 0], [656, 130], [674, 258], [634, 396], [596, 560]] }
+          ],
+          bridges: [{ x: 660, y: 162, w: 46, h: 24, angle: 0.25 }],
+          mountains: [
+            { x: 365, y: 332, r: 44 }, { x: 440, y: 300, r: 52 }, { x: 520, y: 338, r: 46 },
+            { x: 472, y: 416, r: 48 }, { x: 378, y: 432, r: 38 }, { x: 865, y: 126, r: 42 }
+          ],
+          forests: [
+            { x: 88, y: 166, r: 34 }, { x: 274, y: 298, r: 28 }, { x: 564, y: 234, r: 30 }, { x: 716, y: 472, r: 30 }
+          ]
+        },
         introDialogue: [
-          { speaker: 'shin', text: '第二章・馬陽迎擊戰！趙軍先鋒已經越過前關，飛信隊準備突破山林連關！' },
-          { speaker: 'karyoten', text: '先破「馬陽前關」，再到「南翼烽火台」按「▶ ▲ ▶ ▲」點亮雙烽火，就能重創趙騎殺進馬陽古城！' }
+          { speaker: 'shin', text: '第二章・馬陽迎擊戰！趙軍先鋒已經越過前關，飛信隊準備繞行北嶺突破馬陽山谷！' },
+          { speaker: 'karyoten', text: '先北上破「馬陽前關」，再到山頂「南翼烽火台」按「▶ ▲ ▶ ▲」點火，就能東渡北渡古砦直取馬陽古城！' }
         ],
         nodes: [
           {
@@ -4551,10 +4763,11 @@
             type: 'battle',
             order: 1,
             label: '馬陽前關',
-            x: 235,
-            y: 415,
+            x: 215,
+            y: 210,
             requires: [],
             terrain: '山關',
+            bossKey: 'ch2_fengji',
             bossName: '馮忌先鋒',
             bossTitle: '馬陽前關・馮忌輕騎先鋒',
             bossQuote: '「秦軍百人隊也敢阻攔趙軍前鋒？踏平他們！」',
@@ -4571,8 +4784,8 @@
             type: 'puzzle',
             order: 2,
             label: '南翼烽火台',
-            x: 450,
-            y: 312,
+            x: 485,
+            y: 118,
             requires: ['mayang_pass'],
             puzzleTitle: '⚡ 馬陽・南翼烽火暗號',
             sequence: ['right', 'up', 'right', 'up'],
@@ -4586,10 +4799,11 @@
             type: 'battle',
             order: 3,
             label: '北渡古砦',
-            x: 650,
-            y: 242,
+            x: 735,
+            y: 224,
             requires: ['mayang_beacon'],
             terrain: '河渡',
+            bossKey: 'ch2_mangoku',
             bossName: '萬極先鋒',
             bossTitle: '北渡古砦・萬極復仇重騎',
             bossQuote: '「南翼烽火竟被秦人奪走……休想跨過北渡一步！」',
@@ -4606,10 +4820,11 @@
             type: 'battle',
             order: 4,
             label: '馬陽古城',
-            x: 820,
-            y: 132,
+            x: 806,
+            y: 434,
             requires: ['mayang_ferry'],
             terrain: '古城',
+            bossKey: 'ch2_zhaozhuang',
             bossName: '總將趙莊',
             bossTitle: '馬陽古城・趙莊本陣決戰',
             bossQuote: '「竟能連破三關殺到馬陽古城？來接下趙軍總帥的陣勢吧！」',
@@ -4638,20 +4853,44 @@
         mapTitle: '山陽城郊',
         terrain: '平原／河岸',
         bossSummary: '山陽前哨→三營火計→密林坡→輪虎本陣',
+        atlasPos: { x: 0.67, y: 0.51, region: '魏東・中原河谷', lvTag: 'Lv.3', flagshipBossKey: 'ch3_rinko' },
         mapTheme: {
           hudShort: 'Ch.3 山陽',
           campLabel: '山陽渡口營地・安全區',
           zoneCamp: '山陽營地',
           zoneRoad: '河岸古道',
-          bgStops: ['#1d2830', '#2b2d26', '#3a2722'],
+          bgStops: ['#1a2630', '#2b2c25', '#3b261f'],
           roadOuter: 'rgba(64, 48, 36, 0.85)',
           roadInner: '#735c44',
           dustColor: '#ffd99e',
           clearTag: '山陽全破'
         },
+        mapLayout: {
+          style: 'river_valley_scurve',
+          spawn: { x: 118, y: 110, facing: 1 },
+          campZone: { x: 28, y: 34, w: 188, h: 146 },
+          roadWaypoints: [
+            { x: 118, y: 110 }, { x: 132, y: 266 }, { x: 196, y: 392 },
+            { x: 330, y: 444 }, { x: 468, y: 434 }, { x: 526, y: 312 },
+            { x: 562, y: 186 }, { x: 706, y: 142 }, { x: 838, y: 128 }
+          ],
+          rivers: [
+            { width: 32, color: '#1b506c', foam: 'rgba(170, 232, 255, 0.34)', pts: [[0, 268], [186, 260], [362, 304], [542, 314], [748, 286], [960, 344]] }
+          ],
+          bridges: [
+            { x: 134, y: 264, w: 40, h: 24, angle: 1.48 },
+            { x: 526, y: 312, w: 44, h: 24, angle: 1.38 }
+          ],
+          mountains: [
+            { x: 344, y: 134, r: 44 }, { x: 752, y: 448, r: 48 }, { x: 856, y: 428, r: 42 }
+          ],
+          forests: [
+            { x: 482, y: 128, r: 34 }, { x: 642, y: 222, r: 34 }, { x: 288, y: 356, r: 28 }, { x: 642, y: 452, r: 30 }
+          ]
+        },
         introDialogue: [
-          { speaker: 'shin', text: '第三章・山陽合圍戰！聽說廉頗四天王之一的輪虎就在前頭，我一定要親手擊敗他！' },
-          { speaker: 'karyoten', text: '先清剿「山陽前哨鎮」，接著依「◀ ▼ ▶ ▲」順風點燃三處糧營破敵重盾，再迎戰密林坡與輪虎！' }
+          { speaker: 'shin', text: '第三章・山陽合圍戰！聽說廉頗四天王之一的輪虎就在東北高地，我一定要親手擊敗他！' },
+          { speaker: 'karyoten', text: '從西北渡口南渡先克「山陽前哨鎮」，依「◀ ▼ ▶ ▲」順風點燃三營火計，再北渡密林坡迎戰輪虎！' }
         ],
         nodes: [
           {
@@ -4659,10 +4898,11 @@
             type: 'battle',
             order: 1,
             label: '山陽前哨鎮',
-            x: 238,
-            y: 414,
+            x: 196,
+            y: 392,
             requires: [],
             terrain: '城鎮',
+            bossKey: 'ch3_genpou',
             bossName: '玄峰斥候長',
             bossTitle: '山陽前哨鎮・玄峰斥候營',
             bossQuote: '「想深入山陽河岸？先衝破我前哨盾牆再說！」',
@@ -4679,8 +4919,8 @@
             type: 'puzzle',
             order: 2,
             label: '三營火計陣',
-            x: 455,
-            y: 304,
+            x: 468,
+            y: 434,
             requires: ['sanyang_outpost'],
             puzzleTitle: '⚡ 山陽・三營火計機關',
             sequence: ['left', 'down', 'right', 'up'],
@@ -4694,10 +4934,11 @@
             type: 'battle',
             order: 3,
             label: '山陽密林坡',
-            x: 655,
-            y: 238,
+            x: 562,
+            y: 186,
             requires: ['sanyang_fire'],
             terrain: '密林',
+            bossKey: 'ch3_kyouen',
             bossName: '姜燕弓帥',
             bossTitle: '山陽密林坡・姜燕伏擊陣',
             bossQuote: '「糧營起火又如何？密林坡早已佈下箭雨天羅地網！」',
@@ -4714,10 +4955,11 @@
             type: 'battle',
             order: 4,
             label: '輪虎夜襲陣',
-            x: 824,
-            y: 132,
+            x: 838,
+            y: 128,
             requires: ['sanyang_slope'],
             terrain: '山陽高地',
+            bossKey: 'ch3_rinko',
             bossName: '猛將輪虎',
             bossTitle: '山陽決戰・四天王輪虎本陣',
             bossQuote: '「哈哈！有意思的秦國小子，就讓我輪虎親手試試你的刀鋒！」',
@@ -4746,20 +4988,40 @@
         mapTitle: '函谷關牆',
         terrain: '關隘',
         bossSummary: '西門堡→三門聯防→火攻台→合縱雙連戰（臨武君→汗明）',
+        atlasPos: { x: 0.34, y: 0.56, region: '秦東・天下雄關', lvTag: 'Lv.4', flagshipBossKey: 'ch4_kanmei' },
         mapTheme: {
           hudShort: 'Ch.4 函谷關',
           campLabel: '函谷關內營・安全區',
           zoneCamp: '關內大營',
           zoneRoad: '城牆馬道',
-          bgStops: ['#221b28', '#332226', '#452220'],
+          bgStops: ['#201a28', '#332125', '#46211e'],
           roadOuter: 'rgba(72, 42, 38, 0.88)',
           roadInner: '#6f5446',
           dustColor: '#ffb88c',
           clearTag: '函谷守成'
         },
+        mapLayout: {
+          style: 'fortress_wall_siege',
+          spawn: { x: 116, y: 280, facing: 1 },
+          campZone: { x: 28, y: 204, w: 182, h: 152 },
+          roadWaypoints: [
+            { x: 116, y: 280 }, { x: 256, y: 274 }, { x: 356, y: 134 },
+            { x: 382, y: 276 }, { x: 442, y: 412 }, { x: 558, y: 294 },
+            { x: 654, y: 178 }, { x: 758, y: 254 }, { x: 832, y: 356 }
+          ],
+          walls: [
+            { x: 266, y: 24, w: 22, h: 214 },
+            { x: 266, y: 318, w: 22, h: 218 },
+            { x: 544, y: 24, w: 22, h: 228 },
+            { x: 544, y: 342, w: 22, h: 194 }
+          ],
+          mountains: [
+            { x: 112, y: 82, r: 44 }, { x: 116, y: 482, r: 44 }, { x: 874, y: 110, r: 46 }
+          ]
+        },
         introDialogue: [
-          { speaker: 'shin', text: '第四章・函谷關守衛戰！六國合縱軍壓境而來，飛信隊絕不讓敵軍踏進秦國半步！' },
-          { speaker: 'karyoten', text: '先守「西門堡」，再啟動三門聯防「◀ ▲ ▶ ▼」與城垛火攻台，最後死守合縱總攻雙連戰！' }
+          { speaker: 'shin', text: '第四章・函谷關守衛戰！六國合縱軍壓境而來，飛信隊就在這道鐵壁關牆擋下天下大軍！' },
+          { speaker: 'karyoten', text: '從關內大營北守「西門堡」，再馳援南翼「三門聯防」（◀ ▲ ▶ ▼）與外牆火攻台，迎戰合縱總攻雙連戰！' }
         ],
         nodes: [
           {
@@ -4767,10 +5029,11 @@
             type: 'battle',
             order: 1,
             label: '函谷西門堡',
-            x: 240,
-            y: 412,
+            x: 356,
+            y: 134,
             requires: [],
             terrain: '西門城堡',
+            bossKey: 'ch4_gohoumei',
             bossName: '吳鳳明先鋒',
             bossTitle: '函谷西門堡・合縱攻城隊',
             bossQuote: '「雲梯衝車全數壓上！今日便要拆了這座函谷關！」',
@@ -4787,8 +5050,8 @@
             type: 'puzzle',
             order: 2,
             label: '三門聯防',
-            x: 460,
-            y: 298,
+            x: 442,
+            y: 412,
             requires: ['hangu_vanguard'],
             puzzleTitle: '⚡ 函谷關・三門聯防機關',
             sequence: ['left', 'up', 'right', 'down'],
@@ -4802,10 +5065,11 @@
             type: 'battle',
             order: 3,
             label: '城垛火攻台',
-            x: 660,
-            y: 238,
+            x: 654,
+            y: 178,
             requires: ['hangu_gates'],
             terrain: '城牆箭樓',
+            bossKey: 'ch4_chuvanguard',
             bossName: '楚軍悍將',
             bossTitle: '城垛火攻台・楚軍先陣精銳',
             bossQuote: '「休想點燃火油！奪下火攻台，大門便開了！」',
@@ -4822,16 +5086,17 @@
             type: 'dual_battle',
             order: 4,
             label: '合縱總攻',
-            x: 825,
-            y: 130,
+            x: 832,
+            y: 356,
             requires: ['hangu_rampart'],
             terrain: '函谷大門',
+            bossKey: 'ch4_kanmei',
             bossTitle: '函谷關終戰・合縱總攻（1/2 → 2/2）',
             bossQuote: '「合縱大軍總攻開始！能接下楚軍兩大猛將再談守關吧！」',
             bossDesc: '第四章雙連戰！須連續擊破兩大楚軍主力：① 先鋒臨武君 → ② 楚國第一大將・汗明！勝出即力退合縱軍！',
             waves: [
-              { title: '合縱總攻 1/2・楚軍先鋒臨武君', bossName: '臨武君', hpScale: 1.06, strBonus: 3 },
-              { title: '合縱總攻 2/2・楚國巨將汗明', bossName: '大將汗明', hpScale: 1.16, strBonus: 5 }
+              { title: '合縱總攻 1/2・楚軍先鋒臨武君', bossName: '臨武君', bossKey: 'ch4_rinbukun', hpScale: 1.06, strBonus: 3 },
+              { title: '合縱總攻 2/2・楚國巨將汗明', bossName: '大將汗明', bossKey: 'ch4_kanmei', hpScale: 1.16, strBonus: 5 }
             ]
           }
         ],
@@ -4855,20 +5120,40 @@
         mapTitle: '鄴城糧道',
         terrain: '密林／糧道',
         bossSummary: '列尾前城→密林繞道→閼與糧道→堯雲決戰',
+        atlasPos: { x: 0.61, y: 0.24, region: '趙南・密林糧道', lvTag: 'Lv.5', flagshipBossKey: 'ch5_gyoun' },
         mapTheme: {
           hudShort: 'Ch.5 鄴城',
           campLabel: '列尾前進營地・安全區',
           zoneCamp: '列尾營地',
           zoneRoad: '鄴城糧道',
-          bgStops: ['#10211c', '#183026', '#243c29'],
+          bgStops: ['#0f201b', '#172e25', '#233b28'],
           roadOuter: 'rgba(34, 62, 46, 0.85)',
           roadInner: '#635c46',
           dustColor: '#b9eb9a',
           clearTag: '鄴城斷糧'
         },
+        mapLayout: {
+          style: 'forest_raid_west',
+          spawn: { x: 836, y: 454, facing: -1 },
+          campZone: { x: 746, y: 382, w: 186, h: 148 },
+          roadWaypoints: [
+            { x: 836, y: 454 }, { x: 702, y: 446 }, { x: 578, y: 426 },
+            { x: 586, y: 274 }, { x: 540, y: 152 }, { x: 396, y: 204 },
+            { x: 292, y: 314 }, { x: 198, y: 230 }, { x: 156, y: 126 }
+          ],
+          rivers: [
+            { width: 24, color: '#174857', foam: 'rgba(165, 240, 215, 0.28)', pts: [[384, 0], [420, 186], [398, 376], [426, 560]] }
+          ],
+          bridges: [{ x: 406, y: 202, w: 42, h: 22, angle: -0.3 }],
+          forests: [
+            { x: 722, y: 162, r: 44 }, { x: 812, y: 230, r: 40 }, { x: 676, y: 296, r: 34 },
+            { x: 468, y: 312, r: 36 }, { x: 156, y: 426, r: 44 }, { x: 266, y: 464, r: 36 }, { x: 304, y: 108, r: 34 }
+          ],
+          mountains: [{ x: 862, y: 92, r: 42 }]
+        },
         introDialogue: [
-          { speaker: 'shin', text: '第五章・鄴城糧道戰！咱們連克列尾與閼與糧道，把趙軍補給線一口氣斬斷！' },
-          { speaker: 'karyoten', text: '北側密林巡邏嚴密，繞道暗號是「▲ ▶ ▼ ◀」，解開就能奇襲馬呈與悍將堯雲！' }
+          { speaker: 'shin', text: '第五章・鄴城糧道戰！由東南營地西進奇襲，連克列尾與閼與糧道，把趙軍補給線一口氣斬斷！' },
+          { speaker: 'karyoten', text: '北側密林巡邏嚴密，繞道暗號是「▲ ▶ ▼ ◀」，解開就能西渡溪橋奇襲馬呈與悍將堯雲！' }
         ],
         nodes: [
           {
@@ -4876,10 +5161,11 @@
             type: 'battle',
             order: 1,
             label: '列尾前城',
-            x: 236,
-            y: 414,
+            x: 578,
+            y: 426,
             requires: [],
             terrain: '前哨城',
+            bossKey: 'ch5_zhaovanguard',
             bossName: '趙軍先鋒',
             bossTitle: '列尾前城・趙軍急襲先鋒',
             bossQuote: '「想深入趙國腹地？列尾城牆就是秦軍的盡頭！」',
@@ -4896,8 +5182,8 @@
             type: 'puzzle',
             order: 2,
             label: '密林繞道',
-            x: 452,
-            y: 306,
+            x: 540,
+            y: 152,
             requires: ['ye_liewei'],
             puzzleTitle: '⚡ 鄴城・北側密林繞道暗號',
             sequence: ['up', 'right', 'down', 'left'],
@@ -4911,10 +5197,11 @@
             type: 'battle',
             order: 3,
             label: '閼與糧道',
-            x: 656,
-            y: 238,
+            x: 292,
+            y: 314,
             requires: ['ye_stealth'],
             terrain: '密林官道',
+            bossKey: 'ch5_batei',
             bossName: '馬呈重騎長',
             bossTitle: '閼與糧道・趙軍護糧重騎',
             bossQuote: '「竟從密林抄我後路？護糧精騎，列陣衝鋒！」',
@@ -4931,10 +5218,11 @@
             type: 'battle',
             order: 4,
             label: '糧道決戰',
-            x: 824,
-            y: 132,
+            x: 156,
+            y: 126,
             requires: ['ye_supply'],
             terrain: '鄴城外圍',
+            bossKey: 'ch5_gyoun',
             bossName: '悍將堯雲',
             bossTitle: '鄴城外圍・趙國老將堯雲本陣',
             bossQuote: '「飛信隊的小子，讓我見識繼承大將軍之槍的器量！」',
@@ -4963,6 +5251,7 @@
         mapTitle: '朱海平原',
         terrain: '草原／高坡',
         bossSummary: '兩翼傳令→右翼覺醒→中軍左翼→馬南慈決戰',
+        atlasPos: { x: 0.79, y: 0.34, region: '趙東・大平原戰場', lvTag: 'Lv.6', flagshipBossKey: 'ch6_bananji' },
         mapTheme: {
           hudShort: 'Ch.6 朱海',
           campLabel: '朱海右翼營地・安全區',
@@ -4974,9 +5263,25 @@
           dustColor: '#ffe0a3',
           clearTag: '朱海全破'
         },
+        mapLayout: {
+          style: 'steppe_wing_envelopment',
+          spawn: { x: 480, y: 462, facing: 1 },
+          campZone: { x: 386, y: 394, w: 188, h: 140 },
+          roadWaypoints: [
+            { x: 480, y: 462 }, { x: 642, y: 446 }, { x: 776, y: 396 },
+            { x: 816, y: 266 }, { x: 782, y: 148 }, { x: 526, y: 246 },
+            { x: 216, y: 224 }, { x: 332, y: 138 }, { x: 482, y: 118 }
+          ],
+          mountains: [
+            { x: 112, y: 448, r: 48 }, { x: 214, y: 468, r: 42 }, { x: 110, y: 108, r: 42 }, { x: 896, y: 486, r: 38 }
+          ],
+          forests: [
+            { x: 312, y: 348, r: 30 }, { x: 654, y: 316, r: 28 }, { x: 636, y: 112, r: 26 }
+          ]
+        },
         introDialogue: [
-          { speaker: 'shin', text: '第六章・朱海平原決戰！沒有退路了，飛信隊就在這裡全軍覺醒、殺穿右翼！' },
-          { speaker: 'kyokai', text: '先截斷兩翼傳令兵，再依變陣暗號「▶ ▼ ◀ ▲」喚醒右翼攻勢，直取趙峩龍與馬南慈！' }
+          { speaker: 'shin', text: '第六章・朱海平原決戰！沒有退路了，飛信隊從中央本營左右夾擊、全軍覺醒殺穿平原！' },
+          { speaker: 'kyokai', text: '先東襲截斷兩翼傳令兵，在東北高地依「▶ ▼ ◀ ▲」喚醒覺醒陣，再橫掃西翼直破馬南慈中軍！' }
         ],
         nodes: [
           {
@@ -4984,10 +5289,11 @@
             type: 'battle',
             order: 1,
             label: '兩翼傳令兵',
-            x: 240,
-            y: 412,
+            x: 776,
+            y: 396,
             requires: [],
             terrain: '草原右翼',
+            bossKey: 'ch6_gakuei',
             bossName: '岳嬰突騎',
             bossTitle: '朱海右翼・岳嬰急襲突騎營',
             bossQuote: '「右翼已成死局！秦軍小隊就葬身在這片草原吧！」',
@@ -5004,8 +5310,8 @@
             type: 'puzzle',
             order: 2,
             label: '右翼覺醒陣',
-            x: 458,
-            y: 300,
+            x: 782,
+            y: 148,
             requires: ['shukai_wings'],
             puzzleTitle: '⚡ 朱海・飛信覺醒變陣暗號',
             sequence: ['right', 'down', 'left', 'up'],
@@ -5019,10 +5325,11 @@
             type: 'battle',
             order: 3,
             label: '中軍左翼砦',
-            x: 662,
-            y: 236,
+            x: 216,
+            y: 224,
             requires: ['shukai_gate'],
             terrain: '高坡旗陣',
+            bossKey: 'ch6_chogaryu',
             bossName: '趙峩龍',
             bossTitle: '高坡旗陣・智將趙峩龍本隊',
             bossQuote: '「居然激發出覺醒之火……但我手中這桿槍豈容你們越過！」',
@@ -5039,10 +5346,11 @@
             type: 'battle',
             order: 4,
             label: '朱海中軍決戰',
-            x: 826,
-            y: 130,
+            x: 482,
+            y: 118,
             requires: ['shukai_flank'],
             terrain: '朱海中軍',
+            bossKey: 'ch6_bananji',
             bossName: '猛將馬南慈',
             bossTitle: '朱海中軍・雁門猛將馬南慈',
             bossQuote: '「殺到本陣前了嗎？讓你們嚐嚐北方鬼神的鐵拳！」',
@@ -5071,20 +5379,42 @@
         mapTitle: '東進官道',
         terrain: '峽谷／古棧道',
         bossSummary: '斜谷險關→破陣石碑→葫蘆峽→武神雙連戰',
+        atlasPos: { x: 0.25, y: 0.37, region: '秦東・險峻峽谷', lvTag: 'Lv.7', flagshipBossKey: 'ch7_houken' },
         mapTheme: {
           hudShort: 'Ch.7 東進',
           campLabel: '東進關隘營地・安全區',
           zoneCamp: '東進營地',
           zoneRoad: '險峻峽谷',
-          bgStops: ['#1b1426', '#2e1a2e', '#471b27'],
+          bgStops: ['#1a1326', '#2e1a2e', '#471b27'],
           roadOuter: 'rgba(72, 34, 52, 0.86)',
           roadInner: '#6b5358',
           dustColor: '#ffb5c2',
           clearTag: '破武神全通'
         },
+        mapLayout: {
+          style: 'canyon_hairpin',
+          spawn: { x: 834, y: 110, facing: -1 },
+          campZone: { x: 744, y: 36, w: 186, h: 146 },
+          roadWaypoints: [
+            { x: 834, y: 110 }, { x: 696, y: 128 }, { x: 574, y: 154 },
+            { x: 626, y: 294 }, { x: 596, y: 422 }, { x: 446, y: 448 },
+            { x: 312, y: 378 }, { x: 230, y: 266 }, { x: 176, y: 148 }
+          ],
+          gorges: [
+            { x: 364, y: 24, w: 128, h: 256 },
+            { x: 742, y: 278, w: 186, h: 244 }
+          ],
+          rivers: [
+            { width: 26, color: '#24234e', foam: 'rgba(205, 160, 255, 0.32)', pts: [[470, 0], [452, 240], [446, 448], [412, 560]] }
+          ],
+          bridges: [{ x: 446, y: 448, w: 46, h: 24, angle: 0.12 }],
+          mountains: [
+            { x: 76, y: 448, r: 48 }, { x: 164, y: 486, r: 42 }, { x: 82, y: 290, r: 36 }
+          ]
+        },
         introDialogue: [
-          { speaker: 'shin', text: '第七章・咸陽東進戰！跨越前面這座峽谷，再斬落武神龐煖，就直指最終章洛陽了！' },
-          { speaker: 'karyoten', text: '峽谷石碑藏著破霸體口訣「▼ ▲ ◀ ▶」，先解開石碑削弱敵陣，再合力突破武神雙連戰！' }
+          { speaker: 'shin', text: '第七章・咸陽東進戰！從東北關營沿著絕壁棧道殺下葫蘆峽，斬落武神龐煖直取洛陽！' },
+          { speaker: 'karyoten', text: '南岸峽谷石碑藏著破霸體口訣「▼ ▲ ◀ ▶」，先解開石碑再過橋直面武神雙連戰！' }
         ],
         nodes: [
           {
@@ -5092,10 +5422,11 @@
             type: 'battle',
             order: 1,
             label: '斜谷險關',
-            x: 242,
-            y: 412,
+            x: 574,
+            y: 154,
             requires: [],
             terrain: '峽谷棧道',
+            bossKey: 'ch7_futei',
             bossName: '傅抵快騎',
             bossTitle: '斜谷險關・趙軍疾風快騎',
             bossQuote: '「想過斜谷棧道？先跟上我的劍速再說吧！」',
@@ -5111,8 +5442,8 @@
             type: 'puzzle',
             order: 2,
             label: '風雷破陣碑',
-            x: 462,
-            y: 298,
+            x: 596,
+            y: 422,
             requires: ['east_pass'],
             puzzleTitle: '⚡ 東進峽谷・破武神石碑暗號',
             sequence: ['down', 'up', 'left', 'right'],
@@ -5126,10 +5457,11 @@
             type: 'battle',
             order: 3,
             label: '葫蘆峽伏陣',
-            x: 664,
-            y: 234,
+            x: 312,
+            y: 378,
             requires: ['east_stele'],
             terrain: '葫蘆峽谷',
+            bossKey: 'ch7_kisui',
             bossName: '離眼紀慧',
             bossTitle: '葫蘆峽伏陣・離眼城主紀慧',
             bossQuote: '「連石碑機關也破了？那就以離眼軍的信念攔下你們！」',
@@ -5146,16 +5478,17 @@
             type: 'dual_battle',
             order: 4,
             label: '武神試煉關',
-            x: 828,
-            y: 128,
+            x: 176,
+            y: 148,
             requires: ['east_gorge'],
             terrain: '峽谷決戰台',
+            bossKey: 'ch7_houken',
             bossTitle: '東進終戰・武神試煉關（1/2 → 2/2）',
             bossQuote: '「我乃武神龐煖！凡擋於求道之路者，皆化齏粉！」',
             bossDesc: '第七章雙連戰！須連續擊破：① 金毛本陣副帥 → ② 三大天・武神龐煖！勝出即徹底打通前往終章洛陽之路！',
             waves: [
-              { title: '武神試煉 1/2・金毛精銳本陣', bossName: '金毛副帥', hpScale: 1.1, strBonus: 4 },
-              { title: '武神試煉 2/2・三大天武神龐煖', bossName: '武神龐煖', hpScale: 1.2, strBonus: 6 }
+              { title: '武神試煉 1/2・金毛精銳本陣', bossName: '金毛副帥', bossKey: 'ch7_kinmou', hpScale: 1.1, strBonus: 4 },
+              { title: '武神試煉 2/2・三大天武神龐煖', bossName: '武神龐煖', bossKey: 'ch7_houken', hpScale: 1.2, strBonus: 6 }
             ]
           }
         ],
@@ -5179,20 +5512,46 @@
         mapTitle: '關中洛陽',
         terrain: '城關／古道',
         bossSummary: '渭水關→五丈原機關→長安→洛陽雙戰（雙戟副帥→李牧幻影）',
+        atlasPos: { x: 0.54, y: 0.69, region: '中原・洛陽皇城', lvTag: 'Lv.8', flagshipBossKey: 'ch8_riboku' },
         mapTheme: {
           hudShort: 'Ch.8 洛陽',
           campLabel: '關中前進營地・安全區',
           zoneCamp: '關中營地',
           zoneRoad: '關中官道',
-          bgStops: ['#1d1c2e', '#2a2234', '#3b2128'],
+          bgStops: ['#1c1b2e', '#2a2234', '#3b2128'],
           roadOuter: 'rgba(66, 46, 52, 0.85)',
           roadInner: '#6c5648',
           dustColor: '#ffcf8f',
           clearTag: '洛陽全破'
         },
+        mapLayout: {
+          style: 'imperial_luoyang',
+          spawn: { x: 118, y: 458, facing: 1 },
+          campZone: { x: 26, y: 386, w: 188, h: 146 },
+          roadWaypoints: [
+            { x: 118, y: 458 }, { x: 204, y: 356 }, { x: 274, y: 244 },
+            { x: 386, y: 326 }, { x: 472, y: 428 }, { x: 562, y: 312 },
+            { x: 620, y: 176 }, { x: 752, y: 224 }, { x: 826, y: 336 }
+          ],
+          rivers: [
+            { width: 34, color: '#1b4768', foam: 'rgba(255, 224, 150, 0.34)', pts: [[352, 0], [344, 178], [362, 336], [346, 560]] }
+          ],
+          bridges: [{ x: 356, y: 304, w: 48, h: 26, angle: 0.52 }],
+          walls: [
+            { x: 736, y: 204, w: 18, h: 260 },
+            { x: 736, y: 204, w: 182, h: 18 },
+            { x: 736, y: 446, w: 182, h: 18 }
+          ],
+          mountains: [
+            { x: 120, y: 122, r: 48 }, { x: 226, y: 88, r: 40 }, { x: 506, y: 98, r: 42 }
+          ],
+          forests: [
+            { x: 248, y: 476, r: 32 }, { x: 610, y: 468, r: 34 }
+          ]
+        },
         introDialogue: [
-          { speaker: 'shin', text: '終於來到最終章・決戰洛陽！渭水關、五丈原、長安，我們飛信隊一路殺穿它！' },
-          { speaker: 'karyoten', text: '五丈原設有落雷石陣，記得軍師口訣「▲ ▲ ▼ ▶」破陣，就能直取長安與洛陽雙戰！' }
+          { speaker: 'shin', text: '終於來到最終章・決戰洛陽！渡過渭水關、破五丈原、攻下長安，直搗洛陽皇城！' },
+          { speaker: 'karyoten', text: '南側五丈原設有落雷石陣，記得軍師口訣「▲ ▲ ▼ ▶」破陣，就能北上長安再戰洛陽雙戰！' }
         ],
         nodes: [
           {
@@ -5200,10 +5559,11 @@
             type: 'battle',
             order: 1,
             label: '渭水關',
-            x: 245,
-            y: 410,
+            x: 274,
+            y: 244,
             requires: [],
             terrain: '關隘',
+            bossKey: 'ch8_weiwuzu',
             bossName: '魏武卒統帥',
             bossTitle: '渭水關守將・魏武卒統帥',
             bossQuote: '「想踏入關中？先問過我渭水關鐵壁大軍！」',
@@ -5219,8 +5579,8 @@
             type: 'puzzle',
             order: 2,
             label: '五丈原機關',
-            x: 465,
-            y: 295,
+            x: 472,
+            y: 428,
             requires: ['weishui_pass'],
             puzzleTitle: '⚡ 五丈原・破陣兵符機關',
             sequence: ['up', 'up', 'down', 'right'],
@@ -5234,10 +5594,11 @@
             type: 'battle',
             order: 3,
             label: '長安城門',
-            x: 660,
-            y: 235,
+            x: 620,
+            y: 176,
             requires: ['wuzhang_puzzle'],
             terrain: '城牆',
+            bossKey: 'ch8_xuanjia',
             bossName: '玄甲統領',
             bossTitle: '長安守將・關中玄甲統領',
             bossQuote: '「五丈原石陣竟被識破？那就用長安堅城埋葬飛信隊！」',
@@ -5254,16 +5615,17 @@
             type: 'dual_battle',
             order: 4,
             label: '洛陽雙戰',
-            x: 825,
-            y: 128,
+            x: 826,
+            y: 336,
             requires: ['changan_gate'],
             terrain: '洛陽皇城',
+            bossKey: 'ch8_riboku',
             bossTitle: '終局連戰・洛陽雙戰（1/2 → 2/2）',
             bossQuote: '「能殺到洛陽城下，飛信隊果然名不虛傳！準備迎接雙重決戰吧！」',
             bossDesc: '本作最終極決戰！須連續擊破兩支主力大軍：① 聯軍前陣雙戟副帥 → ② 天下總帥・大將軍李牧（幻影）。戰勝即迎來「天下一統」結局！',
             waves: [
-              { title: '洛陽雙戰 1/2・前陣雙戟副帥', bossName: '雙戟副帥', hpScale: 1.08, strBonus: 4 },
-              { title: '洛陽雙戰 2/2・天下總帥李牧', bossName: '大將軍李牧', hpScale: 1.22, strBonus: 6 }
+              { title: '洛陽雙戰 1/2・前陣雙戟副帥', bossName: '雙戟副帥', bossKey: 'ch8_halberd', hpScale: 1.08, strBonus: 4 },
+              { title: '洛陽雙戰 2/2・天下總帥李牧', bossName: '大將軍李牧', bossKey: 'ch8_riboku', hpScale: 1.22, strBonus: 6 }
             ]
           }
         ],
@@ -5279,6 +5641,187 @@
         }
       }
     ];
+
+    // 各章守將／雙連戰 BOSS 專屬視覺識別表（專屬色框、兵種徽章、稱號角標＋體素調色覆寫）
+    const BOSS_VISUAL_SIGNATURES = {
+      bakukoshin: {
+        key: 'bakukoshin', frameColor: '#ff5c5c', slotBg: 'radial-gradient(circle at 50% 60%, #4a1520 0%, #0b060a 84%)',
+        classIcon: '⚔', unitClass: '重戟猛將', cornerTag: '魏守將', basePreset: 'bakukoshin'
+      },
+      bakukoshin_elite: {
+        key: 'bakukoshin_elite', frameColor: '#ff9d3b', slotBg: 'radial-gradient(circle at 50% 60%, #562510 0%, #0b060a 84%)',
+        classIcon: '🔥', unitClass: '精銳旗本', cornerTag: '二番戰', basePreset: 'bakukoshin',
+        cloak: ['#c4451a', '#7c240c', '#3d0f05'], armor: ['#913012', '#571908', '#2b0b04'], trim: ['#fff4a8', '#ffb326', '#9e5c0a']
+      },
+      // Ch.2 馬陽迎擊戰（趙軍翠金系）
+      ch2_fengji: {
+        key: 'ch2_fengji', frameColor: '#58d68d', slotBg: 'radial-gradient(circle at 50% 60%, #163d2b 0%, #07100c 84%)',
+        classIcon: '🐎', unitClass: '輕騎先鋒', cornerTag: '趙前鋒', basePreset: 'wei_inf_a',
+        cloak: ['#2c8a57', '#1a5a38', '#0d2e1c'], armor: ['#35684d', '#1f4230', '#0f2319'], trim: ['#d4ff9c', '#7de39c', '#368553']
+      },
+      ch2_mangoku: {
+        key: 'ch2_mangoku', frameColor: '#c06cff', slotBg: 'radial-gradient(circle at 50% 60%, #34194a 0%, #090610 84%)',
+        classIcon: '🐎', unitClass: '復仇重騎', cornerTag: '趙重騎', basePreset: 'bakukoshin',
+        cloak: ['#682b9c', '#3f1566', '#1f0836'], armor: ['#4d226e', '#2c1242', '#170824'], trim: ['#ebd0ff', '#ba72ff', '#6a2ea6']
+      },
+      ch2_zhaozhuang: {
+        key: 'ch2_zhaozhuang', frameColor: '#3ee39c', slotBg: 'radial-gradient(circle at 50% 60%, #154534 0%, #07120e 84%)',
+        classIcon: '👑', unitClass: '趙軍本陣', cornerTag: '趙總將', basePreset: 'bakukoshin',
+        cloak: ['#1f8f63', '#125c3e', '#08301f'], armor: ['#24664e', '#143d2e', '#091f17'], trim: ['#fff2a8', '#f0c43d', '#997414']
+      },
+      // Ch.3 山陽合圍戰（廉頗軍藍銀／血紅系）
+      ch3_genpou: {
+        key: 'ch3_genpou', frameColor: '#66c2ff', slotBg: 'radial-gradient(circle at 50% 60%, #15354f 0%, #070d14 84%)',
+        classIcon: '🛡', unitClass: '智謀斥候', cornerTag: '玄峰營', basePreset: 'wei_inf_b',
+        cloak: ['#2a6fa8', '#19456b', '#0b2236'], armor: ['#385f85', '#213a54', '#101d2b'], trim: ['#c8f0ff', '#6cc8ff', '#2c78ad']
+      },
+      ch3_kyouen: {
+        key: 'ch3_kyouen', frameColor: '#ffbe4d', slotBg: 'radial-gradient(circle at 50% 60%, #473212 0%, #0d0a06 84%)',
+        classIcon: '🏹', unitClass: '神弓伏擊', cornerTag: '中華十弓', basePreset: 'wei_arc_a',
+        cloak: ['#a86d1c', '#69400e', '#362006'], armor: ['#7a541f', '#4a3210', '#261807'], trim: ['#fff0a6', '#ffbe4d', '#9e6814']
+      },
+      ch3_rinko: {
+        key: 'ch3_rinko', frameColor: '#ff4d6d', slotBg: 'radial-gradient(circle at 50% 60%, #4d1222 0%, #0d0508 84%)',
+        classIcon: '⚔', unitClass: '雙刃猛將', cornerTag: '四天王', basePreset: 'bakukoshin',
+        cloak: ['#c41d3c', '#7a0e24', '#3d0511'], armor: ['#422230', '#26121b', '#12080c'], trim: ['#ffd2dc', '#ff5978', '#a31736']
+      },
+      // Ch.4 函谷關守衛戰（合縱魏青／楚焰金系）
+      ch4_gohoumei: {
+        key: 'ch4_gohoumei', frameColor: '#4de3ff', slotBg: 'radial-gradient(circle at 50% 60%, #123c47 0%, #060f14 84%)',
+        classIcon: '🛡', unitClass: '攻城工兵', cornerTag: '魏火龍', basePreset: 'wei_inf_a',
+        cloak: ['#1f8ba6', '#125769', '#082c36'], armor: ['#285c75', '#17384a', '#0a1c26'], trim: ['#c2f8ff', '#4de3ff', '#1e8aa3']
+      },
+      ch4_chuvanguard: {
+        key: 'ch4_chuvanguard', frameColor: '#ff7b3b', slotBg: 'radial-gradient(circle at 50% 60%, #4d2210 0%, #0d0705 84%)',
+        classIcon: '🔥', unitClass: '火攻精銳', cornerTag: '楚先陣', basePreset: 'wei_inf_b',
+        cloak: ['#c74a1a', '#7c2b0c', '#3d1305'], armor: ['#8a3818', '#521f0c', '#290e05'], trim: ['#ffe0a8', '#ff8c42', '#a84714']
+      },
+      ch4_rinbukun: {
+        key: 'ch4_rinbukun', frameColor: '#ff6640', slotBg: 'radial-gradient(circle at 50% 60%, #541d10 0%, #0e0605 84%)',
+        classIcon: '🪓', unitClass: '巨錘悍將', cornerTag: '終戰1/2', basePreset: 'bakukoshin',
+        cloak: ['#cf3b1c', '#82200d', '#420e05'], armor: ['#7a2b1c', '#4a180f', '#240b07'], trim: ['#ffe4a6', '#ff8238', '#a33d0c']
+      },
+      ch4_kanmei: {
+        key: 'ch4_kanmei', frameColor: '#ffd24d', slotBg: 'radial-gradient(circle at 50% 60%, #573a10 0%, #0e0904 84%)',
+        classIcon: '👑', unitClass: '楚國巨將', cornerTag: '終戰2/2', basePreset: 'bakukoshin',
+        cloak: ['#c97b12', '#824b08', '#422403'], armor: ['#99611a', '#5e380d', '#301c05'], trim: ['#fff6bd', '#ffd24d', '#b87d14']
+      },
+      // Ch.5 鄴城糧道戰（蒼翠重甲／銅槍系）
+      ch5_zhaovanguard: {
+        key: 'ch5_zhaovanguard', frameColor: '#7be882', slotBg: 'radial-gradient(circle at 50% 60%, #1b4222 0%, #071008 84%)',
+        classIcon: '🛡', unitClass: '城防前衛', cornerTag: '列尾守將', basePreset: 'wei_inf_a',
+        cloak: ['#3c8f43', '#235928', '#102e13'], armor: ['#3d6642', '#233d27', '#101f12'], trim: ['#d6ffd9', '#7be882', '#358c3b']
+      },
+      ch5_batei: {
+        key: 'ch5_batei', frameColor: '#ff8a54', slotBg: 'radial-gradient(circle at 50% 60%, #4d2816 0%, #0d0806 84%)',
+        classIcon: '🐎', unitClass: '護糧重騎', cornerTag: '重騎長', basePreset: 'wei_inf_b',
+        cloak: ['#b85426', '#703013', '#381608'], armor: ['#784024', '#4a2514', '#241109'], trim: ['#ffe2c2', '#ff965e', '#9c4c22']
+      },
+      ch5_gyoun: {
+        key: 'ch5_gyoun', frameColor: '#4be8c8', slotBg: 'radial-gradient(circle at 50% 60%, #12453c 0%, #061210 84%)',
+        classIcon: '🔱', unitClass: '剛槍老將', cornerTag: '趙老將', basePreset: 'bakukoshin',
+        cloak: ['#1b8c76', '#0f5749', '#072b24'], armor: ['#26635c', '#153b36', '#091f1c'], trim: ['#ccfff4', '#5cf2d6', '#1f8a78']
+      },
+      // Ch.6 朱海平原決戰（烈日金銅／玄鐵鬼神系）
+      ch6_gakuei: {
+        key: 'ch6_gakuei', frameColor: '#ffaa44', slotBg: 'radial-gradient(circle at 50% 60%, #4c2f10 0%, #0e0905 84%)',
+        classIcon: '🐎', unitClass: '右翼突騎', cornerTag: '突騎營', basePreset: 'wei_inf_a',
+        cloak: ['#b86b1a', '#703e0d', '#381e06'], armor: ['#804f1e', '#4d2e10', '#261607'], trim: ['#ffebc2', '#ffaa44', '#9e5d14']
+      },
+      ch6_chogaryu: {
+        key: 'ch6_chogaryu', frameColor: '#7da8ff', slotBg: 'radial-gradient(circle at 50% 60%, #1b2f57 0%, #070b14 84%)',
+        classIcon: '🔱', unitClass: '智勇旗將', cornerTag: '智將本隊', basePreset: 'bakukoshin',
+        cloak: ['#335cb3', '#1d3770', '#0d1b38'], armor: ['#3a5182', '#223152', '#101829'], trim: ['#d6e6ff', '#82adff', '#3860b3']
+      },
+      ch6_bananji: {
+        key: 'ch6_bananji', frameColor: '#ff5233', slotBg: 'radial-gradient(circle at 50% 60%, #521810 0%, #0d0504 84%)',
+        classIcon: '🛡', unitClass: '鐵壁鬼神', cornerTag: '北方鬼神', basePreset: 'bakukoshin',
+        cloak: ['#a82816', '#69150b', '#360904'], armor: ['#543832', '#33201c', '#1a100e'], trim: ['#ffcfb8', '#ff6442', '#9e2a14']
+      },
+      // Ch.7 咸陽東進戰（疾風青／紫電武神系）
+      ch7_futei: {
+        key: 'ch7_futei', frameColor: '#54f0d8', slotBg: 'radial-gradient(circle at 50% 60%, #12423d 0%, #061010 84%)',
+        classIcon: '🐎', unitClass: '疾風劍騎', cornerTag: '快騎隊', basePreset: 'wei_arc_a',
+        cloak: ['#229988', '#135e54', '#08302b'], armor: ['#2d6b66', '#1a423f', '#0c2120'], trim: ['#c8fff7', '#54f0d8', '#1d8a7a']
+      },
+      ch7_kisui: {
+        key: 'ch7_kisui', frameColor: '#ff70a6', slotBg: 'radial-gradient(circle at 50% 60%, #4d1a30 0%, #0e060a 84%)',
+        classIcon: '⚔', unitClass: '離眼領主', cornerTag: '離眼城主', basePreset: 'bakukoshin',
+        cloak: ['#b53368', '#701b3e', '#380c1f'], armor: ['#692b49', '#3d172a', '#1f0b15'], trim: ['#ffd6e7', '#ff7bb0', '#9c2858']
+      },
+      ch7_kinmou: {
+        key: 'ch7_kinmou', frameColor: '#98a8ff', slotBg: 'radial-gradient(circle at 50% 60%, #232a54 0%, #080a14 84%)',
+        classIcon: '🏹', unitClass: '本陣副帥', cornerTag: '終戰1/2', basePreset: 'wei_arc_b',
+        cloak: ['#4655a8', '#2a346b', '#141936'], armor: ['#464f7a', '#292f4a', '#141726'], trim: ['#dfe6ff', '#98a8ff', '#4859b0']
+      },
+      ch7_houken: {
+        key: 'ch7_houken', frameColor: '#d966ff', slotBg: 'radial-gradient(circle at 50% 60%, #3d1259 0%, #0a0410 84%)',
+        classIcon: '⚡', unitClass: '三大天武神', cornerTag: '終戰2/2', basePreset: 'bakukoshin',
+        cloak: ['#7d20b8', '#4d1075', '#26063b'], armor: ['#451c63', '#290f3d', '#14061f'], trim: ['#f5d6ff', '#df78ff', '#8724b5']
+      },
+      // Ch.8 決戰洛陽（帝王紫金／雙戟近衛系）
+      ch8_weiwuzu: {
+        key: 'ch8_weiwuzu', frameColor: '#5ea8ff', slotBg: 'radial-gradient(circle at 50% 60%, #163357 0%, #060c14 84%)',
+        classIcon: '🛡', unitClass: '鐵壁重步', cornerTag: '魏武卒', basePreset: 'wei_inf_a',
+        cloak: ['#2662ad', '#163c6e', '#0a1e38'], armor: ['#2f5282', '#1c3252', '#0d1829'], trim: ['#cfe6ff', '#6cb4ff', '#2868b5']
+      },
+      ch8_xuanjia: {
+        key: 'ch8_xuanjia', frameColor: '#ff8a3d', slotBg: 'radial-gradient(circle at 50% 60%, #4d2610 0%, #0d0705 84%)',
+        classIcon: '⚔', unitClass: '關中玄甲', cornerTag: '長安守將', basePreset: 'bakukoshin',
+        cloak: ['#a84618', '#69280b', '#361305'], armor: ['#3a3542', '#221f29', '#110f14'], trim: ['#ffe2b8', '#ff9447', '#a64d14']
+      },
+      ch8_halberd: {
+        key: 'ch8_halberd', frameColor: '#ff4d88', slotBg: 'radial-gradient(circle at 50% 60%, #52142b 0%, #0d0508 84%)',
+        classIcon: '🔱', unitClass: '雙戟近衛', cornerTag: '終戰1/2', basePreset: 'bakukoshin',
+        cloak: ['#c42058', '#7a1034', '#3d0619'], armor: ['#6e1d3b', '#420f22', '#210711'], trim: ['#ffd6e6', '#ff5e96', '#a31748']
+      },
+      ch8_riboku: {
+        key: 'ch8_riboku', frameColor: '#ffd84d', slotBg: 'radial-gradient(circle at 50% 60%, #4d3e14 0%, #0a0912 84%)',
+        classIcon: '👑', unitClass: '天下總帥', cornerTag: '終戰2/2', basePreset: 'bakukoshin',
+        cloak: ['#d9c79c', '#99875e', '#52462e'], armor: ['#293b6b', '#182445', '#0c1224'], trim: ['#fff8cc', '#ffd84d', '#b88b14']
+      }
+    };
+
+    const bossVoxelPresetCache = new Map();
+    function resolveBossVisual(source, waveIdx = 0) {
+      if (!source) return null;
+      if (source.bossVisual && source.bossVisual.key) return source.bossVisual;
+      const wave = Array.isArray(source.waves) ? (source.waves[waveIdx] || source.waves[0]) : null;
+      const key = (wave && wave.bossKey) || source.bossKey || (source.id === 'bakukoshin' ? 'bakukoshin' : null);
+      if (key && BOSS_VISUAL_SIGNATURES[key]) return BOSS_VISUAL_SIGNATURES[key];
+      return null;
+    }
+
+    function getBossVoxelPreset(visual) {
+      if (!visual || !visual.key) return enemyRosterPresets.bakukoshin;
+      if (bossVoxelPresetCache.has(visual.key)) return bossVoxelPresetCache.get(visual.key);
+      const base = enemyRosterPresets[visual.basePreset] || enemyRosterPresets.bakukoshin;
+      const pal = {
+        ...base.palette,
+        slotBorder: visual.frameColor,
+        slotBg: visual.slotBg || base.palette.slotBg,
+        slashMain: visual.frameColor
+      };
+      if (visual.cloak) {
+        pal.cloakOuter = visual.cloak;
+        pal.cloakMid = [visual.cloak[1], visual.cloak[2], visual.cloak[2]];
+        pal.cloakDeep = [visual.cloak[2], '#0b0810'];
+      }
+      if (visual.armor) {
+        pal.armorBase = visual.armor;
+        pal.armorLame = [visual.armor[0], visual.armor[1], visual.armor[2]];
+      }
+      if (visual.trim) {
+        pal.trim = visual.trim;
+      }
+      const derived = {
+        ...base,
+        id: `boss_${visual.key}`,
+        palette: pal
+      };
+      bossVoxelPresetCache.set(visual.key, derived);
+      return derived;
+    }
 
     const SAVE_KEY = `${GAME_CONFIG.savePrefix}_save`;
     const PREFS_KEY = `${GAME_CONFIG.savePrefix}_prefs`;
@@ -9107,6 +9650,9 @@
       duelConfig: DUEL_CONFIG,
       mapConfig: MAP_CONFIG,
       campaignChapters: CAMPAIGN_CHAPTERS,
+      bossVisualSignatures: BOSS_VISUAL_SIGNATURES,
+      resolveBossVisual,
+      getBossVoxelPreset,
       allyRosterPresets,
       enemyRosterPresets,
       enemyDuelPresets,
@@ -9173,9 +9719,12 @@
 
       bossConfirmDialog: document.getElementById('boss-confirm-dialog'),
       bossConfirmPortrait: document.getElementById('boss-confirm-portrait'),
+      bossConfirmCorner: document.getElementById('boss-confirm-corner'),
+      bossConfirmBadges: document.getElementById('boss-confirm-badges'),
       bossConfirmTitle: document.getElementById('boss-confirm-title'),
       bossConfirmQuote: document.getElementById('boss-confirm-quote'),
       bossConfirmDesc: document.getElementById('boss-confirm-desc'),
+      btnBossFight: document.getElementById('btn-boss-fight'),
 
       hudGameTitle: document.getElementById('hud-game-title'),
       hudStage: document.getElementById('hud-stage'),
@@ -9395,6 +9944,27 @@
         };
       }
 
+      function getMapLayout(chId = campaignState.activeChapterId) {
+        const ch = getChapter(chId);
+        return (ch && ch.mapLayout) || null;
+      }
+
+      function getMapSpawn(chId = campaignState.activeChapterId) {
+        const layout = getMapLayout(chId);
+        return (layout && layout.spawn) || MAP_CONFIG.spawn;
+      }
+
+      function getMapCampZone(chId = campaignState.activeChapterId) {
+        const layout = getMapLayout(chId);
+        return (layout && layout.campZone) || MAP_CONFIG.campZone;
+      }
+
+      function getChapterFlagshipVisual(chId = campaignState.activeChapterId) {
+        const ch = getChapter(chId);
+        const key = (ch && ch.atlasPos && ch.atlasPos.flagshipBossKey) || 'bakukoshin';
+        return BOSS_VISUAL_SIGNATURES[key] || BOSS_VISUAL_SIGNATURES.bakukoshin;
+      }
+
       function getProgress(chId = campaignState.activeChapterId) {
         if (!campaignState.chapters[chId]) {
           campaignState.chapters[chId] = { cleared: false, clearedNodes: [], solvedPuzzles: [], foundItems: [] };
@@ -9484,6 +10054,7 @@
         const strBonus = wave ? wave.strBonus : (node?.strBonus || 2);
         const bossName = wave ? wave.bossName : (node?.bossName || node?.label || '關卡守將');
         const bossTitle = wave ? wave.title : (node?.bossTitle || '戰役守將');
+        const bossKey = (wave && wave.bossKey) || node?.bossKey || 'bakukoshin';
         const enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
         enemies.forEach((e, idx) => {
           e.maxHp = Math.max(240, Math.round((e.maxHp * hpScale) / 10) * 10);
@@ -9493,6 +10064,7 @@
           if (idx === 0) {
             e.name = bossName;
             e.title = bossTitle;
+            e.bossKey = bossKey;
           }
         });
         return enemies;
@@ -9518,12 +10090,13 @@
         campaignState.activeChapterId = chId;
         if (!silent) RetroSFX.hooves();
         if (changed) {
+          const sp = getMapSpawn(ch.id);
           state.activeNodeId = null;
           state.dualWaveIndex = 0;
           state.hasActiveBattle = false;
-          mapState.x = MAP_CONFIG.spawn.x;
-          mapState.y = MAP_CONFIG.spawn.y;
-          mapState.facing = MAP_CONFIG.spawn.facing;
+          mapState.x = sp.x;
+          mapState.y = sp.y;
+          mapState.facing = sp.facing;
           mapState.zone = 'camp';
           mapState.trail = createDefaultTrail(mapState.x, mapState.y, mapState.facing);
           mapRuntime.followerPos.clear();
@@ -9552,6 +10125,10 @@
         isNodeChapter,
         isCh8,
         getMapTheme,
+        getMapLayout,
+        getMapSpawn,
+        getMapCampZone,
+        getChapterFlagshipVisual,
         getProgress,
         getNode,
         getFinalNode,
@@ -10163,6 +10740,14 @@
 
       const activeCh = CampaignEngine.getActiveChapter();
       const isNodeCh = CampaignEngine.isNodeChapter(activeCh.id);
+      if (isNodeCh) {
+        const sp = CampaignEngine.getMapSpawn(activeCh.id);
+        mapState.x = sp.x;
+        mapState.y = sp.y;
+        mapState.facing = sp.facing;
+        mapState.zone = 'camp';
+        mapState.trail = createDefaultTrail(sp.x, sp.y, sp.facing);
+      }
       enterMapPhase({
         grantSafe: false,
         saveNow: true,
@@ -11503,8 +12088,16 @@
     }
 
     function syncDuelEnemyAvatar(target) {
-      const basePreset = target && (enemyRosterPresets[target.id] || allyRosterPresets[target.id]);
+      const bossSig = target && duelState.mode !== 'pvp' ? resolveBossVisual(target) : null;
+      const basePreset = bossSig
+        ? getBossVoxelPreset(bossSig)
+        : (target && (enemyRosterPresets[target.id] || allyRosterPresets[target.id]));
       const preset = basePreset ? { ...basePreset, facing: 1 } : null;
+      if (DOM.duelEnemyIcon) {
+        DOM.duelEnemyIcon.style.borderColor = bossSig ? bossSig.frameColor : '';
+        DOM.duelEnemyIcon.style.boxShadow = bossSig ? `0 0 12px ${bossSig.frameColor}55` : '';
+        DOM.duelEnemyIcon.style.background = bossSig && bossSig.slotBg ? bossSig.slotBg : '';
+      }
       if (preset) {
         DOM.duelEnemyIcon.classList.add('is-voxel');
         const reuse = duelSprites.enemy && !duelSprites.enemy.destroyed &&
@@ -11542,9 +12135,16 @@
       if (!challenger || !target) return;
 
       const isPvp = duelState.mode === 'pvp';
+      const enemyBossSig = !isPvp ? resolveBossVisual(target) : null;
       if (DOM.duelTitle) DOM.duelTitle.textContent = isPvp ? '⚔ 雙人一騎討' : '⚔ 一騎討';
       if (DOM.duelAllyRoleTag) DOM.duelAllyRoleTag.textContent = isPvp ? '1P' : '我將';
-      if (DOM.duelEnemyRoleTag) DOM.duelEnemyRoleTag.textContent = isPvp ? '2P' : '敵將';
+      if (DOM.duelEnemyRoleTag) {
+        DOM.duelEnemyRoleTag.textContent = isPvp
+          ? '2P'
+          : (enemyBossSig ? `${enemyBossSig.classIcon}${enemyBossSig.cornerTag}` : '敵將');
+        DOM.duelEnemyRoleTag.style.borderColor = enemyBossSig ? enemyBossSig.frameColor : '';
+        DOM.duelEnemyRoleTag.style.color = enemyBossSig ? enemyBossSig.frameColor : '';
+      }
 
       DOM.duelRoundTag.textContent = duelState.finished
         ? '勝負已分'
@@ -12044,12 +12644,13 @@
           updateCommandButtons();
         });
         DOM.enemyList.appendChild(row);
-        const preset = enemyRosterPresets[unitId];
+        const bossSig = resolveBossVisual(unit);
+        const preset = bossSig ? getBossVoxelPreset(bossSig) : enemyRosterPresets[unitId];
         if (preset) {
           const slot = row.querySelector(`[data-voxel-slot="${unitId}-row"]`);
           if (slot) {
-            slot.style.borderColor = preset.palette.slotBorder;
-            slot.style.background = preset.palette.slotBg;
+            slot.style.borderColor = bossSig ? bossSig.frameColor : preset.palette.slotBorder;
+            slot.style.background = bossSig && bossSig.slotBg ? bossSig.slotBg : preset.palette.slotBg;
             const sprite = new ShinVoxelSprite(slot, {
               characterId: preset.id,
               preset,
@@ -12063,6 +12664,13 @@
               phaseOffsetMs: 11 + idx * 19
             });
             enemyRowSprites.set(unitId, sprite);
+            if (bossSig) {
+              const emblem = document.createElement('span');
+              emblem.className = 'boss-slot-emblem';
+              emblem.title = bossSig.unitClass;
+              emblem.textContent = bossSig.classIcon;
+              slot.appendChild(emblem);
+            }
           }
         }
       });
@@ -12099,8 +12707,13 @@
 
     function createUnitRowElement(unit) {
       const row = document.createElement('div');
-      row.className = `unit-row ${unit.side === 'enemy' ? 'enemy-unit' : 'ally-unit'}`;
+      const bossSig = unit.side === 'enemy' ? resolveBossVisual(unit) : null;
+      row.className = `unit-row ${unit.side === 'enemy' ? 'enemy-unit' : 'ally-unit'}${bossSig ? ' is-boss-sig' : ''}`;
       row.dataset.unitId = unit.id;
+      if (bossSig) {
+        row.style.setProperty('--boss-frame', bossSig.frameColor);
+        row.dataset.bossKey = bossSig.key;
+      }
       if (unit.side === 'enemy') {
         row.setAttribute('role', 'button');
         row.setAttribute('tabindex', '0');
@@ -12111,14 +12724,14 @@
 
       const hasVoxelPreset = unit.side === 'ally'
         ? Boolean(allyRosterPresets[unit.id])
-        : Boolean(enemyRosterPresets[unit.id]);
+        : Boolean(bossSig || enemyRosterPresets[unit.id]);
       const avatarMarkup = hasVoxelPreset
         ? `<span class="unit-voxel-slot" data-voxel-slot="${unit.id}-row" aria-hidden="true"></span>`
         : (PIXEL_ICONS[unit.icon] || PIXEL_ICONS.spear);
       const rank = getCurrentRank();
       const lvMarkup = unit.side === 'ally' && rank.lv >= 2
         ? `<span class="unit-lv-tag">Lv${rank.lv}</span>`
-        : '';
+        : (bossSig ? `<span class="boss-corner-pill" title="${bossSig.unitClass}">${bossSig.cornerTag}</span>` : '');
 
       row.innerHTML = `
         <div class="unit-main">
@@ -12190,7 +12803,9 @@
         state.battleContext === 'random' ? '伏兵戰' :
         state.battleContext === 'boss' ? '隘口戰' :
         state.battleContext === 'elite' ? '精銳戰' :
-        GAME_CONFIG.stage.stageName;
+        (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
+          ? CampaignEngine.getMapTheme().hudShort
+          : GAME_CONFIG.stage.stageName;
       DOM.hudRound.textContent = `R.${state.round}`;
       DOM.hudTerrain.textContent = state.currentBattleTerrain || GAME_CONFIG.stage.terrain;
       DOM.hudStrategist.textContent = GAME_CONFIG.strategist.shortName;
@@ -12304,7 +12919,7 @@
       }
 
       function getZoneAt(x, y) {
-        if (inRect(x, y, MAP_CONFIG.campZone)) return 'camp';
+        if (inRect(x, y, CampaignEngine.getMapCampZone())) return 'camp';
         if (CampaignEngine.isNodeChapter()) {
           const ch = CampaignEngine.getActiveChapter();
           for (let i = 0; i < ch.nodes.length; i += 1) {
@@ -12341,7 +12956,7 @@
         return true;
       }
 
-      // 離屏快取靜態地形層（Ch.1 蛇甘平原／Ch.2–Ch.4、Ch.8 戰役官道共用同一離屏快取，省下每幀 70% 繪製）
+      // 離屏快取靜態地形層（Ch.1 蛇甘平原／Ch.2–Ch.8 各章獨立地形配置共用同一離屏快取，省下每幀 70% 繪製）
       function bakeStaticLayer() {
         try { if (performance.mark) performance.mark('feixin:map-bake-start'); } catch (_) {}
         if (!mapRuntime.staticLayerCanvas) {
@@ -12352,7 +12967,7 @@
         const sctx = mapRuntime.staticLayerCanvas.getContext('2d');
         sctx.clearRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
 
-        const cz = MAP_CONFIG.campZone;
+        const cz = CampaignEngine.getMapCampZone();
         const drawTent = (tx, ty) => {
           sctx.fillStyle = '#1e355c';
           sctx.beginPath();
@@ -12368,7 +12983,10 @@
         if (CampaignEngine.isNodeChapter()) {
           const activeCh = CampaignEngine.getActiveChapter();
           const theme = CampaignEngine.getMapTheme(activeCh.id);
-          // 1. 章節專屬暮色地形底圖
+          const layout = CampaignEngine.getMapLayout(activeCh.id) || {};
+          const spawnPt = CampaignEngine.getMapSpawn(activeCh.id);
+
+          // 1. 章節專屬地形底圖與地格
           const bgGrad = sctx.createLinearGradient(0, MAP_CONFIG.height, MAP_CONFIG.width, 0);
           bgGrad.addColorStop(0, theme.bgStops[0]);
           bgGrad.addColorStop(0.52, theme.bgStops[1]);
@@ -12376,8 +12994,7 @@
           sctx.fillStyle = bgGrad;
           sctx.fillRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
 
-          // 地形網格與山脊輪廓
-          sctx.strokeStyle = 'rgba(255, 224, 175, 0.055)';
+          sctx.strokeStyle = 'rgba(255, 224, 175, 0.05)';
           sctx.lineWidth = 1;
           for (let gx = 0; gx <= MAP_CONFIG.width; gx += 40) {
             sctx.beginPath(); sctx.moveTo(gx, 0); sctx.lineTo(gx, MAP_CONFIG.height); sctx.stroke();
@@ -12385,26 +13002,141 @@
           for (let gy = 0; gy <= MAP_CONFIG.height; gy += 40) {
             sctx.beginPath(); sctx.moveTo(0, gy); sctx.lineTo(MAP_CONFIG.width, gy); sctx.stroke();
           }
-          sctx.fillStyle = 'rgba(196, 138, 92, 0.12)';
-          [[330, 445, 130, 44], [555, 175, 125, 48], [765, 360, 118, 46]].forEach(([hx, hy, rx, ry]) => {
-            sctx.beginPath(); sctx.ellipse(hx, hy, rx, ry, -0.22, 0, Math.PI * 2); sctx.fill();
+
+          // 1b. 章節專屬峽谷峭壁（Ch.7 等）
+          (layout.gorges || []).forEach((g) => {
+            sctx.fillStyle = 'rgba(10, 6, 16, 0.72)';
+            sctx.fillRect(g.x + 5, g.y + 6, g.w, g.h);
+            sctx.fillStyle = '#33202d';
+            sctx.fillRect(g.x, g.y, g.w, g.h);
+            sctx.fillStyle = '#4c3040';
+            sctx.fillRect(g.x + 5, g.y + 5, g.w - 10, 16);
+            sctx.strokeStyle = '#180d18';
+            sctx.lineWidth = 2;
+            sctx.strokeRect(g.x, g.y, g.w, g.h);
           });
 
-          // 2. 戰役行軍官道（依章節城鎮／節點順序串連）
-          const chRoad = [
-            { x: MAP_CONFIG.spawn.x, y: MAP_CONFIG.spawn.y },
-            ...activeCh.nodes.map((n) => ({ x: n.x, y: n.y }))
-          ];
+          // 1c. 章節專屬蜿蜒河川
+          (layout.rivers || []).forEach((rv) => {
+            sctx.save();
+            sctx.lineCap = 'round';
+            sctx.lineJoin = 'round';
+            sctx.strokeStyle = 'rgba(8, 22, 34, 0.65)';
+            sctx.lineWidth = (rv.width || 28) + 8;
+            sctx.beginPath();
+            rv.pts.forEach(([px, py], i) => (i === 0 ? sctx.moveTo(px, py) : sctx.lineTo(px, py)));
+            sctx.stroke();
+
+            sctx.strokeStyle = rv.color || '#1b4e68';
+            sctx.lineWidth = rv.width || 28;
+            sctx.stroke();
+
+            sctx.strokeStyle = rv.foam || 'rgba(168, 228, 255, 0.35)';
+            sctx.lineWidth = 3;
+            sctx.setLineDash([12, 14]);
+            sctx.stroke();
+            sctx.setLineDash([]);
+            sctx.restore();
+          });
+
+          // 1d. 章節專屬像素山脈（致敬經典 FC 層疊山巒）
+          (layout.mountains || []).forEach((m) => {
+            const r = m.r || 42;
+            sctx.fillStyle = 'rgba(6, 10, 14, 0.42)';
+            sctx.beginPath();
+            sctx.ellipse(m.x + 4, m.y + r * 0.42, r * 0.92, r * 0.34, 0, 0, Math.PI * 2);
+            sctx.fill();
+
+            sctx.fillStyle = '#4c3f34';
+            sctx.beginPath();
+            sctx.moveTo(m.x, m.y - r * 0.82);
+            sctx.lineTo(m.x + r * 0.88, m.y + r * 0.45);
+            sctx.lineTo(m.x - r * 0.88, m.y + r * 0.45);
+            sctx.closePath();
+            sctx.fill();
+
+            sctx.fillStyle = '#75624e';
+            sctx.beginPath();
+            sctx.moveTo(m.x, m.y - r * 0.82);
+            sctx.lineTo(m.x + r * 0.16, m.y + r * 0.45);
+            sctx.lineTo(m.x - r * 0.88, m.y + r * 0.45);
+            sctx.closePath();
+            sctx.fill();
+
+            sctx.fillStyle = '#c4ae8c';
+            sctx.beginPath();
+            sctx.moveTo(m.x, m.y - r * 0.82);
+            sctx.lineTo(m.x + r * 0.24, m.y - r * 0.34);
+            sctx.lineTo(m.x - r * 0.24, m.y - r * 0.34);
+            sctx.closePath();
+            sctx.fill();
+
+            sctx.strokeStyle = '#1b1512';
+            sctx.lineWidth = 1.6;
+            sctx.beginPath();
+            sctx.moveTo(m.x, m.y - r * 0.82);
+            sctx.lineTo(m.x + r * 0.88, m.y + r * 0.45);
+            sctx.lineTo(m.x - r * 0.88, m.y + r * 0.45);
+            sctx.closePath();
+            sctx.stroke();
+          });
+
+          // 1e. 章節專屬樹林／密林叢
+          (layout.forests || []).forEach((f) => {
+            const r = f.r || 32;
+            const treeOffsets = [[-r * 0.38, -r * 0.14], [r * 0.34, -r * 0.18], [0, r * 0.16], [-r * 0.26, r * 0.28], [r * 0.3, r * 0.24]];
+            treeOffsets.forEach(([ox, oy], idx) => {
+              const tx = f.x + ox;
+              const ty = f.y + oy;
+              const tr = (r * 0.38) * (idx === 2 ? 1.15 : 0.92);
+              sctx.fillStyle = 'rgba(4, 12, 8, 0.45)';
+              sctx.beginPath(); sctx.arc(tx + 2, ty + 4, tr, 0, Math.PI * 2); sctx.fill();
+              sctx.fillStyle = activeCh.id === 'ch6' ? '#6d5c28' : activeCh.id === 'ch3' ? '#5e4526' : '#245736';
+              sctx.beginPath(); sctx.arc(tx, ty, tr, 0, Math.PI * 2); sctx.fill();
+              sctx.fillStyle = activeCh.id === 'ch6' ? '#9c8238' : activeCh.id === 'ch3' ? '#8c6132' : '#3b824f';
+              sctx.beginPath(); sctx.arc(tx - tr * 0.2, ty - tr * 0.22, tr * 0.56, 0, Math.PI * 2); sctx.fill();
+            });
+          });
+
+          // 1f. 章節專屬長城／關牆城垛（函谷關、洛陽皇城等）
+          (layout.walls || []).forEach((w) => {
+            sctx.fillStyle = 'rgba(8, 6, 12, 0.55)';
+            sctx.fillRect(w.x + 4, w.y + 5, w.w, w.h);
+            sctx.fillStyle = '#5c4d49';
+            sctx.fillRect(w.x, w.y, w.w, w.h);
+            sctx.fillStyle = '#7e6b64';
+            sctx.fillRect(w.x + 2, w.y + 2, Math.max(4, w.w - 4), Math.min(8, w.h - 4));
+            sctx.strokeStyle = '#1e1619';
+            sctx.lineWidth = 1.6;
+            sctx.strokeRect(w.x, w.y, w.w, w.h);
+            // 城垛齒口
+            sctx.fillStyle = '#99847b';
+            if (w.h > w.w) {
+              for (let cy = w.y + 6; cy < w.y + w.h - 10; cy += 18) {
+                sctx.fillRect(w.x - 2, cy, 4, 8);
+                sctx.fillRect(w.x + w.w - 2, cy, 4, 8);
+              }
+            } else {
+              for (let cx = w.x + 6; cx < w.x + w.w - 10; cx += 18) {
+                sctx.fillRect(cx, w.y - 2, 8, 4);
+              }
+            }
+          });
+
+          // 2. 戰役獨立多折行軍官道（徹底告別單一斜線模板）
+          const chRoad = Array.isArray(layout.roadWaypoints) && layout.roadWaypoints.length > 1
+            ? layout.roadWaypoints
+            : [{ x: spawnPt.x, y: spawnPt.y }, ...activeCh.nodes.map((n) => ({ x: n.x, y: n.y }))];
           sctx.lineCap = 'round';
           sctx.lineJoin = 'round';
           sctx.strokeStyle = theme.roadOuter;
-          sctx.lineWidth = 44;
+          sctx.lineWidth = 42;
           sctx.beginPath();
           chRoad.forEach((p, idx) => (idx === 0 ? sctx.moveTo(p.x, p.y) : sctx.lineTo(p.x, p.y)));
           sctx.stroke();
 
           sctx.strokeStyle = theme.roadInner;
-          sctx.lineWidth = 30;
+          sctx.lineWidth = 28;
           sctx.stroke();
 
           sctx.strokeStyle = 'rgba(255, 216, 128, 0.45)';
@@ -12413,7 +13145,25 @@
           sctx.stroke();
           sctx.setLineDash([]);
 
-          // 3. 章節前進營地（安全區）
+          // 2b. 木造渡河橋樑
+          (layout.bridges || []).forEach((br) => {
+            sctx.save();
+            sctx.translate(br.x, br.y);
+            sctx.rotate(br.angle || 0);
+            sctx.fillStyle = '#7a4d25';
+            sctx.fillRect(-br.w * 0.5, -br.h * 0.5, br.w, br.h);
+            sctx.strokeStyle = '#ffd87a';
+            sctx.lineWidth = 1.6;
+            sctx.strokeRect(-br.w * 0.5, -br.h * 0.5, br.w, br.h);
+            sctx.strokeStyle = '#3d220c';
+            sctx.lineWidth = 1.2;
+            for (let px = -br.w * 0.36; px <= br.w * 0.36; px += 8) {
+              sctx.beginPath(); sctx.moveTo(px, -br.h * 0.5); sctx.lineTo(px, br.h * 0.5); sctx.stroke();
+            }
+            sctx.restore();
+          });
+
+          // 3. 章節獨立位置前進營地（安全區）
           sctx.fillStyle = 'rgba(34, 68, 62, 0.58)';
           sctx.fillRect(cz.x, cz.y, cz.w, cz.h);
           sctx.strokeStyle = 'rgba(84, 240, 120, 0.68)';
@@ -12425,24 +13175,25 @@
           sctx.fillStyle = '#a4ffbb';
           sctx.fillText(theme.campLabel, cz.x + 8, cz.y + cz.h - 8);
 
-          // 4. 章節四大關鍵節點石台底座
+          // 4. 章節四大關鍵節點石台底座（套用守將專屬色框識別）
           activeCh.nodes.forEach((nd) => {
             const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
             const isPuzzle = nd.type === 'puzzle';
             const isDual = nd.type === 'dual_battle';
+            const bossSig = !isPuzzle ? resolveBossVisual(nd, 0) : null;
             const padR = isDual ? 46 : 36;
             sctx.fillStyle = cleared
               ? 'rgba(42, 86, 76, 0.58)'
               : isPuzzle
                 ? 'rgba(32, 62, 98, 0.62)'
                 : isDual
-                  ? 'rgba(116, 22, 34, 0.62)'
-                  : 'rgba(92, 34, 38, 0.56)';
+                  ? 'rgba(92, 20, 44, 0.66)'
+                  : 'rgba(66, 28, 36, 0.58)';
             sctx.beginPath();
             sctx.arc(nd.x, nd.y, padR, 0, Math.PI * 2);
             sctx.fill();
-            sctx.strokeStyle = cleared ? '#ffd84d' : isPuzzle ? '#4de3ff' : '#ff7b7b';
-            sctx.lineWidth = 2;
+            sctx.strokeStyle = cleared ? '#ffd84d' : isPuzzle ? '#4de3ff' : (bossSig ? bossSig.frameColor : '#ff7b7b');
+            sctx.lineWidth = isDual ? 2.6 : 2;
             sctx.stroke();
 
             // 城門或機關像素紋理
@@ -12453,7 +13204,7 @@
             } else {
               sctx.fillStyle = cleared ? '#4e5f7a' : '#5e4346';
               sctx.fillRect(nd.x - 24, nd.y - padR + 4, 48, 10);
-              sctx.strokeStyle = '#1f161b';
+              sctx.strokeStyle = cleared ? '#ffd84d' : (bossSig ? bossSig.frameColor : '#1f161b');
               sctx.lineWidth = 1.5;
               sctx.strokeRect(nd.x - 24, nd.y - padR + 4, 48, 10);
             }
@@ -12605,6 +13356,27 @@
           });
           mapRuntime.spritePool.set(id, sp);
         });
+      }
+
+      function ensureSpriteInPool(id, customPreset) {
+        const existing = mapRuntime.spritePool.get(id);
+        if (existing && !existing.destroyed) return existing;
+        const preset = customPreset || allyRosterPresets[id] || enemyRosterPresets[id];
+        if (!preset) return null;
+        const sp = new ShinVoxelSprite(null, {
+          characterId: preset.id,
+          preset,
+          size: 44,
+          autoSize: false,
+          variant: 'row',
+          supersample: 1.25,
+          maxScale: 1.75,
+          maxBackingPx: 56,
+          fpsLimit: 12,
+          phaseOffsetMs: (mapRuntime.spritePool.size * 19) % 120
+        });
+        mapRuntime.spritePool.set(id, sp);
+        return sp;
       }
 
       function destroySpritePool() {
@@ -12840,6 +13612,48 @@
         }, 240);
       }
 
+      function applyBossConfirmVisual(visual, fightLabel, isDual = false, dualWave1Name = '', dualWave2Name = '') {
+        const sig = visual || BOSS_VISUAL_SIGNATURES.bakukoshin;
+        const preset = getBossVoxelPreset(sig);
+        if (DOM.bossConfirmDialog) {
+          DOM.bossConfirmDialog.style.setProperty('--boss-frame', sig.frameColor);
+        }
+        if (DOM.bossConfirmPortrait) {
+          DOM.bossConfirmPortrait.style.borderColor = sig.frameColor;
+          DOM.bossConfirmPortrait.style.background = sig.slotBg || preset.palette.slotBg;
+          DOM.bossConfirmPortrait.style.boxShadow = `0 0 12px ${sig.frameColor}55`;
+        }
+        if (DOM.bossConfirmBadges) {
+          const dualChip = isDual
+            ? `<span class="boss-class-chip" style="--boss-frame:#ffd84d;">⚔ 雙連戰：${dualWave1Name} → ${dualWave2Name}</span>`
+            : '';
+          DOM.bossConfirmBadges.innerHTML = `<span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">${sig.classIcon} ${sig.unitClass}</span><span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">【${sig.cornerTag}】</span>${dualChip}`;
+        }
+        if (DOM.btnBossFight) {
+          DOM.btnBossFight.textContent = fightLabel || '立即迎戰！';
+        }
+        destroyBossDialogSprite();
+        if (DOM.bossConfirmPortrait) {
+          mapRuntime.bossDialogSprite = new ShinVoxelSprite(DOM.bossConfirmPortrait, {
+            characterId: preset.id,
+            preset,
+            size: 72,
+            autoSize: false,
+            variant: 'bust',
+            supersample: 1.5,
+            maxScale: 2.4,
+            maxBackingPx: 180
+          });
+          const corner = document.createElement('span');
+          corner.className = 'boss-portrait-corner';
+          corner.id = 'boss-confirm-corner';
+          corner.textContent = `${sig.classIcon}${sig.cornerTag}`;
+          corner.style.borderColor = sig.frameColor;
+          corner.style.color = sig.frameColor;
+          DOM.bossConfirmPortrait.appendChild(corner);
+        }
+      }
+
       function openBossConfirm() {
         if (!DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
         bossDialogMode = 'boss';
@@ -12856,19 +13670,7 @@
         DOM.bossConfirmDesc.textContent =
           `領隊「${leader.name}」率領 ${aliveCount}/${state.allies.length} 名將士抵達隘口！前方為縛虎申＋魏軍主力（4 護衛），擊敗後即打通蛇甘平原並開啟後方「王騎令旗金箱」！是否立即開戰？`;
 
-        destroyBossDialogSprite();
-        if (DOM.bossConfirmPortrait) {
-          mapRuntime.bossDialogSprite = new ShinVoxelSprite(DOM.bossConfirmPortrait, {
-            characterId: 'bakukoshin',
-            preset: enemyRosterPresets.bakukoshin,
-            size: 72,
-            autoSize: false,
-            variant: 'bust',
-            supersample: 1.5,
-            maxScale: 2.4,
-            maxBackingPx: 180
-          });
-        }
+        applyBossConfirmVisual(BOSS_VISUAL_SIGNATURES.bakukoshin, '迎戰縛虎申！', false);
         DOM.bossConfirmDialog.returnValue = '';
         DOM.bossConfirmDialog.showModal();
       }
@@ -12887,27 +13689,16 @@
         DOM.bossConfirmDesc.textContent =
           '高難度追加戰役：縛虎申精銳再臨（兵力 +25%、武力 +6）！獲勝可獲得大量軍功並解鎖「🐉 天下大將軍」勳章！是否出戰？';
 
-        destroyBossDialogSprite();
-        if (DOM.bossConfirmPortrait) {
-          mapRuntime.bossDialogSprite = new ShinVoxelSprite(DOM.bossConfirmPortrait, {
-            characterId: 'bakukoshin',
-            preset: enemyRosterPresets.bakukoshin,
-            size: 72,
-            autoSize: false,
-            variant: 'bust',
-            supersample: 1.5,
-            maxScale: 2.4,
-            maxBackingPx: 180
-          });
-        }
+        applyBossConfirmVisual(BOSS_VISUAL_SIGNATURES.bakukoshin_elite, '迎戰精銳旗本！', false);
         DOM.bossConfirmDialog.returnValue = '';
         DOM.bossConfirmDialog.showModal();
       }
 
       function stepBackFromNode(node) {
         if (!node) return;
-        const dx = MAP_CONFIG.spawn.x - node.x;
-        const dy = MAP_CONFIG.spawn.y - node.y;
+        const sp = CampaignEngine.getMapSpawn();
+        const dx = sp.x - node.x;
+        const dy = sp.y - node.y;
         const dist = Math.max(1, Math.hypot(dx, dy));
         mapState.x = clamp(node.x + (dx / dist) * 52, 32, MAP_CONFIG.width - 32);
         mapState.y = clamp(node.y + (dy / dist) * 52, 32, MAP_CONFIG.height - 32);
@@ -12931,19 +13722,18 @@
         DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
         DOM.bossConfirmDesc.textContent = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
 
-        destroyBossDialogSprite();
-        if (DOM.bossConfirmPortrait) {
-          mapRuntime.bossDialogSprite = new ShinVoxelSprite(DOM.bossConfirmPortrait, {
-            characterId: 'bakukoshin',
-            preset: enemyRosterPresets.bakukoshin,
-            size: 72,
-            autoSize: false,
-            variant: 'bust',
-            supersample: 1.5,
-            maxScale: 2.4,
-            maxBackingPx: 180
-          });
-        }
+        const isDual = node.type === 'dual_battle' && Array.isArray(node.waves) && node.waves.length > 1;
+        const flagshipSig = isDual
+          ? (resolveBossVisual(node, 1) || resolveBossVisual(node, 0))
+          : resolveBossVisual(node, 0);
+        const leadName = isDual ? node.waves[1].bossName : (node.bossName || node.label);
+        applyBossConfirmVisual(
+          flagshipSig,
+          isDual ? `迎戰雙連戰・${leadName}！` : `迎戰${leadName}！`,
+          isDual,
+          isDual ? node.waves[0].bossName : '',
+          isDual ? node.waves[1].bossName : ''
+        );
         DOM.bossConfirmDialog.returnValue = '';
         DOM.bossConfirmDialog.showModal();
       }
@@ -12984,6 +13774,9 @@
           if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
           mapRuntime.encounterLocked = false;
           const enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+          if (enemies[0]) {
+            enemies[0].bossKey = isElite ? 'bakukoshin_elite' : 'bakukoshin';
+          }
           if (isElite) {
             enemies.forEach((e) => {
               e.maxHp = Math.round((e.maxHp * 1.25) / 10) * 10;
@@ -13328,7 +14121,7 @@
         const t = nowMs / 1000;
         const vw = mapRuntime.viewW;
         const vh = mapRuntime.viewH;
-        const cz = MAP_CONFIG.campZone;
+        const cz = CampaignEngine.getMapCampZone();
         const bg = MAP_CONFIG.bossGate;
 
         ctx.save();
@@ -13344,16 +14137,16 @@
 
         // 2. 動態營地篝火微光
         const firePulse = 14 + Math.sin(t * 7) * 3;
-        const fireGrad = ctx.createRadialGradient(cz.x + 168, cz.y + 52, 2, cz.x + 168, cz.y + 52, firePulse);
+        const fireGrad = ctx.createRadialGradient(cz.x + cz.w - 28, cz.y + 48, 2, cz.x + cz.w - 28, cz.y + 48, firePulse);
         fireGrad.addColorStop(0, 'rgba(255, 224, 96, 0.9)');
         fireGrad.addColorStop(0.5, 'rgba(255, 118, 42, 0.45)');
         fireGrad.addColorStop(1, 'rgba(255, 100, 30, 0)');
         ctx.fillStyle = fireGrad;
-        ctx.beginPath(); ctx.arc(cz.x + 168, cz.y + 52, firePulse, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cz.x + cz.w - 28, cz.y + 48, firePulse, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffd84d';
-        ctx.fillRect(cz.x + 165, cz.y + 49, 6, 6);
+        ctx.fillRect(cz.x + cz.w - 31, cz.y + 45, 6, 6);
 
-        // 3–5. 依章節繪製動態場景元素（Ch.2–Ch.4/Ch.8 四大關鍵節點 vs Ch.1 草叢/隘口/寶箱）
+        // 3–5. 依章節繪製動態場景元素（Ch.2–Ch.8 四大關鍵節點 vs Ch.1 草叢/隘口/寶箱）
         const isNodeCh = CampaignEngine.isNodeChapter();
         const activeCh = isNodeCh ? CampaignEngine.getActiveChapter() : null;
         const theme = isNodeCh ? CampaignEngine.getMapTheme(activeCh.id) : null;
@@ -13366,14 +14159,15 @@
             const unlocked = CampaignEngine.isNodeUnlocked(activeCh.id, nd.id);
             const isNext = Boolean(nextNode && nextNode.id === nd.id);
             const isPuzzle = nd.type === 'puzzle';
+            const bossSig = !isPuzzle ? resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0) : null;
             const ringR = (nd.type === 'dual_battle' ? 40 : 30) + (isNext ? Math.sin(t * 5) * 3 : 0);
 
             ctx.strokeStyle = cleared
               ? 'rgba(255, 216, 77, 0.55)'
               : isNext
-                ? (isPuzzle ? `rgba(77, 227, 255, ${0.55 + Math.sin(t * 5) * 0.3})` : `rgba(255, 92, 92, ${0.55 + Math.sin(t * 5) * 0.3})`)
+                ? (isPuzzle ? `rgba(77, 227, 255, ${0.55 + Math.sin(t * 5) * 0.3})` : (bossSig ? bossSig.frameColor : `rgba(255, 92, 92, ${0.55 + Math.sin(t * 5) * 0.3})`))
                 : 'rgba(160, 174, 200, 0.35)';
-            ctx.lineWidth = isNext ? 2.2 : 1.4;
+            ctx.lineWidth = isNext ? 2.4 : 1.4;
             ctx.setLineDash([6, 4]);
             ctx.beginPath();
             ctx.arc(nd.x, nd.y, ringR, 0, Math.PI * 2);
@@ -13558,13 +14352,22 @@
           activeCh.nodes.forEach((nd) => {
             if (nd.type === 'puzzle' || CampaignEngine.isNodeCleared(activeCh.id, nd.id)) return;
             const isFinal = Boolean(finalNd && finalNd.id === nd.id);
-            const spriteId = (isFinal || nd.order >= 3) ? 'bakukoshin' : (nd.order === 1 ? 'wei_inf_a' : 'wei_arc_a');
-            const size = isFinal ? 44 : 38;
+            const sig = resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0);
+            const preset = sig ? getBossVoxelPreset(sig) : null;
+            const spriteId = preset ? preset.id : ((isFinal || nd.order >= 3) ? 'bakukoshin' : 'wei_inf_a');
+            if (preset) ensureSpriteInPool(spriteId, preset);
+            const size = isFinal ? 45 : 39;
+            const unlocked = CampaignEngine.isNodeUnlocked(activeCh.id, nd.id);
+            const guardianName = nd.type === 'dual_battle' && Array.isArray(nd.waves) && nd.waves[1]
+              ? `${sig ? sig.classIcon : '👑'}${nd.waves[1].bossName}`
+              : `${sig ? sig.classIcon : '⚔'}${nd.bossName || nd.label}`;
             drawables.push({
               y: nd.y,
               draw: () => drawUnitSprite(spriteId, nd.x, nd.y, -1, false, nd.order, {
                 size,
-                ringColor: CampaignEngine.isNodeUnlocked(activeCh.id, nd.id) ? 'rgba(255, 84, 84, 0.85)' : 'rgba(140, 152, 180, 0.45)'
+                ringColor: unlocked ? (sig ? sig.frameColor : 'rgba(255, 84, 84, 0.88)') : 'rgba(140, 152, 180, 0.45)',
+                label: unlocked ? guardianName : '',
+                labelColor: sig ? sig.frameColor : '#ff9c9c'
               })
             });
           });
@@ -13582,7 +14385,7 @@
             draw: () => drawUnitSprite('bakukoshin', bg.bossX, bg.bossY, -1, false, 0, {
               size: 44,
               ringColor: 'rgba(255, 84, 84, 0.88)',
-              label: '縛虎申',
+              label: '⚔縛虎申',
               labelColor: '#ff7e7e'
             })
           });
@@ -13615,13 +14418,29 @@
         ctx.lineWidth = 1;
         ctx.strokeRect(mmX, mmY, mmW, mmH);
 
+        if (isNodeCh && activeCh) {
+          const lay = CampaignEngine.getMapLayout(activeCh.id) || {};
+          // 迷你圖河川與關牆特徵
+          (lay.rivers || []).forEach((rv) => {
+            ctx.strokeStyle = 'rgba(77, 180, 235, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            rv.pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(mmX + px * sx, mmY + py * sy) : ctx.lineTo(mmX + px * sx, mmY + py * sy)));
+            ctx.stroke();
+          });
+          (lay.walls || []).forEach((w) => {
+            ctx.fillStyle = 'rgba(180, 152, 138, 0.65)';
+            ctx.fillRect(mmX + w.x * sx, mmY + w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+          });
+        }
         ctx.fillStyle = 'rgba(84, 240, 120, 0.55)';
         ctx.fillRect(mmX + cz.x * sx, mmY + cz.y * sy, cz.w * sx, cz.h * sy);
         if (isNodeCh && activeCh) {
           activeCh.nodes.forEach((nd) => {
             const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
             const isNext = Boolean(nextNode && nextNode.id === nd.id);
-            ctx.fillStyle = cleared ? '#ffd84d' : isNext ? (nd.type === 'puzzle' ? '#4de3ff' : '#ff5454') : '#7b87a4';
+            const sig = nd.type !== 'puzzle' ? resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0) : null;
+            ctx.fillStyle = cleared ? '#ffd84d' : isNext ? (nd.type === 'puzzle' ? '#4de3ff' : (sig ? sig.frameColor : '#ff5454')) : '#7b87a4';
             ctx.fillRect(mmX + nd.x * sx - 2.5, mmY + nd.y * sy - 2.5, 5, 5);
           });
         } else {
@@ -14675,10 +15494,221 @@
         if (next) next.addEventListener('click', () => { RetroSFX.click(); manualPage = Math.min(MANUAL_PAGES.length - 1, manualPage + 1); renderManual(); });
       }
 
+      let selectedAtlasChId = null;
+
+      function renderWorldAtlasCanvas(canvas, selectedChId) {
+        if (!canvas) return;
+        const actx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        actx.clearRect(0, 0, W, H);
+
+        // 1. 東海／南海深藍波紋底色（仿古輿圖海域）
+        const seaGrad = actx.createLinearGradient(0, 0, W, H);
+        seaGrad.addColorStop(0, '#193b52');
+        seaGrad.addColorStop(1, '#265c78');
+        actx.fillStyle = seaGrad;
+        actx.fillRect(0, 0, W, H);
+
+        // 海面像素波紋
+        actx.strokeStyle = 'rgba(175, 228, 255, 0.14)';
+        actx.lineWidth = 1;
+        for (let wy = 24; wy < H - 12; wy += 24) {
+          for (let wx = 30; wx < W - 20; wx += 54) {
+            actx.beginPath();
+            actx.moveTo(wx, wy);
+            actx.quadraticCurveTo(wx + 8, wy - 3, wx + 16, wy);
+            actx.stroke();
+          }
+        }
+
+        // 2. 戰國中原羊皮紙大陸板塊（融合經典彩繪羊皮圖與 FC 吞食像素大陸感）
+        actx.save();
+        actx.beginPath();
+        actx.moveTo(14, 18);
+        actx.lineTo(W * 0.88, 16);
+        actx.lineTo(W * 0.94, H * 0.24);
+        actx.lineTo(W * 0.89, H * 0.42);
+        actx.lineTo(W * 0.95, H * 0.56);
+        actx.lineTo(W * 0.85, H * 0.74);
+        actx.lineTo(W * 0.78, H * 0.90);
+        actx.lineTo(W * 0.52, H * 0.92);
+        actx.lineTo(W * 0.30, H * 0.88);
+        actx.lineTo(14, H * 0.86);
+        actx.closePath();
+
+        // 海岸淺灘暈邊
+        actx.strokeStyle = 'rgba(232, 198, 134, 0.48)';
+        actx.lineWidth = 8;
+        actx.stroke();
+
+        const landGrad = actx.createLinearGradient(0, 0, W, H);
+        landGrad.addColorStop(0, '#d8b474');
+        landGrad.addColorStop(0.5, '#e7c98f');
+        landGrad.addColorStop(1, '#cca362');
+        actx.fillStyle = landGrad;
+        actx.fill();
+        actx.strokeStyle = '#5c3c1b';
+        actx.lineWidth = 2;
+        actx.stroke();
+
+        // 限制內部繪圖於大陸輪廓內
+        actx.clip();
+
+        // 區域地貌色塊（北境草場、西秦高地、中原綠谷）
+        const blobs = [
+          [W * 0.72, H * 0.32, 84, 48, 'rgba(138, 168, 86, 0.28)'],
+          [W * 0.58, H * 0.64, 96, 52, 'rgba(110, 156, 76, 0.26)'],
+          [W * 0.22, H * 0.56, 76, 54, 'rgba(156, 118, 68, 0.24)'],
+          [W * 0.44, H * 0.26, 70, 42, 'rgba(124, 146, 78, 0.24)']
+        ];
+        blobs.forEach(([bx, by, rx, ry, col]) => {
+          actx.fillStyle = col;
+          actx.beginPath(); actx.ellipse(bx, by, rx, ry, -0.15, 0, Math.PI * 2); actx.fill();
+        });
+
+        // 3. 黃河／渭水／漳水河川脈絡
+        const atlasRivers = [
+          { w: 6, pts: [[24, H * 0.56], [W * 0.22, H * 0.53], [W * 0.37, H * 0.48], [W * 0.47, H * 0.38], [W * 0.65, H * 0.36], [W * 0.88, H * 0.28]] },
+          { w: 4.5, pts: [[W * 0.36, H * 0.49], [W * 0.50, H * 0.62], [W * 0.68, H * 0.66], [W * 0.88, H * 0.60]] },
+          { w: 3.5, pts: [[W * 0.46, 20], [W * 0.52, H * 0.22], [W * 0.64, H * 0.35]] }
+        ];
+        atlasRivers.forEach((rv) => {
+          actx.lineCap = 'round';
+          actx.lineJoin = 'round';
+          actx.strokeStyle = '#387699';
+          actx.lineWidth = rv.w + 2;
+          actx.beginPath();
+          rv.pts.forEach(([px, py], i) => (i === 0 ? actx.moveTo(px, py) : actx.lineTo(px, py)));
+          actx.stroke();
+          actx.strokeStyle = '#6ec2e8';
+          actx.lineWidth = rv.w * 0.55;
+          actx.stroke();
+        });
+
+        // 4. 經典像素層疊山巒（秦嶺、太行、函谷山脈）
+        const atlasPeaks = [
+          [W * 0.14, H * 0.32], [W * 0.20, H * 0.26], [W * 0.29, H * 0.22],
+          [W * 0.31, H * 0.46], [W * 0.39, H * 0.41], [W * 0.49, H * 0.19],
+          [W * 0.55, H * 0.16], [W * 0.45, H * 0.56], [W * 0.28, H * 0.77],
+          [W * 0.42, H * 0.78], [W * 0.68, H * 0.77], [W * 0.78, H * 0.56]
+        ];
+        atlasPeaks.forEach(([mx, my]) => {
+          actx.fillStyle = '#73502c';
+          actx.beginPath();
+          actx.moveTo(mx, my - 10); actx.lineTo(mx + 12, my + 5); actx.lineTo(mx - 12, my + 5);
+          actx.closePath(); actx.fill();
+          actx.fillStyle = '#b5884a';
+          actx.beginPath();
+          actx.moveTo(mx, my - 10); actx.lineTo(mx + 2, my + 5); actx.lineTo(mx - 12, my + 5);
+          actx.closePath(); actx.fill();
+          actx.fillStyle = '#f8e6bd';
+          actx.beginPath();
+          actx.moveTo(mx, my - 10); actx.lineTo(mx + 4, my - 4); actx.lineTo(mx - 4, my - 4);
+          actx.closePath(); actx.fill();
+          actx.strokeStyle = '#33200f';
+          actx.lineWidth = 1;
+          actx.beginPath();
+          actx.moveTo(mx, my - 10); actx.lineTo(mx + 12, my + 5); actx.lineTo(mx - 12, my + 5);
+          actx.closePath(); actx.stroke();
+        });
+        actx.restore();
+
+        // 5. 古典羊皮畫框與北向羅盤標誌
+        actx.strokeStyle = '#6b4922';
+        actx.lineWidth = 3;
+        actx.strokeRect(2, 2, W - 4, H - 4);
+        actx.fillStyle = 'rgba(20, 14, 10, 0.75)';
+        actx.fillRect(8, 8, 22, 22);
+        actx.strokeStyle = '#ffd87a';
+        actx.lineWidth = 1;
+        actx.strokeRect(8, 8, 22, 22);
+        actx.fillStyle = '#ffd87a';
+        actx.font = 'bold 10px monospace';
+        actx.textAlign = 'center';
+        actx.fillText('N', 19, 18);
+        actx.fillText('▲', 19, 27);
+
+        // 6. 飛信隊八章遠征虛線軌跡
+        actx.save();
+        actx.strokeStyle = 'rgba(138, 36, 24, 0.65)';
+        actx.lineWidth = 2;
+        actx.setLineDash([5, 4]);
+        actx.beginPath();
+        CAMPAIGN_CHAPTERS.forEach((ch, idx) => {
+          const ap = ch.atlasPos || { x: 0.15 + idx * 0.1, y: 0.5 };
+          const px = ap.x * W;
+          const py = ap.y * H;
+          if (idx === 0) actx.moveTo(px, py);
+          else actx.lineTo(px, py);
+        });
+        actx.stroke();
+        actx.setLineDash([]);
+        actx.restore();
+
+        // 7. 八章據點圖釘＋區域標籤（依守將色框上色）
+        CAMPAIGN_CHAPTERS.forEach((ch) => {
+          const ap = ch.atlasPos || { x: 0.5, y: 0.5, lvTag: `Lv.${ch.order}` };
+          const px = ap.x * W;
+          const py = ap.y * H;
+          const prog = CampaignEngine.getProgress(ch.id);
+          const isActive = ch.id === campaignState.activeChapterId;
+          const isSelected = ch.id === selectedChId;
+          const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
+
+          // 選中或當前章節發光外圈
+          if (isSelected || isActive) {
+            actx.strokeStyle = isSelected ? '#ffffff' : '#ffd84d';
+            actx.lineWidth = isSelected ? 2.5 : 1.8;
+            actx.beginPath();
+            actx.arc(px, py, isSelected ? 13 : 11, 0, Math.PI * 2);
+            actx.stroke();
+          }
+
+          // 據點底座
+          actx.fillStyle = prog.cleared ? '#22593a' : '#1b1d2e';
+          actx.beginPath();
+          actx.arc(px, py, 8.5, 0, Math.PI * 2);
+          actx.fill();
+          actx.strokeStyle = prog.cleared ? '#ffd84d' : bossSig.frameColor;
+          actx.lineWidth = 2;
+          actx.stroke();
+
+          // 據點核心符號
+          actx.fillStyle = prog.cleared ? '#ffd84d' : '#ffffff';
+          actx.font = 'bold 9px "Noto Sans TC", monospace';
+          actx.textAlign = 'center';
+          actx.fillText(prog.cleared ? '★' : String(ch.order), px, py + 3.2);
+
+          // 精簡羊皮標牌（不遮擋相鄰據點）
+          const shortLbl = ch.shortTitle.replace(/^Ch\.\d+\s*/, '');
+          const tagText = `${ch.order}.${shortLbl}`;
+          actx.font = 'bold 10px "Noto Sans TC", monospace';
+          const tw = actx.measureText(tagText).width + 8;
+          const tx = clamp(px - tw * 0.5, 6, W - tw - 6);
+          const ty = py > H * 0.72 ? py - 24 : py + 11;
+          actx.fillStyle = isSelected ? 'rgba(18, 28, 52, 0.96)' : 'rgba(255, 248, 232, 0.92)';
+          actx.fillRect(tx, ty, tw, 14);
+          actx.strokeStyle = isSelected ? '#ffd84d' : (prog.cleared ? '#2a7a48' : '#5e401d');
+          actx.lineWidth = isSelected ? 1.6 : 1;
+          actx.strokeRect(tx, ty, tw, 14);
+          actx.fillStyle = isSelected ? '#ffd84d' : '#1b140d';
+          actx.textAlign = 'center';
+          actx.fillText(tagText, tx + tw * 0.5, ty + 10.5);
+        });
+      }
+
       function renderCampaign() {
         destroyCodexSprite();
         const activeCh = CampaignEngine.getActiveChapter();
         const activeProg = CampaignEngine.getProgress(activeCh.id);
+        if (!selectedAtlasChId || !CAMPAIGN_CHAPTER_MAP[selectedAtlasChId]) {
+          selectedAtlasChId = activeCh.id;
+        }
+        const totalClearedCh = CAMPAIGN_CHAPTERS.filter((c) => CampaignEngine.getProgress(c.id).cleared).length;
+        const totalItemsFound = CAMPAIGN_CHAPTERS.reduce((sum, c) => sum + CampaignEngine.getProgress(c.id).foundItems.length, 0);
+        const totalItemsAll = CAMPAIGN_CHAPTERS.reduce((sum, c) => sum + (c.hiddenItems || []).length, 0);
+
         const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
         const badgeText = MuseCopy.getHeaderBadge();
         const rawHint = isKid ? activeCh.puzzleHint.kidHint : activeCh.puzzleHint.shortHint;
@@ -14692,6 +15722,16 @@
           : '';
 
         DOM.hubBody.innerHTML = `
+          <div class="world-atlas-box">
+            <div class="world-atlas-head">
+              <span>🗺 天下輿圖・戰國八章總覽（點據點預覽／出陣）</span>
+              <span class="world-atlas-stats">制霸 ${totalClearedCh}/${CAMPAIGN_CHAPTERS.length}｜暗寶 ${totalItemsFound}/${totalItemsAll}</span>
+            </div>
+            <div class="world-atlas-canvas-wrap">
+              <canvas id="world-atlas-canvas" width="480" height="300" aria-label="戰國天下輿圖，點擊各章據點切換戰役"></canvas>
+            </div>
+            <div class="world-atlas-callout" id="world-atlas-callout"></div>
+          </div>
           <div class="campaign-hint-card">
             <div class="campaign-hint-head">
               <span>📜 ${activeCh.puzzleHint.title}（${activeCh.shortTitle}）</span>
@@ -14708,6 +15748,7 @@
               const isPlayable = ch.status === 'playable';
               const totalNodes = (ch.nodes || []).length;
               const clearedCount = prog.clearedNodes.length;
+              const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
               const statusTag = prog.cleared
                 ? '★ 已通關'
                 : isActive
@@ -14717,10 +15758,11 @@
                     : '骨架待開';
               const btnLabel = isActive ? '▶ 進地圖' : '▶ 切換章節';
               return `
-                <div class="campaign-card ${isActive ? 'is-active' : ''} ${isPlayable ? '' : 'is-roadmap'}">
+                <div class="campaign-card ${isActive ? 'is-active' : ''} ${isPlayable ? '' : 'is-roadmap'}" style="border-left:3px solid ${bossSig.frameColor};">
                   <div class="campaign-card-head">
                     <span class="campaign-card-title">${MuseCopy.truncate(ch.title, 18, 'truncate_ellipsis')}</span>
                     <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                      <span class="boss-corner-pill" style="--boss-frame:${bossSig.frameColor};">${bossSig.classIcon}${bossSig.cornerTag}</span>
                       <span class="hud-tag">${statusTag}</span>
                       ${isPlayable
                         ? `<button type="button" class="seg-btn ${isActive ? 'is-active' : ''}" data-switch-ch="${ch.id}">${btnLabel}</button>`
@@ -14742,6 +15784,66 @@
             }).join('')}
           </div>
         `;
+
+        const atlasCanvas = document.getElementById('world-atlas-canvas');
+        const calloutEl = document.getElementById('world-atlas-callout');
+
+        function syncAtlasCallout() {
+          const ch = CampaignEngine.getChapter(selectedAtlasChId);
+          const prog = CampaignEngine.getProgress(ch.id);
+          const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
+          const ap = ch.atlasPos || { region: ch.terrain, lvTag: `Lv.${ch.order}` };
+          const isCur = ch.id === campaignState.activeChapterId;
+          if (calloutEl) {
+            calloutEl.style.setProperty('--atlas-accent', bossSig.frameColor);
+            calloutEl.innerHTML = `
+              <div class="world-atlas-callout-info">
+                <div class="world-atlas-callout-title">📍 ${ch.shortTitle}・${ap.region}（${ap.lvTag}）</div>
+                <div class="world-atlas-callout-sub">${bossSig.classIcon} ${bossSig.unitClass}【${bossSig.cornerTag}】｜節點 ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}</div>
+              </div>
+              <button type="button" class="seg-btn is-active" id="btn-atlas-launch" data-atlas-ch="${ch.id}">${isCur ? '▶ 進地圖' : '▶ 出陣'}</button>
+            `;
+            const launchBtn = document.getElementById('btn-atlas-launch');
+            if (launchBtn) {
+              launchBtn.addEventListener('click', () => {
+                DOM.hubDialog.close();
+                CampaignEngine.switchChapter(ch.id, { enterMap: true });
+              });
+            }
+          }
+          renderWorldAtlasCanvas(atlasCanvas, selectedAtlasChId);
+        }
+
+        syncAtlasCallout();
+
+        if (atlasCanvas) {
+          let lastTapCh = null;
+          let lastTapMs = 0;
+          atlasCanvas.addEventListener('click', (e) => {
+            const rect = atlasCanvas.getBoundingClientRect();
+            const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+            const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+            let bestCh = null;
+            let bestDist = 0.14;
+            CAMPAIGN_CHAPTERS.forEach((ch) => {
+              const ap = ch.atlasPos || { x: 0.5, y: 0.5 };
+              const d = Math.hypot(nx - ap.x, ny - ap.y);
+              if (d < bestDist) { bestDist = d; bestCh = ch; }
+            });
+            if (!bestCh) return;
+            RetroSFX.click();
+            const now = Date.now();
+            if (lastTapCh === bestCh.id && now - lastTapMs < 450) {
+              DOM.hubDialog.close();
+              CampaignEngine.switchChapter(bestCh.id, { enterMap: true });
+              return;
+            }
+            lastTapCh = bestCh.id;
+            lastTapMs = now;
+            selectedAtlasChId = bestCh.id;
+            syncAtlasCallout();
+          });
+        }
 
         const listEl = document.getElementById('campaign-list');
         if (listEl) {
@@ -15281,6 +16383,17 @@
         returnToTitle();
       });
     }
+    if (DOM.mapHudTitle) {
+      const openAtlasFromMap = () => {
+        if (state.gamePhase !== 'map') return;
+        RetroSFX.click();
+        CampHub.open('campaign');
+      };
+      DOM.mapHudTitle.addEventListener('click', openAtlasFromMap);
+      DOM.mapHudTitle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAtlasFromMap(); }
+      });
+    }
     if (DOM.btnMapCampHeal) {
       DOM.btnMapCampHeal.addEventListener('click', () => MapExplorer.campRest());
     }
@@ -15385,9 +16498,10 @@
           state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
           if (v2Progress.oukiUnlocked) ensureOukiInParty(true);
           state.sp = state.maxSp;
-          mapState.x = MAP_CONFIG.spawn.x;
-          mapState.y = MAP_CONFIG.spawn.y;
-          mapState.facing = MAP_CONFIG.spawn.facing;
+          const sp = CampaignEngine.getMapSpawn(activeCh.id);
+          mapState.x = sp.x;
+          mapState.y = sp.y;
+          mapState.facing = sp.facing;
           mapState.zone = 'camp';
           mapState.trail = createDefaultTrail(mapState.x, mapState.y, mapState.facing);
           enterMapPhase({
