@@ -2009,7 +2009,52 @@
 
     const RetroSFX = (() => {
       let ctx = null;
+      let masterGain = null;
+      let bgmGain = null;
+      let bgmFilter = null;
+      let sfxGain = null;
+      let sfxFilter = null;
+      let noiseBuffer = null;
       let enabled = true;
+
+      let bgmMode = 'none'; // 'none' | 'battle' | 'duel'
+      let schedulerTimer = null;
+      let fadeTimer = null;
+      let suspendTimer = null;
+      let nextNoteTime = 0;
+      let stepIndex = 0;
+      let barIndex = 0;
+      let scheduledBeats = 0;
+      let gongCount = 0;
+
+      const BGM_PRESETS = {
+        // 蛇甘平原戰鼓：低頻大鼓脈衝＋低音量號角點綴，避免高頻刺耳
+        battle: {
+          stepSec: 0.34,
+          tight: false,
+          targetGain: 0.85,
+          drums: [1.0, 0, 0.56, 0.40, 0.86, 0, 0.52, 0],
+          hornCycleBars: 6,
+          horns: {
+            '0:0': { freq: 146.83, dur: 1.45, level: 0.028 }, // D3
+            '2:0': { freq: 110.00, dur: 1.20, level: 0.026 }, // A2
+            '2:4': { freq: 146.83, dur: 1.10, level: 0.024 }, // D3
+            '4:0': { freq: 164.81, dur: 1.35, level: 0.024 }  // E3
+          }
+        },
+        // 一騎討單挑：較緊湊鼓點與低沉張力號角
+        duel: {
+          stepSec: 0.215,
+          tight: true,
+          targetGain: 0.90,
+          drums: [1.0, 0.42, 0.72, 0, 0.94, 0.46, 0.78, 0.54],
+          hornCycleBars: 4,
+          horns: {
+            '1:0': { freq: 110.00, dur: 0.78, level: 0.022 }, // A2
+            '3:0': { freq: 146.83, dur: 0.72, level: 0.022 }  // D3
+          }
+        }
+      };
 
       try {
         const raw = localStorage.getItem(PREFS_KEY);
@@ -2023,21 +2068,347 @@
         try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sfx: enabled })); } catch (_) {}
       }
 
+      function createNoiseBuffer(c) {
+        const length = Math.max(1, Math.floor(c.sampleRate * 0.35));
+        const buf = c.createBuffer(1, length, c.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < length; i += 1) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buf;
+      }
+
       function ensureCtx() {
         if (!enabled) return null;
         if (!ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return null;
           ctx = new AudioCtx();
+
+          masterGain = ctx.createGain();
+          masterGain.gain.setValueAtTime(0.85, ctx.currentTime);
+          masterGain.connect(ctx.destination);
+
+          bgmFilter = ctx.createBiquadFilter();
+          bgmFilter.type = 'lowpass';
+          bgmFilter.frequency.setValueAtTime(880, ctx.currentTime);
+          bgmFilter.Q.setValueAtTime(0.7, ctx.currentTime);
+          bgmFilter.connect(masterGain);
+
+          bgmGain = ctx.createGain();
+          bgmGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          bgmGain.connect(bgmFilter);
+
+          sfxFilter = ctx.createBiquadFilter();
+          sfxFilter.type = 'lowpass';
+          sfxFilter.frequency.setValueAtTime(1850, ctx.currentTime);
+          sfxFilter.Q.setValueAtTime(0.65, ctx.currentTime);
+          sfxFilter.connect(masterGain);
+
+          sfxGain = ctx.createGain();
+          sfxGain.gain.setValueAtTime(0.9, ctx.currentTime);
+          sfxGain.connect(sfxFilter);
+
+          noiseBuffer = createNoiseBuffer(ctx);
         }
+        clearTimeout(suspendTimer);
+        suspendTimer = null;
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         return ctx;
+      }
+
+      function fadeParam(param, targetVal, durationSec) {
+        if (!ctx || !param) return;
+        try {
+          const now = ctx.currentTime;
+          const safeTarget = Math.max(0.0001, targetVal);
+          param.cancelScheduledValues(now);
+          param.setValueAtTime(Math.max(0.0001, param.value), now);
+          param.linearRampToValueAtTime(safeTarget, now + Math.max(0.02, durationSec));
+        } catch (_) {}
+      }
+
+      function stopScheduler() {
+        if (schedulerTimer !== null) {
+          clearInterval(schedulerTimer);
+          schedulerTimer = null;
+        }
+        if (fadeTimer !== null) {
+          clearTimeout(fadeTimer);
+          fadeTimer = null;
+        }
+      }
+
+      function scheduleTaiko(c, dest, time, accent = 1, tight = false) {
+        try {
+          // 1. 低頻大鼓基音（低沉胸腔脈衝）
+          const bodyOsc = c.createOscillator();
+          const bodyGain = c.createGain();
+          bodyOsc.type = 'sine';
+          const startFreq = tight ? 126 : 108;
+          const endFreq = tight ? 56 : 46;
+          const dropDur = tight ? 0.11 : 0.20;
+          const tailDur = tight ? 0.20 : 0.34;
+          bodyOsc.frequency.setValueAtTime(startFreq, time);
+          bodyOsc.frequency.exponentialRampToValueAtTime(endFreq, time + dropDur);
+
+          const peak = (tight ? 0.20 : 0.23) * accent;
+          bodyGain.gain.setValueAtTime(0.0001, time);
+          bodyGain.gain.linearRampToValueAtTime(peak, time + 0.008);
+          bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + tailDur);
+          bodyOsc.connect(bodyGain);
+          bodyGain.connect(dest);
+          bodyOsc.start(time);
+          bodyOsc.stop(time + tailDur + 0.02);
+
+          // 2. 鼓皮低中頻共鳴（柔和三角波經低通濾波）
+          const skinOsc = c.createOscillator();
+          const skinFilter = c.createBiquadFilter();
+          const skinGain = c.createGain();
+          skinOsc.type = 'triangle';
+          skinOsc.frequency.setValueAtTime(tight ? 185 : 162, time);
+          skinOsc.frequency.exponentialRampToValueAtTime(tight ? 86 : 72, time + (tight ? 0.09 : 0.15));
+          skinFilter.type = 'lowpass';
+          skinFilter.frequency.setValueAtTime(280, time);
+          skinGain.gain.setValueAtTime(0.0001, time);
+          skinGain.gain.linearRampToValueAtTime(0.085 * accent, time + 0.006);
+          skinGain.gain.exponentialRampToValueAtTime(0.0001, time + (tight ? 0.12 : 0.19));
+          skinOsc.connect(skinFilter);
+          skinFilter.connect(skinGain);
+          skinGain.connect(dest);
+          skinOsc.start(time);
+          skinOsc.stop(time + (tight ? 0.14 : 0.21));
+
+          // 3. 鼓槌擊皮低頻悶響（窄帶低頻雜訊，避免高頻刺耳）
+          if (noiseBuffer) {
+            const noise = c.createBufferSource();
+            noise.buffer = noiseBuffer;
+            const bp = c.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(tight ? 190 : 150, time);
+            bp.Q.setValueAtTime(1.4, time);
+            const nGain = c.createGain();
+            nGain.gain.setValueAtTime(0.0001, time);
+            nGain.gain.linearRampToValueAtTime(0.042 * accent, time + 0.004);
+            nGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+            noise.connect(bp);
+            bp.connect(nGain);
+            nGain.connect(dest);
+            noise.start(time);
+            noise.stop(time + 0.065);
+          }
+        } catch (_) {}
+      }
+
+      function scheduleHorn(c, dest, time, freq, duration, level = 0.026) {
+        try {
+          const lp = c.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.Q.setValueAtTime(1.1, time);
+          lp.frequency.setValueAtTime(240, time);
+          lp.frequency.linearRampToValueAtTime(450, time + Math.min(0.32, duration * 0.4));
+          lp.frequency.linearRampToValueAtTime(280, time + duration);
+
+          const gain = c.createGain();
+          const atk = Math.min(0.18, duration * 0.25);
+          const relStart = Math.max(time + atk, time + duration - 0.34);
+          gain.gain.setValueAtTime(0.0001, time);
+          gain.gain.linearRampToValueAtTime(level, time + atk);
+          gain.gain.setValueAtTime(level * 0.88, relStart);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+          const oscA = c.createOscillator();
+          oscA.type = 'sawtooth';
+          oscA.frequency.setValueAtTime(freq, time);
+          oscA.detune.setValueAtTime(-4, time);
+
+          const oscB = c.createOscillator();
+          oscB.type = 'triangle';
+          oscB.frequency.setValueAtTime(freq, time);
+          oscB.detune.setValueAtTime(4, time);
+
+          oscA.connect(lp);
+          oscB.connect(lp);
+          lp.connect(gain);
+          gain.connect(dest);
+
+          oscA.start(time);
+          oscB.start(time);
+          oscA.stop(time + duration + 0.03);
+          oscB.stop(time + duration + 0.03);
+        } catch (_) {}
+      }
+
+      function playGong(delay = 0) {
+        try {
+          const c = ensureCtx();
+          if (!c || !sfxGain) return;
+          const now = c.currentTime + delay;
+          gongCount += 1;
+
+          // 開鑼低沉大鼓襯底
+          scheduleTaiko(c, sfxGain, now, 1.05, false);
+
+          // 溫潤青銅開鑼泛音（全部低於 450Hz 基頻並經 920Hz 低通濾波，宏亮不刺耳）
+          const gongFilter = c.createBiquadFilter();
+          gongFilter.type = 'lowpass';
+          gongFilter.frequency.setValueAtTime(920, now);
+          gongFilter.frequency.exponentialRampToValueAtTime(460, now + 1.35);
+          gongFilter.Q.setValueAtTime(0.9, now);
+
+          const gongBus = c.createGain();
+          gongBus.gain.setValueAtTime(0.0001, now);
+          gongBus.gain.linearRampToValueAtTime(0.15, now + 0.014);
+          gongBus.gain.exponentialRampToValueAtTime(0.0001, now + 1.38);
+
+          gongFilter.connect(gongBus);
+          gongBus.connect(sfxGain);
+
+          const partials = [
+            { f: 118, type: 'sine',     g: 0.42 },
+            { f: 172, type: 'triangle', g: 0.28 },
+            { f: 238, type: 'sine',     g: 0.20 },
+            { f: 314, type: 'triangle', g: 0.14 },
+            { f: 428, type: 'sine',     g: 0.09 }
+          ];
+          partials.forEach((p) => {
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = p.type;
+            osc.frequency.setValueAtTime(p.f * 1.018, now);
+            osc.frequency.exponentialRampToValueAtTime(p.f, now + 0.24);
+            g.gain.setValueAtTime(p.g, now);
+            osc.connect(g);
+            g.connect(gongFilter);
+            osc.start(now);
+            osc.stop(now + 1.42);
+          });
+
+          if (noiseBuffer) {
+            const shimmer = c.createBufferSource();
+            shimmer.buffer = noiseBuffer;
+            const bp = c.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(520, now);
+            bp.Q.setValueAtTime(2.6, now);
+            const sGain = c.createGain();
+            sGain.gain.setValueAtTime(0.0001, now);
+            sGain.gain.linearRampToValueAtTime(0.045, now + 0.01);
+            sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            shimmer.connect(bp);
+            bp.connect(sGain);
+            sGain.connect(gongFilter);
+            shimmer.start(now);
+            shimmer.stop(now + 0.30);
+          }
+        } catch (_) {}
+      }
+
+      function schedulerTick() {
+        if (!enabled || bgmMode === 'none' || !ctx || !bgmGain || document.hidden) {
+          stopScheduler();
+          return;
+        }
+        const preset = BGM_PRESETS[bgmMode];
+        if (!preset) {
+          stopScheduler();
+          return;
+        }
+
+        const now = ctx.currentTime;
+        // 避免分頁休眠或卡頓後累積補播
+        if (nextNoteTime < now - 0.12) {
+          nextNoteTime = now + 0.04;
+        }
+
+        let guard = 0;
+        while (nextNoteTime < now + 0.16 && guard < 2) {
+          const drumAccent = preset.drums[stepIndex] || 0;
+          if (drumAccent > 0) {
+            scheduleTaiko(ctx, bgmGain, nextNoteTime, drumAccent, preset.tight);
+            scheduledBeats += 1;
+          }
+
+          const cycleBar = barIndex % preset.hornCycleBars;
+          const hornNote = preset.horns[`${cycleBar}:${stepIndex}`];
+          if (hornNote) {
+            scheduleHorn(ctx, bgmGain, nextNoteTime, hornNote.freq, hornNote.dur, hornNote.level);
+          }
+
+          nextNoteTime += preset.stepSec;
+          stepIndex += 1;
+          if (stepIndex >= preset.drums.length) {
+            stepIndex = 0;
+            barIndex += 1;
+          }
+          guard += 1;
+        }
+      }
+
+      function startScheduler(startDelay = 0.08, fadeInSec = 0.36) {
+        stopScheduler();
+        if (!enabled || bgmMode === 'none' || document.hidden) return;
+        const preset = BGM_PRESETS[bgmMode];
+        if (!preset) return;
+        const c = ensureCtx();
+        if (!c || !bgmGain) return;
+
+        stepIndex = 0;
+        barIndex = 0;
+        nextNoteTime = c.currentTime + startDelay;
+        fadeParam(bgmGain.gain, preset.targetGain, fadeInSec);
+        schedulerTimer = setInterval(schedulerTick, 60);
+        schedulerTick();
+      }
+
+      function setBgmMode(nextMode, options = {}) {
+        const normalized = BGM_PRESETS[nextMode] ? nextMode : 'none';
+        const prevMode = bgmMode;
+        bgmMode = normalized;
+
+        if (options.triggerGong && enabled) {
+          playGong(0);
+        }
+
+        // 靜音狀態僅記錄目標模式，不啟動也不累積排程
+        if (!enabled) {
+          stopScheduler();
+          return;
+        }
+
+        if (normalized === 'none') {
+          stopScheduler();
+          if (ctx && bgmGain) fadeParam(bgmGain.gain, 0.0001, 0.25);
+          return;
+        }
+
+        if (prevMode === normalized && schedulerTimer !== null) {
+          return;
+        }
+
+        stopScheduler();
+        const c = ensureCtx();
+        if (!c || !bgmGain) return;
+
+        // 平滑切回主戰場或切入單挑鼓點
+        if (prevMode !== 'none') {
+          const fadeOutSec = normalized === 'duel' ? 0.14 : 0.22;
+          const fadeInSec = normalized === 'duel' ? 0.26 : 0.42;
+          fadeParam(bgmGain.gain, 0.0001, fadeOutSec);
+          fadeTimer = setTimeout(() => {
+            fadeTimer = null;
+            if (!enabled || bgmMode !== normalized) return;
+            startScheduler(0.05, fadeInSec);
+          }, Math.round(fadeOutSec * 1000) + 15);
+        } else {
+          startScheduler(0.08, 0.42);
+        }
       }
 
       function tone(freq, duration, type = 'square', gainVal = 0.055, delay = 0) {
         try {
           const c = ensureCtx();
-          if (!c) return;
+          if (!c || !sfxGain) return;
           const now = c.currentTime + delay;
           const osc = c.createOscillator();
           const gain = c.createGain();
@@ -2046,27 +2417,64 @@
           gain.gain.setValueAtTime(gainVal, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
           osc.connect(gain);
-          gain.connect(c.destination);
+          gain.connect(sfxGain);
           osc.start(now);
           osc.stop(now + duration);
         } catch (_) {}
       }
 
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopScheduler();
+          if (ctx && bgmGain) fadeParam(bgmGain.gain, 0.0001, 0.1);
+        } else if (enabled && bgmMode !== 'none') {
+          startScheduler(0.1, 0.32);
+        }
+      });
+
       return {
         isEnabled: () => enabled,
-        toggle: () => { enabled = !enabled; persistPref(); return enabled; },
-        click: () => tone(640, 0.045, 'square', 0.04),
-        target: () => tone(820, 0.05, 'square', 0.035),
-        hit: () => { tone(190, 0.07, 'sawtooth', 0.06); tone(120, 0.09, 'square', 0.05, 0.05); },
-        crit: () => { tone(520, 0.06, 'square', 0.06); tone(780, 0.07, 'square', 0.06, 0.05); tone(240, 0.12, 'sawtooth', 0.07, 0.1); },
-        fire: () => { tone(320, 0.08, 'sawtooth', 0.06); tone(210, 0.1, 'sawtooth', 0.06, 0.06); tone(140, 0.14, 'sawtooth', 0.06, 0.13); },
-        heal: () => { tone(440, 0.07, 'triangle', 0.06); tone(587, 0.07, 'triangle', 0.06, 0.07); tone(784, 0.12, 'triangle', 0.06, 0.14); },
-        debuff: () => { tone(360, 0.08, 'square', 0.05); tone(260, 0.09, 'square', 0.05, 0.07); tone(180, 0.14, 'square', 0.05, 0.14); },
-        formation: () => { tone(392, 0.06, 'square', 0.045); tone(523, 0.09, 'square', 0.045, 0.06); },
-        victory: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', 0.055, i * 0.11)); },
-        defeat: () => { [330, 294, 247, 196].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.05, i * 0.14)); },
-        duelStart: () => { [294, 392, 587].forEach((f, i) => tone(f, 0.11, 'square', 0.055, i * 0.075)); },
-        duelClash: () => { tone(420, 0.06, 'sawtooth', 0.055); tone(310, 0.08, 'square', 0.05, 0.05); }
+        getState: () => ({
+          enabled,
+          bgmMode,
+          schedulerActive: schedulerTimer !== null,
+          fadePending: fadeTimer !== null,
+          scheduledBeats,
+          gongCount
+        }),
+        setBgmMode,
+        toggle: () => {
+          enabled = !enabled;
+          persistPref();
+          if (!enabled) {
+            stopScheduler();
+            if (ctx && bgmGain) fadeParam(bgmGain.gain, 0.0001, 0.06);
+            if (ctx && masterGain) fadeParam(masterGain.gain, 0.0001, 0.06);
+            clearTimeout(suspendTimer);
+            suspendTimer = setTimeout(() => {
+              if (!enabled && ctx && ctx.state === 'running') {
+                ctx.suspend().catch(() => {});
+              }
+            }, 85);
+          } else {
+            const c = ensureCtx();
+            if (c && masterGain) fadeParam(masterGain.gain, 0.85, 0.08);
+            if (bgmMode !== 'none') startScheduler(0.08, 0.35);
+          }
+          return enabled;
+        },
+        click: () => tone(520, 0.045, 'triangle', 0.045),
+        target: () => tone(640, 0.05, 'triangle', 0.04),
+        hit: () => { tone(180, 0.075, 'sawtooth', 0.055); tone(110, 0.095, 'triangle', 0.06, 0.045); },
+        crit: () => { tone(440, 0.06, 'square', 0.05); tone(620, 0.07, 'triangle', 0.06, 0.045); tone(210, 0.12, 'sawtooth', 0.065, 0.095); },
+        fire: () => { tone(290, 0.08, 'sawtooth', 0.055); tone(195, 0.1, 'sawtooth', 0.055, 0.06); tone(130, 0.14, 'sawtooth', 0.055, 0.13); },
+        heal: () => { tone(392, 0.07, 'triangle', 0.055); tone(523, 0.07, 'triangle', 0.055, 0.07); tone(659, 0.12, 'triangle', 0.055, 0.14); },
+        debuff: () => { tone(330, 0.08, 'square', 0.045); tone(240, 0.09, 'square', 0.045, 0.07); tone(165, 0.14, 'square', 0.045, 0.14); },
+        formation: () => { tone(330, 0.06, 'triangle', 0.05); tone(440, 0.09, 'triangle', 0.05, 0.06); },
+        victory: () => { [440, 554, 659, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, i * 0.11)); },
+        defeat: () => { [294, 262, 220, 175].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.045, i * 0.14)); },
+        duelStart: () => playGong(0),
+        duelClash: () => { tone(340, 0.06, 'sawtooth', 0.05); tone(240, 0.085, 'triangle', 0.055, 0.045); }
       };
     })();
 
@@ -2117,7 +2525,7 @@
       enemyQuote: ''
     };
 
-    window[GAME_CONFIG.namespace] = { config: GAME_CONFIG, duelConfig: DUEL_CONFIG, state, duelState };
+    window[GAME_CONFIG.namespace] = { config: GAME_CONFIG, duelConfig: DUEL_CONFIG, state, duelState, audio: RetroSFX };
 
     /* =======================================================================
        四、DOM 快取參考
@@ -2363,6 +2771,7 @@
       closeDrawer(false);
       buildUnitRowsOnce();
       renderAll();
+      RetroSFX.setBgmMode('battle');
     }
 
     function loadSavedBattle() {
@@ -2404,6 +2813,7 @@
       closeDrawer(false);
       buildUnitRowsOnce();
       renderAll();
+      RetroSFX.setBgmMode('battle');
     }
 
     function returnToTitle() {
@@ -2412,6 +2822,7 @@
       state.isResolving = false;
       resetDuelState(false);
       closeDrawer(false);
+      RetroSFX.setBgmMode('none');
       DOM.resultOverlay.classList.add('hidden');
       DOM.battleScreen.classList.add('hidden');
       DOM.titleScreen.classList.remove('hidden');
@@ -2536,6 +2947,7 @@
         state.phase = 'victory';
         state.isResolving = false;
         clearSaveData();
+        RetroSFX.setBgmMode('none');
         RetroSFX.victory();
         addLog(`魏軍全線崩潰！飛信隊於第 ${state.round} 回合奪下蛇甘平原初陣大勝！`, 'crit');
         showResultOverlay(true);
@@ -2546,6 +2958,7 @@
         state.phase = 'defeat';
         state.isResolving = false;
         clearSaveData();
+        RetroSFX.setBgmMode('none');
         RetroSFX.defeat();
         addLog(`飛信隊力戰不敵，暫時撤出蛇甘平原…`, 'enemy');
         showResultOverlay(false);
@@ -3161,7 +3574,7 @@
       duelState.enemyQuote = DUEL_CONFIG.lines.open.enemy[target.id] || DUEL_CONFIG.lines.open.enemy.default;
 
       pushDuelLog(`一騎討開戰！${challenger.name}（武${challenger.str}）單挑 ${target.name}（武${target.str}）！`, 'sys');
-      RetroSFX.duelStart();
+      RetroSFX.setBgmMode('duel', { triggerGong: true });
 
       updateCommandButtons();
       renderDuelModal();
@@ -3381,6 +3794,7 @@
 
       if (checkBattleOutcome()) return;
 
+      RetroSFX.setBgmMode('battle');
       const hasMoreAllies = advanceActiveAllyCursor();
       saveProgress(true);
       renderAll();
