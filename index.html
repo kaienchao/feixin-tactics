@@ -1790,6 +1790,441 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* ======================== 蛇甘平原地圖探索與守門確認 ======================== */
+    @media (max-height: 440px) {
+      #title-screen { padding: 8px 12px; }
+      .title-card { padding: 10px 16px; gap: 6px; max-width: 440px; }
+      .title-logo { font-size: 22px; }
+      .title-sub { font-size: 11px; padding: 2px 10px; }
+      .title-menu { gap: 6px; margin-top: 2px; }
+      .title-btn { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+      .title-foot { font-size: 10px; }
+    }
+
+    .title-btn.is-primary {
+      border-color: var(--accent-gold);
+      background: linear-gradient(180deg, #1d2c4a 0%, #111b30 100%);
+      box-shadow: inset 0 0 12px rgba(255, 216, 77, 0.14);
+    }
+
+    .hud-icon-btn.is-map-switch {
+      border-color: rgba(77, 227, 255, 0.72);
+      color: var(--accent-cyan);
+    }
+
+    .hud-icon-btn.is-battle-switch {
+      border-color: rgba(255, 216, 77, 0.78);
+      color: var(--accent-gold);
+    }
+
+    #map-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 5px;
+      padding: 5px;
+      overflow: hidden;
+    }
+
+    .map-hud {
+      grid-area: mhud;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      row-gap: 3px;
+      column-gap: 5px;
+      padding: 4px 7px;
+      min-height: 36px;
+      max-height: 56px;
+      overflow: hidden;
+    }
+
+    .map-hud-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .map-hud-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .hud-tag.zone-camp { border-color: #54f078; color: #9effb3; }
+    .hud-tag.zone-hills { border-color: #f7b731; color: #ffe08a; }
+    .hud-tag.zone-grass { border-color: #ff9436; color: #ffc285; }
+    .hud-tag.zone-boss { border-color: #ff5454; color: #ff9c9c; }
+    .hud-tag.safe-pill { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .hud-tag.boss-clear { border-color: var(--accent-gold); color: var(--accent-gold); font-weight: 700; }
+
+    .map-stage {
+      grid-area: mstage;
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #0c1410;
+    }
+
+    #map-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .map-overlay-pills {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .map-chip {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 2px 6px;
+      background: rgba(8, 12, 22, 0.84);
+      border: 1px solid rgba(240, 244, 255, 0.36);
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 62%;
+    }
+
+    .map-chip.is-alert {
+      border-color: var(--accent-orange);
+      color: #ffd49c;
+    }
+
+    .map-chip.is-safe {
+      border-color: var(--accent-green);
+      color: #9effb3;
+    }
+
+    .map-encounter-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      transition: opacity 0.14s ease-out;
+    }
+
+    .map-encounter-flash.active { opacity: 0.72; }
+
+    .map-banner-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 8px;
+      transform: translateX(-50%);
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      background: rgba(9, 13, 24, 0.92);
+      border: 1px solid var(--accent-gold);
+      pointer-events: none;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.18s;
+      z-index: 10;
+    }
+
+    .map-banner-toast.show { opacity: 1; }
+
+    .map-controls {
+      grid-area: mctrl;
+      min-width: 0;
+      min-height: 0;
+      padding: 6px 8px;
+      display: grid;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .map-party-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .map-leader-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .map-party-pips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+
+    .map-pip {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 1px 4px;
+      border: 1px solid rgba(77, 227, 255, 0.45);
+      background: #10192b;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .map-pip.is-leader { border-color: var(--accent-gold); color: var(--accent-gold); }
+    .map-pip.is-low { border-color: var(--accent-orange); color: #ffc182; }
+    .map-pip.is-dead { opacity: 0.4; text-decoration: line-through; border-color: var(--border-dim); color: var(--text-dead); }
+
+    .map-hint-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-dim);
+      min-width: 0;
+    }
+
+    .map-hint-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .map-camp-btn {
+      flex-shrink: 0;
+      height: 24px;
+      padding: 0 7px;
+      border: 1px solid var(--accent-green);
+      background: rgba(84, 240, 120, 0.14);
+      color: #a4ffbb;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .map-camp-btn:active { background: rgba(84, 240, 120, 0.3); }
+
+    .map-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(3, 32px);
+      gap: 3px;
+      justify-content: center;
+      align-content: center;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .dpad-btn {
+      width: 38px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid rgba(240, 244, 255, 0.65);
+      background: #141e33;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad-btn:active,
+    .dpad-btn.is-pressed {
+      background: #273c66;
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    .dpad-up    { grid-column: 2; grid-row: 1; }
+    .dpad-left  { grid-column: 1; grid-row: 2; }
+    .dpad-mid   {
+      grid-column: 2;
+      grid-row: 2;
+      border: 1px solid rgba(240, 244, 255, 0.22);
+      background: rgba(12, 18, 32, 0.7);
+      color: var(--accent-cyan);
+      font-size: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+    .dpad-down  { grid-column: 2; grid-row: 3; }
+
+    /* 原生守門 BOSS 確認彈窗（遵循 Modern Web Guidance: native <dialog> + scroll containment） */
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .boss-dialog {
+      width: min(92vw, 410px);
+      max-height: 92dvh;
+      padding: 0;
+      color: var(--text-main);
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .boss-dialog::backdrop {
+      background: rgba(4, 6, 12, 0.78);
+    }
+
+    .boss-dialog[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .boss-dialog-shell {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 92dvh;
+      overflow: hidden;
+    }
+
+    .boss-dialog-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .boss-dialog-portrait {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      border: 2px solid var(--accent-red);
+      background: radial-gradient(circle at 50% 60%, #421420 0%, #0b060a 84%);
+      overflow: hidden;
+    }
+
+    .boss-dialog-portrait canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .boss-dialog-title {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--accent-gold);
+      text-wrap: balance;
+    }
+
+    .boss-dialog-quote {
+      margin: 0;
+      font-size: 12px;
+      color: #ffb8b8;
+      line-height: 1.35;
+    }
+
+    .boss-dialog-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.4;
+      padding: 6px 8px;
+      background: #101626;
+      border: 1px solid rgba(255, 84, 84, 0.35);
+    }
+
+    .boss-dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .boss-dialog-actions .confirm-btn {
+      min-height: 44px;
+    }
+
+    @media (orientation: portrait) {
+      #map-screen {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+          "mhud"
+          "mstage"
+          "mctrl";
+      }
+
+      .map-controls {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      @media (max-width: 390px) {
+        .map-dpad {
+          grid-template-columns: repeat(3, 36px);
+          grid-template-rows: repeat(3, 30px);
+        }
+        .dpad-btn { width: 36px; height: 30px; font-size: 12px; }
+      }
+    }
+
+    @media (orientation: landscape) {
+      #map-screen {
+        grid-template-columns: minmax(0, 1fr) 172px;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+          "mhud mhud"
+          "mstage mctrl";
+        gap: 6px;
+        padding: 6px;
+      }
+
+      .map-controls {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) auto;
+        align-content: space-between;
+        padding: 6px;
+      }
+
+      .map-dpad {
+        grid-template-columns: repeat(3, 44px);
+        grid-template-rows: repeat(3, 34px);
+      }
+
+      .dpad-btn { width: 44px; height: 34px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1807,8 +2242,11 @@
         <h1 class="title-logo" id="title-game-name">吞食戰國：飛信傳</h1>
         <p class="title-sub" id="title-stage-name">蛇甘平原初陣</p>
         <div class="title-menu">
+          <button type="button" class="title-btn is-primary" id="btn-start-map">
+            探索蛇甘平原（地圖行軍）
+          </button>
           <button type="button" class="title-btn" id="btn-start-new">
-            開始戰役（蛇甘平原）
+            直接開戰（蛇甘平原初陣）
           </button>
           <button type="button" class="title-btn" id="btn-continue" disabled>
             <span>繼續進度</span>
@@ -1816,9 +2254,56 @@
           </button>
         </div>
         <div class="title-foot">
-          點擊敵軍列切換鎖定目標・支援手機直式／橫式無縫切換
+          支援地圖探索隊列跟隨、隨機遇敵與守門決戰・直／橫式無縫切換
         </div>
       </div>
+    </section>
+
+    <!-- ======================== 蛇甘平原地圖探索畫面 ======================== -->
+    <section id="map-screen" class="hidden" aria-label="蛇甘平原地圖探索">
+      <header class="map-hud retro-box">
+        <div class="map-hud-left">
+          <span class="hud-title">蛇甘平原</span>
+          <span class="hud-tag zone-camp" id="map-zone-tag">起點營地</span>
+          <span class="hud-tag safe-pill" id="map-status-tag">安全區</span>
+        </div>
+        <div class="map-hud-right">
+          <button type="button" class="hud-icon-btn is-battle-switch" id="btn-map-to-battle" title="切換至戰局畫面">戰局</button>
+          <button type="button" class="hud-icon-btn" id="btn-map-sfx" title="切換靜音／啟用音效">音</button>
+          <button type="button" class="hud-icon-btn" id="btn-map-title" title="返回標題畫面">標題</button>
+        </div>
+      </header>
+
+      <div class="map-stage retro-box" id="map-stage">
+        <canvas id="map-canvas" tabindex="0" aria-label="蛇甘平原探索地圖，可使用方向鍵、WASD 或點擊移動"></canvas>
+        <div class="map-overlay-pills">
+          <span class="map-chip" id="map-objective-chip">目標：東北隘口・縛虎申</span>
+          <span class="map-chip is-safe" id="map-encounter-chip">安全區</span>
+        </div>
+        <div class="map-encounter-flash" id="map-encounter-flash" aria-hidden="true"></div>
+        <div class="map-banner-toast" id="map-banner-toast" role="status" aria-live="polite"></div>
+      </div>
+
+      <section class="map-controls retro-box" aria-label="隊列狀態與移動控制">
+        <div class="map-party-info">
+          <div class="map-leader-row">
+            <span id="map-leader-label">領隊：信</span>
+            <span id="map-party-count">隊 5/5</span>
+          </div>
+          <div class="map-party-pips" id="map-party-pips"></div>
+          <div class="map-hint-row">
+            <span class="map-hint-text" id="map-hint-text">點擊地圖／WASD 行軍</span>
+            <button type="button" class="map-camp-btn hidden" id="btn-map-camp-heal">營地休整</button>
+          </div>
+        </div>
+        <div class="map-dpad" id="map-dpad" role="group" aria-label="方向鍵移動">
+          <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="向上移動">▲</button>
+          <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="向左移動">◀</button>
+          <span class="dpad-mid" aria-hidden="true">行</span>
+          <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="向右移動">▶</button>
+          <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="向下移動">▼</button>
+        </div>
+      </section>
     </section>
 
     <!-- ======================== 戰鬥主畫面 ======================== -->
@@ -1836,6 +2321,7 @@
             <span class="hud-sp-label" id="hud-strategist">貂</span>
             <span id="hud-sp-val">SP 80/80</span>
           </div>
+          <button type="button" class="hud-icon-btn is-map-switch" id="btn-to-map" title="返回蛇甘平原地圖">地圖</button>
           <div class="hud-audio-group">
             <button type="button" class="hud-icon-btn" id="btn-sfx-toggle" title="切換靜音／啟用音效">音</button>
             <button type="button" class="hud-icon-btn hud-mixer-btn" id="btn-audio-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="調整 BGM／SFX 雙音量" aria-label="調整 BGM 與 SFX 雙音量">▾</button>
@@ -1931,7 +2417,7 @@
           </button>
           <button type="button" class="cmd-btn danger" data-cmd="retreat">
             <span class="cmd-btn-label">撤退</span>
-            <span class="cmd-btn-sub">重置戰局</span>
+            <span class="cmd-btn-sub">返回地圖</span>
           </button>
         </div>
       </section>
@@ -2050,12 +2536,33 @@
           <p class="result-desc" id="result-desc"></p>
           <div class="result-stats" id="result-stats"></div>
           <div class="result-actions">
+            <button type="button" class="confirm-btn" id="btn-result-map">返回蛇甘平原</button>
             <button type="button" class="confirm-btn" id="btn-result-restart">再戰蛇甘平原</button>
             <button type="button" class="confirm-btn" id="btn-result-title">回到標題</button>
           </div>
         </div>
       </div>
     </main>
+
+    <!-- 守門 BOSS 踩點確認彈窗（原生 <dialog> modal） -->
+    <dialog id="boss-confirm-dialog" class="boss-dialog retro-box" aria-labelledby="boss-confirm-title">
+      <div class="boss-dialog-shell">
+        <div class="boss-dialog-head">
+          <span class="boss-dialog-portrait" id="boss-confirm-portrait" aria-hidden="true"></span>
+          <div>
+            <h1 class="boss-dialog-title" id="boss-confirm-title">隘口守將・縛虎申</h1>
+            <p class="boss-dialog-quote" id="boss-confirm-quote">「休想越過蛇甘平原隘口一步！來吧，飛信隊！」</p>
+          </div>
+        </div>
+        <p class="boss-dialog-desc" id="boss-confirm-desc">
+          前方魏軍主力鎮守隘口：縛虎申＋魏重步兵甲/乙＋魏弓手甲/乙。擊敗即可打通蛇甘平原（保留當前兵力、士氣與一騎討進度）。
+        </p>
+        <form method="dialog" class="boss-dialog-actions">
+          <button type="submit" value="cancel" class="confirm-btn">暫緩撤步</button>
+          <button type="submit" value="fight" class="confirm-btn danger" autofocus>迎戰縛虎申！</button>
+        </form>
+      </div>
+    </dialog>
   </div>
 
   <script>
@@ -2295,6 +2802,80 @@
           }
         }
       }
+    };
+
+    const MAP_CONFIG = {
+      width: 960,
+      height: 560,
+      moveSpeed: 152,
+      playerRadius: 14,
+      trailSpacingPx: 10,
+      maxTrailPoints: 120,
+      followerMoveGapPx: 28,
+      followerIdleGapPx: 19,
+      safeBufferMs: 5000,
+      safeBufferSteps: 8,
+
+      spawn: { x: 118, y: 454, facing: 1 },
+      campZone: { x: 24, y: 368, w: 204, h: 168, label: '起點營地' },
+      grassZones: [
+        { id: 'grass_south', x: 262, y: 326, w: 198, h: 174, label: '蛇甘草叢' },
+        { id: 'grass_mid',   x: 428, y: 150, w: 214, h: 160, label: '丘陵深草' },
+        { id: 'grass_north', x: 164, y: 92,  w: 208, h: 152, label: '北側荒草' }
+      ],
+      bossGate: {
+        x: 752,
+        y: 36,
+        w: 184,
+        h: 160,
+        bossX: 846,
+        bossY: 106,
+        triggerRadius: 68,
+        retreatX: 734,
+        retreatY: 196,
+        label: '終點隘口'
+      },
+      obstacles: [
+        { x: 642, y: 20,  w: 66,  h: 120, kind: 'cliff' },
+        { x: 786, y: 218, w: 156, h: 72,  kind: 'cliff' },
+        { x: 286, y: 264, w: 86,  h: 42,  kind: 'rock'  },
+        { x: 540, y: 350, w: 104, h: 50,  kind: 'rock'  }
+      ],
+      roadPoints: [
+        { x: 122, y: 454 },
+        { x: 256, y: 438 },
+        { x: 432, y: 356 },
+        { x: 512, y: 246 },
+        { x: 694, y: 222 },
+        { x: 742, y: 176 },
+        { x: 844, y: 112 }
+      ],
+
+      encounter: {
+        hills:     { minSteps: 12, chancePerStep: 0.048, pitySteps: 30, label: '丘陵地帶' },
+        tallgrass: { minSteps: 6,  chancePerStep: 0.115, pitySteps: 16, label: '草叢遇敵區' }
+      },
+
+      randomEncounters: [
+        {
+          title: '魏軍斥候伏兵',
+          terrain: '草叢',
+          hpScale: 0.72,
+          unitIds: ['wei_inf_a', 'wei_arc_a', 'wei_arc_b']
+        },
+        {
+          title: '魏重盾巡邏隊',
+          terrain: '丘陵',
+          hpScale: 0.78,
+          unitIds: ['wei_inf_a', 'wei_inf_b', 'wei_arc_a']
+        },
+        {
+          title: '蛇甘平原游擊隊',
+          terrain: '草叢',
+          hpScale: 0.75,
+          unitIds: ['wei_inf_a', 'wei_inf_b', 'wei_arc_a', 'wei_arc_b']
+        }
+      ]
     };
 
     const SAVE_KEY = `${GAME_CONFIG.savePrefix}_save`;
@@ -5126,7 +5707,12 @@
        ======================================================================= */
     const state = {
       sessionId: 0,
+      gamePhase: 'title', // 'title' | 'map' | 'battle'
       screen: 'title',
+      battleContext: 'direct', // 'direct' | 'random' | 'boss'
+      hasActiveBattle: false,
+      currentBattleTitle: GAME_CONFIG.stage.stageName,
+      currentBattleTerrain: GAME_CONFIG.stage.terrain,
       round: 1,
       sp: GAME_CONFIG.strategist.initialSp,
       maxSp: GAME_CONFIG.strategist.maxSp,
@@ -5142,6 +5728,63 @@
       phase: 'player',
       isResolving: false,
       openDrawer: null
+    };
+
+    function createDefaultTrail(x, y, facing = 1) {
+      const pts = [];
+      for (let i = 0; i < 16; i += 1) {
+        pts.push({
+          x: Math.max(24, x - i * MAP_CONFIG.trailSpacingPx),
+          y,
+          facing
+        });
+      }
+      return pts;
+    }
+
+    function createDefaultMapState() {
+      return {
+        x: MAP_CONFIG.spawn.x,
+        y: MAP_CONFIG.spawn.y,
+        facing: MAP_CONFIG.spawn.facing,
+        zone: 'camp',
+        trail: createDefaultTrail(MAP_CONFIG.spawn.x, MAP_CONFIG.spawn.y, MAP_CONFIG.spawn.facing),
+        stepsInDanger: 0,
+        safeSteps: 0,
+        safeUntilMs: 0,
+        bossCleared: false,
+        randomWins: 0,
+        encounterCount: 0
+      };
+    }
+
+    const mapState = createDefaultMapState();
+
+    const mapRuntime = {
+      rafId: null,
+      lastFrameMs: 0,
+      keysDown: new Set(),
+      dpadDirs: new Set(),
+      moveTarget: null,
+      pointerDown: false,
+      isMoving: false,
+      stepAccumPx: 0,
+      trailAccumPx: 0,
+      walkPhase: 0,
+      idleBlend: 1,
+      followerPos: new Map(),
+      camX: 0,
+      camY: 0,
+      viewW: 360,
+      viewH: 420,
+      dpr: 1,
+      encounterLocked: false,
+      bossDialogSprite: null,
+      spritePool: new Map(),
+      dust: [],
+      lastAutoSaveMs: 0,
+      bannerTimer: null,
+      lastUiSyncMs: 0
     };
 
     const duelState = {
@@ -5190,10 +5833,13 @@
     window[GAME_CONFIG.namespace] = {
       config: GAME_CONFIG,
       duelConfig: DUEL_CONFIG,
+      mapConfig: MAP_CONFIG,
       allyRosterPresets,
       enemyRosterPresets,
       enemyDuelPresets,
       state,
+      mapState,
+      mapRuntime,
       duelState,
       audio: RetroSFX,
       ShinVoxelSprite,
@@ -5209,10 +5855,36 @@
        ======================================================================= */
     const DOM = {
       titleScreen: document.getElementById('title-screen'),
+      mapScreen: document.getElementById('map-screen'),
       battleScreen: document.getElementById('battle-screen'),
+      btnStartMap: document.getElementById('btn-start-map'),
       btnStartNew: document.getElementById('btn-start-new'),
       btnContinue: document.getElementById('btn-continue'),
       continueMeta: document.getElementById('continue-meta'),
+
+      mapCanvas: document.getElementById('map-canvas'),
+      mapStage: document.getElementById('map-stage'),
+      mapZoneTag: document.getElementById('map-zone-tag'),
+      mapStatusTag: document.getElementById('map-status-tag'),
+      btnMapToBattle: document.getElementById('btn-map-to-battle'),
+      btnMapSfx: document.getElementById('btn-map-sfx'),
+      btnMapTitle: document.getElementById('btn-map-title'),
+      mapObjectiveChip: document.getElementById('map-objective-chip'),
+      mapEncounterChip: document.getElementById('map-encounter-chip'),
+      mapEncounterFlash: document.getElementById('map-encounter-flash'),
+      mapBannerToast: document.getElementById('map-banner-toast'),
+      mapLeaderLabel: document.getElementById('map-leader-label'),
+      mapPartyCount: document.getElementById('map-party-count'),
+      mapPartyPips: document.getElementById('map-party-pips'),
+      mapHintText: document.getElementById('map-hint-text'),
+      btnMapCampHeal: document.getElementById('btn-map-camp-heal'),
+      mapDpad: document.getElementById('map-dpad'),
+
+      bossConfirmDialog: document.getElementById('boss-confirm-dialog'),
+      bossConfirmPortrait: document.getElementById('boss-confirm-portrait'),
+      bossConfirmTitle: document.getElementById('boss-confirm-title'),
+      bossConfirmQuote: document.getElementById('boss-confirm-quote'),
+      bossConfirmDesc: document.getElementById('boss-confirm-desc'),
 
       hudGameTitle: document.getElementById('hud-game-title'),
       hudStage: document.getElementById('hud-stage'),
@@ -5221,6 +5893,7 @@
       hudStrategistAvatar: document.getElementById('hud-strategist-avatar'),
       hudStrategist: document.getElementById('hud-strategist'),
       hudSpVal: document.getElementById('hud-sp-val'),
+      btnToMap: document.getElementById('btn-to-map'),
       btnSfxToggle: document.getElementById('btn-sfx-toggle'),
       btnAudioMixer: document.getElementById('btn-audio-mixer'),
       audioMixerPopover: document.getElementById('audio-mixer-popover'),
@@ -5291,6 +5964,7 @@
       resultTitle: document.getElementById('result-title'),
       resultDesc: document.getElementById('result-desc'),
       resultStats: document.getElementById('result-stats'),
+      btnResultMap: document.getElementById('btn-result-map'),
       btnResultRestart: document.getElementById('btn-result-restart'),
       btnResultTitle: document.getElementById('btn-result-title')
     };
@@ -5429,8 +6103,89 @@
       if (DOM.duelDialog && DOM.duelDialog.open) DOM.duelDialog.close();
     }
 
-    function saveProgress(showToast = true) {
+    function normalizeMapState(raw) {
+      const def = createDefaultMapState();
+      if (!raw || typeof raw !== 'object') return def;
+      const x = Number.isFinite(Number(raw.x)) ? clamp(Number(raw.x), 24, MAP_CONFIG.width - 24) : def.x;
+      const y = Number.isFinite(Number(raw.y)) ? clamp(Number(raw.y), 24, MAP_CONFIG.height - 24) : def.y;
+      const facing = raw.facing === -1 ? -1 : 1;
+      const validZones = ['camp', 'hills', 'tallgrass', 'boss_gate'];
+      const zone = validZones.includes(raw.zone) ? raw.zone : def.zone;
+      let trail = [];
+      if (Array.isArray(raw.trail)) {
+        for (let i = 0; i < raw.trail.length && trail.length < MAP_CONFIG.maxTrailPoints; i += 1) {
+          const pt = raw.trail[i];
+          if (pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y))) {
+            trail.push({
+              x: clamp(Number(pt.x), 12, MAP_CONFIG.width - 12),
+              y: clamp(Number(pt.y), 12, MAP_CONFIG.height - 12),
+              facing: pt.facing === -1 ? -1 : 1
+            });
+          }
+        }
+      }
+      if (trail.length === 0) {
+        trail = createDefaultTrail(x, y, facing);
+      } else if (Math.hypot(trail[0].x - x, trail[0].y - y) > MAP_CONFIG.trailSpacingPx * 2) {
+        trail.unshift({ x, y, facing });
+        if (trail.length > MAP_CONFIG.maxTrailPoints) trail.length = MAP_CONFIG.maxTrailPoints;
+      }
+      const safeRem = Number.isFinite(Number(raw.safeRemainingMs)) ? Math.max(0, Number(raw.safeRemainingMs)) : 0;
+      return {
+        x,
+        y,
+        facing,
+        zone,
+        trail,
+        stepsInDanger: Number.isFinite(Number(raw.stepsInDanger)) ? Math.max(0, Math.floor(Number(raw.stepsInDanger))) : 0,
+        safeSteps: Number.isFinite(Number(raw.safeSteps)) ? Math.max(0, Math.floor(Number(raw.safeSteps))) : 0,
+        safeUntilMs: safeRem > 0 ? Date.now() + safeRem : 0,
+        bossCleared: Boolean(raw.bossCleared),
+        randomWins: Number.isFinite(Number(raw.randomWins)) ? Math.max(0, Math.floor(Number(raw.randomWins))) : 0,
+        encounterCount: Number.isFinite(Number(raw.encounterCount)) ? Math.max(0, Math.floor(Number(raw.encounterCount))) : 0
+      };
+    }
+
+    function applyMapState(next) {
+      Object.assign(mapState, next);
+      mapRuntime.followerPos.clear();
+      mapRuntime.moveTarget = null;
+      mapRuntime.isMoving = false;
+      mapRuntime.idleBlend = 1;
+      mapRuntime.stepAccumPx = 0;
+      mapRuntime.trailAccumPx = 0;
+    }
+
+    function serializeMapState() {
+      const safeRemainingMs = Math.max(0, Math.round(mapState.safeUntilMs - Date.now()));
+      return {
+        x: Math.round(mapState.x * 10) / 10,
+        y: Math.round(mapState.y * 10) / 10,
+        facing: mapState.facing === -1 ? -1 : 1,
+        zone: mapState.zone,
+        trail: mapState.trail.slice(0, MAP_CONFIG.maxTrailPoints).map((pt) => ({
+          x: Math.round(pt.x * 10) / 10,
+          y: Math.round(pt.y * 10) / 10,
+          facing: pt.facing === -1 ? -1 : 1
+        })),
+        stepsInDanger: mapState.stepsInDanger,
+        safeSteps: mapState.safeSteps,
+        safeRemainingMs,
+        bossCleared: Boolean(mapState.bossCleared),
+        randomWins: mapState.randomWins,
+        encounterCount: mapState.encounterCount
+      };
+    }
+
+    function grantMapSafeBuffer() {
+      mapState.safeUntilMs = Date.now() + MAP_CONFIG.safeBufferMs;
+      mapState.safeSteps = MAP_CONFIG.safeBufferSteps;
+      mapState.stepsInDanger = 0;
+    }
+
+    function saveProgress(showToast = true, phaseOverride = null) {
       try {
+        const savedPhase = phaseOverride || (state.gamePhase === 'map' ? 'map' : 'battle');
         const payload = {
           namespace: GAME_CONFIG.namespace,
           savedAt: Date.now(),
@@ -5446,10 +6201,17 @@
           enemies: state.enemies,
           items: state.items,
           logs: state.logs.slice(-GAME_CONFIG.stage.maxLogEntries),
-          duelUsedCount: duelState.usedCount
+          duelUsedCount: duelState.usedCount,
+          // 向後相容之可選地圖探索延伸欄位
+          gamePhase: savedPhase,
+          battleContext: state.battleContext,
+          hasActiveBattle: state.hasActiveBattle,
+          currentBattleTitle: state.currentBattleTitle,
+          currentBattleTerrain: state.currentBattleTerrain,
+          mapState: serializeMapState()
         };
         localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-        if (showToast) flashSaveToast();
+        if (showToast && state.gamePhase === 'battle') flashSaveToast();
       } catch (_) {}
     }
 
@@ -5466,11 +6228,20 @@
 
     function refreshTitleSaveState() {
       const saved = readSaveData();
-      if (saved && saved.allies.some((a) => a.hp > 0) && saved.enemies.some((e) => e.hp > 0)) {
+      const hasAliveAllies = Boolean(saved && saved.allies.some((a) => a.hp > 0));
+      const hasAliveEnemies = Boolean(saved && saved.enemies.some((e) => e.hp > 0));
+      const isMapSave = Boolean(saved && saved.gamePhase === 'map');
+
+      if (hasAliveAllies && (isMapSave || hasAliveEnemies)) {
         DOM.btnContinue.disabled = false;
         const aliveAllies = saved.allies.filter((a) => a.hp > 0).length;
-        const aliveEnemies = saved.enemies.filter((e) => e.hp > 0).length;
-        DOM.continueMeta.textContent = `（R.${saved.round}・我${aliveAllies} vs 敵${aliveEnemies}）`;
+        if (isMapSave) {
+          const bossNote = saved.mapState && saved.mapState.bossCleared ? '・已克隘口' : '';
+          DOM.continueMeta.textContent = `（地圖・我${aliveAllies}/${saved.allies.length}${bossNote}）`;
+        } else {
+          const aliveEnemies = saved.enemies.filter((e) => e.hp > 0).length;
+          DOM.continueMeta.textContent = `（R.${saved.round}・我${aliveAllies} vs 敵${aliveEnemies}）`;
+        }
       } else {
         DOM.btnContinue.disabled = true;
         DOM.continueMeta.textContent = '（尚無存檔）';
@@ -5478,13 +6249,188 @@
     }
 
     /* =======================================================================
-       六、開局、讀取存檔與返回標題
+       六、開局、階段切頁（title / map / battle）、讀取存檔與返回標題
        ======================================================================= */
-    function initNewBattle(clearOldSave = true) {
+    function ensurePartyInitialized() {
+      if (!Array.isArray(state.allies) || state.allies.length === 0) {
+        state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
+      }
+      if (!state.items || typeof state.items !== 'object') state.items = {};
+      GAME_CONFIG.items.forEach((it) => {
+        if (typeof state.items[it.id] !== 'number') state.items[it.id] = it.initialCount;
+      });
+    }
+
+    function getMapLeaderUnit() {
+      ensurePartyInitialized();
+      const shin = state.allies.find((a) => a.id === 'shin' && a.hp > 0);
+      if (shin) return shin;
+      const living = getLiving(state.allies);
+      if (living.length === 0) return state.allies[0];
+      return [...living].sort((a, b) => b.str - a.str)[0];
+    }
+
+    function getMapPartyOrder() {
+      ensurePartyInitialized();
+      const leader = getMapLeaderUnit();
+      const living = getLiving(state.allies);
+      if (!leader) return [];
+      return [leader, ...living.filter((u) => u.id !== leader.id)];
+    }
+
+    function initNewMapAdventure(clearOldSave = true) {
       if (clearOldSave) clearSaveData();
 
       state.sessionId += 1;
+      state.round = 1;
+      state.sp = GAME_CONFIG.strategist.initialSp;
+      state.maxSp = GAME_CONFIG.strategist.maxSp;
+      state.formationId = GAME_CONFIG.stage.defaultFormationId;
+      state.formationChangedThisRound = false;
+      state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
+      state.enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+      state.lockedTargetId = state.enemies[0].id;
+      state.actedAllyIds = [];
+      state.activeAllyIndex = 0;
+      state.items = {};
+      GAME_CONFIG.items.forEach((it) => { state.items[it.id] = it.initialCount; });
+      state.logs = [];
+      state.phase = 'player';
+      state.isResolving = false;
+      state.openDrawer = null;
+      state.battleContext = 'random';
+      state.hasActiveBattle = false;
+      state.currentBattleTitle = GAME_CONFIG.stage.stageName;
+      state.currentBattleTerrain = GAME_CONFIG.stage.terrain;
+      resetDuelState(true);
+      applyMapState(createDefaultMapState());
+
+      enterMapPhase({
+        grantSafe: false,
+        saveNow: true,
+        announce: '抵達蛇甘平原起點營地！向東北隘口進軍！'
+      });
+    }
+
+    function enterMapPhase(options = {}) {
+      const { grantSafe = false, saveNow = true, announce = '' } = options;
+      state.sessionId += 1;
+      state.gamePhase = 'map';
+      state.screen = 'map';
+      state.isResolving = false;
+      resetDuelState(false);
+      closeDrawer(false);
+      destroyShinRowSprite();
+      RetroSFX.setBgmMode('none');
+
+      if (grantSafe) grantMapSafeBuffer();
+      ensurePartyInitialized();
+
+      DOM.resultOverlay.classList.add('hidden');
+      DOM.titleScreen.classList.add('hidden');
+      DOM.battleScreen.classList.add('hidden');
+      DOM.mapScreen.classList.remove('hidden');
+
+      if (typeof MapExplorer !== 'undefined') {
+        MapExplorer.activate(announce);
+      }
+      syncSfxButtonUi();
+      if (saveNow) saveProgress(false);
+    }
+
+    function startEncounterBattle(options = {}) {
+      const {
+        context = 'random',
+        title = GAME_CONFIG.stage.stageName,
+        terrain = GAME_CONFIG.stage.terrain,
+        enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy'),
+        introLog = ''
+      } = options;
+
+      if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
+      ensurePartyInitialized();
+      if (getLiving(state.allies).length === 0) {
+        state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
+      }
+
+      state.sessionId += 1;
+      state.gamePhase = 'battle';
       state.screen = 'battle';
+      state.battleContext = context;
+      state.hasActiveBattle = true;
+      state.currentBattleTitle = title;
+      state.currentBattleTerrain = terrain;
+      state.round = 1;
+      state.formationChangedThisRound = false;
+      state.enemies = enemies;
+      state.lockedTargetId = state.enemies[0]?.id || null;
+      state.actedAllyIds = [];
+      state.activeAllyIndex = Math.max(0, state.allies.findIndex((u) => u.hp > 0));
+      state.logs = [];
+      state.phase = 'player';
+      state.isResolving = false;
+      state.openDrawer = null;
+      resetDuelState(false); // 保留 duelState.usedCount
+
+      addLog(introLog || `遭遇【${title}】！點擊敵軍列可切換鎖定目標。`, context === 'boss' ? 'crit' : 'sys');
+      addLog(`第 1 回合開始，請指揮飛信隊迎戰魏軍！`, 'sys');
+
+      DOM.titleScreen.classList.add('hidden');
+      DOM.mapScreen.classList.add('hidden');
+      DOM.battleScreen.classList.remove('hidden');
+      DOM.resultOverlay.classList.add('hidden');
+      closeDrawer(false);
+      buildUnitRowsOnce();
+      renderAll();
+      saveProgress(false);
+      RetroSFX.setBgmMode('battle');
+    }
+
+    function resumeActiveBattleFromMap() {
+      if (!state.hasActiveBattle || getLiving(state.enemies).length === 0 || getLiving(state.allies).length === 0) {
+        if (!mapState.bossCleared) {
+          if (typeof MapExplorer !== 'undefined') MapExplorer.openBossConfirm();
+        } else if (typeof MapExplorer !== 'undefined') {
+          MapExplorer.triggerRandomEncounter('hills', true);
+        }
+        return;
+      }
+
+      if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
+      state.sessionId += 1;
+      state.gamePhase = 'battle';
+      state.screen = 'battle';
+      state.phase = 'player';
+      state.isResolving = false;
+      state.openDrawer = null;
+      ensureValidLockedTarget();
+      advanceActiveAllyCursor();
+
+      DOM.titleScreen.classList.add('hidden');
+      DOM.mapScreen.classList.add('hidden');
+      DOM.battleScreen.classList.remove('hidden');
+      DOM.resultOverlay.classList.add('hidden');
+      closeDrawer(false);
+      buildUnitRowsOnce();
+      renderAll();
+      saveProgress(false);
+      RetroSFX.setBgmMode('battle');
+    }
+
+    function initNewBattle(clearOldSave = true) {
+      if (clearOldSave) {
+        clearSaveData();
+        applyMapState(createDefaultMapState());
+      }
+      if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
+
+      state.sessionId += 1;
+      state.gamePhase = 'battle';
+      state.screen = 'battle';
+      state.battleContext = 'direct';
+      state.hasActiveBattle = true;
+      state.currentBattleTitle = GAME_CONFIG.stage.stageName;
+      state.currentBattleTerrain = GAME_CONFIG.stage.terrain;
       state.round = 1;
       state.sp = GAME_CONFIG.strategist.initialSp;
       state.maxSp = GAME_CONFIG.strategist.maxSp;
@@ -5507,6 +6453,7 @@
       addLog(`第 1 回合開始，請指揮飛信隊迎戰魏軍！`, 'sys');
 
       DOM.titleScreen.classList.add('hidden');
+      DOM.mapScreen.classList.add('hidden');
       DOM.battleScreen.classList.remove('hidden');
       DOM.resultOverlay.classList.add('hidden');
       closeDrawer(false);
@@ -5520,7 +6467,6 @@
       if (!saved) { initNewBattle(false); return; }
 
       state.sessionId += 1;
-      state.screen = 'battle';
       state.round = saved.round || 1;
       state.sp = clamp(saved.sp ?? GAME_CONFIG.strategist.initialSp, 0, GAME_CONFIG.strategist.maxSp);
       state.maxSp = saved.maxSp || GAME_CONFIG.strategist.maxSp;
@@ -5539,16 +6485,40 @@
       state.phase = 'player';
       state.isResolving = false;
       state.openDrawer = null;
+      state.battleContext = saved.battleContext || 'direct';
+      state.currentBattleTitle = saved.currentBattleTitle || GAME_CONFIG.stage.stageName;
+      state.currentBattleTerrain = saved.currentBattleTerrain || GAME_CONFIG.stage.terrain;
+      state.hasActiveBattle = typeof saved.hasActiveBattle === 'boolean'
+        ? saved.hasActiveBattle
+        : state.enemies.some((e) => e.hp > 0);
       resetDuelState(true);
       duelState.usedCount = typeof saved.duelUsedCount === 'number'
         ? clamp(saved.duelUsedCount, 0, DUEL_CONFIG.maxUsesPerBattle)
         : 0;
 
+      // 舊存檔若缺省 mapState，自動補預設值不報錯
+      applyMapState(normalizeMapState(saved.mapState));
+
+      const savedPhase = saved.gamePhase === 'map' ? 'map' : 'battle';
+      if (savedPhase === 'map' || !state.enemies.some((e) => e.hp > 0)) {
+        enterMapPhase({
+          grantSafe: false,
+          saveNow: false,
+          announce: '已讀取存檔，重返蛇甘平原！'
+        });
+        return;
+      }
+
+      if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
+      state.gamePhase = 'battle';
+      state.screen = 'battle';
+      state.hasActiveBattle = true;
       ensureValidLockedTarget();
       advanceActiveAllyCursor();
       addLog(`已讀取 R.${state.round} 存檔，戰役繼續！`, 'sys');
 
       DOM.titleScreen.classList.add('hidden');
+      DOM.mapScreen.classList.add('hidden');
       DOM.battleScreen.classList.remove('hidden');
       DOM.resultOverlay.classList.add('hidden');
       closeDrawer(false);
@@ -5558,7 +6528,9 @@
     }
 
     function returnToTitle() {
+      if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
       state.sessionId += 1;
+      state.gamePhase = 'title';
       state.screen = 'title';
       state.isResolving = false;
       resetDuelState(false);
@@ -5566,6 +6538,7 @@
       closeDrawer(false);
       RetroSFX.setBgmMode('none');
       DOM.resultOverlay.classList.add('hidden');
+      DOM.mapScreen.classList.add('hidden');
       DOM.battleScreen.classList.add('hidden');
       DOM.titleScreen.classList.remove('hidden');
       refreshTitleSaveState();
@@ -5692,10 +6665,24 @@
       if (getLiving(state.enemies).length === 0) {
         state.phase = 'victory';
         state.isResolving = false;
-        clearSaveData();
+        state.hasActiveBattle = false;
+        const beatBoss = state.battleContext === 'boss' || state.enemies.some((e) => e.id === 'bakukoshin');
+        if (beatBoss) {
+          mapState.bossCleared = true;
+        } else {
+          mapState.randomWins += 1;
+        }
+        grantMapSafeBuffer();
+        // 戰後回寫存活／兵力／士氣／duelUsedCount 與 bossCleared 並自動存檔
+        saveProgress(false, 'map');
         RetroSFX.setBgmMode('none');
         RetroSFX.victory();
-        addLog(`魏軍全線崩潰！飛信隊於第 ${state.round} 回合奪下蛇甘平原初陣大勝！`, 'crit');
+        addLog(
+          beatBoss
+            ? `縛虎申主力崩潰！飛信隊於第 ${state.round} 回合打通蛇甘平原隘口！`
+            : `成功擊退【${state.currentBattleTitle}】！返回地圖後享有 5 秒安全緩衝。`,
+          'crit'
+        );
         showResultOverlay(true);
         return true;
       }
@@ -5703,10 +6690,11 @@
       if (getLiving(state.allies).length === 0) {
         state.phase = 'defeat';
         state.isResolving = false;
-        clearSaveData();
+        state.hasActiveBattle = false;
+        grantMapSafeBuffer();
         RetroSFX.setBgmMode('none');
         RetroSFX.defeat();
-        addLog(`飛信隊力戰不敵，暫時撤出蛇甘平原…`, 'enemy');
+        addLog(`飛信隊力戰不敵，暫時撤回起點營地重整…`, 'enemy');
         showResultOverlay(false);
         return true;
       }
@@ -5718,12 +6706,21 @@
       const remainingHp = state.allies.reduce((sum, a) => sum + a.hp, 0);
       const totalMaxHp = state.allies.reduce((sum, a) => sum + a.maxHp, 0);
       const survivors = getLiving(state.allies).length;
+      const isRandom = state.battleContext === 'random';
 
-      DOM.resultTitle.textContent = isWin ? '蛇甘平原・大勝！' : '飛信隊・敗走…';
-      DOM.resultTitle.className = `result-title ${isWin ? 'win' : 'lose'}`;
-      DOM.resultDesc.textContent = isWin
-        ? '縛虎申與魏軍主力已被擊潰！信與飛信隊在蛇甘平原打響初陣威名！'
-        : '魏軍攻勢猛烈，飛信隊暫時撤退重整。善用陣型與河了貂的戰術再戰一回吧！';
+      if (isWin) {
+        DOM.resultTitle.textContent = isRandom ? '伏兵擊退・小勝！' : '蛇甘平原・大勝！';
+        DOM.resultTitle.className = 'result-title win';
+        DOM.resultDesc.textContent = isRandom
+          ? `擊退【${state.currentBattleTitle}】！已回寫兵力與士氣並自動存檔，返回地圖將獲得 5 秒安全緩衝。`
+          : '縛虎申與魏軍主力已被擊潰！東北隘口已正式打通，信與飛信隊在蛇甘平原打響初陣威名！';
+        if (DOM.btnResultMap) DOM.btnResultMap.textContent = isRandom ? '返回蛇甘平原' : '凱旋返回地圖';
+      } else {
+        DOM.resultTitle.textContent = '飛信隊・敗走…';
+        DOM.resultTitle.className = 'result-title lose';
+        DOM.resultDesc.textContent = '魏軍攻勢猛烈，飛信隊暫時撤退。可返回起點營地休整重振旗鼓，或重新開局！';
+        if (DOM.btnResultMap) DOM.btnResultMap.textContent = '回營地重整';
+      }
 
       DOM.resultStats.innerHTML = `
         <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
@@ -6096,13 +7093,13 @@
         }
       } else if (kind === 'retreat' || kind === 'restart') {
         const isRetreat = kind === 'retreat';
-        DOM.drawerTitle.textContent = isRetreat ? '確認撤退（重置戰局）' : '重新開局';
+        DOM.drawerTitle.textContent = isRetreat ? '撤退回地圖' : '重新開局';
         DOM.drawerSub.textContent = `目前進度：R.${state.round}`;
 
         const msg = document.createElement('div');
         msg.className = 'drawer-confirm-text';
         msg.textContent = isRetreat
-          ? `確定要撤退並重置「${GAME_CONFIG.stage.stageName}」戰局嗎？目前進度與存檔將會清空並從 R.1 重新開始。`
+          ? '確定要撤離這場戰鬥並返回蛇甘平原地圖嗎？將保留目前兵力、士氣與進度，並提供 5 秒／8 步安全緩衝。'
           : `要重新開始「${GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`;
 
         const actions = document.createElement('div');
@@ -6111,8 +7108,25 @@
         const btnOk = document.createElement('button');
         btnOk.type = 'button';
         btnOk.className = 'confirm-btn danger';
-        btnOk.textContent = isRetreat ? '確定撤退重置' : '重新開局 (R.1)';
-        btnOk.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
+        btnOk.textContent = isRetreat ? '撤退回地圖 (5s緩衝)' : '重新開局 (R.1)';
+        btnOk.addEventListener('click', () => {
+          RetroSFX.click();
+          if (isRetreat) {
+            state.hasActiveBattle = false;
+            if (!mapState.bossCleared && Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 14) {
+              mapState.x = MAP_CONFIG.bossGate.retreatX;
+              mapState.y = MAP_CONFIG.bossGate.retreatY;
+              mapState.facing = -1;
+            }
+            enterMapPhase({
+              grantSafe: true,
+              saveNow: true,
+              announce: '成功撤回蛇甘平原！獲得 5 秒／8 步安全緩衝。'
+            });
+          } else {
+            initNewBattle(true);
+          }
+        });
 
         const btnSecond = document.createElement('button');
         btnSecond.type = 'button';
@@ -6843,9 +7857,12 @@
       const activeAlly = getActiveAlly();
 
       DOM.hudGameTitle.textContent = GAME_CONFIG.stage.gameTitle;
-      DOM.hudStage.textContent = GAME_CONFIG.stage.stageName;
+      DOM.hudStage.textContent =
+        state.battleContext === 'random' ? '伏兵戰' :
+        state.battleContext === 'boss' ? '隘口戰' :
+        GAME_CONFIG.stage.stageName;
       DOM.hudRound.textContent = `R.${state.round}`;
-      DOM.hudTerrain.textContent = GAME_CONFIG.stage.terrain;
+      DOM.hudTerrain.textContent = state.currentBattleTerrain || GAME_CONFIG.stage.terrain;
       DOM.hudStrategist.textContent = GAME_CONFIG.strategist.shortName;
       DOM.hudSpVal.textContent = `SP ${state.sp}/${state.maxSp}`;
 
@@ -6893,6 +7910,10 @@
 
       DOM.btnSfxToggle.textContent = on ? '音' : '靜';
       DOM.btnSfxToggle.style.opacity = on ? '1' : '0.55';
+      if (DOM.btnMapSfx) {
+        DOM.btnMapSfx.textContent = on ? '音' : '靜';
+        DOM.btnMapSfx.style.opacity = on ? '1' : '0.55';
+      }
 
       if (DOM.btnAudioMixer) {
         DOM.btnAudioMixer.style.opacity = on ? '1' : '0.68';
@@ -6922,10 +7943,1094 @@
     }
 
     /* =======================================================================
+       十之二、蛇甘平原地圖探索、隊列拖曳（Breadcrumb Trail）、遇敵與守門 BOSS
+       直接複用 allyRosterPresets／enemyRosterPresets ＋ ShinVoxelSprite 離屏畫布
+       ======================================================================= */
+    const MapExplorer = (() => {
+      const ctx = DOM.mapCanvas ? DOM.mapCanvas.getContext('2d') : null;
+
+      function inRect(x, y, r, pad = 0) {
+        return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
+      }
+
+      function getZoneAt(x, y) {
+        if (inRect(x, y, MAP_CONFIG.campZone)) return 'camp';
+        const bg = MAP_CONFIG.bossGate;
+        if (inRect(x, y, bg) || Math.hypot(x - bg.bossX, y - bg.bossY) <= bg.triggerRadius + 8) {
+          return 'boss_gate';
+        }
+        for (let i = 0; i < MAP_CONFIG.grassZones.length; i += 1) {
+          if (inRect(x, y, MAP_CONFIG.grassZones[i])) return 'tallgrass';
+        }
+        return 'hills';
+      }
+
+      function canStandAt(x, y) {
+        const r = MAP_CONFIG.playerRadius;
+        if (x < r + 8 || x > MAP_CONFIG.width - r - 8 || y < r + 8 || y > MAP_CONFIG.height - r - 8) {
+          return false;
+        }
+        for (let i = 0; i < MAP_CONFIG.obstacles.length; i += 1) {
+          if (inRect(x, y, MAP_CONFIG.obstacles[i], r - 2)) return false;
+        }
+        if (!mapState.bossCleared) {
+          const bg = MAP_CONFIG.bossGate;
+          if (Math.hypot(x - bg.bossX, y - bg.bossY) < 26) return false;
+        }
+        return true;
+      }
+
+      function ensureSpritePool() {
+        const ids = [
+          ...Object.keys(allyRosterPresets),
+          'bakukoshin',
+          'wei_inf_a',
+          'wei_arc_a'
+        ];
+        ids.forEach((id, idx) => {
+          const existing = mapRuntime.spritePool.get(id);
+          if (existing && !existing.destroyed) return;
+          const preset = allyRosterPresets[id] || enemyRosterPresets[id];
+          if (!preset) return;
+          const sp = new ShinVoxelSprite(null, {
+            characterId: preset.id,
+            preset,
+            size: 44,
+            autoSize: false,
+            variant: 'row',
+            supersample: 1.25,
+            maxScale: 1.75,
+            maxBackingPx: 64,
+            fpsLimit: 12,
+            phaseOffsetMs: idx * 17
+          });
+          mapRuntime.spritePool.set(id, sp);
+        });
+      }
+
+      function destroySpritePool() {
+        mapRuntime.spritePool.forEach((sp) => sp.destroy());
+        mapRuntime.spritePool.clear();
+      }
+
+      function destroyBossDialogSprite() {
+        if (mapRuntime.bossDialogSprite) {
+          mapRuntime.bossDialogSprite.destroy();
+          mapRuntime.bossDialogSprite = null;
+        }
+      }
+
+      function showBanner(text, durationMs = 2100) {
+        if (!DOM.mapBannerToast || !text) return;
+        DOM.mapBannerToast.textContent = text;
+        DOM.mapBannerToast.classList.add('show');
+        clearTimeout(mapRuntime.bannerTimer);
+        mapRuntime.bannerTimer = setTimeout(() => {
+          DOM.mapBannerToast.classList.remove('show');
+        }, durationMs);
+      }
+
+      function resize() {
+        if (!DOM.mapCanvas || !DOM.mapStage) return;
+        const rect = DOM.mapStage.getBoundingClientRect();
+        const w = Math.max(180, Math.round(rect.width));
+        const h = Math.max(140, Math.round(rect.height));
+        const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        if (mapRuntime.viewW !== w || mapRuntime.viewH !== h || mapRuntime.dpr !== dpr) {
+          mapRuntime.viewW = w;
+          mapRuntime.viewH = h;
+          mapRuntime.dpr = dpr;
+          DOM.mapCanvas.width = Math.round(w * dpr);
+          DOM.mapCanvas.height = Math.round(h * dpr);
+        }
+        updateCamera(true);
+      }
+
+      function updateCamera(instant = false) {
+        const vw = mapRuntime.viewW;
+        const vh = mapRuntime.viewH;
+        const targetX = vw >= MAP_CONFIG.width
+          ? -(vw - MAP_CONFIG.width) * 0.5
+          : clamp(mapState.x - vw * 0.5, 0, MAP_CONFIG.width - vw);
+        const targetY = vh >= MAP_CONFIG.height
+          ? -(vh - MAP_CONFIG.height) * 0.5
+          : clamp(mapState.y - vh * 0.5, 0, MAP_CONFIG.height - vh);
+        if (instant) {
+          mapRuntime.camX = targetX;
+          mapRuntime.camY = targetY;
+        } else {
+          mapRuntime.camX += (targetX - mapRuntime.camX) * 0.16;
+          mapRuntime.camY += (targetY - mapRuntime.camY) * 0.16;
+        }
+      }
+
+      function screenToWorld(clientX, clientY) {
+        const rect = DOM.mapCanvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        return {
+          x: clamp(sx + mapRuntime.camX, 20, MAP_CONFIG.width - 20),
+          y: clamp(sy + mapRuntime.camY, 20, MAP_CONFIG.height - 20)
+        };
+      }
+
+      function isInSafeBuffer(now = Date.now()) {
+        return now < mapState.safeUntilMs || mapState.safeSteps > 0;
+      }
+
+      function sampleTrailAtDistance(targetDist) {
+        const trail = mapState.trail;
+        if (!trail || trail.length === 0) {
+          return { x: mapState.x, y: mapState.y, facing: mapState.facing };
+        }
+        let prevX = mapState.x;
+        let prevY = mapState.y;
+        let prevFacing = mapState.facing;
+        let acc = 0;
+        for (let i = 0; i < trail.length; i += 1) {
+          const pt = trail[i];
+          const seg = Math.hypot(pt.x - prevX, pt.y - prevY);
+          if (acc + seg >= targetDist && seg > 0.001) {
+            const t = (targetDist - acc) / seg;
+            return {
+              x: prevX + (pt.x - prevX) * t,
+              y: prevY + (pt.y - prevY) * t,
+              facing: Math.abs(prevX - pt.x) > 0.4 ? (prevX >= pt.x ? 1 : -1) : (pt.facing || prevFacing)
+            };
+          }
+          acc += seg;
+          prevX = pt.x;
+          prevY = pt.y;
+          prevFacing = pt.facing || prevFacing;
+        }
+        const last = trail[trail.length - 1];
+        return { x: last.x, y: last.y, facing: last.facing || mapState.facing };
+      }
+
+      function updateFollowers(dt) {
+        const party = getMapPartyOrder();
+        const blendRate = mapRuntime.isMoving ? -5.0 : 2.8;
+        mapRuntime.idleBlend = clamp(mapRuntime.idleBlend + blendRate * dt, 0, 1);
+        const gap = MAP_CONFIG.followerMoveGapPx
+          + (MAP_CONFIG.followerIdleGapPx - MAP_CONFIG.followerMoveGapPx) * mapRuntime.idleBlend;
+
+        const lerpFactor = 1 - Math.exp(-12 * dt);
+        for (let i = 1; i < party.length; i += 1) {
+          const unit = party[i];
+          const target = sampleTrailAtDistance(i * gap);
+          const cur = mapRuntime.followerPos.get(unit.id);
+          if (!cur) {
+            mapRuntime.followerPos.set(unit.id, {
+              x: target.x,
+              y: target.y,
+              facing: target.facing,
+              moving: false
+            });
+          } else {
+            const dx = (target.x - cur.x) * lerpFactor;
+            const dy = (target.y - cur.y) * lerpFactor;
+            cur.x += dx;
+            cur.y += dy;
+            const movedDist = Math.hypot(dx, dy);
+            cur.moving = mapRuntime.isMoving || movedDist > 0.35;
+            if (Math.abs(dx) > 0.22) {
+              cur.facing = dx >= 0 ? 1 : -1;
+            } else if (!cur.moving && Math.abs(mapState.x - cur.x) > 3) {
+              cur.facing = mapState.facing;
+            }
+          }
+        }
+      }
+
+      function buildRandomEnemySquad(zone) {
+        const pool = MAP_CONFIG.randomEncounters;
+        const preferred = zone === 'tallgrass'
+          ? [pool[0], pool[2], pool[1]]
+          : [pool[1], pool[0], pool[2]];
+        const tpl = preferred[Math.floor(Math.random() * preferred.length)];
+        const enemies = tpl.unitIds.map((uid) => {
+          const base = GAME_CONFIG.enemies.find((e) => e.id === uid) || GAME_CONFIG.enemies[1];
+          const scaledMaxHp = Math.max(220, Math.round((base.maxHp * tpl.hpScale) / 10) * 10);
+          return {
+            ...base,
+            side: 'enemy',
+            maxHp: scaledMaxHp,
+            hp: scaledMaxHp,
+            morale: clamp(base.morale, GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax)
+          };
+        });
+        return { tpl, enemies };
+      }
+
+      function triggerRandomEncounter(zone, manual = false) {
+        if (mapRuntime.encounterLocked || state.gamePhase !== 'map') return;
+        mapRuntime.encounterLocked = true;
+        mapRuntime.moveTarget = null;
+        mapRuntime.keysDown.clear();
+        mapRuntime.dpadDirs.clear();
+        mapState.stepsInDanger = 0;
+        mapState.encounterCount += 1;
+
+        const { tpl, enemies } = buildRandomEnemySquad(zone);
+        RetroSFX.formation();
+        if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
+        showBanner(`遭遇 ${tpl.title}！`, 800);
+
+        setTimeout(() => {
+          if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+          mapRuntime.encounterLocked = false;
+          if (state.gamePhase !== 'map') return;
+          startEncounterBattle({
+            context: 'random',
+            title: tpl.title,
+            terrain: tpl.terrain,
+            enemies,
+            introLog: manual
+              ? `飛信隊主動截擊【${tpl.title}】！擊退伏兵即可重返蛇甘平原。`
+              : `在${zone === 'tallgrass' ? '蛇甘草叢' : '丘陵地帶'}遭遇【${tpl.title}】伏擊！`
+          });
+        }, 240);
+      }
+
+      function openBossConfirm() {
+        if (!DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
+        mapRuntime.moveTarget = null;
+        mapRuntime.keysDown.clear();
+        mapRuntime.dpadDirs.clear();
+        mapRuntime.isMoving = false;
+
+        const aliveCount = getLiving(state.allies).length;
+        const leader = getMapLeaderUnit();
+        DOM.bossConfirmTitle.textContent = '終點隘口守將・縛虎申';
+        DOM.bossConfirmQuote.textContent = DUEL_CONFIG.lines.open.enemy.bakukoshin;
+        DOM.bossConfirmDesc.textContent =
+          `領隊「${leader.name}」率領 ${aliveCount}/${state.allies.length} 名將士抵達隘口！前方為縛虎申＋魏軍主力（4 護衛），擊敗後即打通蛇甘平原。是否立即開戰？`;
+
+        destroyBossDialogSprite();
+        if (DOM.bossConfirmPortrait) {
+          mapRuntime.bossDialogSprite = new ShinVoxelSprite(DOM.bossConfirmPortrait, {
+            characterId: 'bakukoshin',
+            preset: enemyRosterPresets.bakukoshin,
+            size: 72,
+            autoSize: false,
+            variant: 'bust',
+            supersample: 1.5,
+            maxScale: 2.4,
+            maxBackingPx: 180
+          });
+        }
+        DOM.bossConfirmDialog.returnValue = '';
+        DOM.bossConfirmDialog.showModal();
+      }
+
+      function launchBossGateBattle() {
+        if (mapRuntime.encounterLocked) return;
+        mapRuntime.encounterLocked = true;
+        RetroSFX.playDuelStrike('heavy', 'player');
+        if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
+        setTimeout(() => {
+          if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+          mapRuntime.encounterLocked = false;
+          startEncounterBattle({
+            context: 'boss',
+            title: '隘口決戰・縛虎申',
+            terrain: '隘口',
+            enemies: cloneRoster(GAME_CONFIG.enemies, 'enemy'),
+            introLog: '飛信隊強攻蛇甘平原東北隘口！迎戰魏軍猛將【縛虎申】與主力護衛！'
+          });
+        }, 220);
+      }
+
+      function campRest() {
+        if (state.gamePhase !== 'map' || mapState.zone !== 'camp') return;
+        state.allies.forEach((u) => {
+          const def = GAME_CONFIG.allies.find((d) => d.id === u.id);
+          u.hp = u.maxHp;
+          u.morale = Math.max(u.morale, def ? def.morale : 72);
+        });
+        state.sp = state.maxSp;
+        RetroSFX.heal();
+        showBanner('營地休整完成！全軍兵力、士氣與 SP 恢復！', 2200);
+        syncMapUi(true);
+        saveProgress(false);
+      }
+
+      function getMoveInputVector() {
+        let vx = 0;
+        let vy = 0;
+        const k = mapRuntime.keysDown;
+        const d = mapRuntime.dpadDirs;
+        if (k.has('ArrowUp') || k.has('KeyW') || d.has('up')) vy -= 1;
+        if (k.has('ArrowDown') || k.has('KeyS') || d.has('down')) vy += 1;
+        if (k.has('ArrowLeft') || k.has('KeyA') || d.has('left')) vx -= 1;
+        if (k.has('ArrowRight') || k.has('KeyD') || d.has('right')) vx += 1;
+
+        if (vx !== 0 || vy !== 0) {
+          mapRuntime.moveTarget = null;
+          const len = Math.hypot(vx, vy);
+          return { vx: vx / len, vy: vy / len, maxDist: Infinity };
+        }
+        if (mapRuntime.moveTarget) {
+          const dx = mapRuntime.moveTarget.x - mapState.x;
+          const dy = mapRuntime.moveTarget.y - mapState.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 6) {
+            mapRuntime.moveTarget = null;
+            return { vx: 0, vy: 0, maxDist: 0 };
+          }
+          return { vx: dx / dist, vy: dy / dist, maxDist: dist };
+        }
+        return { vx: 0, vy: 0, maxDist: 0 };
+      }
+
+      function update(dt, nowMs) {
+        if (state.gamePhase !== 'map') return;
+        if (mapRuntime.encounterLocked || (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open)) {
+          mapRuntime.isMoving = false;
+          updateFollowers(dt);
+          return;
+        }
+
+        const wasMoving = mapRuntime.isMoving;
+        const prevZone = mapState.zone;
+        const { vx, vy, maxDist } = getMoveInputVector();
+        let movedDist = 0;
+
+        if (vx !== 0 || vy !== 0) {
+          const step = Math.min(maxDist, MAP_CONFIG.moveSpeed * dt);
+          const nextX = mapState.x + vx * step;
+          const nextY = mapState.y + vy * step;
+          const oldX = mapState.x;
+          const oldY = mapState.y;
+
+          if (canStandAt(nextX, nextY)) {
+            mapState.x = nextX;
+            mapState.y = nextY;
+          } else {
+            if (canStandAt(nextX, mapState.y)) mapState.x = nextX;
+            if (canStandAt(mapState.x, nextY)) mapState.y = nextY;
+          }
+
+          movedDist = Math.hypot(mapState.x - oldX, mapState.y - oldY);
+          if (movedDist < 0.05 && mapRuntime.moveTarget) {
+            mapRuntime.moveTarget = null;
+          }
+          if (Math.abs(vx) > 0.12) {
+            mapState.facing = vx >= 0 ? 1 : -1;
+          }
+        }
+
+        mapRuntime.isMoving = movedDist > 0.08;
+        if (mapRuntime.isMoving) {
+          mapRuntime.walkPhase += dt * 11.5;
+          mapRuntime.trailAccumPx += movedDist;
+          mapRuntime.stepAccumPx += movedDist;
+
+          // 每累積約 10px 記錄領隊軌跡點（Breadcrumb Trail 上限防呆）
+          if (mapRuntime.trailAccumPx >= MAP_CONFIG.trailSpacingPx) {
+            mapRuntime.trailAccumPx -= MAP_CONFIG.trailSpacingPx;
+            mapState.trail.unshift({
+              x: mapState.x,
+              y: mapState.y,
+              facing: mapState.facing
+            });
+            if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) {
+              mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+            }
+            if (Math.random() < 0.65) {
+              mapRuntime.dust.push({
+                x: mapState.x - mapState.facing * 6 + randRange(-3, 3),
+                y: mapState.y + 10,
+                life: 0.36,
+                maxLife: 0.36,
+                color: mapState.zone === 'tallgrass' ? 'rgba(130, 232, 134, 0.7)' : 'rgba(222, 198, 150, 0.65)'
+              });
+              if (mapRuntime.dust.length > 26) mapRuntime.dust.shift();
+            }
+          }
+        }
+
+        const nextZone = getZoneAt(mapState.x, mapState.y);
+        mapState.zone = nextZone;
+
+        // 進入新區域提示與自動存檔
+        if (nextZone !== prevZone) {
+          if (nextZone === 'camp') showBanner('進入起點營地（安全區，可點擊休整）', 1700);
+          else if (nextZone === 'tallgrass') showBanner('進入草叢地帶（魏軍伏兵出沒頻繁）', 1600);
+          else if (nextZone === 'boss_gate' && mapState.bossCleared) showBanner('東北隘口已由飛信隊攻克！', 1800);
+          syncMapUi(true);
+          saveProgress(false);
+          mapRuntime.lastAutoSaveMs = nowMs;
+        }
+
+        // 累積步數、安全緩衝倒數與隨機遇敵檢定
+        if (mapRuntime.stepAccumPx >= MAP_CONFIG.trailSpacingPx) {
+          const steps = Math.floor(mapRuntime.stepAccumPx / MAP_CONFIG.trailSpacingPx);
+          mapRuntime.stepAccumPx -= steps * MAP_CONFIG.trailSpacingPx;
+          for (let s = 0; s < steps; s += 1) {
+            if (mapState.safeSteps > 0) {
+              mapState.safeSteps -= 1;
+            } else if (!isInSafeBuffer(nowMs) && (nextZone === 'hills' || nextZone === 'tallgrass')) {
+              mapState.stepsInDanger += 1;
+              const eCfg = MAP_CONFIG.encounter[nextZone];
+              if (
+                mapState.stepsInDanger >= eCfg.pitySteps ||
+                (mapState.stepsInDanger >= eCfg.minSteps && Math.random() < eCfg.chancePerStep)
+              ) {
+                triggerRandomEncounter(nextZone, false);
+                return;
+              }
+            }
+          }
+        }
+
+        // 終點守門 BOSS 踩點偵測
+        if (!mapState.bossCleared) {
+          const bg = MAP_CONFIG.bossGate;
+          if (Math.hypot(mapState.x - bg.bossX, mapState.y - bg.bossY) <= bg.triggerRadius) {
+            RetroSFX.target();
+            openBossConfirm();
+            return;
+          }
+        }
+
+        // 停步或持續行軍定期自動存檔，重載後座標與隊列完全一致
+        if ((wasMoving && !mapRuntime.isMoving) || (mapRuntime.isMoving && nowMs - mapRuntime.lastAutoSaveMs > 1800)) {
+          saveProgress(false);
+          mapRuntime.lastAutoSaveMs = nowMs;
+        }
+
+        // 塵土粒子更新
+        for (let i = mapRuntime.dust.length - 1; i >= 0; i -= 1) {
+          mapRuntime.dust[i].life -= dt;
+          mapRuntime.dust[i].y -= dt * 10;
+          if (mapRuntime.dust[i].life <= 0) mapRuntime.dust.splice(i, 1);
+        }
+
+        updateFollowers(dt);
+        updateCamera(false);
+
+        if (nowMs - mapRuntime.lastUiSyncMs > 280) {
+          syncMapUi(false);
+          mapRuntime.lastUiSyncMs = nowMs;
+        }
+      }
+
+      function drawUnitSprite(id, wx, wy, facing, isMoving, phaseOffset, options = {}) {
+        const sp = mapRuntime.spritePool.get(id);
+        const drawSize = options.size || 38;
+        const bob = isMoving ? Math.abs(Math.sin(mapRuntime.walkPhase + phaseOffset)) * 3.6 : 0;
+        const tilt = isMoving ? Math.sin(mapRuntime.walkPhase + phaseOffset) * 0.055 : 0;
+
+        ctx.save();
+        ctx.translate(wx, wy);
+
+        // 地面投影與領隊／BOSS 光環
+        ctx.fillStyle = 'rgba(4, 8, 12, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(0, 10, drawSize * 0.30, drawSize * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (options.ringColor) {
+          ctx.strokeStyle = options.ringColor;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 10, drawSize * 0.38, drawSize * 0.17, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.translate(0, -bob);
+        ctx.rotate(tilt);
+
+        // allyRosterPresets 原設朝右，enemyRosterPresets 原設朝左
+        const nativeFacingRight = Boolean(allyRosterPresets[id]);
+        const flipX = nativeFacingRight ? (facing < 0 ? -1 : 1) : (facing > 0 ? -1 : 1);
+        ctx.scale(flipX, 1);
+
+        if (sp && sp.canvas) {
+          ctx.drawImage(sp.canvas, -drawSize * 0.5, -drawSize * 0.72, drawSize, drawSize);
+        }
+        ctx.restore();
+
+        if (options.label) {
+          ctx.save();
+          ctx.font = 'bold 10px "Noto Sans TC", monospace';
+          ctx.textAlign = 'center';
+          const tw = ctx.measureText(options.label).width + 8;
+          ctx.fillStyle = 'rgba(7, 11, 20, 0.84)';
+          ctx.fillRect(wx - tw * 0.5, wy + 13, tw, 13);
+          ctx.strokeStyle = options.labelColor || '#ffd84d';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(wx - tw * 0.5, wy + 13, tw, 13);
+          ctx.fillStyle = options.labelColor || '#ffd84d';
+          ctx.fillText(options.label, wx, wy + 23);
+          ctx.restore();
+        }
+      }
+
+      function render(nowMs) {
+        if (!ctx || state.gamePhase !== 'map') return;
+        const t = nowMs / 1000;
+        const vw = mapRuntime.viewW;
+        const vh = mapRuntime.viewH;
+
+        ctx.save();
+        ctx.setTransform(mapRuntime.dpr, 0, 0, mapRuntime.dpr, 0, 0);
+        ctx.fillStyle = '#0c1410';
+        ctx.fillRect(0, 0, vw, vh);
+
+        ctx.save();
+        ctx.translate(-Math.round(mapRuntime.camX), -Math.round(mapRuntime.camY));
+
+        // 1. 蛇甘平原丘陵底圖與柔和等高層次
+        const bgGrad = ctx.createLinearGradient(0, MAP_CONFIG.height, MAP_CONFIG.width, 0);
+        bgGrad.addColorStop(0, '#213524');
+        bgGrad.addColorStop(0.55, '#2b3b24');
+        bgGrad.addColorStop(1, '#362d22');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
+
+        // 丘陵等高線波紋與像素地格
+        ctx.strokeStyle = 'rgba(255, 240, 195, 0.05)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx <= MAP_CONFIG.width; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, MAP_CONFIG.height); ctx.stroke();
+        }
+        for (let gy = 0; gy <= MAP_CONFIG.height; gy += 40) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(MAP_CONFIG.width, gy); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(138, 122, 74, 0.14)';
+        [[360, 440, 120, 48], [620, 290, 130, 56], [470, 88, 110, 42]].forEach(([hx, hy, rx, ry]) => {
+          ctx.beginPath(); ctx.ellipse(hx, hy, rx, ry, -0.18, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // 2. 蜿蜒行軍土路（營地 -> 中央丘陵 -> 東北隘口）
+        const rp = MAP_CONFIG.roadPoints;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(72, 54, 34, 0.72)';
+        ctx.lineWidth = 42;
+        ctx.beginPath();
+        rp.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.stroke();
+
+        ctx.strokeStyle = '#755c3c';
+        ctx.lineWidth = 30;
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(186, 152, 102, 0.38)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 10]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 3. 起點營地（安全區：木柵、秦帳、篝火、秦軍戰旗）
+        const cz = MAP_CONFIG.campZone;
+        ctx.fillStyle = 'rgba(40, 76, 56, 0.56)';
+        ctx.fillRect(cz.x, cz.y, cz.w, cz.h);
+        ctx.strokeStyle = 'rgba(84, 240, 120, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cz.x, cz.y, cz.w, cz.h);
+
+        // 營地帳篷與篝火
+        const drawTent = (tx, ty) => {
+          ctx.fillStyle = '#1e355c';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - 18); ctx.lineTo(tx + 22, ty + 6); ctx.lineTo(tx - 22, ty + 6); ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#ffd84d';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = '#0c1324';
+          ctx.fillRect(tx - 5, ty - 4, 10, 10);
+        };
+        drawTent(cz.x + 48, cz.y + 42);
+        drawTent(cz.x + 114, cz.y + 38);
+
+        // 篝火微光
+        const firePulse = 14 + Math.sin(t * 7) * 3;
+        const fireGrad = ctx.createRadialGradient(cz.x + 168, cz.y + 52, 2, cz.x + 168, cz.y + 52, firePulse);
+        fireGrad.addColorStop(0, 'rgba(255, 224, 96, 0.9)');
+        fireGrad.addColorStop(0.5, 'rgba(255, 118, 42, 0.45)');
+        fireGrad.addColorStop(1, 'rgba(255, 100, 30, 0)');
+        ctx.fillStyle = fireGrad;
+        ctx.beginPath(); ctx.arc(cz.x + 168, cz.y + 52, firePulse, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd84d';
+        ctx.fillRect(cz.x + 165, cz.y + 49, 6, 6);
+
+        ctx.font = 'bold 11px "Noto Sans TC", monospace';
+        ctx.fillStyle = '#a4ffbb';
+        ctx.fillText('起點營地・安全區', cz.x + 8, cz.y + cz.h - 8);
+
+        // 4. 草叢遇敵區（3 區動態搖曳深草）
+        MAP_CONFIG.grassZones.forEach((gz) => {
+          ctx.fillStyle = 'rgba(24, 68, 34, 0.72)';
+          ctx.fillRect(gz.x, gz.y, gz.w, gz.h);
+          ctx.strokeStyle = 'rgba(130, 214, 110, 0.42)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(gz.x, gz.y, gz.w, gz.h);
+
+          ctx.strokeStyle = '#52b862';
+          ctx.lineWidth = 1.6;
+          for (let bx = gz.x + 14; bx < gz.x + gz.w - 10; bx += 22) {
+            for (let by = gz.y + 18; by < gz.y + gz.h - 14; by += 24) {
+              const sway = Math.sin(t * 3.2 + bx * 0.08 + by * 0.05) * 2.5;
+              ctx.beginPath();
+              ctx.moveTo(bx - 3, by); ctx.lineTo(bx - 5 + sway, by - 9);
+              ctx.moveTo(bx, by);     ctx.lineTo(bx + sway, by - 11);
+              ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 5 + sway, by - 8);
+              ctx.stroke();
+            }
+          }
+          ctx.font = 'bold 10px "Noto Sans TC", monospace';
+          ctx.fillStyle = 'rgba(255, 214, 140, 0.88)';
+          ctx.fillText(`${gz.label}（高遇敵）`, gz.x + 6, gz.y + 13);
+        });
+
+        // 5. 終點隘口守門區（魏軍紅黑拒馬、火盆、戰旗）
+        const bg = MAP_CONFIG.bossGate;
+        ctx.fillStyle = mapState.bossCleared ? 'rgba(42, 74, 112, 0.48)' : 'rgba(98, 22, 30, 0.48)';
+        ctx.fillRect(bg.x, bg.y, bg.w, bg.h);
+        ctx.strokeStyle = mapState.bossCleared ? '#ffd84d' : 'rgba(255, 92, 92, 0.82)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bg.x, bg.y, bg.w, bg.h);
+
+        // 觸發警戒圈
+        ctx.strokeStyle = mapState.bossCleared
+          ? 'rgba(255, 216, 77, 0.45)'
+          : `rgba(255, 84, 84, ${0.38 + Math.sin(t * 4) * 0.22})`;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(bg.bossX, bg.bossY, bg.triggerRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 隘口戰旗
+        const flagX = bg.x + bg.w - 22;
+        const flagY = bg.y + 24;
+        ctx.fillStyle = '#c8b89a';
+        ctx.fillRect(flagX, flagY, 3, 34);
+        ctx.fillStyle = mapState.bossCleared ? '#2b67c4' : '#b82132';
+        ctx.fillRect(flagX + 3, flagY + 2, 16, 14);
+        ctx.fillStyle = '#ffd84d';
+        ctx.font = 'bold 10px "Noto Sans TC", monospace';
+        ctx.fillText(mapState.bossCleared ? '信' : '魏', flagX + 6, flagY + 13);
+
+        ctx.fillStyle = mapState.bossCleared ? '#ffd84d' : '#ff9c9c';
+        ctx.font = 'bold 11px "Noto Sans TC", monospace';
+        ctx.fillText(mapState.bossCleared ? '終點隘口・已攻克' : '終點隘口・守門BOSS', bg.x + 8, bg.y + bg.h - 8);
+
+        // 6. 岩石丘壁障礙物
+        MAP_CONFIG.obstacles.forEach((ob) => {
+          ctx.fillStyle = 'rgba(5, 8, 12, 0.42)';
+          ctx.fillRect(ob.x + 4, ob.y + 6, ob.w, ob.h);
+          ctx.fillStyle = ob.kind === 'cliff' ? '#4a3d34' : '#52493f';
+          ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+          ctx.fillStyle = ob.kind === 'cliff' ? '#6b594b' : '#736759';
+          ctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, Math.max(8, ob.h * 0.34));
+          ctx.strokeStyle = '#241d19';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+        });
+
+        // 7. 點擊移動目標波紋
+        if (mapRuntime.moveTarget) {
+          const mt = mapRuntime.moveTarget;
+          const pulse = 7 + (Math.sin(t * 7) * 0.5 + 0.5) * 6;
+          ctx.strokeStyle = 'rgba(255, 216, 77, 0.5)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(mapState.x, mapState.y); ctx.lineTo(mt.x, mt.y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = '#ffd84d';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(mt.x, mt.y, pulse, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // 8. 隊列跟隨足跡淡線＋塵土
+        if (mapState.trail.length > 2) {
+          ctx.strokeStyle = 'rgba(77, 227, 255, 0.16)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          const maxPts = Math.min(18, mapState.trail.length);
+          ctx.moveTo(mapState.x, mapState.y + 8);
+          for (let i = 0; i < maxPts; i += 1) {
+            ctx.lineTo(mapState.trail[i].x, mapState.trail[i].y + 8);
+          }
+          ctx.stroke();
+        }
+
+        mapRuntime.dust.forEach((p) => {
+          ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // 9. 繪製所有角色（依 y 座標由上而下畫家排序：飛信隊領隊＋跟隨隊列＋守門縛虎申護衛）
+        const drawables = [];
+        const party = getMapPartyOrder();
+        party.forEach((unit, idx) => {
+          if (idx === 0) {
+            drawables.push({
+              y: mapState.y,
+              draw: () => drawUnitSprite(unit.id, mapState.x, mapState.y, mapState.facing, mapRuntime.isMoving, 0, {
+                size: 40,
+                ringColor: isInSafeBuffer(nowMs) ? 'rgba(77, 227, 255, 0.85)' : 'rgba(255, 216, 77, 0.85)',
+                label: unit.name,
+                labelColor: '#ffd84d'
+              })
+            });
+          } else {
+            const fp = mapRuntime.followerPos.get(unit.id) || sampleTrailAtDistance(idx * MAP_CONFIG.followerIdleGapPx);
+            drawables.push({
+              y: fp.y,
+              draw: () => drawUnitSprite(unit.id, fp.x, fp.y, fp.facing, fp.moving, idx * 1.15, {
+                size: 34
+              })
+            });
+          }
+        });
+
+        if (!mapState.bossCleared) {
+          drawables.push({
+            y: bg.bossY - 12,
+            draw: () => drawUnitSprite('wei_inf_a', bg.bossX - 30, bg.bossY - 12, -1, false, 0.6, { size: 34 })
+          });
+          drawables.push({
+            y: bg.bossY + 14,
+            draw: () => drawUnitSprite('wei_arc_a', bg.bossX + 26, bg.bossY + 14, -1, false, 1.4, { size: 32 })
+          });
+          drawables.push({
+            y: bg.bossY,
+            draw: () => drawUnitSprite('bakukoshin', bg.bossX, bg.bossY, -1, false, 0, {
+              size: 44,
+              ringColor: 'rgba(255, 84, 84, 0.88)',
+              label: '縛虎申',
+              labelColor: '#ff7e7e'
+            })
+          });
+        }
+
+        drawables.sort((a, b) => a.y - b.y);
+        drawables.forEach((d) => d.draw());
+
+        ctx.restore();
+
+        // 10. 右下角迷你雷達圖（視覺提示營地／草叢／隘口／自身位置，不佔額外 DOM 空間）
+        const mmW = 84;
+        const mmH = 49;
+        const mmX = vw - mmW - 6;
+        const mmY = vh - mmH - 6;
+        const sx = mmW / MAP_CONFIG.width;
+        const sy = mmH / MAP_CONFIG.height;
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
+        ctx.fillRect(mmX, mmY, mmW, mmH);
+        ctx.strokeStyle = 'rgba(240, 244, 255, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(mmX, mmY, mmW, mmH);
+
+        ctx.fillStyle = 'rgba(84, 240, 120, 0.55)';
+        ctx.fillRect(mmX + cz.x * sx, mmY + cz.y * sy, cz.w * sx, cz.h * sy);
+        ctx.fillStyle = 'rgba(130, 214, 110, 0.45)';
+        MAP_CONFIG.grassZones.forEach((gz) => {
+          ctx.fillRect(mmX + gz.x * sx, mmY + gz.y * sy, gz.w * sx, gz.h * sy);
+        });
+        ctx.fillStyle = mapState.bossCleared ? '#ffd84d' : '#ff5454';
+        ctx.fillRect(mmX + bg.bossX * sx - 3, mmY + bg.bossY * sy - 3, 6, 6);
+        ctx.fillStyle = '#4de3ff';
+        ctx.fillRect(mmX + mapState.x * sx - 2.5, mmY + mapState.y * sy - 2.5, 5, 5);
+
+        ctx.restore();
+      }
+
+      function syncMapUi(force = false) {
+        if (state.gamePhase !== 'map' && !force) return;
+        const now = Date.now();
+        const zone = mapState.zone;
+        const zoneMeta = {
+          camp:      { text: '起點營地', cls: 'zone-camp',  enc: '安全區（可休整）', encCls: 'is-safe' },
+          hills:     { text: '丘陵大道', cls: 'zone-hills', enc: '遇敵：低',       encCls: '' },
+          tallgrass: { text: '草叢地帶', cls: 'zone-grass', enc: '遇敵：高',       encCls: 'is-alert' },
+          boss_gate: { text: '終點隘口', cls: 'zone-boss',  enc: mapState.bossCleared ? '隘口已通關' : '守將縛虎申', encCls: mapState.bossCleared ? 'is-safe' : 'is-alert' }
+        }[zone] || { text: '蛇甘平原', cls: 'zone-hills', enc: '探索中', encCls: '' };
+
+        if (DOM.mapZoneTag) {
+          DOM.mapZoneTag.textContent = zoneMeta.text;
+          DOM.mapZoneTag.className = `hud-tag ${zoneMeta.cls}`;
+        }
+
+        const safeSec = Math.max(0, Math.ceil((mapState.safeUntilMs - now) / 1000));
+        const safeText = safeSec > 0 && mapState.safeSteps > 0
+          ? `${safeSec}s/${mapState.safeSteps}步`
+          : safeSec > 0
+            ? `${safeSec}s`
+            : `${mapState.safeSteps}步`;
+        if (DOM.mapStatusTag) {
+          if (safeSec > 0 || mapState.safeSteps > 0) {
+            DOM.mapStatusTag.textContent = `緩衝 ${safeText}`;
+            DOM.mapStatusTag.className = 'hud-tag safe-pill';
+          } else if (mapState.bossCleared) {
+            DOM.mapStatusTag.textContent = '隘口已克';
+            DOM.mapStatusTag.className = 'hud-tag boss-clear';
+          } else if (zone === 'camp') {
+            DOM.mapStatusTag.textContent = '安全區';
+            DOM.mapStatusTag.className = 'hud-tag zone-camp';
+          } else {
+            DOM.mapStatusTag.textContent = `勝場 ${mapState.randomWins}`;
+            DOM.mapStatusTag.className = 'hud-tag';
+          }
+        }
+
+        if (DOM.btnMapToBattle) {
+          const canResume = state.hasActiveBattle && getLiving(state.enemies).length > 0 && getLiving(state.allies).length > 0;
+          DOM.btnMapToBattle.textContent = canResume ? '續戰' : '決戰';
+          DOM.btnMapToBattle.title = canResume ? '切回未完戰局' : '開啟主戰場決戰';
+        }
+
+        if (DOM.mapObjectiveChip) {
+          DOM.mapObjectiveChip.textContent = mapState.bossCleared
+            ? '★ 蛇甘平原已打通（可自由巡邏練兵）'
+            : '目標：突破東北隘口・縛虎申';
+        }
+
+        if (DOM.mapEncounterChip) {
+          if (safeSec > 0 || mapState.safeSteps > 0) {
+            DOM.mapEncounterChip.textContent = `安全緩衝 ${safeText}`;
+            DOM.mapEncounterChip.className = 'map-chip is-safe';
+          } else {
+            DOM.mapEncounterChip.textContent = zoneMeta.enc;
+            DOM.mapEncounterChip.className = `map-chip ${zoneMeta.encCls}`;
+          }
+        }
+
+        const leader = getMapLeaderUnit();
+        const livingCount = getLiving(state.allies).length;
+        if (DOM.mapLeaderLabel && leader) DOM.mapLeaderLabel.textContent = `領隊：${leader.name}`;
+        if (DOM.mapPartyCount) DOM.mapPartyCount.textContent = `隊 ${livingCount}/${state.allies.length}`;
+
+        if (DOM.mapPartyPips) {
+          DOM.mapPartyPips.innerHTML = state.allies.map((u) => {
+            const isDead = u.hp <= 0;
+            const isLeader = leader && u.id === leader.id;
+            const isLow = !isDead && u.hp / u.maxHp <= 0.45;
+            const cls = isDead ? 'is-dead' : isLeader ? 'is-leader' : isLow ? 'is-low' : '';
+            const pct = Math.round((u.hp / u.maxHp) * 100);
+            return `<span class="map-pip ${cls}">${u.name} ${isDead ? '休' : `${pct}%`}</span>`;
+          }).join('');
+        }
+
+        const needsHeal = state.allies.some((u) => u.hp < u.maxHp) || state.sp < state.maxSp;
+        if (DOM.btnMapCampHeal) {
+          DOM.btnMapCampHeal.classList.toggle('hidden', !(zone === 'camp' && needsHeal));
+        }
+      }
+
+      function loop(nowMs) {
+        mapRuntime.rafId = null;
+        if (state.gamePhase !== 'map') return;
+        const dt = mapRuntime.lastFrameMs ? Math.min(0.05, (nowMs - mapRuntime.lastFrameMs) / 1000) : 0.016;
+        mapRuntime.lastFrameMs = nowMs;
+        if (!document.hidden) {
+          update(dt, nowMs);
+          render(nowMs);
+        }
+        mapRuntime.rafId = requestAnimationFrame(loop);
+      }
+
+      function activate(announceText = '') {
+        mapRuntime.encounterLocked = false;
+        mapRuntime.keysDown.clear();
+        mapRuntime.dpadDirs.clear();
+        mapRuntime.moveTarget = null;
+        mapRuntime.pointerDown = false;
+        mapRuntime.lastFrameMs = 0;
+        mapState.zone = getZoneAt(mapState.x, mapState.y);
+
+        ensureSpritePool();
+        resize();
+        updateFollowers(0.016);
+        syncMapUi(true);
+        render(performance.now());
+        if (announceText) showBanner(announceText, 2200);
+
+        if (mapRuntime.rafId === null) {
+          mapRuntime.rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      function deactivate() {
+        if (mapRuntime.rafId !== null) {
+          cancelAnimationFrame(mapRuntime.rafId);
+          mapRuntime.rafId = null;
+        }
+        mapRuntime.keysDown.clear();
+        mapRuntime.dpadDirs.clear();
+        mapRuntime.moveTarget = null;
+        mapRuntime.pointerDown = false;
+        mapRuntime.isMoving = false;
+        destroyBossDialogSprite();
+        destroySpritePool();
+        if (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) {
+          DOM.bossConfirmDialog.close('');
+        }
+      }
+
+      // 地圖 Pointer 點擊／拖曳移動與精簡方向鍵綁定
+      function bindControls() {
+        if (DOM.mapCanvas) {
+          DOM.mapCanvas.addEventListener('pointerdown', (e) => {
+            if (state.gamePhase !== 'map' || mapRuntime.encounterLocked) return;
+            e.preventDefault();
+            mapRuntime.pointerDown = true;
+            mapRuntime.moveTarget = screenToWorld(e.clientX, e.clientY);
+            if (DOM.mapCanvas.setPointerCapture) {
+              try { DOM.mapCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          });
+          DOM.mapCanvas.addEventListener('pointermove', (e) => {
+            if (!mapRuntime.pointerDown || state.gamePhase !== 'map') return;
+            mapRuntime.moveTarget = screenToWorld(e.clientX, e.clientY);
+          });
+          const endPointer = () => { mapRuntime.pointerDown = false; };
+          DOM.mapCanvas.addEventListener('pointerup', endPointer);
+          DOM.mapCanvas.addEventListener('pointercancel', endPointer);
+        }
+
+        if (DOM.mapDpad) {
+          const releaseBtn = (btn) => {
+            if (!btn) return;
+            mapRuntime.dpadDirs.delete(btn.dataset.dir);
+            btn.classList.remove('is-pressed');
+          };
+          DOM.mapDpad.querySelectorAll('.dpad-btn').forEach((btn) => {
+            btn.addEventListener('pointerdown', (e) => {
+              if (state.gamePhase !== 'map') return;
+              e.preventDefault();
+              mapRuntime.dpadDirs.add(btn.dataset.dir);
+              btn.classList.add('is-pressed');
+              if (btn.setPointerCapture) {
+                try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+              }
+            });
+            btn.addEventListener('pointerup', () => releaseBtn(btn));
+            btn.addEventListener('pointercancel', () => releaseBtn(btn));
+            btn.addEventListener('lostpointercapture', () => releaseBtn(btn));
+          });
+        }
+
+        if (DOM.bossConfirmDialog) {
+          DOM.bossConfirmDialog.addEventListener('close', () => {
+            const choice = DOM.bossConfirmDialog.returnValue;
+            DOM.bossConfirmDialog.returnValue = '';
+            destroyBossDialogSprite();
+            if (choice === 'fight') {
+              RetroSFX.click();
+              launchBossGateBattle();
+            } else if (state.gamePhase === 'map') {
+              RetroSFX.click();
+              mapState.x = MAP_CONFIG.bossGate.retreatX;
+              mapState.y = MAP_CONFIG.bossGate.retreatY;
+              mapState.facing = -1;
+              mapState.zone = getZoneAt(mapState.x, mapState.y);
+              mapState.trail.unshift({ x: mapState.x, y: mapState.y, facing: -1 });
+              if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+              syncMapUi(true);
+              saveProgress(false);
+              showBanner('暫緩攻關，可回營地休整後再戰！', 1800);
+            }
+          });
+        }
+
+        window.addEventListener('keydown', (e) => {
+          if (state.gamePhase !== 'map') return;
+          if (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) return;
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+            e.preventDefault();
+            mapRuntime.keysDown.add(e.code);
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          mapRuntime.keysDown.delete(e.code);
+        });
+
+        window.addEventListener('blur', () => {
+          mapRuntime.keysDown.clear();
+          mapRuntime.dpadDirs.clear();
+          mapRuntime.pointerDown = false;
+        });
+      }
+
+      bindControls();
+
+      return {
+        activate,
+        deactivate,
+        resize,
+        syncMapUi,
+        campRest,
+        openBossConfirm,
+        launchBossGateBattle,
+        triggerRandomEncounter,
+        getZoneAt,
+        isInSafeBuffer,
+        showBanner
+      };
+    })();
+
+    window[GAME_CONFIG.namespace].MapExplorer = MapExplorer;
+
+    /* =======================================================================
        十一、事件綁定與啟動初始化
        ======================================================================= */
+    if (DOM.btnStartMap) {
+      DOM.btnStartMap.addEventListener('click', () => { RetroSFX.click(); initNewMapAdventure(true); });
+    }
     DOM.btnStartNew.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
     DOM.btnContinue.addEventListener('click', () => { RetroSFX.click(); loadSavedBattle(); });
+    if (DOM.btnToMap) {
+      DOM.btnToMap.addEventListener('click', () => {
+        if (state.isResolving || duelState.active) return;
+        RetroSFX.click();
+        if (!mapState.bossCleared && Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 14) {
+          mapState.x = MAP_CONFIG.bossGate.retreatX;
+          mapState.y = MAP_CONFIG.bossGate.retreatY;
+          mapState.facing = -1;
+        }
+        enterMapPhase({
+          grantSafe: true,
+          saveNow: true,
+          announce: state.hasActiveBattle
+            ? '暫返蛇甘平原（5 秒安全緩衝，點「續戰」可回原戰局）'
+            : '返回蛇甘平原地圖（5 秒安全緩衝）'
+        });
+      });
+    }
+    if (DOM.btnMapToBattle) {
+      DOM.btnMapToBattle.addEventListener('click', () => {
+        RetroSFX.click();
+        resumeActiveBattleFromMap();
+      });
+    }
+    if (DOM.btnMapSfx) {
+      DOM.btnMapSfx.addEventListener('click', () => {
+        RetroSFX.toggle();
+        syncSfxButtonUi();
+        if (RetroSFX.isEnabled()) RetroSFX.click();
+      });
+    }
+    if (DOM.btnMapTitle) {
+      DOM.btnMapTitle.addEventListener('click', () => {
+        RetroSFX.click();
+        saveProgress(false, 'map');
+        returnToTitle();
+      });
+    }
+    if (DOM.btnMapCampHeal) {
+      DOM.btnMapCampHeal.addEventListener('click', () => MapExplorer.campRest());
+    }
     DOM.btnSfxToggle.addEventListener('click', () => {
       RetroSFX.toggle();
       syncSfxButtonUi();
@@ -7007,6 +9112,34 @@
       else if (cmd === 'retreat') openDrawer('retreat');
     });
 
+    if (DOM.btnResultMap) {
+      DOM.btnResultMap.addEventListener('click', () => {
+        RetroSFX.click();
+        if (getLiving(state.allies).length === 0) {
+          // 戰敗後回起點營地重整，滿血恢復並保留探索進度
+          state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
+          state.sp = state.maxSp;
+          mapState.x = MAP_CONFIG.spawn.x;
+          mapState.y = MAP_CONFIG.spawn.y;
+          mapState.facing = MAP_CONFIG.spawn.facing;
+          mapState.zone = 'camp';
+          mapState.trail = createDefaultTrail(mapState.x, mapState.y, mapState.facing);
+          enterMapPhase({
+            grantSafe: true,
+            saveNow: true,
+            announce: '撤回起點營地完成重整！全軍兵力已恢復。'
+          });
+        } else {
+          enterMapPhase({
+            grantSafe: true,
+            saveNow: true,
+            announce: mapState.bossCleared
+              ? '凱旋重返蛇甘平原！東北隘口已正式攻克！'
+              : '重返蛇甘平原！獲得 5 秒／8 步安全緩衝。'
+          });
+        }
+      });
+    }
     DOM.btnResultRestart.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
     DOM.btnResultTitle.addEventListener('click', () => { RetroSFX.click(); returnToTitle(); });
 
@@ -7015,7 +9148,8 @@
     });
 
     window.addEventListener('resize', () => {
-      if (state.screen === 'battle') DOM.logList.scrollTop = DOM.logList.scrollHeight;
+      if (state.gamePhase === 'battle') DOM.logList.scrollTop = DOM.logList.scrollHeight;
+      if (state.gamePhase === 'map') MapExplorer.resize();
       ShinVoxelSprite.resizeAll();
     });
 
