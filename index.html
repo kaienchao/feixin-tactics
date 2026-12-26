@@ -2602,7 +2602,7 @@
       }
     };
 
-    const enemyDuelPresets = {
+    const enemyRosterPresets = {
       bakukoshin: {
         id: 'bakukoshin',
         name: '縛虎申',
@@ -2629,8 +2629,8 @@
         },
         palette: {
           bgGlow: ['rgba(235, 64, 78, 0.30)', 'rgba(84, 18, 28, 0.14)'],
-          slotBorder: 'rgba(255, 107, 107, 0.68)',
-          slotBg: 'radial-gradient(circle at 50% 60%, #3d141f 0%, #0b060a 84%)',
+          slotBorder: 'rgba(255, 107, 107, 0.72)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #421420 0%, #0b060a 84%)',
           slashMain: '#ff6454',
           slashCore: '#ffe680',
           silhouetteTint: 'rgba(255, 118, 92, 0.24)',
@@ -2648,13 +2648,206 @@
           trim: ['#fff0a6', '#f2bd33', '#9e6f0e'],
           accent: ['#c2cbd9', '#7d889c', '#454d5c']
         }
+      },
+
+      wei_inf_a: {
+        id: 'wei_inf_a',
+        name: '魏重步兵甲',
+        shortName: '重甲',
+        title: '魏軍重盾前衛',
+        archetype: 'wei_heavy_steel',
+        facing: 1,
+        hairStyle: 'weiHeavyVisorHelm',
+        cloakStyle: 'weiInfantryMantle',
+        armorStyle: 'weiHeavyShieldPlate',
+        weaponStyle: 'weiSteelTowerShield',
+        proportions: { headW: 2.12, headH: 3.46, shoulderW: 3.30, torsoW: 2.16, camScale: 11.2, originX: 0.58, originY: 1.35 },
+        eyeStyle: {
+          heightScale: 0.80,
+          browTilt: 0.22,
+          browThick: 0.24,
+          irisGrad: ['#1d212b', '#4d576e', '#9db2d4'],
+          pupilColor: '#0c0f14',
+          catchlight: '#f0f6ff',
+          subLight: 'rgba(205, 224, 250, 0.85)',
+          mouthStyle: 'firm',
+          cheekAlpha: 0.10,
+          facialFeature: 'none'
+        },
+        palette: {
+          bgGlow: ['rgba(180, 62, 76, 0.26)', 'rgba(46, 24, 34, 0.12)'],
+          slotBorder: 'rgba(214, 96, 112, 0.62)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #341821 0%, #0a080d 84%)',
+          slashMain: '#ff8a96',
+          slashCore: '#e8f1ff',
+          silhouetteTint: 'rgba(210, 116, 128, 0.20)',
+          skinFront: ['#e2b696', '#c99672', '#a67452'],
+          skinTop: ['#ecc3a4', '#d19e7a'],
+          skinSide: '#966544',
+          hairFront: ['#2b2a33', '#18181f', '#0d0d12'],
+          hairTop: ['#41404d', '#22212b'],
+          hairSide: '#15151c',
+          cloakOuter: ['#9e2b38', '#6b1822', '#3d0c12'],
+          cloakMid: ['#731d28', '#4a1018', '#29070c'],
+          cloakDeep: ['#4f121a', '#2b080d'],
+          armorBase: ['#7a879e', '#4c576b', '#2a3240'],
+          armorLame: ['#a83342', '#6e1c27', '#3d0d14'],
+          trim: ['#e4edf7', '#9aa9bf', '#5a687d'],
+          accent: ['#ff5462', '#bd2432', '#73101a']
+        }
+      },
+
+      wei_inf_b: {
+        id: 'wei_inf_b',
+        name: '魏重步兵乙',
+        shortName: '重乙',
+        title: '魏軍重裝銅盾兵',
+        archetype: 'wei_heavy_bronze',
+        facing: 1,
+        hairStyle: 'weiHeavyBronzeHelm',
+        cloakStyle: 'weiInfantryMantle',
+        armorStyle: 'weiHeavyShieldPlate',
+        weaponStyle: 'weiBronzeTowerShield',
+        proportions: { headW: 2.12, headH: 3.46, shoulderW: 3.28, torsoW: 2.16, camScale: 11.2, originX: 0.58, originY: 1.35 },
+        eyeStyle: {
+          heightScale: 0.82,
+          browTilt: 0.16,
+          browThick: 0.24,
+          irisGrad: ['#2b1b12', '#784c24', '#cfa04c'],
+          pupilColor: '#140c08',
+          catchlight: '#fff8e0',
+          subLight: 'rgba(245, 214, 152, 0.85)',
+          mouthStyle: 'sternBeard',
+          cheekAlpha: 0.10,
+          facialFeature: 'none'
+        },
+        palette: {
+          bgGlow: ['rgba(176, 94, 62, 0.25)', 'rgba(48, 26, 24, 0.12)'],
+          slotBorder: 'rgba(218, 134, 96, 0.60)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #331e1b 0%, #0b0809 84%)',
+          slashMain: '#ffad78',
+          slashCore: '#fff0c4',
+          silhouetteTint: 'rgba(218, 148, 102, 0.20)',
+          skinFront: ['#dbb090', '#c2906c', '#9e6f4e'],
+          skinTop: ['#e6bd9d', '#cc9974'],
+          skinSide: '#8f6041',
+          hairFront: ['#332824', '#1f1714', '#120d0b'],
+          hairTop: ['#4a3a35', '#291f1c'],
+          hairSide: '#1c1512',
+          cloakOuter: ['#75303f', '#4f1d28', '#2e0e16'],
+          cloakMid: ['#57222e', '#38131c', '#210a10'],
+          cloakDeep: ['#3d1620', '#210a10'],
+          armorBase: ['#6b6373', '#433d4a', '#26222b'],
+          armorLame: ['#8a2f3a', '#591a22', '#330c12'],
+          trim: ['#f2cf83', '#b88a35', '#6e4d16'],
+          accent: ['#d68849', '#995524', '#5c2f10']
+        }
+      },
+
+      wei_arc_a: {
+        id: 'wei_arc_a',
+        name: '魏弓手甲',
+        shortName: '弓甲',
+        title: '魏軍長弓射手',
+        archetype: 'wei_archer_amber',
+        facing: 1,
+        hairStyle: 'weiArcherLeatherCap',
+        cloakStyle: 'weiQuiverMantle',
+        armorStyle: 'weiLightArcherVest',
+        weaponStyle: 'weiRecurveBow',
+        proportions: { headW: 1.96, headH: 3.44, shoulderW: 2.66, torsoW: 1.80, camScale: 10.8, originX: 0.58, originY: 1.34 },
+        eyeStyle: {
+          heightScale: 0.78,
+          browTilt: 0.16,
+          browThick: 0.18,
+          irisGrad: ['#2e1d0f', '#7d4d1d', '#e09d38'],
+          pupilColor: '#140c05',
+          catchlight: '#fffaf0',
+          subLight: 'rgba(255, 224, 150, 0.90)',
+          mouthStyle: 'calm',
+          cheekAlpha: 0.12,
+          facialFeature: 'none'
+        },
+        palette: {
+          bgGlow: ['rgba(224, 148, 66, 0.26)', 'rgba(64, 38, 18, 0.12)'],
+          slotBorder: 'rgba(232, 166, 78, 0.62)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #362413 0%, #0b0907 84%)',
+          slashMain: '#ffba66',
+          slashCore: '#fff7d6',
+          silhouetteTint: 'rgba(238, 178, 96, 0.22)',
+          skinFront: ['#f0c6a5', '#dba680', '#ba845d'],
+          skinTop: ['#f7d3b7', '#e3b08a'],
+          skinSide: '#a87450',
+          hairFront: ['#3d2b22', '#241812', '#140d0a'],
+          hairTop: ['#573e31', '#2e1f17'],
+          hairSide: '#1c120e',
+          cloakOuter: ['#b87439', '#824c1e', '#4f2b0f'],
+          cloakMid: ['#915726', '#613614', '#3b1f0a'],
+          cloakDeep: ['#693b17', '#3d200b'],
+          armorBase: ['#945d36', '#633a1e', '#3b200e'],
+          armorLame: ['#6e2932', '#47161d', '#290a0e'],
+          trim: ['#ff6e66', '#c4322b', '#781612'],
+          accent: ['#f5d27a', '#bd9235', '#735316']
+        }
+      },
+
+      wei_arc_b: {
+        id: 'wei_arc_b',
+        name: '魏弓手乙',
+        shortName: '弓乙',
+        title: '魏軍輕甲伏弓兵',
+        archetype: 'wei_archer_olive',
+        facing: 1,
+        hairStyle: 'weiArcherScoutHood',
+        cloakStyle: 'weiQuiverMantle',
+        armorStyle: 'weiLightArcherVest',
+        weaponStyle: 'weiDarkRecurveBow',
+        proportions: { headW: 1.96, headH: 3.44, shoulderW: 2.64, torsoW: 1.78, camScale: 10.8, originX: 0.58, originY: 1.34 },
+        eyeStyle: {
+          heightScale: 0.84,
+          browTilt: 0.11,
+          browThick: 0.17,
+          irisGrad: ['#1f2418', '#546133', '#b0bf5a'],
+          pupilColor: '#0e120a',
+          catchlight: '#fcfff2',
+          subLight: 'rgba(228, 240, 170, 0.88)',
+          mouthStyle: 'smirk',
+          cheekAlpha: 0.10,
+          facialFeature: 'none'
+        },
+        palette: {
+          bgGlow: ['rgba(176, 152, 74, 0.24)', 'rgba(44, 42, 22, 0.12)'],
+          slotBorder: 'rgba(198, 174, 88, 0.58)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #2b2917 0%, #090a08 84%)',
+          slashMain: '#e6d06e',
+          slashCore: '#ffffff',
+          silhouetteTint: 'rgba(208, 192, 108, 0.20)',
+          skinFront: ['#ebbf9f', '#d4a07b', '#b37e59'],
+          skinTop: ['#f2ccb0', '#dba984'],
+          skinSide: '#9e6c4a',
+          hairFront: ['#2b2e26', '#181a15', '#0d0f0c'],
+          hairTop: ['#404539', '#21241d'],
+          hairSide: '#141712',
+          cloakOuter: ['#6e6945', '#4a462b', '#2b2918'],
+          cloakMid: ['#545033', '#36331e', '#1f1d10'],
+          cloakDeep: ['#3b3822', '#211f11'],
+          armorBase: ['#6b5d3f', '#473d27', '#292215'],
+          armorLame: ['#5c2832', '#3b151d', '#210a0f'],
+          trim: ['#ffe07a', '#c4972d', '#755512'],
+          accent: ['#e06a5a', '#9e382b', '#5e1c14']
+        }
       }
+    };
+
+    const enemyDuelPresets = {
+      bakukoshin: enemyRosterPresets.bakukoshin
     };
 
     function resolveRosterPreset(characterId) {
       if (!characterId) return allyRosterPresets.shin;
       if (characterId === 'ten' || characterId === '貂') return allyRosterPresets.karyoten;
       if (allyRosterPresets[characterId]) return allyRosterPresets[characterId];
+      if (enemyRosterPresets[characterId]) return enemyRosterPresets[characterId];
       if (enemyDuelPresets[characterId]) return enemyDuelPresets[characterId];
       return allyRosterPresets.shin;
     }
@@ -2906,6 +3099,19 @@
           ctx.lineTo(-size * 0.14, size * 0.24);
           ctx.lineTo(-size * 0.052, size * 0.24);
           ctx.lineTo(-size * 0.068, -size * 0.28);
+          ctx.closePath();
+        } else if (ws === 'weiSteelTowerShield' || ws === 'weiBronzeTowerShield') {
+          ctx.moveTo(-size * 0.16, -size * 0.36);
+          ctx.lineTo(size * 0.16, -size * 0.36);
+          ctx.lineTo(size * 0.16, size * 0.24);
+          ctx.lineTo(0, size * 0.38);
+          ctx.lineTo(-size * 0.16, size * 0.24);
+          ctx.closePath();
+        } else if (ws === 'weiRecurveBow' || ws === 'weiDarkRecurveBow') {
+          ctx.moveTo(-size * 0.04, -size * 0.42);
+          ctx.quadraticCurveTo(size * 0.24, 0, -size * 0.04, size * 0.42);
+          ctx.lineTo(-size * 0.10, size * 0.36);
+          ctx.quadraticCurveTo(size * 0.14, 0, -size * 0.10, -size * 0.36);
           ctx.closePath();
         } else if (ws === 'bossHeavyGlaive') {
           ctx.moveTo(-size * 0.04, -size * 0.45);
@@ -3254,6 +3460,20 @@
           addBox({ x0: -3.95, y0: 4.35, z0: -2.12, x1: -1.45, y1: 7.85, z1: -1.10 }, cloakOuterMat, capeUpperTf, -0.04);
           addBox({ x0: -4.25, y0: 2.95, z0: -2.18, x1: -1.75, y1: 4.45, z1: -1.25 }, cloakMidMat, capeLowerTf, -0.07);
           addFrontPatch(-1.95, 7.52, -1.25, 8.05, 1.19, { grad: pal.accent, dir: 'd' }, rootTransform, 0.06, { x: -1.6, y: 7.78, z: 1.17 });
+        } else if (preset.cloakStyle === 'weiInfantryMantle') {
+          // 魏重步兵：厚實短幅軍披（右後收束，突顯重盾與方正鎧肩）
+          addBox({ x0: -2.45, y0: 7.45, z0: -1.72, x1: 2.95, y1: 8.42, z1: -0.78 }, cloakOuterMat, rootTransform, -0.02);
+          addBox({ x0: 1.55, y0: 4.85, z0: -2.10, x1: 3.45, y1: 7.82, z1: -1.18 }, cloakOuterMat, capeUpperTf, -0.04);
+          addBox({ x0: -1.65, y0: 4.95, z0: -1.85, x1: 1.62, y1: 7.72, z1: -1.14 }, cloakMidMat, capeUpperTf, -0.06);
+        } else if (preset.cloakStyle === 'weiQuiverMantle') {
+          // 魏弓手：斜掛箭筒＋露肩羽箭尾羽（甲朱紅羽／乙金黃羽）與輕捷短圍巾
+          const quiverMat = makeMat(['#6e4828', '#422814', '#261509'], '#8c5e36', '#36200f');
+          addBox({ x0: -2.15, y0: 7.55, z0: -1.28, x1: 2.35, y1: 8.32, z1: 1.04 }, cloakOuterMat, rootTransform, 0.01);
+          // 右後肩斜背箭筒與 3 支箭羽
+          addBox({ x0: 1.55, y0: 6.45, z0: -2.28, x1: 3.05, y1: 9.75, z1: -1.12 }, quiverMat, rootTransform, -0.03);
+          addBox({ x0: 1.72, y0: 9.68, z0: -2.12, x1: 2.12, y1: 11.15, z1: -1.72 }, trimMat, rootTransform, -0.02);
+          addBox({ x0: 2.18, y0: 9.72, z0: -1.96, x1: 2.58, y1: 11.32, z1: -1.56 }, trimMat, rootTransform, -0.02);
+          addBox({ x0: 2.58, y0: 9.65, z0: -1.78, x1: 2.95, y1: 10.95, z1: -1.38 }, accentMat, rootTransform, -0.02);
         } else {
           // 縛虎申（敵將）：巨幅破陣深緋黑戰將披風（向朝向後方右飛）
           addBox({ x0: -2.85, y0: 7.45, z0: -1.88, x1: 3.45, y1: 8.68, z1: -0.78 }, cloakOuterMat, rootTransform, -0.02);
@@ -3331,6 +3551,25 @@
           addBox({ x0: -2.06, y0: 3.78, z0: -1.18, x1: 2.06, y1: 4.68, z1: 1.20 }, cloakOuterMat, rootTransform, 0.02);
           addBox({ x0: 1.85, y0: 6.95, z0: -1.24, x1: sw, y1: 8.22, z1: 1.26 }, armorLameMat, rootTransform, 0.03);
           addBox({ x0: -sw, y0: 6.95, z0: -1.20, x1: -1.85, y1: 7.95, z1: 1.20 }, cloakOuterMat, rootTransform, 0.03);
+        } else if (preset.armorStyle === 'weiHeavyShieldPlate') {
+          // 魏重步兵甲／乙：厚重魏式紅鐵胸甲＋中央豎脊＋寬肩箱甲
+          const heavyA = { x: 0, y: 6.4, z: 1.28 };
+          addBox({ x0: -2.08, y0: 5.05, z0: 0.72, x1: 2.08, y1: 7.86, z1: 1.28 }, armorLameMat, rootTransform, 0.02);
+          addFrontPatch(-1.92, 7.42, 1.92, 7.76, 1.31, { grad: pal.trim, dir: 'h' }, rootTransform, 0.05, heavyA);
+          addFrontPatch(-0.34, 5.15, 0.34, 7.48, 1.31, { grad: pal.trim, dir: 'v' }, rootTransform, 0.05, heavyA);
+          addBox({ x0: -2.24, y0: 3.75, z0: -1.20, x1: 2.24, y1: 4.72, z1: 1.24 }, armorBaseMat, rootTransform, 0.03);
+          addBox({ x0: -sw, y0: 6.82, z0: -1.32, x1: -1.96, y1: 8.32, z1: 1.34 }, armorBaseMat, rootTransform, 0.03);
+          addBox({ x0: 1.96, y0: 6.82, z0: -1.32, x1: sw, y1: 8.32, z1: 1.34 }, armorBaseMat, rootTransform, 0.03);
+          addFrontPatch(-sw + 0.12, 7.92, -2.02, 8.20, 1.37, pal.trim[0], rootTransform, 0.06, { x: -2.6, y: 7.6, z: 1.34 });
+          addFrontPatch(2.02, 7.92, sw - 0.12, 8.20, 1.37, pal.trim[0], rootTransform, 0.06, { x: 2.6, y: 7.6, z: 1.34 });
+        } else if (preset.armorStyle === 'weiLightArcherVest') {
+          // 魏弓手甲／乙：輕便皮鱗斥候背心＋斜跨箭筒皮帶＋輕革護肩
+          const arcA = { x: 0, y: 6.3, z: 1.20 };
+          addBox({ x0: -1.72, y0: 5.05, z0: 0.72, x1: 1.72, y1: 7.62, z1: 1.20 }, armorBaseMat, rootTransform, 0.02);
+          addTiltedPatch(-1.60, 1.55, 5.30, 7.40, 0.34, 1.24, { grad: pal.trim, dir: 'h' }, rootTransform, 0.06, arcA);
+          addBox({ x0: -1.86, y0: 3.85, z0: -1.14, x1: 1.86, y1: 4.65, z1: 1.16 }, armorLameMat, rootTransform, 0.02);
+          addBox({ x0: -sw, y0: 7.05, z0: -1.02, x1: -1.68, y1: 7.98, z1: 1.04 }, armorLameMat, rootTransform, 0.02);
+          addBox({ x0: 1.68, y0: 7.05, z0: -1.02, x1: sw, y1: 7.98, z1: 1.04 }, armorLameMat, rootTransform, 0.02);
         } else if (preset.armorStyle === 'bossSpikedPlate') {
           // 縛虎申：霸氣猩紅黑金重鎧＋巨型尖刺肩甲＋虎頭金紋胸牌
           const bossA = { x: 0, y: 6.45, z: 1.32 };
@@ -3551,6 +3790,60 @@
           // 額前垂落單縷瀏海
           addFrontPatch(-1.05, 10.42, -0.25, 11.55, 2.08, { grad: pal.hairFront, dir: 'v' }, headTf, 0.075, faceAnchor);
           addFrontPatch(1.22, 10.75, 1.98, 11.50, 2.06, { grad: pal.hairFront, dir: 'v' }, headTf, 0.075, faceAnchor);
+        } else if (preset.hairStyle === 'weiHeavyVisorHelm') {
+          // 魏重步兵甲：寒鋼方頂魏兜＋亮銀護額眉脊＋兩側護頰＋直立緋紅馬尾盔纓
+          const weiSteelHelm = makeMat(pal.armorBase, ['#b8c7db', pal.armorBase[0]], pal.armorBase[2], 'rgba(232, 244, 255, 0.72)');
+          addBox({ x0: -2.28, y0: 8.85, z0: -2.24, x1: 2.28, y1: 11.20, z1: 0.25 }, hairMat, headTf);
+          addBox({ x0: -2.50, y0: 11.02, z0: -2.36, x1: 2.50, y1: 11.74, z1: 2.40 }, weiSteelHelm, headTf, 0.04);
+          addBox({ x0: -2.24, y0: 11.70, z0: -2.12, x1: 2.24, y1: 12.74, z1: 1.98 }, weiSteelHelm, headTf, 0.04);
+          // 亮銀護額鼻樑條與頭頂銀座
+          addBox({ x0: -2.42, y0: 11.06, z0: 2.18, x1: 2.42, y1: 11.42, z1: 2.48 }, trimMat, headTf, 0.06);
+          addBox({ x0: -0.34, y0: 10.65, z0: 2.12, x1: 0.34, y1: 11.88, z1: 2.50 }, trimMat, headTf, 0.07);
+          // 方正鋼鐵護頰
+          addBox({ x0: -2.46, y0: 8.68, z0: -0.25, x1: -2.02, y1: 11.12, z1: 1.56 }, weiSteelHelm, headTf, 0.03);
+          addBox({ x0: 2.02, y0: 8.68, z0: -0.25, x1: 2.46, y1: 11.12, z1: 1.56 }, weiSteelHelm, headTf, 0.03);
+          // 招牌高聳緋紅盔纓（與乙的寬簷銅盔明顯區分）
+          addBox({ x0: -0.58, y0: 12.68, z0: -0.88, x1: 0.58, y1: 13.06, z1: 0.68 }, trimMat, headTf, 0.05);
+          addBox({ x0: -0.44, y0: 13.02, z0: -1.32, x1: 0.44, y1: 14.12, z1: 0.58 }, accentMat, headTf, 0.06);
+          addBox({ x0: -0.38, y0: 12.42, z0: -1.96, x1: 0.38, y1: 13.52, z1: -1.10 }, accentMat, headTf, 0.04);
+        } else if (preset.hairStyle === 'weiHeavyBronzeHelm') {
+          // 魏重步兵乙：煙鐵圓頂重盔＋古銅寬額簷＋雙側短銅翼＋護頸錣（甲乙輪廓與色階差異化）
+          const weiIronHelm = makeMat(pal.armorBase, ['#9d95a8', pal.armorBase[0]], pal.armorBase[2], 'rgba(245, 224, 180, 0.60)');
+          addBox({ x0: -2.30, y0: 8.75, z0: -2.26, x1: 2.30, y1: 11.15, z1: 0.18 }, weiIronHelm, headTf, 0.01);
+          addBox({ x0: -2.62, y0: 10.98, z0: -2.42, x1: 2.62, y1: 11.68, z1: 2.44 }, trimMat, headTf, 0.04);
+          addBox({ x0: -2.32, y0: 11.64, z0: -2.18, x1: 2.32, y1: 12.68, z1: 2.02 }, weiIronHelm, headTf, 0.04);
+          addBox({ x0: -1.58, y0: 12.62, z0: -1.52, x1: 1.58, y1: 13.24, z1: 1.32 }, weiIronHelm, headTf, 0.04);
+          // 中央古銅盔頂鉚脊與兩側短銅翼
+          addBox({ x0: -0.46, y0: 11.02, z0: 2.18, x1: 0.46, y1: 12.35, z1: 2.54 }, trimMat, headTf, 0.07);
+          addBox({ x0: -3.02, y0: 11.42, z0: -0.25, x1: -2.26, y1: 12.48, z1: 0.85 }, trimMat, headTf, 0.05);
+          addBox({ x0: 2.26, y0: 11.42, z0: -0.25, x1: 3.02, y1: 12.48, z1: 0.85 }, trimMat, headTf, 0.05);
+          addBox({ x0: -2.44, y0: 8.85, z0: 0.12, x1: -2.02, y1: 11.05, z1: 1.48 }, weiIronHelm, headTf, 0.03);
+          addBox({ x0: 2.02, y0: 8.85, z0: 0.12, x1: 2.44, y1: 11.05, z1: 1.48 }, weiIronHelm, headTf, 0.03);
+        } else if (preset.hairStyle === 'weiArcherLeatherCap') {
+          // 魏弓手甲：貼頭琥珀革皮斥候帽＋朱紅束額皮帶＋金扣與側耳皮簾
+          const leatherCap = makeMat(pal.armorBase, ['#c28655', pal.armorBase[0]], pal.armorBase[2], 'rgba(255, 224, 178, 0.56)');
+          addBox({ x0: -2.14, y0: 8.85, z0: -2.16, x1: 2.14, y1: 11.25, z1: 0.35 }, hairMat, headTf);
+          addBox({ x0: -2.22, y0: 11.20, z0: -2.20, x1: 2.22, y1: 12.48, z1: 2.16 }, leatherCap, headTf, 0.04);
+          addBox({ x0: -1.64, y0: 12.42, z0: -1.68, x1: 1.64, y1: 13.06, z1: 1.46 }, leatherCap, headTf, 0.04);
+          // 兩側俐落革耳簾
+          addBox({ x0: -2.30, y0: 9.25, z0: -1.15, x1: -1.92, y1: 11.25, z1: 1.05 }, leatherCap, headTf, 0.03);
+          addBox({ x0: 1.92, y0: 9.25, z0: -1.15, x1: 2.30, y1: 11.25, z1: 1.05 }, leatherCap, headTf, 0.03);
+          // 朱紅額帶＋中央金扣＋額前碎髮
+          addBox({ x0: -2.28, y0: 10.95, z0: -2.24, x1: 2.28, y1: 11.54, z1: 2.26 }, trimMat, headTf, 0.06);
+          addBox({ x0: -0.44, y0: 10.90, z0: 2.12, x1: 0.44, y1: 11.62, z1: 2.38 }, accentMat, headTf, 0.07);
+          addFrontPatch(-1.72, 10.58, -0.78, 11.02, 2.02, { grad: pal.hairFront, dir: 'v' }, headTf, 0.06, faceAnchor);
+          addFrontPatch(0.72, 10.58, 1.72, 11.02, 2.02, { grad: pal.hairFront, dir: 'v' }, headTf, 0.06, faceAnchor);
+        } else if (preset.hairStyle === 'weiArcherScoutHood') {
+          // 魏弓手乙：橄欖暗布尖尾伏兵兜帽＋金黃護額布巾＋斜分暗髮（與弓手甲明顯不同剪裁與冷暖色階）
+          addBox({ x0: -2.38, y0: 8.65, z0: -2.35, x1: 2.38, y1: 12.52, z1: 1.48 }, cloakOuterMat, headTf, 0.02);
+          addBox({ x0: -2.42, y0: 11.05, z0: -2.30, x1: 2.42, y1: 12.64, z1: 2.32 }, cloakOuterMat, headTf, 0.04);
+          // 向後收尖的伏兵兜帽尖頂（非貓頭鷹雙耳）
+          addBox({ x0: -1.52, y0: 12.48, z0: -2.65, x1: 1.52, y1: 13.38, z1: 0.95 }, cloakMidMat, headTf, 0.04);
+          addBox({ x0: -0.96, y0: 12.05, z0: -3.22, x1: 0.96, y1: 13.02, z1: -2.10 }, cloakDeepMat, headTf, 0.03);
+          // 金黃護額頭帶與斜瀏海
+          addBox({ x0: -2.30, y0: 10.92, z0: 1.45, x1: 2.30, y1: 11.46, z1: 2.36 }, trimMat, headTf, 0.06);
+          addFrontPatch(-1.75, 10.48, -0.15, 10.98, 2.03, { grad: pal.hairFront, dir: 'v' }, headTf, 0.065, faceAnchor);
+          addFrontPatch(1.02, 10.60, 1.78, 10.98, 2.03, { grad: pal.hairFront, dir: 'v' }, headTf, 0.065, faceAnchor);
         } else {
           // 縛虎申（敵將）：猩紅黑金雙角霸主頭盔＋高聳金牛角＋護頸錣
           const bossHelm = makeMat(['#8c1d2c', '#4a0d16', '#210509'], ['#bd2d40', '#5e121e'], '#2e080e', 'rgba(255, 180, 180, 0.55)');
@@ -3636,6 +3929,72 @@
           addBox({ x0: wx - 0.16, y0: 4.24, z0: 1.64, x1: wx + 0.16, y1: 4.82, z1: 6.45 }, bladeSteel, weaponArmTf, 0.14);
           addBox({ x0: wx - 0.12, y0: 4.44, z0: 1.64, x1: wx + 0.12, y1: 4.94, z1: 7.55 }, bladeEdge, weaponArmTf, 0.16);
           gleamAnchor = { x: wx, y: 4.86, z: 5.0 };
+        } else if (preset.weaponStyle === 'weiSteelTowerShield') {
+          // 魏重步兵甲：直立寒鋼邊框緋紅魏式巨盾＋中央亮銀豎脊與鋼盾臍＋盾後鋼槍鋒
+          const weiSteelRim = makeMat(['#c7d4e6', '#72829c', '#3d4759'], ['#eef5ff', '#9aa9bf'], '#434f63', 'rgba(236, 246, 255, 0.78)');
+          const shieldTf = (pt) => {
+            let p = { x: pt.x - wx, y: pt.y - 6.2, z: pt.z };
+            p = rotX(p, weaponArmPitch * 0.25 + 0.12);
+            p = rotY(p, weaponArmYaw * 0.55);
+            p = { x: p.x + wx, y: p.y + 6.2, z: p.z };
+            return rootTransform(p);
+          };
+          addBox({ x0: wx - 0.16, y0: 4.40, z0: 1.65, x1: wx + 0.16, y1: 4.88, z1: 6.45 }, bladeSteel, weaponArmTf, 0.08);
+          addBox({ x0: wx - 0.13, y0: 4.50, z0: 5.85, x1: wx + 0.13, y1: 4.84, z1: 7.35 }, bladeEdge, weaponArmTf, 0.09);
+          addBox({ x0: wx - 1.04, y0: 4.10, z0: 1.80, x1: wx + 1.04, y1: 8.32, z1: 2.40 }, weiSteelRim, shieldTf, 0.14);
+          addBox({ x0: wx - 0.80, y0: 4.36, z0: 2.30, x1: wx + 0.80, y1: 8.06, z1: 2.54 }, armorLameMat, shieldTf, 0.15);
+          // 中央亮銀豎脊＋菱形鋼盾臍（對比乙的雙橫古銅條）
+          addBox({ x0: wx - 0.22, y0: 4.36, z0: 2.46, x1: wx + 0.22, y1: 8.06, z1: 2.66 }, trimMat, shieldTf, 0.16);
+          addBox({ x0: wx - 0.44, y0: 5.82, z0: 2.56, x1: wx + 0.44, y1: 6.62, z1: 2.76 }, trimMat, shieldTf, 0.17);
+          gleamAnchor = { x: wx, y: 6.50, z: 2.80 };
+        } else if (preset.weaponStyle === 'weiBronzeTowerShield') {
+          // 魏重步兵乙：直立古銅包邊煙鐵巨盾＋雙橫古銅加固條＋赭銅盾臍＋寬鐵刃（與甲明顯差異）
+          const shieldTf = (pt) => {
+            let p = { x: pt.x - wx, y: pt.y - 6.2, z: pt.z };
+            p = rotX(p, weaponArmPitch * 0.25 + 0.12);
+            p = rotY(p, weaponArmYaw * 0.55);
+            p = { x: p.x + wx, y: p.y + 6.2, z: p.z };
+            return rootTransform(p);
+          };
+          addBox({ x0: wx - 0.18, y0: 4.36, z0: 1.65, x1: wx + 0.18, y1: 4.92, z1: 6.35 }, bladeSteel, weaponArmTf, 0.08);
+          addBox({ x0: wx - 1.04, y0: 4.10, z0: 1.80, x1: wx + 1.04, y1: 8.32, z1: 2.40 }, trimMat, shieldTf, 0.14);
+          addBox({ x0: wx - 0.78, y0: 4.36, z0: 2.30, x1: wx + 0.78, y1: 8.06, z1: 2.54 }, armorBaseMat, shieldTf, 0.15);
+          // 雙橫古銅補強條＋中央赭銅盾心
+          addBox({ x0: wx - 0.80, y0: 7.04, z0: 2.46, x1: wx + 0.80, y1: 7.46, z1: 2.66 }, trimMat, shieldTf, 0.16);
+          addBox({ x0: wx - 0.80, y0: 4.96, z0: 2.46, x1: wx + 0.80, y1: 5.38, z1: 2.66 }, trimMat, shieldTf, 0.16);
+          addBox({ x0: wx - 0.44, y0: 5.80, z0: 2.56, x1: wx + 0.44, y1: 6.62, z1: 2.76 }, accentMat, shieldTf, 0.17);
+          gleamAnchor = { x: wx, y: 6.50, z: 2.80 };
+        } else if (preset.weaponStyle === 'weiRecurveBow' || preset.weaponStyle === 'weiDarkRecurveBow') {
+          // 魏弓手甲／乙：直立反曲複合長弓＋緊繃弓弦＋搭弦鋼鏃長箭（甲琥珀木弓配赤羽箭；乙烏漆弓配金羽箭）
+          const isDarkBow = preset.weaponStyle === 'weiDarkRecurveBow';
+          const bowTf = (pt) => {
+            let p = { x: pt.x - wx, y: pt.y - 6.6, z: pt.z };
+            p = rotX(p, weaponArmPitch * 0.34 + 0.22);
+            p = rotY(p, weaponArmYaw * 0.65);
+            p = { x: p.x + wx, y: p.y + 6.6, z: p.z };
+            return rootTransform(p);
+          };
+          const bowWoodMat = isDarkBow
+            ? makeMat(['#695c44', '#403726', '#211c13'], '#8c7c5d', '#2b2418', 'rgba(255, 232, 165, 0.48)')
+            : makeMat(['#eba859', '#b5712b', '#693c0f'], '#ffd18f', '#804c18', 'rgba(255, 238, 198, 0.56)');
+          const bowTipMat = isDarkBow ? trimMat : accentMat;
+          const bowStringMat = makeMat(['#fffef7', '#e0e7f0', '#9da8b8'], '#ffffff', '#b8c2d1', null, null);
+          const arrowShaftMat = isDarkBow ? woodShaft : makeMat(['#deb378', '#a3743d', '#66431c'], '#f5ce96', '#7d5427');
+          // 弓把與明顯向前拱起的反曲上下弓臂
+          addBox({ x0: wx - 0.24, y0: 6.08, z0: 2.55, x1: wx + 0.24, y1: 7.08, z1: 3.22 }, isDarkBow ? armorLameMat : trimMat, bowTf, 0.14);
+          addBox({ x0: wx - 0.22, y0: 7.00, z0: 2.38, x1: wx + 0.22, y1: 8.55, z1: 3.06 }, bowWoodMat, bowTf, 0.14);
+          addBox({ x0: wx - 0.20, y0: 8.42, z0: 1.48, x1: wx + 0.20, y1: 9.88, z1: 2.48 }, bowWoodMat, bowTf, 0.13);
+          addBox({ x0: wx - 0.18, y0: 9.72, z0: 1.02, x1: wx + 0.18, y1: 10.48, z1: 1.76 }, bowTipMat, bowTf, 0.14);
+          addBox({ x0: wx - 0.22, y0: 4.65, z0: 2.32, x1: wx + 0.22, y1: 6.16, z1: 3.02 }, bowWoodMat, bowTf, 0.14);
+          addBox({ x0: wx - 0.20, y0: 3.42, z0: 1.42, x1: wx + 0.20, y1: 4.78, z1: 2.42 }, bowWoodMat, bowTf, 0.13);
+          addBox({ x0: wx - 0.18, y0: 2.86, z0: 0.96, x1: wx + 0.18, y1: 3.58, z1: 1.70 }, bowTipMat, bowTf, 0.14);
+          // 緊繃弓弦
+          addBox({ x0: wx - 0.06, y0: 3.30, z0: 0.98, x1: wx + 0.06, y1: 10.02, z1: 1.24 }, bowStringMat, bowTf, 0.11);
+          // 搭弦長箭（彩色箭羽＋木桿＋亮鋼三角鏃，直指前方）
+          addBox({ x0: wx - 0.32, y0: 6.32, z0: 0.72, x1: wx + 0.32, y1: 6.88, z1: 1.68 }, trimMat, bowTf, 0.15);
+          addBox({ x0: wx - 0.12, y0: 6.46, z0: 0.80, x1: wx + 0.12, y1: 6.72, z1: 4.68 }, arrowShaftMat, bowTf, 0.15);
+          addBox({ x0: wx - 0.30, y0: 6.28, z0: 4.55, x1: wx + 0.30, y1: 6.90, z1: 5.75 }, bladeEdge, bowTf, 0.17);
+          gleamAnchor = { x: wx, y: 6.72, z: 5.1 };
         } else {
           // 縛虎申（敵將）：巨型重戰戟／鋸齒大刀＋金箍＋血紅戰纓
           const darkSteel = makeMat(['#d9e4f5', '#7b8aa3', '#3b4659'], ['#ffffff', '#c5d4eb'], '#49556b', 'rgba(255, 232, 180, 0.92)');
@@ -4810,6 +5169,7 @@
     };
 
     const allyRowSprites = new Map();
+    const enemyRowSprites = new Map();
     const duelSprites = {
       ally: null,
       enemy: null
@@ -4824,12 +5184,14 @@
     };
 
     window.allyRosterPresets = allyRosterPresets;
+    window.enemyRosterPresets = enemyRosterPresets;
     window.enemyDuelPresets = enemyDuelPresets;
     window.ShinVoxelSprite = ShinVoxelSprite;
     window[GAME_CONFIG.namespace] = {
       config: GAME_CONFIG,
       duelConfig: DUEL_CONFIG,
       allyRosterPresets,
+      enemyRosterPresets,
       enemyDuelPresets,
       state,
       duelState,
@@ -4837,6 +5199,7 @@
       ShinVoxelSprite,
       shinSprites,
       allyRowSprites,
+      enemyRowSprites,
       duelSprites,
       strategistSprites
     };
@@ -5030,6 +5393,8 @@
     function destroyShinRowSprite() {
       allyRowSprites.forEach((sprite) => sprite.destroy());
       allyRowSprites.clear();
+      enemyRowSprites.forEach((sprite) => sprite.destroy());
+      enemyRowSprites.clear();
       shinSprites.row = null;
       if (strategistSprites.hud) {
         strategistSprites.hud.destroy();
@@ -5286,8 +5651,8 @@
 
       triggerUnitAnimation(attacker.id, attacker.side === 'ally' ? 'is-attacking-ally' : 'is-attacking-enemy', 260);
       triggerUnitAnimation(defender.id, isCharge ? 'is-crit-hit' : 'is-hit', isCharge ? 440 : 360);
-      const atkRowSprite = allyRowSprites.get(attacker.id);
-      const defRowSprite = allyRowSprites.get(defender.id);
+      const atkRowSprite = allyRowSprites.get(attacker.id) || enemyRowSprites.get(attacker.id);
+      const defRowSprite = allyRowSprites.get(defender.id) || enemyRowSprites.get(defender.id);
       if (atkRowSprite && !atkRowSprite.destroyed) atkRowSprite.setAnimState('attack');
       if (defRowSprite && !defRowSprite.destroyed) defRowSprite.setAnimState('hit');
 
@@ -5470,6 +5835,8 @@
 
           RetroSFX.fire();
           triggerUnitAnimation(target.id, 'is-crit-hit', 440);
+          const fireRowSprite = enemyRowSprites.get(target.id);
+          if (fireRowSprite && !fireRowSprite.destroyed) fireRowSprite.setAnimState('hit');
           spawnFloatingText(target.id, `火計 -${dmg}`, 'fire');
           triggerCenterFx(tactic.fxLabel, 'fire');
           addLog(
@@ -5505,6 +5872,8 @@
           const drop = Math.round(tactic.moraleDropBase + Math.max(0, strat.int - e.int) * tactic.intDiffWeight);
           const actual = adjustMorale(e, -drop);
           triggerUnitAnimation(e.id, 'is-debuffed', 420);
+          const debuffRowSprite = enemyRowSprites.get(e.id);
+          if (debuffRowSprite && !debuffRowSprite.destroyed) debuffRowSprite.setAnimState('hit');
           spawnFloatingText(e.id, `士氣${actual}`, 'morale-down');
           updateUnitRowDom(e);
         });
@@ -6273,9 +6642,13 @@
           winner === 'player' ? '單挑大勝！' : winner === 'enemy' ? '單挑受挫' : '單挑平手',
           winner === 'player' ? 'crit' : winner === 'enemy' ? 'debuff' : 'form'
         );
+        const enemyRowSprite = enemyRowSprites.get(target.id);
         if (enemyHpDiff < 0) {
           triggerUnitAnimation(target.id, winner === 'player' ? 'is-crit-hit' : 'is-hit', 420);
           spawnFloatingText(target.id, `${enemyHpDiff}`, winner === 'player' ? 'crit' : 'dmg');
+          if (enemyRowSprite && !enemyRowSprite.destroyed) enemyRowSprite.setAnimState('hit');
+        } else if (winner === 'enemy' && enemyRowSprite && !enemyRowSprite.destroyed) {
+          enemyRowSprite.setAnimState('attack');
         }
         const rowSprite = allyRowSprites.get(challenger.id);
         if (allyHpDiff < 0) {
@@ -6320,7 +6693,7 @@
       DOM.enemyList.innerHTML = '';
       DOM.allyList.innerHTML = '';
 
-      state.enemies.forEach((unit) => {
+      state.enemies.forEach((unit, idx) => {
         const unitId = unit.id;
         const row = createUnitRowElement(unit);
         row.addEventListener('click', () => {
@@ -6333,6 +6706,27 @@
           updateCommandButtons();
         });
         DOM.enemyList.appendChild(row);
+        const preset = enemyRosterPresets[unitId];
+        if (preset) {
+          const slot = row.querySelector(`[data-voxel-slot="${unitId}-row"]`);
+          if (slot) {
+            slot.style.borderColor = preset.palette.slotBorder;
+            slot.style.background = preset.palette.slotBg;
+            const sprite = new ShinVoxelSprite(slot, {
+              characterId: preset.id,
+              preset,
+              size: 44,
+              autoSize: false,
+              variant: 'row',
+              supersample: 1.25,
+              maxScale: 1.75,
+              maxBackingPx: 72,
+              fpsLimit: 12,
+              phaseOffsetMs: 11 + idx * 19
+            });
+            enemyRowSprites.set(unitId, sprite);
+          }
+        }
       });
 
       state.allies.forEach((unit, idx) => {
@@ -6377,8 +6771,10 @@
         });
       }
 
-      const isAllyVoxel = unit.side === 'ally' && Boolean(allyRosterPresets[unit.id]);
-      const avatarMarkup = isAllyVoxel
+      const hasVoxelPreset = unit.side === 'ally'
+        ? Boolean(allyRosterPresets[unit.id])
+        : Boolean(enemyRosterPresets[unit.id]);
+      const avatarMarkup = hasVoxelPreset
         ? `<span class="unit-voxel-slot" data-voxel-slot="${unit.id}-row" aria-hidden="true"></span>`
         : (PIXEL_ICONS[unit.icon] || PIXEL_ICONS.spear);
 
