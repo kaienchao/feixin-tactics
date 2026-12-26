@@ -298,6 +298,155 @@
 
     .hud-icon-btn:active { background: #27375c; }
 
+    .hud-audio-group {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .hud-audio-group #btn-sfx-toggle {
+      min-width: 24px;
+      padding: 0 5px;
+    }
+
+    .hud-mixer-btn {
+      min-width: 20px;
+      padding: 0 4px;
+      border-left: none;
+      color: var(--accent-gold);
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    .hud-mixer-btn[aria-expanded="true"] {
+      background: #223052;
+      border-color: var(--accent-gold);
+    }
+
+    /* 精簡雙滑桿音量彈出面板（Top Layer Popover，不撐爆頂列也不受 .hud-bar overflow 裁切） */
+    .audio-mixer-popover {
+      width: min(218px, calc(100vw - 16px));
+      padding: 8px 10px;
+      color: var(--text-main);
+      background: rgba(13, 19, 34, 0.98);
+      border: 2px solid var(--border-white);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), inset 0 0 0 1px var(--border-inner);
+      gap: 7px;
+      font-size: 11px;
+    }
+
+    .audio-mixer-popover:popover-open {
+      display: flex;
+      flex-direction: column;
+    }
+
+    @supports (position-area: block-end) {
+      .audio-mixer-popover {
+        inset: auto;
+        margin: 4px 0 0 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+      }
+    }
+
+    @supports not (position-area: block-end) {
+      .audio-mixer-popover {
+        position: fixed;
+        inset: 42px 8px auto auto;
+        margin: 0;
+      }
+    }
+
+    @supports not selector(:popover-open) {
+      .audio-mixer-popover:not(.is-fallback-open) {
+        display: none;
+      }
+      .audio-mixer-popover.is-fallback-open {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        inset: 42px 8px auto auto;
+        z-index: 220;
+      }
+    }
+
+    .audio-mixer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(240, 244, 255, 0.22);
+    }
+
+    .audio-mixer-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--accent-gold);
+      letter-spacing: 0.6px;
+    }
+
+    .audio-mixer-state {
+      font-size: 9.5px;
+      font-family: var(--font-mono);
+      padding: 1px 5px;
+      border: 1px solid rgba(77, 227, 255, 0.55);
+      color: var(--accent-cyan);
+      background: rgba(77, 227, 255, 0.1);
+    }
+
+    .audio-mixer-state.is-muted {
+      border-color: rgba(255, 107, 107, 0.65);
+      color: #ff9c9c;
+      background: rgba(255, 107, 107, 0.12);
+    }
+
+    .audio-slider-row {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr) 34px;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .audio-slider-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    .audio-slider-val {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--accent-gold);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .audio-slider-input {
+      width: 100%;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--accent-gold);
+      cursor: pointer;
+    }
+
+    .audio-slider-input.is-sfx {
+      accent-color: var(--accent-cyan);
+    }
+
+    .audio-mixer-foot {
+      font-size: 9.5px;
+      color: var(--text-dim);
+      line-height: 1.25;
+      border-top: 1px solid rgba(240, 244, 255, 0.14);
+      padding-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .hud-save-toast {
       position: absolute;
       top: 42px;
@@ -1620,7 +1769,27 @@
             <span class="hud-sp-label" id="hud-strategist">貂</span>
             <span id="hud-sp-val">SP 80/80</span>
           </div>
-          <button type="button" class="hud-icon-btn" id="btn-sfx-toggle" title="切換復古音效">音</button>
+          <div class="hud-audio-group">
+            <button type="button" class="hud-icon-btn" id="btn-sfx-toggle" title="切換靜音／啟用音效">音</button>
+            <button type="button" class="hud-icon-btn hud-mixer-btn" id="btn-audio-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="調整 BGM／SFX 雙音量" aria-label="調整 BGM 與 SFX 雙音量">▾</button>
+            <div id="audio-mixer-popover" popover="auto" class="audio-mixer-popover retro-box" aria-label="音量分級調整">
+              <div class="audio-mixer-head">
+                <span class="audio-mixer-title">音量分級</span>
+                <span class="audio-mixer-state" id="audio-mixer-state">啟用</span>
+              </div>
+              <label class="audio-slider-row" for="slider-bgm-vol">
+                <span class="audio-slider-label">BGM</span>
+                <input type="range" class="audio-slider-input" id="slider-bgm-vol" min="0" max="100" step="1" value="65" aria-label="背景戰鼓 BGM 音量">
+                <span class="audio-slider-val" id="val-bgm-vol">65%</span>
+              </label>
+              <label class="audio-slider-row" for="slider-sfx-vol">
+                <span class="audio-slider-label">SFX</span>
+                <input type="range" class="audio-slider-input is-sfx" id="slider-sfx-vol" min="0" max="100" step="1" value="85" aria-label="打擊與介面 SFX 音量">
+                <span class="audio-slider-val" id="val-sfx-vol">85%</span>
+              </label>
+              <div class="audio-mixer-foot">4層：底鼓/Drone・軍鼓/號角・打擊・讓位</div>
+            </div>
+          </div>
           <button type="button" class="hud-icon-btn" id="btn-quick-restart" title="重新開局">重開</button>
         </div>
       </header>
@@ -2899,68 +3068,106 @@
     }
 
     const RetroSFX = (() => {
+      const DEFAULT_BGM_VOLUME = 0.65;
+      const DEFAULT_SFX_VOLUME = 0.85;
+      const MASTER_LEVEL = 0.88;
+
       let ctx = null;
       let masterGain = null;
-      let bgmGain = null;
+      let bgmLowBus = null;
+      let bgmMidBus = null;
       let bgmFilter = null;
-      let sfxGain = null;
+      let bgmModeGain = null;
+      let bgmGain = null;
       let sfxFilter = null;
+      let sfxGain = null;
       let noiseBuffer = null;
+      let droneNodes = null;
+
       let enabled = true;
+      let bgmVolume = DEFAULT_BGM_VOLUME;
+      let sfxVolume = DEFAULT_SFX_VOLUME;
 
       let bgmMode = 'none'; // 'none' | 'battle' | 'duel'
       let schedulerTimer = null;
       let fadeTimer = null;
-      let suspendTimer = null;
       let nextNoteTime = 0;
       let stepIndex = 0;
       let barIndex = 0;
       let scheduledBeats = 0;
+      let snareBeats = 0;
       let gongCount = 0;
+      let duckCount = 0;
+      let lastDuckMs = 0;
+      let strikeCount = 0;
+      let hitCount = 0;
+      let lastStrike = null;
 
       const BGM_PRESETS = {
-        // 蛇甘平原戰鼓：低頻大鼓脈衝＋低音量號角點綴，避免高頻刺耳
+        // 蛇甘平原戰鼓：底層低頻戰鼓/Drone ＋ 中層軍鼓/低音量號角點綴，避免高頻刺耳
         battle: {
           stepSec: 0.34,
           tight: false,
-          targetGain: 0.85,
+          targetGain: 0.92,
+          droneLevel: 0.036,
+          droneFreqs: [73.42, 110.00], // D2 + A2 沉穩古戰場低鳴
           drums: [1.0, 0, 0.56, 0.40, 0.86, 0, 0.52, 0],
+          snare: [0, 0, 0.34, 0, 0, 0.26, 0.42, 0.20],
           hornCycleBars: 6,
           horns: {
-            '0:0': { freq: 146.83, dur: 1.45, level: 0.028 }, // D3
-            '2:0': { freq: 110.00, dur: 1.20, level: 0.026 }, // A2
-            '2:4': { freq: 146.83, dur: 1.10, level: 0.024 }, // D3
-            '4:0': { freq: 164.81, dur: 1.35, level: 0.024 }  // E3
+            '0:0': { freq: 146.83, dur: 1.45, level: 0.026 }, // D3
+            '2:0': { freq: 110.00, dur: 1.20, level: 0.024 }, // A2
+            '2:4': { freq: 146.83, dur: 1.10, level: 0.022 }, // D3
+            '4:0': { freq: 164.81, dur: 1.35, level: 0.022 }  // E3
           }
         },
-        // 一騎討單挑：較緊湊鼓點與低沉張力號角
+        // 一騎討單挑：緊湊雙鼓點（主戰鼓＋軍鼓/副鼓交錯推進）與低沉張力 Drone
         duel: {
-          stepSec: 0.215,
+          stepSec: 0.205,
           tight: true,
-          targetGain: 0.90,
-          drums: [1.0, 0.42, 0.72, 0, 0.94, 0.46, 0.78, 0.54],
+          targetGain: 0.96,
+          droneLevel: 0.044,
+          droneFreqs: [73.42, 103.83], // D2 + G#2 緊繃單挑低鳴
+          drums: [1.0, 0, 0.74, 0.48, 0.94, 0, 0.78, 0.54],
+          snare: [0.34, 0.64, 0.28, 0.74, 0.38, 0.66, 0.82, 0.90],
           hornCycleBars: 4,
           horns: {
-            '1:0': { freq: 110.00, dur: 0.78, level: 0.022 }, // A2
-            '3:0': { freq: 146.83, dur: 0.72, level: 0.022 }  // D3
+            '1:0': { freq: 110.00, dur: 0.74, level: 0.020 }, // A2
+            '3:0': { freq: 146.83, dur: 0.68, level: 0.020 }  // D3
           }
         }
       };
+
+      const clampNum = (val, min, max) => Math.max(min, Math.min(max, val));
+
+      function sanitizeVolume(val, fallback) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.round(clampNum(n, 0, 1) * 100) / 100;
+      }
 
       try {
         const raw = localStorage.getItem(PREFS_KEY);
         if (raw) {
           const prefs = JSON.parse(raw);
           if (typeof prefs.sfx === 'boolean') enabled = prefs.sfx;
+          if (prefs.bgmVolume !== undefined) bgmVolume = sanitizeVolume(prefs.bgmVolume, DEFAULT_BGM_VOLUME);
+          if (prefs.sfxVolume !== undefined) sfxVolume = sanitizeVolume(prefs.sfxVolume, DEFAULT_SFX_VOLUME);
         }
       } catch (_) {}
 
       function persistPref() {
-        try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sfx: enabled })); } catch (_) {}
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify({
+            sfx: enabled,
+            bgmVolume,
+            sfxVolume
+          }));
+        } catch (_) {}
       }
 
       function createNoiseBuffer(c) {
-        const length = Math.max(1, Math.floor(c.sampleRate * 0.35));
+        const length = Math.max(1, Math.floor(c.sampleRate * 0.40));
         const buf = c.createBuffer(1, length, c.sampleRate);
         const data = buf.getChannelData(0);
         for (let i = 0; i < length; i += 1) {
@@ -2970,52 +3177,67 @@
       }
 
       function ensureCtx() {
-        if (!enabled) return null;
+        if (!enabled || document.hidden) return null;
         if (!ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return null;
           ctx = new AudioCtx();
+          const now = ctx.currentTime;
 
           masterGain = ctx.createGain();
-          masterGain.gain.setValueAtTime(0.85, ctx.currentTime);
+          masterGain.gain.setValueAtTime(MASTER_LEVEL, now);
           masterGain.connect(ctx.destination);
+
+          // 獨立 BGM 匯流排：bgmLowBus / bgmMidBus → bgmFilter(LPF 840Hz) → bgmModeGain → bgmGain(使用者音量+讓位) → masterGain
+          bgmGain = ctx.createGain();
+          bgmGain.gain.setValueAtTime(bgmVolume, now);
+          bgmGain.connect(masterGain);
+
+          bgmModeGain = ctx.createGain();
+          bgmModeGain.gain.setValueAtTime(0, now);
+          bgmModeGain.connect(bgmGain);
 
           bgmFilter = ctx.createBiquadFilter();
           bgmFilter.type = 'lowpass';
-          bgmFilter.frequency.setValueAtTime(880, ctx.currentTime);
-          bgmFilter.Q.setValueAtTime(0.7, ctx.currentTime);
-          bgmFilter.connect(masterGain);
+          bgmFilter.frequency.setValueAtTime(840, now);
+          bgmFilter.Q.setValueAtTime(0.65, now);
+          bgmFilter.connect(bgmModeGain);
 
-          bgmGain = ctx.createGain();
-          bgmGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-          bgmGain.connect(bgmFilter);
+          bgmLowBus = ctx.createGain();
+          bgmLowBus.gain.setValueAtTime(1.0, now);
+          bgmLowBus.connect(bgmFilter);
+
+          bgmMidBus = ctx.createGain();
+          bgmMidBus.gain.setValueAtTime(0.92, now);
+          bgmMidBus.connect(bgmFilter);
+
+          // 獨立 SFX 匯流排：打擊/介面音效 → sfxFilter(LPF 1850Hz) → sfxGain(使用者音量) → masterGain
+          sfxGain = ctx.createGain();
+          sfxGain.gain.setValueAtTime(sfxVolume, now);
+          sfxGain.connect(masterGain);
 
           sfxFilter = ctx.createBiquadFilter();
           sfxFilter.type = 'lowpass';
-          sfxFilter.frequency.setValueAtTime(1850, ctx.currentTime);
-          sfxFilter.Q.setValueAtTime(0.65, ctx.currentTime);
-          sfxFilter.connect(masterGain);
-
-          sfxGain = ctx.createGain();
-          sfxGain.gain.setValueAtTime(0.9, ctx.currentTime);
-          sfxGain.connect(sfxFilter);
+          sfxFilter.frequency.setValueAtTime(1850, now);
+          sfxFilter.Q.setValueAtTime(0.65, now);
+          sfxFilter.connect(sfxGain);
 
           noiseBuffer = createNoiseBuffer(ctx);
         }
-        clearTimeout(suspendTimer);
-        suspendTimer = null;
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
         return ctx;
       }
 
-      function fadeParam(param, targetVal, durationSec) {
+      function rampParam(param, targetVal, durationSec) {
         if (!ctx || !param) return;
         try {
           const now = ctx.currentTime;
-          const safeTarget = Math.max(0.0001, targetVal);
+          const safeTarget = Math.max(0, targetVal);
           param.cancelScheduledValues(now);
-          param.setValueAtTime(Math.max(0.0001, param.value), now);
-          param.linearRampToValueAtTime(safeTarget, now + Math.max(0.02, durationSec));
+          param.setValueAtTime(Math.max(0, param.value), now);
+          param.linearRampToValueAtTime(safeTarget, now + Math.max(0.015, durationSec));
         } catch (_) {}
       }
 
@@ -3030,20 +3252,143 @@
         }
       }
 
+      function stopDrone(immediate = false) {
+        if (!droneNodes) return;
+        const nodes = droneNodes;
+        droneNodes = null;
+        try {
+          const now = ctx ? ctx.currentTime : 0;
+          if (!immediate && ctx && nodes.gain) {
+            nodes.gain.gain.cancelScheduledValues(now);
+            nodes.gain.gain.setValueAtTime(Math.max(0, nodes.gain.gain.value), now);
+            nodes.gain.gain.linearRampToValueAtTime(0, now + 0.08);
+          }
+          const stopAt = immediate || !ctx ? now : now + 0.095;
+          nodes.osc1.stop(stopAt);
+          nodes.osc2.stop(stopAt);
+          nodes.lfo.stop(stopAt);
+          if (immediate) {
+            nodes.osc1.disconnect();
+            nodes.osc2.disconnect();
+            nodes.lfo.disconnect();
+            nodes.lfoGain.disconnect();
+            nodes.filter.disconnect();
+            nodes.gain.disconnect();
+          }
+        } catch (_) {}
+      }
+
+      function startDrone(preset, fadeInSec = 0.42) {
+        stopDrone(true);
+        if (!enabled || document.hidden || !ctx || !bgmLowBus || !preset) return;
+        try {
+          const now = ctx.currentTime;
+          const [f1, f2] = preset.droneFreqs || [73.42, 110.00];
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(195, now);
+          filter.Q.setValueAtTime(0.85, now);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(preset.droneLevel || 0.036, now + Math.max(0.12, fadeInSec));
+
+          const osc1 = ctx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(f1, now);
+
+          const osc2 = ctx.createOscillator();
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(f2, now);
+          const osc2Gain = ctx.createGain();
+          osc2Gain.gain.setValueAtTime(0.42, now);
+
+          const lfo = ctx.createOscillator();
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(preset.tight ? 0.34 : 0.19, now);
+          const lfoGain = ctx.createGain();
+          lfoGain.gain.setValueAtTime(24, now);
+
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+          osc1.connect(filter);
+          osc2.connect(osc2Gain);
+          osc2Gain.connect(filter);
+          filter.connect(gain);
+          gain.connect(bgmLowBus);
+
+          osc1.start(now);
+          osc2.start(now);
+          lfo.start(now);
+
+          droneNodes = { osc1, osc2, osc2Gain, lfo, lfoGain, filter, gain };
+        } catch (_) {
+          droneNodes = null;
+        }
+      }
+
+      // 靜音與背景分頁立即清排程、關 Drone、停 AudioContext，零殘留
+      function suspendAudioImmediately() {
+        stopScheduler();
+        stopDrone(true);
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          if (bgmModeGain) {
+            bgmModeGain.gain.cancelScheduledValues(now);
+            bgmModeGain.gain.setValueAtTime(0, now);
+          }
+          if (bgmGain) {
+            bgmGain.gain.cancelScheduledValues(now);
+            bgmGain.gain.setValueAtTime(bgmVolume, now);
+          }
+          if (masterGain && !enabled) {
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(0, now);
+          }
+          if (ctx.state === 'running') {
+            ctx.suspend().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      // 讓位（Ducking）：重擊／暴擊時對 bgmGain 短暫壓低約 180ms 再平滑回升
+      function duckBgm(durationMs = 180, duckRatio = 0.30, delaySec = 0) {
+        if (!enabled || document.hidden || !ctx || !bgmGain) return;
+        try {
+          const base = bgmVolume;
+          const totalSec = clampNum(durationMs, 100, 320) / 1000;
+          const start = ctx.currentTime + Math.max(0, delaySec);
+          const attackSec = 0.016;
+          const holdSec = Math.min(0.046, totalSec * 0.25);
+          const floor = Math.max(0, base * clampNum(duckRatio, 0.14, 0.78));
+
+          bgmGain.gain.cancelScheduledValues(start);
+          bgmGain.gain.setValueAtTime(delaySec > 0 ? base : Math.max(0, bgmGain.gain.value), start);
+          bgmGain.gain.linearRampToValueAtTime(floor, start + attackSec);
+          bgmGain.gain.setValueAtTime(floor, start + attackSec + holdSec);
+          bgmGain.gain.linearRampToValueAtTime(base, start + totalSec);
+
+          duckCount += 1;
+          lastDuckMs = Math.round(totalSec * 1000);
+        } catch (_) {}
+      }
+
+      // Layer 1：底層低頻戰鼓
       function scheduleTaiko(c, dest, time, accent = 1, tight = false) {
         try {
-          // 1. 低頻大鼓基音（低沉胸腔脈衝）
           const bodyOsc = c.createOscillator();
           const bodyGain = c.createGain();
           bodyOsc.type = 'sine';
-          const startFreq = tight ? 126 : 108;
-          const endFreq = tight ? 56 : 46;
-          const dropDur = tight ? 0.11 : 0.20;
-          const tailDur = tight ? 0.20 : 0.34;
+          const startFreq = tight ? 124 : 106;
+          const endFreq = tight ? 54 : 45;
+          const dropDur = tight ? 0.105 : 0.20;
+          const tailDur = tight ? 0.19 : 0.34;
           bodyOsc.frequency.setValueAtTime(startFreq, time);
           bodyOsc.frequency.exponentialRampToValueAtTime(endFreq, time + dropDur);
 
-          const peak = (tight ? 0.20 : 0.23) * accent;
+          const peak = (tight ? 0.21 : 0.23) * accent;
           bodyGain.gain.setValueAtTime(0.0001, time);
           bodyGain.gain.linearRampToValueAtTime(peak, time + 0.008);
           bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + tailDur);
@@ -3052,53 +3397,94 @@
           bodyOsc.start(time);
           bodyOsc.stop(time + tailDur + 0.02);
 
-          // 2. 鼓皮低中頻共鳴（柔和三角波經低通濾波）
           const skinOsc = c.createOscillator();
           const skinFilter = c.createBiquadFilter();
           const skinGain = c.createGain();
           skinOsc.type = 'triangle';
-          skinOsc.frequency.setValueAtTime(tight ? 185 : 162, time);
-          skinOsc.frequency.exponentialRampToValueAtTime(tight ? 86 : 72, time + (tight ? 0.09 : 0.15));
+          skinOsc.frequency.setValueAtTime(tight ? 182 : 158, time);
+          skinOsc.frequency.exponentialRampToValueAtTime(tight ? 84 : 70, time + (tight ? 0.085 : 0.15));
           skinFilter.type = 'lowpass';
-          skinFilter.frequency.setValueAtTime(280, time);
+          skinFilter.frequency.setValueAtTime(265, time);
           skinGain.gain.setValueAtTime(0.0001, time);
-          skinGain.gain.linearRampToValueAtTime(0.085 * accent, time + 0.006);
-          skinGain.gain.exponentialRampToValueAtTime(0.0001, time + (tight ? 0.12 : 0.19));
+          skinGain.gain.linearRampToValueAtTime(0.082 * accent, time + 0.006);
+          skinGain.gain.exponentialRampToValueAtTime(0.0001, time + (tight ? 0.115 : 0.185));
           skinOsc.connect(skinFilter);
           skinFilter.connect(skinGain);
           skinGain.connect(dest);
           skinOsc.start(time);
-          skinOsc.stop(time + (tight ? 0.14 : 0.21));
+          skinOsc.stop(time + (tight ? 0.13 : 0.205));
 
-          // 3. 鼓槌擊皮低頻悶響（窄帶低頻雜訊，避免高頻刺耳）
           if (noiseBuffer) {
             const noise = c.createBufferSource();
             noise.buffer = noiseBuffer;
             const bp = c.createBiquadFilter();
             bp.type = 'bandpass';
-            bp.frequency.setValueAtTime(tight ? 190 : 150, time);
+            bp.frequency.setValueAtTime(tight ? 185 : 148, time);
             bp.Q.setValueAtTime(1.4, time);
             const nGain = c.createGain();
             nGain.gain.setValueAtTime(0.0001, time);
-            nGain.gain.linearRampToValueAtTime(0.042 * accent, time + 0.004);
-            nGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.055);
+            nGain.gain.linearRampToValueAtTime(0.040 * accent, time + 0.004);
+            nGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.052);
             noise.connect(bp);
             bp.connect(nGain);
             nGain.connect(dest);
             noise.start(time);
-            noise.stop(time + 0.065);
+            noise.stop(time + 0.062);
           }
         } catch (_) {}
       }
 
-      function scheduleHorn(c, dest, time, freq, duration, level = 0.026) {
+      // Layer 2：中層軍鼓（戰場節奏點綴；單挑模式搭配副戰鼓形成緊湊雙鼓點）
+      function scheduleSnare(c, dest, time, accent = 0.5, tight = false) {
+        try {
+          // 鼓身中低頻木腔（單挑雙鼓點時更紮實）
+          const shellOsc = c.createOscillator();
+          const shellFilter = c.createBiquadFilter();
+          const shellGain = c.createGain();
+          shellOsc.type = 'triangle';
+          shellOsc.frequency.setValueAtTime(tight ? 226 : 196, time);
+          shellOsc.frequency.exponentialRampToValueAtTime(tight ? 116 : 122, time + (tight ? 0.068 : 0.08));
+          shellFilter.type = 'lowpass';
+          shellFilter.frequency.setValueAtTime(tight ? 520 : 440, time);
+          shellGain.gain.setValueAtTime(0.0001, time);
+          shellGain.gain.linearRampToValueAtTime((tight ? 0.088 : 0.052) * accent, time + 0.004);
+          shellGain.gain.exponentialRampToValueAtTime(0.0001, time + (tight ? 0.092 : 0.105));
+          shellOsc.connect(shellFilter);
+          shellFilter.connect(shellGain);
+          shellGain.connect(dest);
+          shellOsc.start(time);
+          shellOsc.stop(time + 0.12);
+
+          // 柔和軍鼓響弦（嚴格帶通於 620Hz，避免刺耳高頻）
+          if (noiseBuffer) {
+            const wire = c.createBufferSource();
+            wire.buffer = noiseBuffer;
+            const bp = c.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(tight ? 680 : 590, time);
+            bp.Q.setValueAtTime(1.65, time);
+            const wGain = c.createGain();
+            wGain.gain.setValueAtTime(0.0001, time);
+            wGain.gain.linearRampToValueAtTime((tight ? 0.048 : 0.032) * accent, time + 0.003);
+            wGain.gain.exponentialRampToValueAtTime(0.0001, time + (tight ? 0.072 : 0.085));
+            wire.connect(bp);
+            bp.connect(wGain);
+            wGain.connect(dest);
+            wire.start(time);
+            wire.stop(time + 0.095);
+          }
+        } catch (_) {}
+      }
+
+      // Layer 2：中層溫潤號角點綴
+      function scheduleHorn(c, dest, time, freq, duration, level = 0.024) {
         try {
           const lp = c.createBiquadFilter();
           lp.type = 'lowpass';
           lp.Q.setValueAtTime(1.1, time);
           lp.frequency.setValueAtTime(240, time);
-          lp.frequency.linearRampToValueAtTime(450, time + Math.min(0.32, duration * 0.4));
-          lp.frequency.linearRampToValueAtTime(280, time + duration);
+          lp.frequency.linearRampToValueAtTime(440, time + Math.min(0.32, duration * 0.4));
+          lp.frequency.linearRampToValueAtTime(270, time + duration);
 
           const gain = c.createGain();
           const atk = Math.min(0.18, duration * 0.25);
@@ -3130,49 +3516,51 @@
         } catch (_) {}
       }
 
-      function playGong(delay = 0) {
+      // 開鑼／收尾鑼（溫潤青銅泛音，不刺耳）
+      function playGong(delay = 0, isClosing = false) {
         try {
           const c = ensureCtx();
-          if (!c || !sfxGain) return;
-          const now = c.currentTime + delay;
+          if (!c || !sfxFilter) return;
+          const now = c.currentTime + Math.max(0, delay);
           gongCount += 1;
+          duckBgm(isClosing ? 195 : 175, isClosing ? 0.24 : 0.34, delay);
 
-          // 開鑼低沉大鼓襯底
-          scheduleTaiko(c, sfxGain, now, 1.05, false);
+          scheduleTaiko(c, sfxFilter, now, isClosing ? 1.12 : 1.05, false);
 
-          // 溫潤青銅開鑼泛音（全部低於 450Hz 基頻並經 920Hz 低通濾波，宏亮不刺耳）
+          const dur = isClosing ? 1.68 : 1.38;
           const gongFilter = c.createBiquadFilter();
           gongFilter.type = 'lowpass';
-          gongFilter.frequency.setValueAtTime(920, now);
-          gongFilter.frequency.exponentialRampToValueAtTime(460, now + 1.35);
+          gongFilter.frequency.setValueAtTime(isClosing ? 860 : 920, now);
+          gongFilter.frequency.exponentialRampToValueAtTime(isClosing ? 390 : 460, now + dur);
           gongFilter.Q.setValueAtTime(0.9, now);
 
           const gongBus = c.createGain();
           gongBus.gain.setValueAtTime(0.0001, now);
-          gongBus.gain.linearRampToValueAtTime(0.15, now + 0.014);
-          gongBus.gain.exponentialRampToValueAtTime(0.0001, now + 1.38);
+          gongBus.gain.linearRampToValueAtTime(isClosing ? 0.175 : 0.15, now + 0.015);
+          gongBus.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
           gongFilter.connect(gongBus);
-          gongBus.connect(sfxGain);
+          gongBus.connect(sfxFilter);
 
+          const scale = isClosing ? 0.88 : 1.0;
           const partials = [
-            { f: 118, type: 'sine',     g: 0.42 },
-            { f: 172, type: 'triangle', g: 0.28 },
-            { f: 238, type: 'sine',     g: 0.20 },
-            { f: 314, type: 'triangle', g: 0.14 },
-            { f: 428, type: 'sine',     g: 0.09 }
+            { f: 118 * scale, type: 'sine',     g: 0.44 },
+            { f: 172 * scale, type: 'triangle', g: 0.29 },
+            { f: 238 * scale, type: 'sine',     g: 0.20 },
+            { f: 314 * scale, type: 'triangle', g: 0.14 },
+            { f: 428 * scale, type: 'sine',     g: 0.09 }
           ];
           partials.forEach((p) => {
             const osc = c.createOscillator();
             const g = c.createGain();
             osc.type = p.type;
             osc.frequency.setValueAtTime(p.f * 1.018, now);
-            osc.frequency.exponentialRampToValueAtTime(p.f, now + 0.24);
+            osc.frequency.exponentialRampToValueAtTime(p.f, now + 0.26);
             g.gain.setValueAtTime(p.g, now);
             osc.connect(g);
             g.connect(gongFilter);
             osc.start(now);
-            osc.stop(now + 1.42);
+            osc.stop(now + dur + 0.04);
           });
 
           if (noiseBuffer) {
@@ -3180,23 +3568,229 @@
             shimmer.buffer = noiseBuffer;
             const bp = c.createBiquadFilter();
             bp.type = 'bandpass';
-            bp.frequency.setValueAtTime(520, now);
-            bp.Q.setValueAtTime(2.6, now);
+            bp.frequency.setValueAtTime(isClosing ? 470 : 520, now);
+            bp.Q.setValueAtTime(2.5, now);
             const sGain = c.createGain();
             sGain.gain.setValueAtTime(0.0001, now);
-            sGain.gain.linearRampToValueAtTime(0.045, now + 0.01);
-            sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+            sGain.gain.linearRampToValueAtTime(0.048, now + 0.01);
+            sGain.gain.exponentialRampToValueAtTime(0.0001, now + (isClosing ? 0.34 : 0.28));
             shimmer.connect(bp);
             bp.connect(sGain);
             sGain.connect(gongFilter);
             shimmer.start(now);
-            shimmer.stop(now + 0.30);
+            shimmer.stop(now + 0.36);
+          }
+        } catch (_) {}
+      }
+
+      // Layer 4：單挑招式音效（揮砍 heavy、格擋 guard、穿刺 thrust、收尾鑼 finish）
+      function playDuelStrike(move, outcome = 'draw') {
+        try {
+          const c = ensureCtx();
+          if (!c || !sfxFilter) return;
+          const now = c.currentTime;
+          const kind = String(move || 'heavy').toLowerCase();
+          strikeCount += 1;
+          lastStrike = { move: kind, outcome };
+
+          if (kind === 'finish' || kind === 'gong' || kind === 'closing') {
+            playGong(0, true);
+            return;
+          }
+
+          if (kind === 'heavy') {
+            // 揮砍：沉重風切＋低中頻刀勁
+            if (noiseBuffer) {
+              const swish = c.createBufferSource();
+              swish.buffer = noiseBuffer;
+              const bp = c.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.setValueAtTime(560, now);
+              bp.frequency.exponentialRampToValueAtTime(175, now + 0.14);
+              bp.Q.setValueAtTime(1.5, now);
+              const g = c.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(0.11, now + 0.018);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 0.155);
+              swish.connect(bp);
+              bp.connect(g);
+              g.connect(sfxFilter);
+              swish.start(now);
+              swish.stop(now + 0.17);
+            }
+            const blade = c.createOscillator();
+            const bLp = c.createBiquadFilter();
+            const bGain = c.createGain();
+            blade.type = 'sawtooth';
+            blade.frequency.setValueAtTime(280, now);
+            blade.frequency.exponentialRampToValueAtTime(92, now + 0.14);
+            bLp.type = 'lowpass';
+            bLp.frequency.setValueAtTime(1120, now);
+            bGain.gain.setValueAtTime(0.0001, now);
+            bGain.gain.linearRampToValueAtTime(0.088, now + 0.012);
+            bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.155);
+            blade.connect(bLp);
+            bLp.connect(bGain);
+            bGain.connect(sfxFilter);
+            blade.start(now);
+            blade.stop(now + 0.17);
+
+            if (outcome === 'player' || outcome === 'enemy') {
+              duckBgm(180, 0.34);
+            }
+          } else if (kind === 'guard') {
+            // 格擋：金屬盾刃交擊（鏗！）＋厚重受阻悶響
+            const clangFreqs = [530, 810, 1110];
+            clangFreqs.forEach((f, idx) => {
+              const osc = c.createOscillator();
+              const g = c.createGain();
+              osc.type = idx === 1 ? 'square' : 'triangle';
+              osc.frequency.setValueAtTime(f, now);
+              osc.frequency.exponentialRampToValueAtTime(f * 0.94, now + 0.15);
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(idx === 0 ? 0.072 : 0.042, now + 0.005);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + (0.13 + idx * 0.025));
+              osc.connect(g);
+              g.connect(sfxFilter);
+              osc.start(now);
+              osc.stop(now + 0.19);
+            });
+            const thud = c.createOscillator();
+            const tGain = c.createGain();
+            thud.type = 'sine';
+            thud.frequency.setValueAtTime(168, now);
+            thud.frequency.exponentialRampToValueAtTime(72, now + 0.085);
+            tGain.gain.setValueAtTime(0.0001, now);
+            tGain.gain.linearRampToValueAtTime(0.11, now + 0.006);
+            tGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.105);
+            thud.connect(tGain);
+            tGain.connect(sfxFilter);
+            thud.start(now);
+            thud.stop(now + 0.12);
+
+            if (outcome === 'player') {
+              duckBgm(165, 0.42);
+            }
+          } else if (kind === 'thrust') {
+            // 穿刺：疾風突刺＋銳利破甲刃鳴
+            if (noiseBuffer) {
+              const zip = c.createBufferSource();
+              zip.buffer = noiseBuffer;
+              const bp = c.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.setValueAtTime(340, now);
+              bp.frequency.exponentialRampToValueAtTime(1180, now + 0.055);
+              bp.frequency.exponentialRampToValueAtTime(420, now + 0.11);
+              bp.Q.setValueAtTime(2.0, now);
+              const g = c.createGain();
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(0.095, now + 0.012);
+              g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+              zip.connect(bp);
+              bp.connect(g);
+              g.connect(sfxFilter);
+              zip.start(now);
+              zip.stop(now + 0.13);
+            }
+            const pierce = c.createOscillator();
+            const pGain = c.createGain();
+            pierce.type = 'triangle';
+            pierce.frequency.setValueAtTime(710, now + 0.012);
+            pierce.frequency.exponentialRampToValueAtTime(235, now + 0.095);
+            pGain.gain.setValueAtTime(0.0001, now + 0.012);
+            pGain.gain.linearRampToValueAtTime(0.082, now + 0.02);
+            pGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
+            pierce.connect(pGain);
+            pGain.connect(sfxFilter);
+            pierce.start(now + 0.012);
+            pierce.stop(now + 0.125);
+
+            if (outcome === 'player') {
+              duckBgm(180, 0.35);
+            }
+          }
+        } catch (_) {}
+      }
+
+      // Layer 4：單挑命中／暴擊打擊（暴擊或重擊時對 bgmGain 讓位約 180ms）
+      function playDuelHit(isCrit = false, delay = 0) {
+        try {
+          const c = ensureCtx();
+          if (!c || !sfxFilter) return;
+          const now = c.currentTime + Math.max(0, delay);
+          const crit = Boolean(isCrit);
+          hitCount += 1;
+
+          // 重擊／暴擊讓位約 180ms；一般命中輕微讓位以保打擊清晰度
+          duckBgm(crit ? 180 : 145, crit ? 0.25 : 0.50, delay);
+
+          // 1. 低頻胸腔重擊衝擊
+          const punch = c.createOscillator();
+          const pGain = c.createGain();
+          punch.type = 'sine';
+          punch.frequency.setValueAtTime(crit ? 168 : 142, now);
+          punch.frequency.exponentialRampToValueAtTime(crit ? 40 : 52, now + (crit ? 0.14 : 0.095));
+          pGain.gain.setValueAtTime(0.0001, now);
+          pGain.gain.linearRampToValueAtTime(crit ? 0.22 : 0.145, now + 0.006);
+          pGain.gain.exponentialRampToValueAtTime(0.0001, now + (crit ? 0.175 : 0.12));
+          punch.connect(pGain);
+          pGain.connect(sfxFilter);
+          punch.start(now);
+          punch.stop(now + 0.19);
+
+          // 2. 破甲／劈斬衝擊噪聲
+          if (noiseBuffer) {
+            const crunch = c.createBufferSource();
+            crunch.buffer = noiseBuffer;
+            const bp = c.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(crit ? 540 : 380, now);
+            bp.Q.setValueAtTime(1.25, now);
+            const cGain = c.createGain();
+            cGain.gain.setValueAtTime(0.0001, now);
+            cGain.gain.linearRampToValueAtTime(crit ? 0.125 : 0.078, now + 0.005);
+            cGain.gain.exponentialRampToValueAtTime(0.0001, now + (crit ? 0.12 : 0.075));
+            crunch.connect(bp);
+            bp.connect(cGain);
+            cGain.connect(sfxFilter);
+            crunch.start(now);
+            crunch.stop(now + 0.135);
+          }
+
+          // 3. 暴擊補上高張力刃鳴閃擊
+          if (crit) {
+            const slash = c.createOscillator();
+            const sGain = c.createGain();
+            slash.type = 'square';
+            slash.frequency.setValueAtTime(490, now + 0.01);
+            slash.frequency.exponentialRampToValueAtTime(740, now + 0.045);
+            slash.frequency.exponentialRampToValueAtTime(240, now + 0.15);
+            sGain.gain.setValueAtTime(0.0001, now + 0.01);
+            sGain.gain.linearRampToValueAtTime(0.068, now + 0.018);
+            sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.165);
+            slash.connect(sGain);
+            sGain.connect(sfxFilter);
+            slash.start(now + 0.01);
+            slash.stop(now + 0.18);
+          } else {
+            const bite = c.createOscillator();
+            const bGain = c.createGain();
+            bite.type = 'sawtooth';
+            bite.frequency.setValueAtTime(230, now);
+            bite.frequency.exponentialRampToValueAtTime(112, now + 0.085);
+            bGain.gain.setValueAtTime(0.0001, now);
+            bGain.gain.linearRampToValueAtTime(0.055, now + 0.006);
+            bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+            bite.connect(bGain);
+            bGain.connect(sfxFilter);
+            bite.start(now);
+            bite.stop(now + 0.11);
           }
         } catch (_) {}
       }
 
       function schedulerTick() {
-        if (!enabled || bgmMode === 'none' || !ctx || !bgmGain || document.hidden) {
+        if (!enabled || bgmMode === 'none' || !ctx || !bgmLowBus || !bgmMidBus || document.hidden) {
           stopScheduler();
           return;
         }
@@ -3216,14 +3810,20 @@
         while (nextNoteTime < now + 0.16 && guard < 2) {
           const drumAccent = preset.drums[stepIndex] || 0;
           if (drumAccent > 0) {
-            scheduleTaiko(ctx, bgmGain, nextNoteTime, drumAccent, preset.tight);
+            scheduleTaiko(ctx, bgmLowBus, nextNoteTime, drumAccent, preset.tight);
             scheduledBeats += 1;
+          }
+
+          const snareAccent = preset.snare ? (preset.snare[stepIndex] || 0) : 0;
+          if (snareAccent > 0) {
+            scheduleSnare(ctx, bgmMidBus, nextNoteTime, snareAccent, preset.tight);
+            snareBeats += 1;
           }
 
           const cycleBar = barIndex % preset.hornCycleBars;
           const hornNote = preset.horns[`${cycleBar}:${stepIndex}`];
           if (hornNote) {
-            scheduleHorn(ctx, bgmGain, nextNoteTime, hornNote.freq, hornNote.dur, hornNote.level);
+            scheduleHorn(ctx, bgmMidBus, nextNoteTime, hornNote.freq, hornNote.dur, hornNote.level);
           }
 
           nextNoteTime += preset.stepSec;
@@ -3242,12 +3842,14 @@
         const preset = BGM_PRESETS[bgmMode];
         if (!preset) return;
         const c = ensureCtx();
-        if (!c || !bgmGain) return;
+        if (!c || !bgmModeGain || !bgmGain) return;
 
         stepIndex = 0;
         barIndex = 0;
         nextNoteTime = c.currentTime + startDelay;
-        fadeParam(bgmGain.gain, preset.targetGain, fadeInSec);
+        rampParam(bgmGain.gain, bgmVolume, 0.05);
+        rampParam(bgmModeGain.gain, preset.targetGain, fadeInSec);
+        startDrone(preset, fadeInSec);
         schedulerTimer = setInterval(schedulerTick, 60);
         schedulerTick();
       }
@@ -3257,19 +3859,21 @@
         const prevMode = bgmMode;
         bgmMode = normalized;
 
-        if (options.triggerGong && enabled) {
-          playGong(0);
+        if (options.triggerGong && enabled && !document.hidden) {
+          playGong(0, false);
         }
 
-        // 靜音狀態僅記錄目標模式，不啟動也不累積排程
-        if (!enabled) {
+        // 靜音或隱藏分頁時僅記錄目標模式，不啟動也不累積排程
+        if (!enabled || document.hidden) {
           stopScheduler();
+          stopDrone(true);
           return;
         }
 
         if (normalized === 'none') {
           stopScheduler();
-          if (ctx && bgmGain) fadeParam(bgmGain.gain, 0.0001, 0.25);
+          stopDrone(false);
+          if (ctx && bgmModeGain) rampParam(bgmModeGain.gain, 0, 0.24);
           return;
         }
 
@@ -3278,29 +3882,48 @@
         }
 
         stopScheduler();
+        stopDrone(false);
         const c = ensureCtx();
-        if (!c || !bgmGain) return;
+        if (!c || !bgmModeGain) return;
 
-        // 平滑切回主戰場或切入單挑鼓點
+        // 平滑切回主戰場或切入單挑緊湊雙鼓點
         if (prevMode !== 'none') {
           const fadeOutSec = normalized === 'duel' ? 0.14 : 0.22;
-          const fadeInSec = normalized === 'duel' ? 0.26 : 0.42;
-          fadeParam(bgmGain.gain, 0.0001, fadeOutSec);
+          const fadeInSec = normalized === 'duel' ? 0.24 : 0.40;
+          rampParam(bgmModeGain.gain, 0, fadeOutSec);
           fadeTimer = setTimeout(() => {
             fadeTimer = null;
-            if (!enabled || bgmMode !== normalized) return;
+            if (!enabled || document.hidden || bgmMode !== normalized) return;
             startScheduler(0.05, fadeInSec);
           }, Math.round(fadeOutSec * 1000) + 15);
         } else {
-          startScheduler(0.08, 0.42);
+          startScheduler(0.08, 0.40);
         }
+      }
+
+      function setBgmVolume(val) {
+        bgmVolume = sanitizeVolume(val, bgmVolume);
+        persistPref();
+        if (ctx && bgmGain && enabled && !document.hidden) {
+          rampParam(bgmGain.gain, bgmVolume, 0.025);
+        }
+        return bgmVolume;
+      }
+
+      function setSfxVolume(val) {
+        sfxVolume = sanitizeVolume(val, sfxVolume);
+        persistPref();
+        if (ctx && sfxGain && enabled && !document.hidden) {
+          rampParam(sfxGain.gain, sfxVolume, 0.025);
+        }
+        return sfxVolume;
       }
 
       function tone(freq, duration, type = 'square', gainVal = 0.055, delay = 0) {
         try {
           const c = ensureCtx();
-          if (!c || !sfxGain) return;
-          const now = c.currentTime + delay;
+          if (!c || !sfxFilter) return;
+          const now = c.currentTime + Math.max(0, delay);
           const osc = c.createOscillator();
           const gain = c.createGain();
           osc.type = type;
@@ -3308,7 +3931,7 @@
           gain.gain.setValueAtTime(gainVal, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
           osc.connect(gain);
-          gain.connect(sfxGain);
+          gain.connect(sfxFilter);
           osc.start(now);
           osc.stop(now + duration);
         } catch (_) {}
@@ -3316,55 +3939,80 @@
 
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-          stopScheduler();
-          if (ctx && bgmGain) fadeParam(bgmGain.gain, 0.0001, 0.1);
-        } else if (enabled && bgmMode !== 'none') {
-          startScheduler(0.1, 0.32);
+          suspendAudioImmediately();
+        } else if (enabled) {
+          const c = ensureCtx();
+          if (c && masterGain) rampParam(masterGain.gain, MASTER_LEVEL, 0.08);
+          if (bgmMode !== 'none') startScheduler(0.09, 0.30);
         }
+      });
+
+      window.addEventListener('pagehide', () => {
+        suspendAudioImmediately();
       });
 
       return {
         isEnabled: () => enabled,
+        getVolumes: () => ({ bgmVolume, sfxVolume }),
+        setBgmVolume,
+        setSfxVolume,
         getState: () => ({
           enabled,
           bgmMode,
+          bgmVolume,
+          sfxVolume,
           schedulerActive: schedulerTimer !== null,
           fadePending: fadeTimer !== null,
+          droneActive: droneNodes !== null,
           scheduledBeats,
-          gongCount
+          snareBeats,
+          gongCount,
+          duckCount,
+          lastDuckMs,
+          strikeCount,
+          hitCount,
+          lastStrike,
+          ctxState: ctx ? ctx.state : 'uninitialized'
         }),
         setBgmMode,
         toggle: () => {
           enabled = !enabled;
           persistPref();
           if (!enabled) {
-            stopScheduler();
-            if (ctx && bgmGain) fadeParam(bgmGain.gain, 0.0001, 0.06);
-            if (ctx && masterGain) fadeParam(masterGain.gain, 0.0001, 0.06);
-            clearTimeout(suspendTimer);
-            suspendTimer = setTimeout(() => {
-              if (!enabled && ctx && ctx.state === 'running') {
-                ctx.suspend().catch(() => {});
-              }
-            }, 85);
-          } else {
+            suspendAudioImmediately();
+          } else if (!document.hidden) {
             const c = ensureCtx();
-            if (c && masterGain) fadeParam(masterGain.gain, 0.85, 0.08);
-            if (bgmMode !== 'none') startScheduler(0.08, 0.35);
+            if (c && masterGain) rampParam(masterGain.gain, MASTER_LEVEL, 0.07);
+            if (c && bgmGain) rampParam(bgmGain.gain, bgmVolume, 0.05);
+            if (c && sfxGain) rampParam(sfxGain.gain, sfxVolume, 0.05);
+            if (bgmMode !== 'none') startScheduler(0.08, 0.32);
           }
           return enabled;
         },
         click: () => tone(520, 0.045, 'triangle', 0.045),
         target: () => tone(640, 0.05, 'triangle', 0.04),
         hit: () => { tone(180, 0.075, 'sawtooth', 0.055); tone(110, 0.095, 'triangle', 0.06, 0.045); },
-        crit: () => { tone(440, 0.06, 'square', 0.05); tone(620, 0.07, 'triangle', 0.06, 0.045); tone(210, 0.12, 'sawtooth', 0.065, 0.095); },
-        fire: () => { tone(290, 0.08, 'sawtooth', 0.055); tone(195, 0.1, 'sawtooth', 0.055, 0.06); tone(130, 0.14, 'sawtooth', 0.055, 0.13); },
+        crit: () => {
+          duckBgm(180, 0.34);
+          tone(440, 0.06, 'square', 0.05);
+          tone(620, 0.07, 'triangle', 0.06, 0.045);
+          tone(210, 0.12, 'sawtooth', 0.065, 0.095);
+        },
+        fire: () => {
+          duckBgm(180, 0.36);
+          tone(290, 0.08, 'sawtooth', 0.055);
+          tone(195, 0.1, 'sawtooth', 0.055, 0.06);
+          tone(130, 0.14, 'sawtooth', 0.055, 0.13);
+        },
         heal: () => { tone(392, 0.07, 'triangle', 0.055); tone(523, 0.07, 'triangle', 0.055, 0.07); tone(659, 0.12, 'triangle', 0.055, 0.14); },
         debuff: () => { tone(330, 0.08, 'square', 0.045); tone(240, 0.09, 'square', 0.045, 0.07); tone(165, 0.14, 'square', 0.045, 0.14); },
-        formation: () => { tone(330, 0.06, 'triangle', 0.05); tone(440, 0.09, 'triangle', 0.05, 0.06); },
-        victory: () => { [440, 554, 659, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, i * 0.11)); },
-        defeat: () => { [294, 262, 220, 175].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.045, i * 0.14)); },
-        duelStart: () => playGong(0),
+        formation: (baseDelay = 0) => { tone(330, 0.06, 'triangle', 0.05, baseDelay); tone(440, 0.09, 'triangle', 0.05, baseDelay + 0.06); },
+        victory: (baseDelay = 0) => { [440, 554, 659, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, baseDelay + i * 0.11)); },
+        defeat: (baseDelay = 0) => { [294, 262, 220, 175].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.045, baseDelay + i * 0.14)); },
+        duelStart: () => playGong(0, false),
+        playClosingGong: (delay = 0) => playGong(delay, true),
+        playDuelStrike,
+        playDuelHit,
         duelClash: () => { tone(340, 0.06, 'sawtooth', 0.05); tone(240, 0.085, 'triangle', 0.055, 0.045); }
       };
     })();
@@ -3449,6 +4097,13 @@
       hudStrategist: document.getElementById('hud-strategist'),
       hudSpVal: document.getElementById('hud-sp-val'),
       btnSfxToggle: document.getElementById('btn-sfx-toggle'),
+      btnAudioMixer: document.getElementById('btn-audio-mixer'),
+      audioMixerPopover: document.getElementById('audio-mixer-popover'),
+      audioMixerState: document.getElementById('audio-mixer-state'),
+      sliderBgmVol: document.getElementById('slider-bgm-vol'),
+      sliderSfxVol: document.getElementById('slider-sfx-vol'),
+      valBgmVol: document.getElementById('val-bgm-vol'),
+      valSfxVol: document.getElementById('val-sfx-vol'),
       btnQuickRestart: document.getElementById('btn-quick-restart'),
       saveToast: document.getElementById('save-toast'),
 
@@ -4557,7 +5212,8 @@
         enemyDmg = Math.max(mult.minWinDamage, Math.round(challenger.str * mult.baseDamageScale * allyMod * mult.win * variance));
         duelState.enemyHp = Math.max(0, duelState.enemyHp - enemyDmg);
         duelState.playerWins += 1;
-        RetroSFX.crit();
+        RetroSFX.playDuelStrike(playerMove.id, 'player');
+        RetroSFX.playDuelHit(true, 0.065);
         triggerDuelCardAnim(DOM.duelAllyCard, 'is-lunge-up', 260);
         triggerDuelCardAnim(DOM.duelEnemyCard, 'is-crit-hit', 420);
         if (challenger.id === 'shin' && shinSprites.duel) shinSprites.duel.setAnimState('attack');
@@ -4569,7 +5225,8 @@
         playerDmg = Math.max(mult.minWinDamage, Math.round(target.str * mult.baseDamageScale * enemyMod * mult.win * variance));
         duelState.playerHp = Math.max(0, duelState.playerHp - playerDmg);
         duelState.enemyWins += 1;
-        RetroSFX.hit();
+        RetroSFX.playDuelStrike(enemyMove.id, 'enemy');
+        RetroSFX.playDuelHit(false, 0.065);
         triggerDuelCardAnim(DOM.duelEnemyCard, 'is-lunge-down', 260);
         triggerDuelCardAnim(DOM.duelAllyCard, 'is-hit', 360);
         if (challenger.id === 'shin' && shinSprites.duel) shinSprites.duel.setAnimState('hit');
@@ -4582,6 +5239,7 @@
         playerDmg = Math.max(mult.minDrawDamage, Math.round(target.str * mult.baseDamageScale * mult.draw * variance));
         duelState.enemyHp = Math.max(0, duelState.enemyHp - enemyDmg);
         duelState.playerHp = Math.max(0, duelState.playerHp - playerDmg);
+        RetroSFX.playDuelStrike(playerMove.id, 'draw');
         RetroSFX.duelClash();
         triggerDuelCardAnim(DOM.duelEnemyCard, 'is-hit', 340);
         triggerDuelCardAnim(DOM.duelAllyCard, 'is-hit', 340);
@@ -4626,21 +5284,24 @@
         duelState.winner = winner;
         duelState.locked = false;
 
+        // 單挑結算觸發收尾鑼，再依勝負銜接短樂句
+        RetroSFX.playDuelStrike('finish', winner);
+
         if (winner === 'player') {
           duelState.allyQuote = DUEL_CONFIG.lines.finish.playerWin.ally;
           duelState.enemyQuote = DUEL_CONFIG.lines.finish.playerWin.enemy;
           pushDuelLog(`【結算】${challenger.name} 勝出！我軍士氣大振、敵陣動搖！`, 'win');
-          RetroSFX.victory();
+          RetroSFX.victory(0.28);
         } else if (winner === 'enemy') {
           duelState.allyQuote = DUEL_CONFIG.lines.finish.enemyWin.ally;
           duelState.enemyQuote = DUEL_CONFIG.lines.finish.enemyWin.enemy;
           pushDuelLog(`【結算】${target.name} 佔得上風，我軍士氣受挫！`, 'lose');
-          RetroSFX.defeat();
+          RetroSFX.defeat(0.28);
         } else {
           duelState.allyQuote = DUEL_CONFIG.lines.finish.draw.ally;
           duelState.enemyQuote = DUEL_CONFIG.lines.finish.draw.enemy;
           pushDuelLog(`【結算】雙方勢均力敵，各返本陣重整旗鼓！`, 'draw');
-          RetroSFX.formation();
+          RetroSFX.formation(0.28);
         }
 
         renderDuelModal();
@@ -4934,8 +5595,28 @@
 
     function syncSfxButtonUi() {
       const on = RetroSFX.isEnabled();
+      const { bgmVolume, sfxVolume } = RetroSFX.getVolumes();
+      const bgmPct = Math.round(bgmVolume * 100);
+      const sfxPct = Math.round(sfxVolume * 100);
+
       DOM.btnSfxToggle.textContent = on ? '音' : '靜';
       DOM.btnSfxToggle.style.opacity = on ? '1' : '0.55';
+
+      if (DOM.btnAudioMixer) {
+        DOM.btnAudioMixer.style.opacity = on ? '1' : '0.68';
+      }
+      if (DOM.audioMixerState) {
+        DOM.audioMixerState.textContent = on ? '啟用' : '已靜音';
+        DOM.audioMixerState.classList.toggle('is-muted', !on);
+      }
+      if (DOM.sliderBgmVol && Number(DOM.sliderBgmVol.value) !== bgmPct) {
+        DOM.sliderBgmVol.value = String(bgmPct);
+      }
+      if (DOM.valBgmVol) DOM.valBgmVol.textContent = `${bgmPct}%`;
+      if (DOM.sliderSfxVol && Number(DOM.sliderSfxVol.value) !== sfxPct) {
+        DOM.sliderSfxVol.value = String(sfxPct);
+      }
+      if (DOM.valSfxVol) DOM.valSfxVol.textContent = `${sfxPct}%`;
     }
 
     function renderAll() {
@@ -4958,6 +5639,45 @@
       syncSfxButtonUi();
       if (RetroSFX.isEnabled()) RetroSFX.click();
     });
+    if (DOM.sliderBgmVol) {
+      DOM.sliderBgmVol.addEventListener('input', (e) => {
+        RetroSFX.setBgmVolume(Number(e.target.value) / 100);
+        syncSfxButtonUi();
+      });
+    }
+    if (DOM.sliderSfxVol) {
+      DOM.sliderSfxVol.addEventListener('input', (e) => {
+        RetroSFX.setSfxVolume(Number(e.target.value) / 100);
+        syncSfxButtonUi();
+      });
+      DOM.sliderSfxVol.addEventListener('change', () => {
+        if (RetroSFX.isEnabled()) RetroSFX.click();
+      });
+    }
+    if (DOM.audioMixerPopover && DOM.btnAudioMixer) {
+      if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
+        DOM.audioMixerPopover.addEventListener('toggle', (e) => {
+          const isOpen = e.newState === 'open';
+          DOM.btnAudioMixer.setAttribute('aria-expanded', String(isOpen));
+          if (isOpen) syncSfxButtonUi();
+        });
+      } else {
+        // 舊版瀏覽器無原生 Popover API 時的輕量降級開關
+        DOM.btnAudioMixer.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = DOM.audioMixerPopover.classList.toggle('is-fallback-open');
+          DOM.btnAudioMixer.setAttribute('aria-expanded', String(isOpen));
+          if (isOpen) syncSfxButtonUi();
+        });
+        document.addEventListener('click', (e) => {
+          if (!DOM.audioMixerPopover.classList.contains('is-fallback-open')) return;
+          if (!DOM.audioMixerPopover.contains(e.target) && e.target !== DOM.btnAudioMixer) {
+            DOM.audioMixerPopover.classList.remove('is-fallback-open');
+            DOM.btnAudioMixer.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    }
     DOM.btnQuickRestart.addEventListener('click', () => openDrawer('restart'));
     DOM.btnDrawerClose.addEventListener('click', () => closeDrawer(true));
     DOM.drawerBackdrop.addEventListener('click', (e) => { if (e.target === DOM.drawerBackdrop) closeDrawer(true); });
