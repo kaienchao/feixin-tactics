@@ -497,6 +497,72 @@
       text-overflow: ellipsis;
     }
 
+    .audio-profile-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding-top: 2px;
+    }
+
+    .audio-profile-btn {
+      padding: 3px 5px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-dim);
+      background: #121a2e;
+      border: 1px solid rgba(240, 244, 255, 0.28);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    }
+
+    .audio-profile-btn.is-active {
+      color: var(--accent-gold);
+      border-color: var(--accent-gold);
+      background: rgba(255, 216, 77, 0.14);
+    }
+
+    .audio-profile-btn.is-night.is-active {
+      color: #a9d6ff;
+      border-color: #6bb9ff;
+      background: rgba(77, 166, 255, 0.18);
+    }
+
+    .audio-mixer-state.is-night {
+      border-color: rgba(107, 185, 255, 0.72);
+      color: #a9d6ff;
+      background: rgba(77, 166, 255, 0.16);
+    }
+
+    /* SW 新版更新精簡膠囊（嵌於頂列空白處，絕不撐高 56px .hud-bar） */
+    .hud-sw-update-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      height: 19px;
+      padding: 0 5px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      line-height: 1;
+      color: #08120c;
+      background: linear-gradient(180deg, #ffe26a 0%, #6ef095 100%);
+      border: 1px solid #f4fff6;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 0 8px rgba(110, 240, 149, 0.45);
+    }
+
+    .hud-sw-update-btn:hover { filter: brightness(1.08); }
+    .hud-sw-update-btn.is-title-pill {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 6;
+    }
+
     .hud-save-toast {
       position: absolute;
       top: 42px;
@@ -2610,33 +2676,78 @@
       font-weight: 700;
     }
 
-    /* 雙人一騎討交接遮罩（不讓對手偷看 1P 出招） */
+    /* 雙人一騎討交接遮罩（不讓對手偷看 1P 出招，並防 1P 連點誤觸） */
     .duel-pass-veil {
       position: absolute;
       inset: 0;
       z-index: 40;
-      background: rgba(7, 11, 22, 0.96);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(77, 227, 255, 0.14), transparent 60%),
+        rgba(7, 11, 22, 0.97);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 18px;
+      gap: 9px;
+      padding: 14px 18px;
       text-align: center;
     }
 
+    .duel-pass-badge {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      padding: 2px 10px;
+      border: 1px solid rgba(77, 227, 255, 0.65);
+      color: var(--accent-cyan);
+      background: rgba(77, 227, 255, 0.12);
+    }
+
     .duel-pass-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       color: var(--accent-gold);
-      letter-spacing: 2px;
+      letter-spacing: 1.5px;
     }
 
     .duel-pass-desc {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-main);
-      max-width: 300px;
-      line-height: 1.5;
+      max-width: 310px;
+      line-height: 1.48;
+    }
+
+    #btn-duel-pass-ready:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    @media (max-height: 430px) {
+      .duel-pass-veil { gap: 6px; padding: 10px 16px; }
+      .duel-pass-title { font-size: 15px; }
+      .duel-pass-desc { font-size: 11.5px; line-height: 1.35; }
+    }
+
+    .share-card-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .share-card-actions .confirm-btn {
+      min-height: 36px;
+      padding: 6px 4px;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .share-card-status {
+      min-height: 16px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-green);
+      text-align: center;
+      line-height: 1.35;
     }
 
     /* FC 紅白機逐字對話框（含武將體素頭像＋注音白話行＋閃爍▼） */
@@ -3056,6 +3167,7 @@
     <!-- ======================== 標題畫面 ======================== -->
     <section id="title-screen" aria-label="遊戲標題畫面">
       <div class="title-card retro-box">
+        <button type="button" class="hud-sw-update-btn is-title-pill hidden" id="btn-title-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
         <div class="title-col-left">
           <div class="title-crest" id="title-crest" title="連點 7 下可觸發秘技彩蛋">⚔ 16-BIT 戰國回合制・旗艦版 ⚔</div>
           <h1 class="title-logo" id="title-game-name">吞食戰國：飛信傳</h1>
@@ -3123,6 +3235,7 @@
           <span class="hud-title">蛇甘平原</span>
           <span class="hud-tag zone-camp" id="map-zone-tag">起點營地</span>
           <span class="hud-tag safe-pill" id="map-status-tag">安全區</span>
+          <button type="button" class="hud-sw-update-btn hidden" id="btn-map-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
         </div>
         <div class="map-hud-right">
           <button type="button" class="hud-icon-btn is-battle-switch" id="btn-map-to-battle" title="切換至戰局畫面">戰局</button>
@@ -3172,6 +3285,7 @@
           <span class="hud-tag" id="hud-stage">蛇甘平原</span>
           <span class="hud-tag round" id="hud-round">R.1</span>
           <span class="hud-tag terrain" id="hud-terrain">丘陵</span>
+          <button type="button" class="hud-sw-update-btn hidden" id="btn-battle-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
         </div>
         <div class="hud-right">
           <div class="hud-sp" title="軍師河了貂策略值，每回合結束自動回復">
@@ -3183,7 +3297,7 @@
           <button type="button" class="hud-icon-btn is-hub-btn" id="btn-battle-hub" title="軍營設定、圖鑑與濾鏡">營</button>
           <div class="hud-audio-group">
             <button type="button" class="hud-icon-btn" id="btn-sfx-toggle" title="切換靜音／啟用音效">音</button>
-            <button type="button" class="hud-icon-btn hud-mixer-btn" id="btn-audio-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="調整 BGM／SFX 雙音量" aria-label="調整 BGM 與 SFX 雙音量">▾</button>
+            <button type="button" class="hud-icon-btn hud-mixer-btn" id="btn-audio-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="調整 BGM／SFX 雙音量與深夜耳機模式" aria-label="調整 BGM 與 SFX 雙音量與深夜耳機模式">▾</button>
             <div id="audio-mixer-popover" popover="auto" class="audio-mixer-popover retro-box" aria-label="音量分級調整">
               <div class="audio-mixer-head">
                 <span class="audio-mixer-title">音量分級</span>
@@ -3199,7 +3313,11 @@
                 <input type="range" class="audio-slider-input is-sfx" id="slider-sfx-vol" min="0" max="100" step="1" value="85" aria-label="打擊與介面 SFX 音量">
                 <span class="audio-slider-val" id="val-sfx-vol">85%</span>
               </label>
-              <div class="audio-mixer-foot">4層：底鼓/Drone・軍鼓/號角・打擊・讓位</div>
+              <div class="audio-profile-row" role="group" aria-label="音效輸出預設">
+                <button type="button" class="audio-profile-btn is-active" id="btn-audio-profile-std" data-audio-profile="standard">標準音場</button>
+                <button type="button" class="audio-profile-btn is-night" id="btn-audio-profile-night" data-audio-profile="night">🌙 深夜耳機</button>
+              </div>
+              <div class="audio-mixer-foot" id="audio-mixer-foot">4層：底鼓/Drone・軍鼓/號角・打擊・讓位</div>
             </div>
           </div>
           <button type="button" class="hud-icon-btn" id="btn-quick-restart" title="重新開局">重開</button>
@@ -3411,8 +3529,9 @@
 
         <!-- 雙人熱座交接遮罩 -->
         <div class="duel-pass-veil hidden" id="duel-pass-veil">
+          <div class="duel-pass-badge" id="duel-pass-badge">🤝 親子／好友交接時間</div>
           <div class="duel-pass-title" id="duel-pass-title">1P 已密選招式！</div>
-          <div class="duel-pass-desc" id="duel-pass-desc">請將手機交給 2P 玩家，準備好後點擊下方按鈕出招！</div>
+          <div class="duel-pass-desc" id="duel-pass-desc">請將畫面交給 2P 玩家（別偷看喔！），準備好後點擊下方按鈕出招！</div>
           <button type="button" class="confirm-btn" id="btn-duel-pass-ready">2P 準備好・開始選招</button>
         </div>
       </div>
@@ -3505,10 +3624,12 @@
       </header>
       <div class="v2-dlg-body">
         <canvas id="share-card-canvas" width="640" height="360"></canvas>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" class="confirm-btn" id="btn-share-download">💾 下載戰報圖</button>
-          <button type="button" class="confirm-btn" id="btn-share-native">📤 分享給好友</button>
+        <div class="share-card-actions">
+          <button type="button" class="confirm-btn" id="btn-share-download">💾 下載圖檔</button>
+          <button type="button" class="confirm-btn" id="btn-share-copy">📋 複製戰報</button>
+          <button type="button" class="confirm-btn" id="btn-share-native">📤 一鍵分享</button>
         </div>
+        <div class="share-card-status" id="share-card-status" role="status" aria-live="polite"></div>
       </div>
     </dialog>
 
@@ -6063,6 +6184,10 @@
       const DEFAULT_BGM_VOLUME = 0.65;
       const DEFAULT_SFX_VOLUME = 0.85;
       const MASTER_LEVEL = 0.88;
+      const AUDIO_PROFILES = {
+        standard: { master: MASTER_LEVEL, bgmLpf: 840, bgmQ: 0.65, sfxLpf: 1850, sfxQ: 0.65, duckFloorMin: 0.14 },
+        night:    { master: 0.54,         bgmLpf: 520, bgmQ: 0.55, sfxLpf: 1080, sfxQ: 0.55, duckFloorMin: 0.42 }
+      };
 
       let ctx = null;
       let masterGain = null;
@@ -6079,8 +6204,9 @@
       let enabled = true;
       let bgmVolume = DEFAULT_BGM_VOLUME;
       let sfxVolume = DEFAULT_SFX_VOLUME;
+      let audioProfile = 'standard'; // 'standard' | 'night'
 
-      let bgmMode = 'none'; // 'none' | 'battle' | 'duel'
+      let bgmMode = 'none'; // 'none' | 'battle' | 'duel' | 'map'
       let schedulerTimer = null;
       let fadeTimer = null;
       let nextNoteTime = 0;
@@ -6153,6 +6279,7 @@
       };
 
       const clampNum = (val, min, max) => Math.max(min, Math.min(max, val));
+      const getProfileCfg = () => AUDIO_PROFILES[audioProfile] || AUDIO_PROFILES.standard;
 
       function sanitizeVolume(val, fallback) {
         const n = Number(val);
@@ -6167,6 +6294,7 @@
           if (typeof prefs.sfx === 'boolean') enabled = prefs.sfx;
           if (prefs.bgmVolume !== undefined) bgmVolume = sanitizeVolume(prefs.bgmVolume, DEFAULT_BGM_VOLUME);
           if (prefs.sfxVolume !== undefined) sfxVolume = sanitizeVolume(prefs.sfxVolume, DEFAULT_SFX_VOLUME);
+          if (prefs.audioProfile === 'night' || prefs.audioProfile === 'standard') audioProfile = prefs.audioProfile;
         }
       } catch (_) {}
 
@@ -6182,7 +6310,8 @@
             ...existing,
             sfx: enabled,
             bgmVolume,
-            sfxVolume
+            sfxVolume,
+            audioProfile
           }));
         } catch (_) {}
       }
@@ -6204,12 +6333,13 @@
           if (!AudioCtx) return null;
           ctx = new AudioCtx();
           const now = ctx.currentTime;
+          const prof = getProfileCfg();
 
           masterGain = ctx.createGain();
-          masterGain.gain.setValueAtTime(MASTER_LEVEL, now);
+          masterGain.gain.setValueAtTime(prof.master, now);
           masterGain.connect(ctx.destination);
 
-          // 獨立 BGM 匯流排：bgmLowBus / bgmMidBus → bgmFilter(LPF 840Hz) → bgmModeGain → bgmGain(使用者音量+讓位) → masterGain
+          // 獨立 BGM 匯流排：bgmLowBus / bgmMidBus → bgmFilter(標準840Hz/深夜520Hz) → bgmModeGain → bgmGain → masterGain
           bgmGain = ctx.createGain();
           bgmGain.gain.setValueAtTime(bgmVolume, now);
           bgmGain.connect(masterGain);
@@ -6220,8 +6350,8 @@
 
           bgmFilter = ctx.createBiquadFilter();
           bgmFilter.type = 'lowpass';
-          bgmFilter.frequency.setValueAtTime(840, now);
-          bgmFilter.Q.setValueAtTime(0.65, now);
+          bgmFilter.frequency.setValueAtTime(prof.bgmLpf, now);
+          bgmFilter.Q.setValueAtTime(prof.bgmQ, now);
           bgmFilter.connect(bgmModeGain);
 
           bgmLowBus = ctx.createGain();
@@ -6232,15 +6362,15 @@
           bgmMidBus.gain.setValueAtTime(0.92, now);
           bgmMidBus.connect(bgmFilter);
 
-          // 獨立 SFX 匯流排：打擊/介面音效 → sfxFilter(LPF 1850Hz) → sfxGain(使用者音量) → masterGain
+          // 獨立 SFX 匯流排：打擊/介面音效 → sfxFilter(標準1850Hz/深夜1080Hz) → sfxGain → masterGain
           sfxGain = ctx.createGain();
           sfxGain.gain.setValueAtTime(sfxVolume, now);
           sfxGain.connect(masterGain);
 
           sfxFilter = ctx.createBiquadFilter();
           sfxFilter.type = 'lowpass';
-          sfxFilter.frequency.setValueAtTime(1850, now);
-          sfxFilter.Q.setValueAtTime(0.65, now);
+          sfxFilter.frequency.setValueAtTime(prof.sfxLpf, now);
+          sfxFilter.Q.setValueAtTime(prof.sfxQ, now);
           sfxFilter.connect(sfxGain);
 
           noiseBuffer = createNoiseBuffer(ctx);
@@ -6249,6 +6379,20 @@
           ctx.resume().catch(() => {});
         }
         return ctx;
+      }
+
+      function applyAudioProfileNodes(durationSec = 0.08) {
+        if (!ctx || !enabled || document.hidden) return;
+        const prof = getProfileCfg();
+        if (masterGain) rampParam(masterGain.gain, prof.master, durationSec);
+        if (bgmFilter) {
+          rampParam(bgmFilter.frequency, prof.bgmLpf, durationSec);
+          rampParam(bgmFilter.Q, prof.bgmQ, durationSec);
+        }
+        if (sfxFilter) {
+          rampParam(sfxFilter.frequency, prof.sfxLpf, durationSec);
+          rampParam(sfxFilter.Q, prof.sfxQ, durationSec);
+        }
       }
 
       function rampParam(param, targetVal, durationSec) {
@@ -6383,7 +6527,8 @@
           const start = ctx.currentTime + Math.max(0, delaySec);
           const attackSec = 0.016;
           const holdSec = Math.min(0.046, totalSec * 0.25);
-          const floor = Math.max(0, base * clampNum(duckRatio, 0.14, 0.78));
+          const prof = getProfileCfg();
+          const floor = Math.max(0, base * clampNum(duckRatio, prof.duckFloorMin, 0.78));
 
           bgmGain.gain.cancelScheduledValues(start);
           bgmGain.gain.setValueAtTime(delaySec > 0 ? base : Math.max(0, bgmGain.gain.value), start);
@@ -6958,12 +7103,20 @@
         } catch (_) {}
       }
 
+      function setAudioProfile(profile) {
+        const next = profile === 'night' ? 'night' : 'standard';
+        audioProfile = next;
+        persistPref();
+        applyAudioProfileNodes(0.08);
+        return audioProfile;
+      }
+
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           suspendAudioImmediately();
         } else if (enabled) {
           const c = ensureCtx();
-          if (c && masterGain) rampParam(masterGain.gain, MASTER_LEVEL, 0.08);
+          if (c) applyAudioProfileNodes(0.08);
           if (bgmMode !== 'none') startScheduler(0.09, 0.30);
         }
       });
@@ -6977,11 +7130,15 @@
         getVolumes: () => ({ bgmVolume, sfxVolume }),
         setBgmVolume,
         setSfxVolume,
+        getAudioProfile: () => audioProfile,
+        setAudioProfile,
+        toggleNightMode: () => setAudioProfile(audioProfile === 'night' ? 'standard' : 'night'),
         getState: () => ({
           enabled,
           bgmMode,
           bgmVolume,
           sfxVolume,
+          audioProfile,
           schedulerActive: schedulerTimer !== null,
           fadePending: fadeTimer !== null,
           droneActive: droneNodes !== null,
@@ -7003,7 +7160,7 @@
             suspendAudioImmediately();
           } else if (!document.hidden) {
             const c = ensureCtx();
-            if (c && masterGain) rampParam(masterGain.gain, MASTER_LEVEL, 0.07);
+            if (c) applyAudioProfileNodes(0.07);
             if (c && bgmGain) rampParam(bgmGain.gain, bgmVolume, 0.05);
             if (c && sfxGain) rampParam(sfxGain.gain, sfxVolume, 0.05);
             if (bgmMode !== 'none') startScheduler(0.08, 0.32);
@@ -7385,6 +7542,9 @@
       hudStrategistAvatar: document.getElementById('hud-strategist-avatar'),
       hudStrategist: document.getElementById('hud-strategist'),
       hudSpVal: document.getElementById('hud-sp-val'),
+      btnTitleSwUpdate: document.getElementById('btn-title-sw-update'),
+      btnMapSwUpdate: document.getElementById('btn-map-sw-update'),
+      btnBattleSwUpdate: document.getElementById('btn-battle-sw-update'),
       btnToMap: document.getElementById('btn-to-map'),
       btnBattleHub: document.getElementById('btn-battle-hub'),
       btnSfxToggle: document.getElementById('btn-sfx-toggle'),
@@ -7395,6 +7555,9 @@
       sliderSfxVol: document.getElementById('slider-sfx-vol'),
       valBgmVol: document.getElementById('val-bgm-vol'),
       valSfxVol: document.getElementById('val-sfx-vol'),
+      btnAudioProfileStd: document.getElementById('btn-audio-profile-std'),
+      btnAudioProfileNight: document.getElementById('btn-audio-profile-night'),
+      audioMixerFoot: document.getElementById('audio-mixer-foot'),
       btnQuickRestart: document.getElementById('btn-quick-restart'),
       saveToast: document.getElementById('save-toast'),
 
@@ -7459,6 +7622,7 @@
       duelFinishBar: document.getElementById('duel-finish-bar'),
       btnDuelFinish: document.getElementById('btn-duel-finish'),
       duelPassVeil: document.getElementById('duel-pass-veil'),
+      duelPassBadge: document.getElementById('duel-pass-badge'),
       duelPassTitle: document.getElementById('duel-pass-title'),
       duelPassDesc: document.getElementById('duel-pass-desc'),
       btnDuelPassReady: document.getElementById('btn-duel-pass-ready'),
@@ -7494,7 +7658,9 @@
       shareCardDialog: document.getElementById('share-card-dialog'),
       shareCardCanvas: document.getElementById('share-card-canvas'),
       btnShareDownload: document.getElementById('btn-share-download'),
+      btnShareCopy: document.getElementById('btn-share-copy'),
       btnShareNative: document.getElementById('btn-share-native'),
+      shareCardStatus: document.getElementById('share-card-status'),
 
       perfHud: document.getElementById('perf-hud')
     };
@@ -7740,6 +7906,11 @@
     }
 
     function resetDuelState(resetUsedCount = true) {
+      if (duelState._passArmTimer) {
+        clearTimeout(duelState._passArmTimer);
+        duelState._passArmTimer = null;
+      }
+      if (DOM.btnDuelPassReady) DOM.btnDuelPassReady.disabled = false;
       duelState.active = false;
       duelState.mode = 'battle';
       duelState.pvpStage = 'p1';
@@ -9220,8 +9391,14 @@
       if (DOM.duelKidHint) {
         if (showKidHint) {
           const { target } = getDuelFighters();
-          const counterObj = getDuelMove(hintCounterId);
-          DOM.duelKidHint.textContent = `💡 童子兵軍師提示：${target?.name || '敵將'}似乎想出【${duelState.telegraphMove.name}】！快按發光的【${counterObj.name}】！`;
+          const tName = target?.name || '敵將';
+          const eMove = duelState.telegraphMove.name;
+          const cMove = getDuelMove(hintCounterId).name;
+          let lead = '💡 小軍師加油：';
+          if (duelState.lastResult === 'player') lead = '🌟 太棒了再一招！';
+          else if (duelState.lastResult === 'enemy') lead = '💪 沒關係別氣餒！';
+          else if (duelState.lastResult === 'draw') lead = '✨ 勢均力敵！';
+          DOM.duelKidHint.textContent = `${lead}${tName}想出【${eMove}】，按發光的【${cMove}】就對囉！`;
           DOM.duelKidHint.classList.remove('hidden');
         } else {
           DOM.duelKidHint.classList.add('hidden');
@@ -9486,14 +9663,30 @@
       const { challenger, target } = getDuelFighters();
       if (!challenger || !target) return;
 
-      // 雙人熱座模式：1P 選完後先切交接遮罩，等 2P 選完再同時開牌！
+      // 雙人熱座模式：1P 選完後先切交接遮罩，並設 450ms 防連點保護，等 2P 接手選完再同時開牌！
       if (duelState.mode === 'pvp') {
         if (duelState.pvpStage === 'p1') {
           RetroSFX.click();
           duelState.pvpP1Move = moveId;
           duelState.pvpStage = 'pass';
-          if (DOM.duelPassTitle) DOM.duelPassTitle.textContent = `1P ${challenger.name} 已密選招式！`;
-          if (DOM.duelPassDesc) DOM.duelPassDesc.textContent = `請把畫面交給 2P（${target.name}），準備好後按下按鈕出招！`;
+          if (duelState._passArmTimer) {
+            clearTimeout(duelState._passArmTimer);
+            duelState._passArmTimer = null;
+          }
+          if (DOM.duelPassBadge) DOM.duelPassBadge.textContent = `🤝 第 ${duelState.round} 合・親子／好友交接`;
+          if (DOM.duelPassTitle) DOM.duelPassTitle.textContent = `🔒 1P ${challenger.name} 已密選招式！`;
+          if (DOM.duelPassDesc) DOM.duelPassDesc.textContent = `請把畫面交給 2P（${target.name}），別偷看喔！準備好後按下按鈕出招！`;
+          if (DOM.btnDuelPassReady) {
+            DOM.btnDuelPassReady.disabled = true;
+            DOM.btnDuelPassReady.textContent = `🔒 交接中・請遞給 2P（${target.name}）…`;
+            duelState._passArmTimer = setTimeout(() => {
+              duelState._passArmTimer = null;
+              if (duelState.active && duelState.mode === 'pvp' && duelState.pvpStage === 'pass' && DOM.btnDuelPassReady) {
+                DOM.btnDuelPassReady.disabled = false;
+                DOM.btnDuelPassReady.textContent = `▶ 我是 2P（${target.name}）・開始選招`;
+              }
+            }, 450);
+          }
           renderDuelModal();
           return;
         }
@@ -9991,22 +10184,36 @@
     function syncSfxButtonUi() {
       const on = RetroSFX.isEnabled();
       const { bgmVolume, sfxVolume } = RetroSFX.getVolumes();
+      const isNight = RetroSFX.getAudioProfile() === 'night';
       const bgmPct = Math.round(bgmVolume * 100);
       const sfxPct = Math.round(sfxVolume * 100);
 
       DOM.btnSfxToggle.textContent = on ? '音' : '靜';
       DOM.btnSfxToggle.style.opacity = on ? '1' : '0.55';
+      DOM.btnSfxToggle.title = on
+        ? (isNight ? '音效啟用中（🌙 深夜耳機模式）— 點擊靜音' : '切換靜音／啟用音效')
+        : '已靜音 — 點擊啟用音效';
       if (DOM.btnMapSfx) {
         DOM.btnMapSfx.textContent = on ? '音' : '靜';
         DOM.btnMapSfx.style.opacity = on ? '1' : '0.55';
+        DOM.btnMapSfx.title = DOM.btnSfxToggle.title;
       }
 
       if (DOM.btnAudioMixer) {
         DOM.btnAudioMixer.style.opacity = on ? '1' : '0.68';
+        DOM.btnAudioMixer.style.color = on && isNight ? '#a9d6ff' : '';
       }
       if (DOM.audioMixerState) {
-        DOM.audioMixerState.textContent = on ? '啟用' : '已靜音';
+        DOM.audioMixerState.textContent = !on ? '已靜音' : (isNight ? '🌙 深夜' : '啟用');
         DOM.audioMixerState.classList.toggle('is-muted', !on);
+        DOM.audioMixerState.classList.toggle('is-night', on && isNight);
+      }
+      if (DOM.btnAudioProfileStd) DOM.btnAudioProfileStd.classList.toggle('is-active', !isNight);
+      if (DOM.btnAudioProfileNight) DOM.btnAudioProfileNight.classList.toggle('is-active', isNight);
+      if (DOM.audioMixerFoot) {
+        DOM.audioMixerFoot.textContent = isNight
+          ? '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳'
+          : '4層：底鼓/Drone・軍鼓/號角・打擊・讓位';
       }
       if (DOM.sliderBgmVol && Number(DOM.sliderBgmVol.value) !== bgmPct) {
         DOM.sliderBgmVol.value = String(bgmPct);
@@ -11741,6 +11948,13 @@
             </div>
           </div>
           <div class="setting-row">
+            <div><div class="setting-label">音訊輸出預設</div><div class="setting-sub">深夜耳機柔化高頻與動態，久聽不刺耳</div></div>
+            <div class="seg-group" id="seg-audio-profile">
+              <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'standard' ? 'is-active' : ''}" data-profile="standard">標準音場</button>
+              <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'night' ? 'is-active' : ''}" data-profile="night">🌙 深夜耳機</button>
+            </div>
+          </div>
+          <div class="setting-row">
             <div><div class="setting-label">打擊震動回饋／效能計</div><div class="setting-sub">震動回饋與即時 FPS＋快取監測</div></div>
             <div class="seg-group">
               <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">震動 ${v2Prefs.haptics ? '開' : '關'}</button>
@@ -11777,6 +11991,17 @@
           });
         });
 
+        const segAudioProf = document.getElementById('seg-audio-profile');
+        if (segAudioProf) {
+          segAudioProf.addEventListener('click', (e) => {
+            const btn = e.target.closest('.seg-btn');
+            if (!btn) return;
+            RetroSFX.setAudioProfile(btn.dataset.profile);
+            syncSfxButtonUi();
+            if (RetroSFX.isEnabled()) RetroSFX.click();
+            renderSettings();
+          });
+        }
         const btnH = document.getElementById('btn-tog-haptics');
         if (btnH) btnH.addEventListener('click', () => { RetroSFX.click(); v2Prefs.haptics = !v2Prefs.haptics; saveV2Prefs(); renderSettings(); });
         const btnF = document.getElementById('btn-tog-fps');
@@ -12028,10 +12253,60 @@
         c.fillStyle = '#8b99b5';
         c.font = '12px Consolas, monospace';
         c.fillText(`FC 密碼：${encodeRetroPassword()}`, 36, 330);
+        c.fillStyle = 'rgba(77, 227, 255, 0.72)';
+        c.font = '11px Consolas, monospace';
+        c.fillText('kaienchao.github.io/feixin-tactics', 392, 330);
+      }
+
+      function setStatus(msg, isWarm = true) {
+        if (!DOM.shareCardStatus) return;
+        DOM.shareCardStatus.style.color = isWarm ? 'var(--accent-green)' : 'var(--accent-gold)';
+        DOM.shareCardStatus.textContent = msg;
+      }
+
+      function buildShareText() {
+        const rank = getCurrentRank();
+        const diff = getDifficultyCfg();
+        const statusText = mapState.bossCleared ? '★ 已攻克蛇甘平原隘口！' : '⚔ 蛇甘平原激戰中！';
+        return `⚔《吞食戰國：飛信傳》Lv.${rank.lv} ${rank.title}（${diff.label}）\n` +
+          `${statusText} 勝場 ${v2Progress.totalWins}｜單挑 ${v2Progress.duelWinsTotal}｜貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}\n` +
+          `FC 軍令密碼：${encodeRetroPassword()}\n` +
+          `來挑戰我的飛信隊戰功 👉 https://kaienchao.github.io/feixin-tactics/`;
+      }
+
+      async function copyTextSafe(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function triggerPngDownload() {
+        const link = document.createElement('a');
+        link.download = `feixin-report-lv${v2Progress.level}.png`;
+        link.href = DOM.shareCardCanvas.toDataURL('image/png');
+        link.click();
       }
 
       function open() {
         drawCard();
+        setStatus('點擊下方按鈕即可下載戰報圖，或複製戰績貼給好友！', false);
         if (DOM.shareCardDialog && !DOM.shareCardDialog.open) {
           DOM.shareCardDialog.returnValue = '';
           DOM.shareCardDialog.showModal();
@@ -12041,29 +12316,51 @@
       if (DOM.btnShareDownload) {
         DOM.btnShareDownload.addEventListener('click', () => {
           RetroSFX.click();
-          const link = document.createElement('a');
-          link.download = `feixin-report-lv${v2Progress.level}.png`;
-          link.href = DOM.shareCardCanvas.toDataURL('image/png');
-          link.click();
+          triggerPngDownload();
+          setStatus('✅ 已下載 16-bit 戰報圖，快傳給親友炫耀戰功！');
+        });
+      }
+
+      if (DOM.btnShareCopy) {
+        DOM.btnShareCopy.addEventListener('click', async () => {
+          RetroSFX.click();
+          const ok = await copyTextSafe(buildShareText());
+          setStatus(ok
+            ? '✅ 已複製戰報文與 FC 密碼，可直接貼到 LINE／Discord！'
+            : 'ℹ 已準備戰報卡，可直接按「下載圖檔」分享！', ok);
         });
       }
 
       if (DOM.btnShareNative) {
         DOM.btnShareNative.addEventListener('click', async () => {
           RetroSFX.click();
+          const shareText = buildShareText();
           try {
             const blob = await new Promise((res) => DOM.shareCardCanvas.toBlob(res, 'image/png'));
             const file = blob ? new File([blob], 'feixin-report.png', { type: 'image/png' }) : null;
             if (navigator.share && file && navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({ title: '吞食戰國：飛信傳 戰報卡', text: '快來挑戰我的飛信隊戰功！', files: [file] });
+              await navigator.share({ title: '吞食戰國：飛信傳 戰報卡', text: shareText, files: [file] });
+              setStatus('✅ 已開啟系統分享！');
               return;
             }
-          } catch (_) {}
-          if (DOM.btnShareDownload) DOM.btnShareDownload.click();
+            if (navigator.share) {
+              await navigator.share({ title: '吞食戰國：飛信傳 戰報卡', text: shareText });
+              setStatus('✅ 已開啟系統分享！');
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          // 桌面或未支援原生分享時：自動同時下載圖檔＋複製戰報文字，零門檻分享
+          triggerPngDownload();
+          const copied = await copyTextSafe(shareText);
+          setStatus(copied
+            ? '✅ 已下載戰報圖並複製戰報文，直接貼給好友挑戰吧！'
+            : '✅ 已下載 16-bit 戰報圖，快傳給好友挑戰吧！');
         });
       }
 
-      return { open, drawCard };
+      return { open, drawCard, buildShareText };
     })();
 
     window[GAME_CONFIG.namespace].FCDialogue = FCDialogue;
@@ -12226,6 +12523,14 @@
         if (RetroSFX.isEnabled()) RetroSFX.click();
       });
     }
+    [DOM.btnAudioProfileStd, DOM.btnAudioProfileNight].forEach((btn) => {
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        RetroSFX.setAudioProfile(btn.dataset.audioProfile);
+        syncSfxButtonUi();
+        if (RetroSFX.isEnabled()) RetroSFX.click();
+      });
+    });
     if (DOM.audioMixerPopover && DOM.btnAudioMixer) {
       if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
         DOM.audioMixerPopover.addEventListener('toggle', (e) => {
@@ -12356,12 +12661,78 @@
       });
     });
 
-    // PWA 離線快取 Service Worker 註冊（僅限安全 HTTP/HTTPS 來源）
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
+    // PWA 離線快取 Service Worker 註冊與新版頂列精簡提示（不撐爆 56px 頂列）
+    const SwUpdater = (() => {
+      let waitingWorker = null;
+      let updateReady = false;
+      let refreshing = false;
+      const buttons = [DOM.btnTitleSwUpdate, DOM.btnMapSwUpdate, DOM.btnBattleSwUpdate].filter(Boolean);
+
+      function syncButtons() {
+        buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
+      }
+
+      function markReady(worker) {
+        waitingWorker = worker || null;
+        updateReady = true;
+        syncButtons();
+      }
+
+      function hideNotice() {
+        updateReady = false;
+        syncButtons();
+      }
+
+      function applyUpdate() {
+        if (!updateReady) return;
+        if (RetroSFX.isEnabled()) RetroSFX.click();
+        // 更新重載前強制落盤，避免地圖或戰局進度遺失
+        if (state.gamePhase === 'map' || state.gamePhase === 'battle') {
+          saveProgress(false, state.gamePhase);
+        } else {
+          flushPendingSave();
+        }
+        if (waitingWorker) {
+          waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        } else {
+          window.location.reload();
+        }
+      }
+
+      buttons.forEach((btn) => btn.addEventListener('click', applyUpdate));
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').then((reg) => {
+            if (reg.waiting && navigator.serviceWorker.controller) {
+              markReady(reg.waiting);
+            }
+            reg.addEventListener('updatefound', () => {
+              const installing = reg.installing;
+              if (!installing) return;
+              installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                  markReady(reg.waiting || installing);
+                }
+              });
+            });
+          }).catch(() => {});
+        });
+      }
+
+      return {
+        showNotice: (worker = null) => markReady(worker),
+        hideNotice,
+        applyUpdate,
+        getState: () => ({ updateReady, hasWaitingWorker: Boolean(waitingWorker) })
+      };
+    })();
+    window[GAME_CONFIG.namespace].SwUpdater = SwUpdater;
 
     document.getElementById('title-game-name').textContent = GAME_CONFIG.stage.gameTitle;
     document.getElementById('title-stage-name').textContent = GAME_CONFIG.stage.stageFullTitle;
