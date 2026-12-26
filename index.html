@@ -990,15 +990,26 @@
 
     .duel-card {
       position: relative;
-      padding: 7px 9px;
+      padding: 5px 8px;
       background: var(--bg-row);
       border: 2px solid rgba(240, 244, 255, 0.45);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .duel-card-body {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 5px;
+      min-width: 0;
       min-height: 0;
-      overflow: hidden;
+      align-self: stretch;
+      padding: 2px 0;
     }
 
     .duel-card-enemy {
@@ -1024,33 +1035,45 @@
       min-width: 0;
     }
 
-    .duel-fighter-id {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-
     .duel-portrait {
-      width: 24px;
-      height: 24px;
+      width: 88px;
+      height: 88px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid rgba(240, 244, 255, 0.4);
-      background: #080c15;
+      border: 2px solid rgba(240, 244, 255, 0.42);
+      background: radial-gradient(circle at 50% 56%, #17233b 0%, #070b14 86%);
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.55);
       flex-shrink: 0;
+      overflow: hidden;
+      position: relative;
     }
 
-    .duel-portrait .unit-sprite { width: 18px; height: 18px; }
+    .duel-portrait-enemy {
+      border-color: rgba(255, 112, 112, 0.72);
+      background: radial-gradient(circle at 50% 56%, #341520 0%, #0b0810 86%);
+      box-shadow: inset 0 0 10px rgba(255, 84, 84, 0.18);
+    }
+
+    .duel-portrait-ally {
+      border-color: rgba(77, 227, 255, 0.72);
+      background: radial-gradient(circle at 50% 56%, #182c4e 0%, #070b14 86%);
+      box-shadow: inset 0 0 10px rgba(77, 227, 255, 0.18);
+    }
+
+    .duel-portrait .unit-sprite {
+      width: 60%;
+      height: 60%;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+    }
 
     .duel-portrait.is-voxel {
-      width: 64px;
-      height: 64px;
       border-color: var(--accent-cyan);
-      background: radial-gradient(circle at 50% 62%, #1a2e52 0%, #070b14 82%);
-      box-shadow: inset 0 0 8px rgba(77, 227, 255, 0.22);
-      overflow: hidden;
+      background: radial-gradient(circle at 46% 52%, #1d355e 0%, #0b1426 58%, #060911 100%);
+      box-shadow:
+        inset 0 0 12px rgba(77, 227, 255, 0.24),
+        0 0 0 1px rgba(77, 227, 255, 0.18);
     }
 
     .duel-portrait.is-voxel canvas,
@@ -1068,7 +1091,7 @@
       justify-content: center;
       flex-shrink: 0;
       border: 1px solid rgba(77, 227, 255, 0.48);
-      background: radial-gradient(circle at 50% 64%, #182a4a 0%, #070b14 82%);
+      background: radial-gradient(circle at 50% 60%, #182a4a 0%, #070b14 84%);
       overflow: hidden;
     }
 
@@ -1160,22 +1183,22 @@
       font-family: var(--font-mono);
       font-size: 11px;
       font-variant-numeric: tabular-nums;
-      min-width: 66px;
+      min-width: 62px;
       text-align: right;
       white-space: nowrap;
     }
 
     .duel-move-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 6px;
       min-width: 0;
     }
 
     .duel-move-badge {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
-      padding: 1px 6px;
+      padding: 1px 5px;
       border: 1px solid rgba(240, 244, 255, 0.45);
       background: #141c30;
       color: var(--text-main);
@@ -1189,10 +1212,12 @@
 
     .duel-quote {
       font-size: 11px;
+      line-height: 1.32;
       color: var(--text-dim);
-      white-space: nowrap;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
       overflow: hidden;
-      text-overflow: ellipsis;
       min-width: 0;
       flex: 1 1 auto;
     }
@@ -1355,7 +1380,7 @@
       .unit-row.is-attacking-ally { animation: lungeUp 0.24s ease-out; }
       .unit-row.is-attacking-enemy { animation: lungeDown 0.24s ease-out; }
 
-      .duel-dialog { width: min(94vw, 460px); }
+      .duel-dialog { width: min(94vw, 468px); }
       .duel-shell {
         grid-template-columns: 1fr;
         grid-template-rows: auto auto minmax(0, 1fr);
@@ -1363,9 +1388,17 @@
           "head"
           "arena"
           "ctrl";
+        padding: 7px;
+        gap: 5px;
       }
-      .duel-log-box { min-height: 66px; max-height: 106px; }
+      .duel-portrait { width: 88px; height: 88px; }
+      .duel-log-box { min-height: 62px; max-height: 98px; }
       .duel-move-btn, .duel-finish-btn { min-height: 56px; }
+
+      @media (max-height: 580px) {
+        .duel-portrait { width: 76px; height: 76px; }
+        .duel-log-box { min-height: 52px; max-height: 76px; }
+      }
 
       @media (max-width: 390px) {
         .hud-title { font-size: 11px; }
@@ -1438,10 +1471,10 @@
       #drawer-backdrop { justify-content: flex-end; align-items: stretch; padding: 6px; }
       #drawer-sheet { width: calc(100% / 2.35); min-width: 260px; max-height: 100%; }
 
-      /* 橫式一騎討：左右雙欄，鎖在 92dvh 內無捲軸 */
-      .duel-dialog { width: min(94vw, 840px); }
+      /* 橫式一騎討：左右雙欄，104px 胸像槽且鎖在 92dvh 內無捲軸 */
+      .duel-dialog { width: min(95vw, 880px); }
       .duel-shell {
-        grid-template-columns: 1.15fr 1fr;
+        grid-template-columns: 1.24fr 1fr;
         grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas:
           "head  head"
@@ -1449,18 +1482,21 @@
         gap: 6px;
         padding: 7px;
       }
+      .duel-portrait { width: 104px; height: 104px; }
       .duel-move-btn, .duel-finish-btn { min-height: 54px; }
 
       @media (max-height: 430px) {
         .duel-shell { gap: 4px; padding: 5px; }
         .duel-header { min-height: 26px; padding: 2px 7px; }
         .duel-title { font-size: 13px; }
-        .duel-card { padding: 4px 7px; gap: 3px; }
-        .duel-portrait { width: 20px; height: 20px; }
-        .duel-portrait .unit-sprite { width: 14px; height: 14px; }
-        .duel-portrait.is-voxel { width: 54px; height: 54px; }
+        .duel-arena { gap: 4px; }
+        .duel-card { padding: 4px 6px; gap: 7px; }
+        .duel-card-body { gap: 4px; padding: 1px 0; }
+        .duel-portrait { width: min(104px, calc((92dvh - 88px) / 2)); height: min(104px, calc((92dvh - 88px) / 2)); }
         .duel-name { font-size: 12.5px; }
         .duel-hp-track { height: 9px; }
+        .duel-hp-text { font-size: 10px; min-width: 52px; }
+        .duel-quote { font-size: 10.5px; line-height: 1.28; }
         .duel-clash-bar { min-height: 20px; padding: 2px 6px; }
         .duel-clash-badge { font-size: 10.5px; }
         .duel-log-box { padding: 4px 6px; font-size: 10.5px; line-height: 1.3; }
@@ -1486,7 +1522,7 @@
         .stat-str { display: inline; }
         .unit-sprite { width: 18px; height: 18px; }
         .unit-voxel-slot { width: 28px; height: 28px; }
-        .duel-portrait.is-voxel { width: 72px; height: 72px; }
+        .duel-portrait { width: min(104px, calc((92dvh - 88px) / 2)); height: min(104px, calc((92dvh - 88px) / 2)); }
         .unit-name { font-size: 14px; }
         .hp-text { font-size: 11px; min-width: 62px; }
       }
@@ -1691,26 +1727,26 @@
 
           <section class="duel-arena" aria-label="單挑武將狀態">
             <article class="duel-card duel-card-enemy" id="duel-enemy-card">
-              <div class="duel-card-top">
-                <div class="duel-fighter-id">
-                  <span class="duel-portrait" id="duel-enemy-icon" aria-hidden="true"></span>
+              <span class="duel-portrait duel-portrait-enemy" id="duel-enemy-icon" aria-hidden="true"></span>
+              <div class="duel-card-body">
+                <div class="duel-card-top">
                   <div class="duel-fighter-names">
                     <span class="duel-role-tag enemy">敵將</span>
                     <span class="duel-name" id="duel-enemy-name">縛虎申</span>
                   </div>
+                  <div class="duel-meta-right">
+                    <span class="duel-stat-chip" id="duel-enemy-str">武 90</span>
+                    <span class="duel-win-dots" id="duel-enemy-dots" aria-label="敵將勝場"></span>
+                  </div>
                 </div>
-                <div class="duel-meta-right">
-                  <span class="duel-stat-chip" id="duel-enemy-str">武 90</span>
-                  <span class="duel-win-dots" id="duel-enemy-dots" aria-label="敵將勝場"></span>
+                <div class="duel-hp-row">
+                  <div class="duel-hp-track"><div class="duel-hp-fill" id="duel-enemy-hp-fill"></div></div>
+                  <span class="duel-hp-text" id="duel-enemy-hp-text">820/820</span>
                 </div>
-              </div>
-              <div class="duel-hp-row">
-                <div class="duel-hp-track"><div class="duel-hp-fill" id="duel-enemy-hp-fill"></div></div>
-                <span class="duel-hp-text" id="duel-enemy-hp-text">820/820</span>
-              </div>
-              <div class="duel-move-row">
-                <span class="duel-move-badge" id="duel-enemy-move">待命</span>
-                <span class="duel-quote" id="duel-enemy-quote"></span>
+                <div class="duel-move-row">
+                  <span class="duel-move-badge" id="duel-enemy-move">待命</span>
+                  <span class="duel-quote" id="duel-enemy-quote"></span>
+                </div>
               </div>
             </article>
 
@@ -1719,26 +1755,26 @@
             </div>
 
             <article class="duel-card duel-card-ally" id="duel-ally-card">
-              <div class="duel-card-top">
-                <div class="duel-fighter-id">
-                  <span class="duel-portrait" id="duel-ally-icon" aria-hidden="true"></span>
+              <span class="duel-portrait duel-portrait-ally" id="duel-ally-icon" aria-hidden="true"></span>
+              <div class="duel-card-body">
+                <div class="duel-card-top">
                   <div class="duel-fighter-names">
                     <span class="duel-role-tag ally">我將</span>
                     <span class="duel-name" id="duel-ally-name">信</span>
                   </div>
+                  <div class="duel-meta-right">
+                    <span class="duel-stat-chip" id="duel-ally-str">武 92</span>
+                    <span class="duel-win-dots" id="duel-ally-dots" aria-label="我將勝場"></span>
+                  </div>
                 </div>
-                <div class="duel-meta-right">
-                  <span class="duel-stat-chip" id="duel-ally-str">武 92</span>
-                  <span class="duel-win-dots" id="duel-ally-dots" aria-label="我將勝場"></span>
+                <div class="duel-hp-row">
+                  <div class="duel-hp-track"><div class="duel-hp-fill" id="duel-ally-hp-fill"></div></div>
+                  <span class="duel-hp-text" id="duel-ally-hp-text">520/520</span>
                 </div>
-              </div>
-              <div class="duel-hp-row">
-                <div class="duel-hp-track"><div class="duel-hp-fill" id="duel-ally-hp-fill"></div></div>
-                <span class="duel-hp-text" id="duel-ally-hp-text">520/520</span>
-              </div>
-              <div class="duel-move-row">
-                <span class="duel-move-badge" id="duel-ally-move">待命</span>
-                <span class="duel-quote" id="duel-ally-quote"></span>
+                <div class="duel-move-row">
+                  <span class="duel-move-badge" id="duel-ally-move">待命</span>
+                  <span class="duel-quote" id="duel-ally-quote"></span>
+                </div>
               </div>
             </article>
           </section>
@@ -2042,8 +2078,9 @@
     };
 
     /* =======================================================================
-       二之二、主角「信」Minecraft 方塊立體投影 Canvas 2D 動態精靈 (ShinVoxelSprite)
-       支援 dpr 高清縮放、64x64/72x72 視窗，以及 idle / attack / hit 三段動畫狀態
+       二之二、主角「信」Minecraft 方塊立體胸像＋長刀特寫動態精靈 (ShinVoxelSprite)
+       支援 DPR×1.5 超取樣上限防呆、胸像特寫構圖、光影漸層五官材質，
+       以及 idle / attack / hit 三段動畫狀態與戰場列輕量模式
        ======================================================================= */
     class ShinVoxelSprite {
       static instances = new Set();
@@ -2062,11 +2099,22 @@
 
       constructor(container, options = {}) {
         this.container = container;
-        this.size = options.size || 64;
+        this.variant = options.variant || 'bust'; // 'bust' | 'row'
+        const isRow = this.variant === 'row';
+        this.defaultSize = options.size || (isRow ? 48 : 104);
+        this.size = this.defaultSize;
+        this.autoSize = options.autoSize ?? !isRow;
+        this.supersample = options.supersample ?? (isRow ? 1.25 : 1.5);
+        this.maxScale = options.maxScale ?? (isRow ? 2.0 : 3.25);
+        this.maxBackingPx = options.maxBackingPx ?? (isRow ? 96 : 360);
+        this.fpsLimit = options.fpsLimit ?? (isRow ? 24 : 60);
         this.dpr = 1;
+        this.effectiveScale = 1.5;
+        this.renderScale = 1.5;
         this.animState = 'idle';
         this.stateStartMs = performance.now();
         this.birthMs = this.stateStartMs;
+        this.lastDrawMs = 0;
         this.attackDurationMs = options.attackDurationMs || 460;
         this.hitDurationMs = options.hitDurationMs || 420;
         this.destroyed = false;
@@ -2091,14 +2139,36 @@
 
       resize() {
         if (this.destroyed || !this.canvas) return;
-        const nextDpr = Math.min(window.devicePixelRatio || 1, 3);
-        const targetPx = Math.round(this.size * nextDpr);
-        if (this.dpr !== nextDpr || this.canvas.width !== targetPx || this.canvas.height !== targetPx) {
-          this.dpr = nextDpr;
+        if (this.autoSize && this.container) {
+          const rect = this.container.getBoundingClientRect();
+          const measured = Math.round(Math.min(rect.width, rect.height));
+          if (measured >= 32) {
+            this.size = measured;
+          }
+        }
+        const rawDpr = Math.max(1, window.devicePixelRatio || 1);
+        const effScale = Math.min(rawDpr * this.supersample, this.maxScale);
+        const targetPx = Math.max(32, Math.min(Math.round(this.size * effScale), this.maxBackingPx));
+        const nextRenderScale = targetPx / this.size;
+
+        if (
+          this.dpr !== rawDpr ||
+          this.canvas.width !== targetPx ||
+          this.canvas.height !== targetPx ||
+          Math.abs(this.renderScale - nextRenderScale) > 0.001
+        ) {
+          this.dpr = rawDpr;
+          this.effectiveScale = effScale;
+          this.renderScale = nextRenderScale;
           this.canvas.width = targetPx;
           this.canvas.height = targetPx;
           this.canvas.style.width = '100%';
           this.canvas.style.height = '100%';
+          if (this.ctx) {
+            this.ctx.imageSmoothingEnabled = true;
+            this.ctx.imageSmoothingQuality = 'high';
+          }
+          this.renderNow(performance.now());
         }
       }
 
@@ -2106,16 +2176,31 @@
         return this.animState;
       }
 
+      getMetrics() {
+        return {
+          variant: this.variant,
+          size: this.size,
+          dpr: this.dpr,
+          supersample: this.supersample,
+          effectiveScale: Math.round(this.effectiveScale * 100) / 100,
+          backingWidth: this.canvas ? this.canvas.width : 0,
+          backingHeight: this.canvas ? this.canvas.height : 0,
+          animState: this.animState
+        };
+      }
+
       setAnimState(nextState) {
         if (this.destroyed) return;
         if (nextState !== 'idle' && nextState !== 'attack' && nextState !== 'hit') return;
         this.animState = nextState;
         this.stateStartMs = performance.now();
+        this.lastDrawMs = 0;
         this.renderNow(this.stateStartMs);
       }
 
       renderNow(now = performance.now()) {
         if (this.destroyed || !this.ctx) return;
+        this.lastDrawMs = now;
         this._drawFrame(now);
       }
 
@@ -2128,7 +2213,13 @@
         this.rafId = null;
         if (this.destroyed) return;
         if (!document.hidden) {
-          this._drawFrame(now);
+          const minInterval = this.animState === 'idle' && this.fpsLimit < 60
+            ? (1000 / this.fpsLimit)
+            : 0;
+          if (minInterval <= 0 || now - this.lastDrawMs >= minInterval) {
+            this.lastDrawMs = now;
+            this._drawFrame(now);
+          }
         }
         this.rafId = requestAnimationFrame(this._boundTick);
       }
@@ -2149,6 +2240,7 @@
       _drawFrame(now) {
         const ctx = this.ctx;
         const size = this.size;
+        const isBust = this.variant !== 'row';
         const elapsed = (now - this.birthMs) / 1000;
         const stateElapsedMs = now - this.stateStartMs;
 
@@ -2161,19 +2253,23 @@
           this.stateStartMs = now;
         }
 
-        // 動畫參數計算
-        const breathe = Math.sin(elapsed * 3.0);
-        let bodyOffsetY = breathe * 0.14;
+        // 動畫參數（胸像呼吸、披風波浪摺動、長刀待機微擺）
+        const breathe = Math.sin(elapsed * 2.9);
+        const capeWave = Math.sin(elapsed * 4.1);
+        const capeWaveLag = Math.sin(elapsed * 4.1 - 0.85);
+        const shimmerPos = (elapsed * 0.65) % 2.4; // 金屬高光掃掠週期
+
+        let bodyOffsetY = breathe * 0.12;
         let bodyOffsetX = 0;
         let bodyOffsetZ = 0;
-        let torsoPitch = breathe * 0.03;
-        let headYaw = Math.sin(elapsed * 1.4) * 0.05;
-        let headPitch = breathe * 0.035;
-        let swordArmPitch = -0.35 + breathe * 0.08;
-        let swordArmYaw = 0.08;
-        let leftArmPitch = 0.22 - breathe * 0.08;
-        let capeAngle1 = 0.46 + Math.sin(elapsed * 4.2) * 0.15;
-        let capeAngle2 = 0.28 + Math.sin(elapsed * 4.2 - 0.9) * 0.17;
+        let torsoPitch = breathe * 0.025;
+        let headYaw = Math.sin(elapsed * 1.35) * 0.055;
+        let headPitch = breathe * 0.03;
+        let swordArmPitch = -0.84 + breathe * 0.065;
+        let swordArmYaw = 0.06 + Math.sin(elapsed * 2.2) * 0.03;
+        let leftArmPitch = 0.24 - breathe * 0.06;
+        let capeAngle1 = 0.50 + capeWave * 0.13;
+        let capeAngle2 = 0.30 + capeWaveLag * 0.16;
         let slashAlpha = 0;
         let slashProgress = 0;
         let hitFlashAlpha = 0;
@@ -2183,80 +2279,83 @@
         if (this.animState === 'attack') {
           const p = Math.max(0, Math.min(1, stateElapsedMs / this.attackDurationMs));
           if (p < 0.24) {
-            // 蓄力舉刀
             const k = p / 0.24;
-            bodyOffsetZ = -0.55 * k;
+            bodyOffsetZ = -0.5 * k;
             torsoPitch = -0.14 * k;
-            swordArmPitch = -0.35 - 1.15 * k;
-            leftArmPitch = 0.22 + 0.45 * k;
-            capeAngle1 = 0.22 + 0.18 * k;
-            capeAngle2 = 0.15 + 0.22 * k;
+            swordArmPitch = -0.84 - 0.72 * k;
+            swordArmYaw = 0.06 - 0.18 * k;
+            leftArmPitch = 0.24 + 0.42 * k;
+            capeAngle1 = 0.50 + 0.24 * k;
+            capeAngle2 = 0.30 + 0.22 * k;
           } else if (p < 0.66) {
-            // 揮刀前衝＋斬擊弧光
             const k = (p - 0.24) / 0.42;
             const ease = 1 - Math.pow(1 - k, 3);
-            bodyOffsetZ = -0.55 + 2.35 * ease;
-            bodyOffsetY += Math.sin(k * Math.PI) * 0.42;
-            torsoPitch = -0.14 + 0.36 * ease;
-            swordArmPitch = -1.50 + 2.48 * ease;
-            swordArmYaw = 0.08 + 0.32 * ease;
-            leftArmPitch = 0.67 - 0.95 * ease;
-            capeAngle1 = 0.40 + 0.48 * ease;
-            capeAngle2 = 0.37 + 0.42 * ease;
+            bodyOffsetZ = -0.5 + 1.95 * ease;
+            bodyOffsetY += Math.sin(k * Math.PI) * 0.34;
+            torsoPitch = -0.14 + 0.32 * ease;
+            swordArmPitch = -1.56 + 2.26 * ease;
+            swordArmYaw = -0.12 + 0.48 * ease;
+            leftArmPitch = 0.66 - 0.88 * ease;
+            capeAngle1 = 0.74 + 0.38 * ease;
+            capeAngle2 = 0.52 + 0.36 * ease;
             slashProgress = k;
-            slashAlpha = Math.sin(k * Math.PI) * 0.95;
+            slashAlpha = Math.sin(k * Math.PI) * 0.96;
           } else {
-            // 收刀回位
             const k = (p - 0.66) / 0.34;
             const inv = 1 - k;
-            bodyOffsetZ = 1.80 * inv;
-            torsoPitch = 0.22 * inv;
-            swordArmPitch = -0.35 + 1.33 * inv;
-            swordArmYaw = 0.08 + 0.32 * inv;
-            leftArmPitch = 0.22 - 0.50 * inv;
-            capeAngle1 = 0.24 + 0.64 * inv;
-            capeAngle2 = 0.16 + 0.63 * inv;
+            bodyOffsetZ = 1.45 * inv;
+            torsoPitch = 0.18 * inv;
+            swordArmPitch = -0.84 + 1.54 * inv;
+            swordArmYaw = 0.06 + 0.30 * inv;
+            leftArmPitch = 0.24 - 0.46 * inv;
+            capeAngle1 = 0.50 + 0.62 * inv;
+            capeAngle2 = 0.30 + 0.58 * inv;
           }
         } else if (this.animState === 'hit') {
           const p = Math.max(0, Math.min(1, stateElapsedMs / this.hitDurationMs));
           const decay = 1 - p;
-          shakePxX = Math.sin(p * Math.PI * 9) * 3.8 * decay;
-          shakePxY = Math.cos(p * Math.PI * 7) * 1.6 * decay;
-          bodyOffsetZ = -0.85 * Math.sin(p * Math.PI);
-          torsoPitch = -0.26 * Math.sin(p * Math.PI);
-          headPitch = -0.22 * Math.sin(p * Math.PI);
-          swordArmPitch = -0.75 * decay - 0.35 * p;
-          capeAngle1 = 0.24 - 0.22 * decay;
-          capeAngle2 = 0.16 + 0.32 * Math.sin(p * Math.PI * 3);
-          // 兩段清晰閃白脈衝
-          hitFlashAlpha = p < 0.24 ? 0.88 : (p > 0.36 && p < 0.62 ? 0.68 : Math.max(0, 0.3 * decay));
+          shakePxX = Math.sin(p * Math.PI * 9) * (size * 0.05) * decay;
+          shakePxY = Math.cos(p * Math.PI * 7) * (size * 0.022) * decay;
+          bodyOffsetZ = -0.75 * Math.sin(p * Math.PI);
+          torsoPitch = -0.24 * Math.sin(p * Math.PI);
+          headPitch = -0.20 * Math.sin(p * Math.PI);
+          swordArmPitch = -1.10 * decay - 0.84 * p;
+          capeAngle1 = 0.50 - 0.22 * decay;
+          capeAngle2 = 0.30 + 0.32 * Math.sin(p * Math.PI * 3);
+          hitFlashAlpha = p < 0.24 ? 0.88 : (p > 0.36 && p < 0.62 ? 0.68 : Math.max(0, 0.28 * decay));
         }
 
-        // 清空並套用 DPR 高清縮放
-        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        // 套用超取樣縮放矩陣並清空
+        ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
         ctx.clearRect(0, 0, size, size);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
 
-        // 三分之四立體方塊攝影機參數
-        const camYaw = -0.48;
-        const camPitch = 0.24;
+        // 柔和背景景深背光（移除僵硬純黑孤立感）
+        if (isBust) {
+          const bgGlow = ctx.createRadialGradient(
+            size * 0.44, size * 0.44, size * 0.06,
+            size * 0.48, size * 0.52, size * 0.62
+          );
+          bgGlow.addColorStop(0, 'rgba(66, 136, 224, 0.24)');
+          bgGlow.addColorStop(0.55, 'rgba(22, 42, 78, 0.10)');
+          bgGlow.addColorStop(1, 'rgba(5, 8, 16, 0)');
+          ctx.fillStyle = bgGlow;
+          ctx.fillRect(0, 0, size, size);
+        }
+
+        // 英雄胸像三分之四立體方塊攝影機（減少留白、突顯臉部與長刀）
+        const camYaw = -0.34;
+        const camPitch = 0.16;
         const cosY = Math.cos(camYaw);
         const sinY = Math.sin(camYaw);
         const cosP = Math.cos(camPitch);
         const sinP = Math.sin(camPitch);
 
-        const unitScale = size / 16.4;
-        const originX = size * 0.45 + shakePxX;
-        const originY = size * 0.90 + shakePxY;
+        const unitScale = size / 10.9;
+        const originX = size * 0.42 + shakePxX;
+        const originY = size * 1.34 + shakePxY;
 
-        // 地面陰影（穩固立體感）
-        ctx.save();
-        ctx.fillStyle = 'rgba(2, 5, 12, 0.55)';
-        ctx.beginPath();
-        ctx.ellipse(originX + bodyOffsetZ * unitScale * 0.35, originY + unitScale * 0.25, unitScale * 3.3, unitScale * 1.05, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // 基礎 3D 旋轉工具
         const rotX = (pt, a) => {
           const c = Math.cos(a), s = Math.sin(a);
           return { x: pt.x, y: pt.y * c - pt.z * s, z: pt.y * s + pt.z * c };
@@ -2280,10 +2379,9 @@
           };
         };
 
-        // 收集所有可見 3D 方塊面（以畫家演算法排序）
         const faces = [];
 
-        const pushQuad = (pts3d, fill, stroke = 'rgba(6, 10, 20, 0.48)', zBias = 0) => {
+        const pushQuad = (pts3d, fill, stroke = 'rgba(10, 16, 32, 0.26)', zBias = 0, rim = null, sortAnchor3d = null) => {
           const proj = pts3d.map(projectPt);
           const e1x = proj[1].x - proj[0].x;
           const e1y = proj[1].y - proj[0].y;
@@ -2291,8 +2389,10 @@
           const e2y = proj[2].y - proj[0].y;
           const nz = e1x * e2y - e1y * e2x;
           if (nz <= 0.0001) return;
-          const zAvg = (proj[0].z + proj[1].z + proj[2].z + proj[3].z) * 0.25 + zBias;
-          faces.push({ proj, fill, stroke, zAvg });
+          const zBase = sortAnchor3d
+            ? projectPt(sortAnchor3d).z
+            : (proj[0].z + proj[1].z + proj[2].z + proj[3].z) * 0.25;
+          faces.push({ proj, fill, stroke, zAvg: zBase + zBias, rim });
         };
 
         const addBox = (box, colors, transformFn, zBias = 0) => {
@@ -2308,16 +2408,16 @@
             { x: x0, y: y1, z: z0 }  // 7: back-tl
           ];
           const v = transformFn ? raw.map(transformFn) : raw;
-          const stroke = colors.stroke ?? 'rgba(6, 10, 20, 0.48)';
-          pushQuad([v[0], v[1], v[2], v[3]], colors.front, stroke, zBias);
+          const stroke = colors.stroke === undefined ? 'rgba(10, 16, 32, 0.26)' : colors.stroke;
+          pushQuad([v[0], v[1], v[2], v[3]], colors.front, stroke, zBias, colors.rimFront || null);
           pushQuad([v[5], v[4], v[7], v[6]], colors.back || colors.side, stroke, zBias);
           pushQuad([v[1], v[5], v[6], v[2]], colors.right || colors.side, stroke, zBias);
-          pushQuad([v[4], v[0], v[3], v[7]], colors.left || colors.side, stroke, zBias);
-          pushQuad([v[3], v[2], v[6], v[7]], colors.top, stroke, zBias);
+          pushQuad([v[4], v[0], v[3], v[7]], colors.left || colors.side, stroke, zBias, colors.rimLeft || null);
+          pushQuad([v[3], v[2], v[6], v[7]], colors.top, stroke, zBias, colors.rimTop || null);
           pushQuad([v[4], v[5], v[1], v[0]], colors.bottom || colors.side, stroke, zBias);
         };
 
-        const addFrontPatch = (x0, y0, x1, y1, z, fill, transformFn, zBias = 0.04) => {
+        const addFrontPatch = (x0, y0, x1, y1, z, fill, transformFn, zBias = 0.04, sortAnchor = null, stroke = null) => {
           const raw = [
             { x: x0, y: y0, z },
             { x: x1, y: y0, z },
@@ -2325,201 +2425,469 @@
             { x: x0, y: y1, z }
           ];
           const v = transformFn ? raw.map(transformFn) : raw;
-          pushQuad(v, fill, null, zBias);
+          const anchor3d = sortAnchor ? (transformFn ? transformFn(sortAnchor) : sortAnchor) : null;
+          pushQuad(v, fill, stroke, zBias, null, anchor3d);
         };
 
-        // 角色根變換（前衝／呼吸／軀幹前傾）
         const rootTransform = (pt) => {
-          let p = { x: pt.x, y: pt.y - 3.8, z: pt.z };
+          let p = { x: pt.x, y: pt.y - 4.2, z: pt.z };
           p = rotX(p, torsoPitch);
           return {
             x: p.x + bodyOffsetX,
-            y: p.y + 3.8 + bodyOffsetY,
+            y: p.y + 4.2 + bodyOffsetY,
             z: p.z + bodyOffsetZ
           };
         };
 
-        // 1. 雙腿（深藍鐵甲戰靴＋金護膝）
-        const legStride = this.animState === 'attack' ? bodyOffsetZ * 0.25 : 0;
-        const leftLegTf = (pt) => {
-          let p = { x: pt.x, y: pt.y - 3.6, z: pt.z };
-          p = rotX(p, -legStride * 0.45);
-          return { x: p.x + bodyOffsetX, y: p.y + 3.6, z: p.z + bodyOffsetZ * 0.7 };
+        // 1. 紅披風（三褶立體漸層摺痕＋肩領＋飄逸左側披幅＋金邊下擺）
+        const capeFoldOuter = {
+          front: { grad: ['#ff4a57', '#cc1e2c', '#730d17'], dir: 'd' },
+          top:   { grad: ['#ff858f', '#e02f3d'], dir: 'h' },
+          left:  { grad: ['#ff616e', '#c21c29', '#700c15'], dir: 'v' },
+          side:  { grad: ['#a81824', '#5e0a12'], dir: 'v' },
+          back:  '#7d1019',
+          stroke: 'rgba(65, 8, 16, 0.28)',
+          rimTop: 'rgba(255, 175, 182, 0.46)'
         };
-        const rightLegTf = (pt) => {
-          let p = { x: pt.x, y: pt.y - 3.6, z: pt.z };
-          p = rotX(p, legStride * 0.55);
-          return { x: p.x + bodyOffsetX, y: p.y + 3.6, z: p.z + bodyOffsetZ * 0.7 };
+        const capeFoldMid = {
+          front: { grad: ['#de2836', '#9e1420', '#5c0a12'], dir: 'v' },
+          top:   { grad: ['#f7525f', '#b81b27'], dir: 'v' },
+          left:  { grad: ['#e02c3a', '#8a101b'], dir: 'v' },
+          side:  '#780e18',
+          back:  '#690c15',
+          stroke: 'rgba(55, 6, 14, 0.28)'
         };
-        const legColors = { front: '#1c335c', top: '#2b4d87', side: '#11203d', back: '#132445' };
-        const bootColors = { front: '#161f33', top: '#253352', side: '#0d1321', back: '#0f1626' };
-        addBox({ x0: -1.7, y0: 0.0, z0: -0.9, x1: -0.2, y1: 1.7, z1: 0.95 }, bootColors, leftLegTf);
-        addBox({ x0: -1.7, y0: 1.7, z0: -0.85, x1: -0.2, y1: 3.8, z1: 0.85 }, legColors, leftLegTf);
-        addFrontPatch(-1.45, 1.75, -0.45, 2.25, 0.88, '#e8c14a', leftLegTf);
+        const capeFoldDeep = {
+          front: { grad: ['#ad1724', '#6b0c16'], dir: 'v' },
+          top:   '#cc2533',
+          side:  '#590912',
+          back:  '#4d070f',
+          stroke: 'rgba(45, 5, 12, 0.26)'
+        };
+        const capeHemColors = {
+          front: { grad: ['#ffedaa', '#e8ba34', '#9e7410'], dir: 'v' },
+          top:   '#fff5c7',
+          side:  '#a87b16',
+          stroke: 'rgba(72, 46, 6, 0.26)'
+        };
 
-        addBox({ x0: 0.2, y0: 0.0, z0: -0.9, x1: 1.7, y1: 1.7, z1: 0.95 }, bootColors, rightLegTf);
-        addBox({ x0: 0.2, y0: 1.7, z0: -0.85, x1: 1.7, y1: 3.8, z1: 0.85 }, legColors, rightLegTf);
-        addFrontPatch(0.45, 1.75, 1.45, 2.25, 0.88, '#e8c14a', rightLegTf);
-
-        // 2. 紅披風（兩段式立體擺動＋肩領＋金邊下擺）
-        const capeColors = { front: '#e0313d', top: '#ff525e', side: '#a61d28', back: '#c4232f', bottom: '#8a1620' };
-        const capeHemColors = { front: '#ffd84d', top: '#ffe885', side: '#bf9b26', back: '#d9b232' };
-        addBox({ x0: -2.4, y0: 7.55, z0: -1.6, x1: 2.3, y1: 8.18, z1: -0.9 }, capeColors, rootTransform, -0.02);
+        // 披風肩領圍裹（高領立體顯眼）
+        addBox({ x0: -2.95, y0: 7.55, z0: -1.78, x1: 2.55, y1: 8.55, z1: -0.78 }, capeFoldOuter, rootTransform, -0.02);
         const capeUpperTf = (pt) => {
-          let p = { x: pt.x, y: pt.y - 7.7, z: pt.z + 1.15 };
+          let p = { x: pt.x, y: pt.y - 7.85, z: pt.z + 1.15 };
           p = rotX(p, -capeAngle1);
-          p = { x: p.x, y: p.y + 7.7, z: p.z - 1.15 };
+          p = { x: p.x, y: p.y + 7.85, z: p.z - 1.15 };
           return rootTransform(p);
         };
-        addBox({ x0: -2.45, y0: 4.5, z0: -1.75, x1: 2.2, y1: 7.75, z1: -1.15 }, capeColors, capeUpperTf, -0.05);
+        // 三段式立體披風摺紋（外翼飄飛亮褶、中深槽褶、內側陰影褶）
+        addBox({ x0: -3.85, y0: 4.55, z0: -2.25, x1: -2.15, y1: 7.95, z1: -1.32 }, capeFoldOuter, capeUpperTf, -0.04);
+        addBox({ x0: -2.22, y0: 4.55, z0: -1.82, x1: -0.15, y1: 7.90, z1: -1.14 }, capeFoldMid, capeUpperTf, -0.06);
+        addBox({ x0: -0.22, y0: 4.55, z0: -2.02, x1: 2.35, y1: 7.85, z1: -1.18 }, capeFoldDeep, capeUpperTf, -0.07);
 
-        const capeJoint = capeUpperTf({ x: 0, y: 4.55, z: -1.45 });
+        const capeJoint = capeUpperTf({ x: 0, y: 4.6, z: -1.6 });
         const capeLowerTf = (pt) => {
-          let p = { x: pt.x, y: pt.y - 4.55, z: pt.z + 1.45 };
+          let p = { x: pt.x, y: pt.y - 4.6, z: pt.z + 1.6 };
           p = rotX(p, -(capeAngle1 + capeAngle2));
-          return {
-            x: p.x + capeJoint.x,
-            y: p.y + capeJoint.y,
-            z: p.z + capeJoint.z
-          };
+          return { x: p.x + capeJoint.x, y: p.y + capeJoint.y, z: p.z + capeJoint.z };
         };
-        addBox({ x0: -2.6, y0: 1.55, z0: -1.72, x1: 2.3, y1: 4.6, z1: -1.18 }, capeColors, capeLowerTf, -0.08);
-        addBox({ x0: -2.6, y0: 1.2, z0: -1.72, x1: 2.3, y1: 1.56, z1: -1.18 }, capeHemColors, capeLowerTf, -0.08);
+        addBox({ x0: -4.15, y0: 2.85, z0: -2.28, x1: -2.15, y1: 4.65, z1: -1.35 }, capeFoldOuter, capeLowerTf, -0.08);
+        addBox({ x0: -2.22, y0: 2.85, z0: -1.85, x1: 0.45, y1: 4.65, z1: -1.20 }, capeFoldMid, capeLowerTf, -0.09);
+        addBox({ x0: -4.15, y0: 2.52, z0: -2.28, x1: 0.45, y1: 2.88, z1: -1.28 }, capeHemColors, capeLowerTf, -0.08);
 
-        // 3. 深藍戰甲軀幹＋金甲紋＋紅腰帶＋雙肩護甲
-        const armorColors = { front: '#1b3e7d', top: '#2e60b5', side: '#102752', back: '#132c59' };
-        const pauldronColors = { front: '#244f99', top: '#3c74cf', side: '#153166', back: '#193975' };
-        const beltColors = { front: '#c92a35', top: '#e8434e', side: '#8c1922', back: '#9c1d27' };
-        addBox({ x0: -2.0, y0: 4.6, z0: -1.1, x1: 2.0, y1: 8.0, z1: 1.1 }, armorColors, rootTransform);
-        addBox({ x0: -2.05, y0: 3.75, z0: -1.15, x1: 2.05, y1: 4.62, z1: 1.15 }, beltColors, rootTransform);
-        // 胸甲金色紋飾與腰帶扣
-        addFrontPatch(-1.6, 7.15, 1.6, 7.62, 1.13, '#ffd84d', rootTransform);
-        addFrontPatch(-1.35, 5.75, 1.35, 6.25, 1.13, '#2d5fb3', rootTransform);
-        addFrontPatch(-0.55, 5.3, 0.55, 7.2, 1.14, '#ffd84d', rootTransform);
-        addFrontPatch(-0.62, 3.85, 0.62, 4.52, 1.18, '#ffd84d', rootTransform);
-        // 雙肩甲
-        addBox({ x0: -2.95, y0: 6.75, z0: -1.25, x1: -1.9, y1: 8.15, z1: 1.25 }, pauldronColors, rootTransform);
-        addBox({ x0: 1.9, y0: 6.75, z0: -1.25, x1: 2.95, y1: 8.15, z1: 1.25 }, pauldronColors, rootTransform);
-        addFrontPatch(-2.85, 6.9, -2.0, 7.25, 1.28, '#ffd84d', rootTransform);
-        addFrontPatch(2.0, 6.9, 2.85, 7.25, 1.28, '#ffd84d', rootTransform);
+        // 2. 深藍戰甲軀幹（多層次護領＋層疊胸甲片＋金釘紋飾＋紅戰帶）
+        const armorBase = {
+          front: { grad: ['#29559e', '#17366e', '#0d2047'], dir: 'd' },
+          top:   { grad: ['#497fd4', '#27539c'], dir: 'h' },
+          left:  { grad: ['#22488a', '#102652'], dir: 'v' },
+          side:  { grad: ['#132a57', '#0a1836'], dir: 'v' },
+          back:  '#0f234a',
+          stroke: 'rgba(8, 16, 36, 0.30)',
+          rimTop: 'rgba(138, 188, 255, 0.36)'
+        };
+        const armorLame = {
+          front: { grad: ['#376bc2', '#1d4487', '#122b5c'], dir: 'v' },
+          top:   { grad: ['#78afff', '#386cc2'], dir: 'h' },
+          left:  { grad: ['#2b58a6', '#153166'], dir: 'v' },
+          side:  '#122954',
+          stroke: 'rgba(9, 18, 40, 0.30)',
+          rimTop: 'rgba(168, 212, 255, 0.45)'
+        };
+        const pauldronTop = {
+          front: { grad: ['#3e77d4', '#1f4991', '#112a59'], dir: 'd' },
+          top:   { grad: ['#8ec0ff', '#3a72cc', '#214c94'], dir: 'd' },
+          left:  { grad: ['#3569bf', '#17366e'], dir: 'v' },
+          side:  '#142d5e',
+          stroke: 'rgba(8, 16, 36, 0.28)',
+          rimTop: 'rgba(196, 226, 255, 0.52)'
+        };
+        const pauldronLower = {
+          front: { grad: ['#244e96', '#132d5e'], dir: 'v' },
+          top:   '#4d85db',
+          left:  { grad: ['#1e4385', '#10254f'], dir: 'v' },
+          side:  '#10244d',
+          stroke: 'rgba(8, 16, 36, 0.28)'
+        };
+        const beltColors = {
+          front: { grad: ['#e03844', '#a81c27', '#6e0e16'], dir: 'v' },
+          top:   '#ff636e',
+          left:  { grad: ['#c4232f', '#751018'], dir: 'v' },
+          side:  '#78111a',
+          stroke: 'rgba(48, 8, 14, 0.30)'
+        };
+        const goldBevel = {
+          front: { grad: ['#fff4ba', '#ffd24a', '#b57e12'], dir: 'd' },
+          top:   { grad: ['#ffffff', '#ffe57f'], dir: 'h' },
+          left:  { grad: ['#ffd85c', '#a87310'], dir: 'v' },
+          side:  '#9c6b0e',
+          stroke: 'rgba(82, 52, 6, 0.28)',
+          rimTop: 'rgba(255, 252, 220, 0.65)'
+        };
 
-        // 4. 左臂（深藍戰袖＋護腕＋拳）
+        // 內層深靛戰衣與護領
+        addBox({ x0: -2.02, y0: 4.55, z0: -1.12, x1: 2.02, y1: 8.05, z1: 1.08 }, armorBase, rootTransform);
+        addBox({ x0: -1.18, y0: 7.95, z0: -0.92, x1: 1.18, y1: 8.52, z1: 0.92 }, {
+          front: { grad: ['#1a2e57', '#0e1b36'], dir: 'v' },
+          top: '#2b4780',
+          left: '#122140',
+          side: '#0d1830',
+          stroke: 'rgba(8, 14, 28, 0.28)'
+        }, rootTransform);
+        const collarAnchor = { x: 0, y: 8.24, z: 0.92 };
+        addFrontPatch(-1.05, 8.02, 1.05, 8.26, 0.95, { grad: ['#f0434f', '#9e1924'], dir: 'h' }, rootTransform, 0.03, collarAnchor);
+
+        // 層疊胸甲三片（上護胸板、中甲片、下甲片＋立體縫隙陰影）
+        const lameTopAnchor = { x: 0, y: 7.27, z: 1.26 };
+        const lameMidAnchor = { x: 0, y: 6.17, z: 1.22 };
+        const lameBotAnchor = { x: 0, y: 5.20, z: 1.18 };
+        addBox({ x0: -1.92, y0: 6.72, z0: 0.72, x1: 1.92, y1: 7.82, z1: 1.26 }, armorLame, rootTransform, 0.02);
+        addBox({ x0: -1.86, y0: 5.72, z0: 0.72, x1: 1.86, y1: 6.62, z1: 1.22 }, armorLame, rootTransform, 0.02);
+        addBox({ x0: -1.80, y0: 4.78, z0: 0.72, x1: 1.80, y1: 5.62, z1: 1.18 }, armorBase, rootTransform, 0.02);
+
+        // 胸甲金色中脊、邊紋與雙肩披風金扣（對齊所屬甲片深度錨點）
+        addFrontPatch(-1.72, 7.52, 1.72, 7.78, 1.29, { grad: ['#fff2b0', '#f5bf32', '#b88212'], dir: 'h' }, rootTransform, 0.05, lameTopAnchor);
+        addFrontPatch(-0.46, 6.72, 0.46, 7.56, 1.29, { grad: ['#fff2b0', '#f5bf32', '#b57e12'], dir: 'd' }, rootTransform, 0.05, lameTopAnchor);
+        addFrontPatch(-0.44, 5.72, 0.44, 6.62, 1.25, { grad: ['#ffe999', '#e6b026'], dir: 'v' }, rootTransform, 0.05, lameMidAnchor);
+        addFrontPatch(-0.42, 4.92, 0.42, 5.62, 1.21, { grad: ['#ffd966', '#b88212'], dir: 'v' }, rootTransform, 0.05, lameBotAnchor);
+        addFrontPatch(-1.55, 7.20, -1.10, 7.50, 1.31, '#ffe885', rootTransform, 0.06, lameTopAnchor);
+        addFrontPatch(1.10, 7.20, 1.55, 7.50, 1.31, '#ffe885', rootTransform, 0.06, lameTopAnchor);
+        if (isBust) {
+          addFrontPatch(-1.46, 6.06, -1.20, 6.28, 1.26, '#ffd84d', rootTransform, 0.06, lameMidAnchor);
+          addFrontPatch(1.20, 6.06, 1.46, 6.28, 1.26, '#ffd84d', rootTransform, 0.06, lameMidAnchor);
+          addFrontPatch(-1.38, 5.10, -1.14, 5.32, 1.22, '#ffd84d', rootTransform, 0.06, lameBotAnchor);
+          addFrontPatch(1.14, 5.10, 1.38, 5.32, 1.22, '#ffd84d', rootTransform, 0.06, lameBotAnchor);
+        }
+
+        // 紅戰帶與金腰帶扣（胸像底部收束）
+        addBox({ x0: -2.10, y0: 3.72, z0: -1.18, x1: 2.10, y1: 4.62, z1: 1.20 }, beltColors, rootTransform, 0.02);
+        addBox({ x0: -0.68, y0: 3.82, z0: 1.10, x1: 0.68, y1: 4.54, z1: 1.34 }, goldBevel, rootTransform, 0.05);
+
+        // 雙層肩甲（上層圓頂藍鋼甲＋下層疊甲＋金邊）
+        addBox({ x0: -3.12, y0: 7.22, z0: -1.28, x1: -1.85, y1: 8.28, z1: 1.30 }, pauldronTop, rootTransform, 0.03);
+        addBox({ x0: -3.22, y0: 6.52, z0: -1.22, x1: -1.96, y1: 7.26, z1: 1.24 }, pauldronLower, rootTransform, 0.02);
+        addFrontPatch(-3.16, 6.55, -2.02, 6.80, 1.27, { grad: ['#fff0a8', '#e8b328'], dir: 'h' }, rootTransform, 0.05, { x: -2.59, y: 6.89, z: 1.24 });
+
+        addBox({ x0: 1.85, y0: 7.22, z0: -1.28, x1: 3.12, y1: 8.28, z1: 1.30 }, pauldronTop, rootTransform, 0.03);
+        addBox({ x0: 1.96, y0: 6.52, z0: -1.22, x1: 3.22, y1: 7.26, z1: 1.24 }, pauldronLower, rootTransform, 0.02);
+        addFrontPatch(2.02, 6.55, 3.16, 6.80, 1.27, { grad: ['#fff0a8', '#e8b328'], dir: 'h' }, rootTransform, 0.05, { x: 2.59, y: 6.89, z: 1.24 });
+
+        // 3. 左臂（深藍護袖＋金邊護腕＋握拳）
         const leftArmTf = (pt) => {
-          let p = { x: pt.x + 2.4, y: pt.y - 7.1, z: pt.z };
+          let p = { x: pt.x + 2.45, y: pt.y - 7.1, z: pt.z };
           p = rotX(p, leftArmPitch);
-          p = { x: p.x - 2.4, y: p.y + 7.1, z: p.z };
+          p = { x: p.x - 2.45, y: p.y + 7.1, z: p.z };
           return rootTransform(p);
         };
-        const sleeveColors = { front: '#1f4587', top: '#3161b5', side: '#132b57', back: '#152f5e' };
-        const skinColors = { front: '#f0c49a', top: '#fad8b4', side: '#cf9e74', back: '#c7966b' };
-        addBox({ x0: -2.85, y0: 5.05, z0: -0.75, x1: -1.95, y1: 7.05, z1: 0.75 }, sleeveColors, leftArmTf);
-        addBox({ x0: -2.8, y0: 4.15, z0: -0.7, x1: -2.0, y1: 5.05, z1: 0.7 }, skinColors, leftArmTf);
+        const sleeveColors = {
+          front: { grad: ['#27529c', '#142f63'], dir: 'v' },
+          top:   '#3f74cc',
+          left:  { grad: ['#22498c', '#10244d'], dir: 'v' },
+          side:  '#11264f',
+          stroke: 'rgba(8, 16, 36, 0.28)'
+        };
+        const skinColors = {
+          front: { grad: ['#fadac0', '#edc098', '#d49b70'], dir: 'd' },
+          top:   { grad: ['#ffe7d1', '#f2c8a2'], dir: 'h' },
+          left:  { grad: ['#e8b68c', '#c78c61'], dir: 'v' },
+          side:  '#bf845a',
+          back:  '#b87e54',
+          stroke: 'rgba(115, 68, 40, 0.24)'
+        };
+        addBox({ x0: -2.92, y0: 5.05, z0: -0.78, x1: -1.96, y1: 6.82, z1: 0.78 }, sleeveColors, leftArmTf);
+        addBox({ x0: -2.98, y0: 4.55, z0: -0.82, x1: -1.92, y1: 5.10, z1: 0.82 }, armorLame, leftArmTf, 0.02);
+        addFrontPatch(-2.92, 4.92, -1.98, 5.08, 0.85, '#ffd84d', leftArmTf, 0.05, { x: -2.45, y: 4.82, z: 0.82 });
+        addBox({ x0: -2.84, y0: 3.85, z0: -0.72, x1: -2.02, y1: 4.58, z1: 0.72 }, skinColors, leftArmTf);
 
-        // 5. 頭部（方塊臉＋深色髮型＋頭盔飾邊＋高束深色髮髻）
+        // 4. 頭部（高細節方塊五官＋雙眼眼神光＋深色髮型＋頭盔金屬高光＋高束髮髻）
         const headTf = (pt) => {
-          let p = { x: pt.x, y: pt.y - 8.15, z: pt.z };
+          let p = { x: pt.x, y: pt.y - 8.35, z: pt.z };
           p = rotY(p, headYaw);
           p = rotX(p, headPitch);
-          p = { x: p.x, y: p.y + 8.15, z: p.z };
+          p = { x: p.x, y: p.y + 8.35, z: p.z };
           return rootTransform(p);
         };
-        const hairColors = { front: '#1b2030', top: '#2b334a', side: '#111521', back: '#141926' };
-        const helmTrimColors = { front: '#6c89ba', top: '#9bb8e6', side: '#445c87', back: '#4d6796' };
-        const goldColors = { front: '#ffd84d', top: '#ffeb94', side: '#c79f22', back: '#d6ad2b' };
-        const bandColors = { front: '#e03c46', top: '#ff5e68', side: '#9e212a', back: '#b02730' };
+        const hairColors = {
+          front: { grad: ['#2d3854', '#181e30', '#0e121f'], dir: 'v' },
+          top:   { grad: ['#425278', '#202840'], dir: 'd' },
+          left:  { grad: ['#252f47', '#111624'], dir: 'v' },
+          side:  '#121726',
+          back:  '#101421',
+          stroke: 'rgba(6, 9, 18, 0.30)',
+          rimTop: 'rgba(130, 158, 214, 0.30)'
+        };
+        const helmMetal = {
+          front: { grad: ['#9bc0f0', '#5a7fb5', '#344f7a', '#698fc7'], dir: 'd' },
+          top:   { grad: ['#e0f0ff', '#8fb4e8', '#4f71a6'], dir: 'd' },
+          left:  { grad: ['#789cd1', '#3b5685'], dir: 'v' },
+          side:  '#324970',
+          back:  '#2b4063',
+          stroke: 'rgba(16, 28, 52, 0.28)',
+          rimTop: 'rgba(235, 246, 255, 0.72)',
+          rimFront: 'rgba(210, 232, 255, 0.45)'
+        };
+        const bandColors = {
+          front: { grad: ['#ff5762', '#cf2532', '#8a121c'], dir: 'v' },
+          top:   '#ff7a84',
+          left:  { grad: ['#e03440', '#961721'], dir: 'v' },
+          side:  '#8f141f',
+          stroke: 'rgba(64, 8, 14, 0.28)'
+        };
 
-        // 臉部方塊
-        addBox({ x0: -2.05, y0: 8.15, z0: -1.95, x1: 2.05, y1: 11.75, z1: 1.95 }, skinColors, headTf);
-        // 雙眼與劍眉
-        addFrontPatch(-1.35, 9.65, -0.5, 10.35, 1.98, '#141926', headTf);
-        addFrontPatch(-1.25, 10.05, -0.95, 10.3, 1.99, '#ffffff', headTf, 0.06);
-        addFrontPatch(0.5, 9.65, 1.35, 10.35, 1.98, '#141926', headTf);
-        addFrontPatch(0.6, 10.05, 0.9, 10.3, 1.99, '#ffffff', headTf, 0.06);
-        addFrontPatch(-1.45, 10.48, -0.35, 10.72, 1.98, '#1b2030', headTf);
-        addFrontPatch(0.35, 10.48, 1.45, 10.72, 1.98, '#1b2030', headTf);
+        // 臉部立體方塊與共用正面深度錨點（確保左右雙眼與五官永遠精準浮於臉部正前方）
+        const faceAnchor = { x: 0, y: 10.12, z: 1.96 };
+        addBox({ x0: -2.08, y0: 8.35, z0: -1.96, x1: 2.08, y1: 11.88, z1: 1.96 }, skinColors, headTf);
 
-        // 深色頭髮覆蓋（後腦、側鬢、頭頂）
-        addBox({ x0: -2.18, y0: 9.0, z0: -2.12, x1: 2.18, y1: 12.15, z1: 0.4 }, hairColors, headTf);
-        addBox({ x0: -2.18, y0: 11.2, z0: -2.1, x1: 2.18, y1: 12.22, z1: 2.08 }, hairColors, headTf);
-        // 額前銳利深色劉海
-        addFrontPatch(-1.9, 10.7, -1.1, 11.3, 2.06, '#1b2030', headTf);
-        addFrontPatch(-0.45, 10.8, 0.45, 11.3, 2.06, '#1b2030', headTf);
-        addFrontPatch(1.1, 10.7, 1.9, 11.3, 2.06, '#1b2030', headTf);
+        // 額前劉海柔和陰影、微紅臉頰氣色、鼻樑與堅毅嘴線
+        addFrontPatch(-2.00, 10.70, 2.00, 11.15, 1.97, 'rgba(32, 20, 38, 0.18)', headTf, 0.015, faceAnchor);
+        if (isBust) {
+          addFrontPatch(-1.74, 9.20, -1.04, 9.52, 1.97, 'rgba(226, 110, 92, 0.22)', headTf, 0.018, faceAnchor);
+          addFrontPatch(1.04, 9.20, 1.74, 9.52, 1.97, 'rgba(226, 110, 92, 0.22)', headTf, 0.018, faceAnchor);
+          addFrontPatch(-0.14, 9.30, 0.16, 9.72, 1.97, 'rgba(166, 104, 68, 0.28)', headTf, 0.02, faceAnchor);
+          addFrontPatch(-0.46, 8.86, 0.46, 9.01, 1.97, 'rgba(148, 84, 56, 0.76)', headTf, 0.025, faceAnchor);
+          addFrontPatch(-0.22, 8.70, 0.22, 8.80, 1.97, 'rgba(176, 110, 74, 0.28)', headTf, 0.02, faceAnchor);
+        }
 
-        // 頭盔飾邊（藍鋼護額＋中央金色戰徽飾條）
-        addBox({ x0: -2.28, y0: 10.95, z0: -2.18, x1: 2.28, y1: 11.62, z1: 2.18 }, helmTrimColors, headTf);
-        addBox({ x0: -1.1, y0: 11.0, z0: 2.02, x1: 1.1, y1: 11.72, z1: 2.34 }, goldColors, headTf);
-        addFrontPatch(-2.22, 11.46, 2.22, 11.62, 2.2, '#ffd84d', headTf);
+        // 高質感雙眼（眼白、上睫毛、漸層深靛虹膜、主眼神光＋副高光、銳利劍眉）
+        const drawEye = (cx, isLeft) => {
+          const ex0 = cx - 0.50;
+          const ex1 = cx + 0.50;
+          addFrontPatch(ex0, 9.60, ex1, 10.34, 1.975, '#f0f5ff', headTf, 0.03, faceAnchor);
+          const ix0 = isLeft ? cx - 0.34 : cx - 0.42;
+          const ix1 = isLeft ? cx + 0.42 : cx + 0.34;
+          addFrontPatch(ix0, 9.62, ix1, 10.28, 1.98, { grad: ['#0f172a', '#1f3769', '#4177c9'], dir: 'v' }, headTf, 0.04, faceAnchor);
+          addFrontPatch(ix0 + 0.15, 9.78, ix1 - 0.15, 10.16, 1.982, '#090e1a', headTf, 0.045, faceAnchor);
+          addFrontPatch(ex0 - 0.06, 10.24, ex1 + 0.06, 10.40, 1.985, '#121829', headTf, 0.05, faceAnchor);
+          // ★ 臉部主眼神光（左上亮白高光點）
+          addFrontPatch(ix0 + 0.05, 10.02, ix0 + 0.31, 10.25, 1.99, '#ffffff', headTf, 0.06, faceAnchor);
+          // ★ 副眼神光（右下微光反射）
+          if (isBust) {
+            addFrontPatch(ix1 - 0.22, 9.67, ix1 - 0.05, 9.82, 1.99, 'rgba(205, 242, 255, 0.94)', headTf, 0.06, faceAnchor);
+          }
+        };
+        drawEye(-0.92, true);
+        drawEye(0.92, false);
+
+        // 銳利上揚劍眉
+        addFrontPatch(-1.54, 10.50, -0.34, 10.72, 1.985, '#151b2e', headTf, 0.05, faceAnchor);
+        addFrontPatch(0.34, 10.50, 1.54, 10.72, 1.985, '#151b2e', headTf, 0.05, faceAnchor);
+
+        // 深色頭髮層次（後腦、側鬢、頭頂、立體額前碎劉海）
+        addBox({ x0: -2.22, y0: 9.05, z0: -2.14, x1: 2.22, y1: 12.22, z1: 0.35 }, hairColors, headTf);
+        addBox({ x0: -2.22, y0: 11.35, z0: -2.12, x1: 2.22, y1: 12.30, z1: 2.10 }, hairColors, headTf);
+        addBox({ x0: -2.22, y0: 8.85, z0: 0.32, x1: -1.96, y1: 11.35, z1: 1.55 }, hairColors, headTf, 0.01);
+        addBox({ x0: 1.96, y0: 8.85, z0: 0.32, x1: 2.22, y1: 11.35, z1: 1.55 }, hairColors, headTf, 0.01);
+        // 額前立體碎劉海
+        addFrontPatch(-1.98, 10.78, -1.18, 11.38, 2.04, { grad: ['#27324d', '#141929'], dir: 'v' }, headTf, 0.07, faceAnchor);
+        addFrontPatch(-0.46, 10.82, 0.42, 11.38, 2.04, { grad: ['#27324d', '#141929'], dir: 'v' }, headTf, 0.07, faceAnchor);
+        addFrontPatch(1.18, 10.78, 1.98, 11.38, 2.04, { grad: ['#27324d', '#141929'], dir: 'v' }, headTf, 0.07, faceAnchor);
+
+        // 頭盔飾邊（藍鋼金屬護額＋立體金色戰徽＋動態金屬高光掃掠）
+        const helmAnchor = { x: 0, y: 11.41, z: 2.22 };
+        addBox({ x0: -2.32, y0: 11.08, z0: -2.20, x1: 2.32, y1: 11.74, z1: 2.22 }, helmMetal, headTf, 0.03);
+        addBox({ x0: -1.18, y0: 11.02, z0: 2.06, x1: 1.18, y1: 11.86, z1: 2.38 }, goldBevel, headTf, 0.06);
+        addBox({ x0: -0.45, y0: 11.72, z0: 2.10, x1: 0.45, y1: 12.18, z1: 2.36 }, goldBevel, headTf, 0.07);
+        addFrontPatch(-2.26, 11.58, 2.26, 11.72, 2.24, { grad: ['#fff6c4', '#ffd24a', '#c99018'], dir: 'h' }, headTf, 0.05, helmAnchor);
+        if (isBust && shimmerPos < 1.0) {
+          const sx0 = -2.1 + shimmerPos * 3.4;
+          const sx1 = Math.min(2.15, sx0 + 0.72);
+          if (sx1 > sx0) {
+            addFrontPatch(Math.max(-2.15, sx0), 11.12, sx1, 11.70, 2.25, 'rgba(255, 255, 255, 0.46)', headTf, 0.08, helmAnchor);
+          }
+        }
 
         // 深色高束髮髻＋紅金束帶
-        addBox({ x0: -0.95, y0: 12.15, z0: -1.1, x1: 0.95, y1: 12.55, z1: 0.55 }, bandColors, headTf);
-        addBox({ x0: -0.9, y0: 12.48, z0: -1.15, x1: 0.9, y1: 13.85, z1: 0.5 }, hairColors, headTf);
-        addBox({ x0: -0.6, y0: 13.55, z0: -1.65, x1: 0.6, y1: 14.3, z1: -0.65 }, hairColors, headTf);
+        const bandAnchor = { x: 0, y: 12.43, z: 0.56 };
+        addBox({ x0: -1.02, y0: 12.22, z0: -1.12, x1: 1.02, y1: 12.64, z1: 0.56 }, bandColors, headTf, 0.03);
+        addFrontPatch(-0.98, 12.34, 0.98, 12.50, 0.59, '#ffe680', headTf, 0.05, bandAnchor);
+        addBox({ x0: -0.94, y0: 12.58, z0: -1.16, x1: 0.94, y1: 13.78, z1: 0.48 }, hairColors, headTf, 0.03);
+        addBox({ x0: -0.62, y0: 13.45, z0: -1.72, x1: 0.62, y1: 14.18, z1: -0.62 }, hairColors, headTf, 0.03);
 
-        // 6. 右臂＋長刀（隨攻擊揮斬前衝）
+        // 5. 右臂＋長刀特寫（斜上舉刀警戒，整把亮銀長刀完整入鏡，攻擊時大弧揮斬）
         const rightArmTf = (pt) => {
-          let p = { x: pt.x - 2.4, y: pt.y - 7.1, z: pt.z };
+          let p = { x: pt.x - 2.45, y: pt.y - 7.1, z: pt.z };
           p = rotX(p, swordArmPitch);
           p = rotY(p, swordArmYaw);
-          p = { x: p.x + 2.4, y: p.y + 7.1, z: p.z };
+          p = { x: p.x + 2.45, y: p.y + 7.1, z: p.z };
           return rootTransform(p);
         };
-        addBox({ x0: 1.95, y0: 5.05, z0: -0.75, x1: 2.85, y1: 7.05, z1: 0.75 }, sleeveColors, rightArmTf);
-        addBox({ x0: 2.0, y0: 4.15, z0: -0.7, x1: 2.8, y1: 5.05, z1: 0.7 }, skinColors, rightArmTf);
+        addBox({ x0: 1.96, y0: 5.05, z0: -0.78, x1: 2.92, y1: 6.82, z1: 0.78 }, sleeveColors, rightArmTf);
+        addBox({ x0: 1.92, y0: 4.55, z0: -0.82, x1: 2.98, y1: 5.10, z1: 0.82 }, armorLame, rightArmTf, 0.02);
+        addFrontPatch(1.98, 4.92, 2.92, 5.08, 0.85, '#ffd84d', rightArmTf, 0.05, { x: 2.45, y: 4.82, z: 0.82 });
+        addBox({ x0: 2.02, y0: 4.02, z0: -0.72, x1: 2.84, y1: 4.60, z1: 0.72 }, skinColors, rightArmTf);
 
-        // 長刀（紅纏柄＋金護手＋長身亮銀鋼刃）
-        const hiltColors = { front: '#c92a35', top: '#eb4450', side: '#8a1820', back: '#9c1c26' };
-        const bladeColors = { front: '#f0f6ff', top: '#ffffff', side: '#9cb2d6', back: '#7f97bf', bottom: '#8ba2c7' };
-        const bladeCoreColors = { front: '#cddbf2', top: '#e8f1ff', side: '#7d94ba', back: '#6980a8' };
-        addBox({ x0: 2.2, y0: 4.25, z0: -0.35, x1: 2.65, y1: 4.8, z1: 1.45 }, hiltColors, rightArmTf, 0.08);
-        addBox({ x0: 1.85, y0: 4.0, z0: 1.4, x1: 2.98, y1: 5.1, z1: 1.88 }, goldColors, rightArmTf, 0.1);
-        addBox({ x0: 2.24, y0: 4.28, z0: 1.86, x1: 2.62, y1: 4.92, z1: 7.65 }, bladeCoreColors, rightArmTf, 0.12);
-        addBox({ x0: 2.28, y0: 4.38, z0: 7.62, x1: 2.58, y1: 4.86, z1: 8.95 }, bladeColors, rightArmTf, 0.14);
-        // 刀鋒亮銀高光線
-        addBox({ x0: 2.27, y0: 4.86, z0: 1.88, x1: 2.59, y1: 5.02, z1: 8.3 }, bladeColors, rightArmTf, 0.15);
+        // 長刀（紅纏柄＋金首飾＋金護手＋雙色鍛鋼寬刃＋鋒利高光刃線）
+        const hiltColors = {
+          front: { grad: ['#e83845', '#9c1622'], dir: 'v' },
+          top:   '#ff5e6a',
+          left:  { grad: ['#c92230', '#780f19'], dir: 'v' },
+          side:  '#750f18',
+          stroke: 'rgba(54, 8, 14, 0.28)'
+        };
+        const bladeFuller = {
+          front: { grad: ['#b5cbe8', '#6b85ad', '#485f85'], dir: 'v' },
+          top:   { grad: ['#ffffff', '#dbeaff', '#9fb8de'], dir: 'd' },
+          left:  { grad: ['#d6e6fa', '#7d98c2', '#4c658f'], dir: 'v' },
+          side:  '#58729c',
+          back:  '#516a91',
+          stroke: 'rgba(34, 52, 82, 0.30)',
+          rimTop: 'rgba(255, 255, 255, 0.85)'
+        };
+        const bladeEdge = {
+          front: { grad: ['#ffffff', '#e0f0ff', '#b4cdf0'], dir: 'd' },
+          top:   '#ffffff',
+          left:  { grad: ['#ffffff', '#d8ebff'], dir: 'v' },
+          side:  '#a5bee3',
+          stroke: 'rgba(130, 165, 214, 0.32)',
+          rimTop: 'rgba(255, 255, 255, 0.95)'
+        };
 
-        // 依深度由遠到近繪製所有立體方塊面
+        // 刀柄尾金飾＋紅纏柄＋雕刻金護手
+        addBox({ x0: 2.18, y0: 4.18, z0: -0.82, x1: 2.68, y1: 4.78, z1: -0.40 }, goldBevel, rightArmTf, 0.08);
+        addBox({ x0: 2.22, y0: 4.22, z0: -0.40, x1: 2.64, y1: 4.74, z1: 1.25 }, hiltColors, rightArmTf, 0.09);
+        addBox({ x0: 1.78, y0: 3.92, z0: 1.22, x1: 3.06, y1: 5.10, z1: 1.72 }, goldBevel, rightArmTf, 0.11);
+        // 寬鍛鋼刀身＋鋒利高光刃脊＋完整尖鋒
+        addBox({ x0: 2.25, y0: 4.22, z0: 1.70, x1: 2.62, y1: 4.78, z1: 6.25 }, bladeFuller, rightArmTf, 0.13);
+        addBox({ x0: 2.27, y0: 4.74, z0: 1.70, x1: 2.60, y1: 5.04, z1: 6.50 }, bladeEdge, rightArmTf, 0.15);
+        addBox({ x0: 2.29, y0: 4.44, z0: 6.22, x1: 2.58, y1: 4.98, z1: 7.35 }, bladeEdge, rightArmTf, 0.16);
+
+        // 畫家演算法排序＋線性漸層著色＋柔和邊線＋高光稜線
         faces.sort((a, b) => a.zAvg - b.zAvg);
         ctx.lineJoin = 'round';
-        ctx.lineWidth = Math.max(0.65, size / 78);
+        ctx.lineCap = 'round';
+        const baseStrokeW = Math.max(0.42, size / 145);
+
         for (let i = 0; i < faces.length; i += 1) {
           const f = faces[i];
+          const p0 = f.proj[0], p1 = f.proj[1], p2 = f.proj[2], p3 = f.proj[3];
+
           ctx.beginPath();
-          ctx.moveTo(f.proj[0].sx, f.proj[0].sy);
-          ctx.lineTo(f.proj[1].sx, f.proj[1].sy);
-          ctx.lineTo(f.proj[2].sx, f.proj[2].sy);
-          ctx.lineTo(f.proj[3].sx, f.proj[3].sy);
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.lineTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.lineTo(p3.sx, p3.sy);
           ctx.closePath();
-          ctx.fillStyle = f.fill;
+
+          if (typeof f.fill === 'string') {
+            ctx.fillStyle = f.fill;
+          } else if (f.fill && f.fill.grad) {
+            let gx0, gy0, gx1, gy1;
+            if (f.fill.dir === 'h') {
+              gx0 = (p0.sx + p3.sx) * 0.5; gy0 = (p0.sy + p3.sy) * 0.5;
+              gx1 = (p1.sx + p2.sx) * 0.5; gy1 = (p1.sy + p2.sy) * 0.5;
+            } else if (f.fill.dir === 'd') {
+              gx0 = p3.sx; gy0 = p3.sy;
+              gx1 = p1.sx; gy1 = p1.sy;
+            } else if (f.fill.dir === 'diag2') {
+              gx0 = p2.sx; gy0 = p2.sy;
+              gx1 = p0.sx; gy1 = p0.sy;
+            } else {
+              gx0 = (p2.sx + p3.sx) * 0.5; gy0 = (p2.sy + p3.sy) * 0.5;
+              gx1 = (p0.sx + p1.sx) * 0.5; gy1 = (p0.sy + p1.sy) * 0.5;
+            }
+            const g = ctx.createLinearGradient(gx0, gy0, gx1, gy1);
+            const stops = f.fill.grad;
+            if (stops.length === 2) {
+              g.addColorStop(0, stops[0]);
+              g.addColorStop(1, stops[1]);
+            } else {
+              for (let s = 0; s < stops.length; s += 1) {
+                g.addColorStop(s / (stops.length - 1), stops[s]);
+              }
+            }
+            ctx.fillStyle = g;
+          }
           ctx.fill();
+
           if (f.stroke) {
+            ctx.lineWidth = baseStrokeW;
             ctx.strokeStyle = f.stroke;
+            ctx.stroke();
+          }
+
+          if (isBust && f.rim) {
+            ctx.beginPath();
+            ctx.moveTo(p3.sx, p3.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+            ctx.lineWidth = Math.max(0.55, size / 115);
+            ctx.strokeStyle = f.rim;
             ctx.stroke();
           }
         }
 
-        // 攻擊揮刀弧光特效
+        // 刀鋒流光閃點（特寫胸像限定）
+        if (isBust && this.animState === 'idle') {
+          const gleamPhase = (elapsed * 0.9) % 3.2;
+          if (gleamPhase < 0.8) {
+            const t = gleamPhase / 0.8;
+            const gleamWorld = rightArmTf({ x: 2.44, y: 4.92, z: 2.2 + t * 4.8 });
+            const gp = projectPt(gleamWorld);
+            const r = size * 0.055 * Math.sin(t * Math.PI);
+            if (r > 0.6) {
+              ctx.save();
+              ctx.globalAlpha = 0.85 * Math.sin(t * Math.PI);
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = Math.max(0.8, size / 96);
+              ctx.beginPath();
+              ctx.moveTo(gp.sx - r, gp.sy);
+              ctx.lineTo(gp.sx + r, gp.sy);
+              ctx.moveTo(gp.sx, gp.sy - r);
+              ctx.lineTo(gp.sx, gp.sy + r);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+
+        // 攻擊揮刀光弧特效
         if (slashAlpha > 0.02) {
           ctx.save();
           ctx.globalAlpha = slashAlpha;
           ctx.strokeStyle = '#4de3ff';
-          ctx.lineWidth = Math.max(2.2, size * 0.055);
+          ctx.lineWidth = Math.max(2.6, size * 0.06);
           ctx.lineCap = 'round';
-          const arcStart = -1.25 + slashProgress * 0.55;
-          const arcEnd = arcStart + 1.55;
+          const arcStart = -1.35 + slashProgress * 0.62;
+          const arcEnd = arcStart + 1.65;
           ctx.beginPath();
-          ctx.arc(originX + unitScale * 2.2, originY - unitScale * 5.6, unitScale * 5.3, arcStart, arcEnd);
+          ctx.arc(originX + unitScale * 1.4, originY - unitScale * 7.6, unitScale * 4.4, arcStart, arcEnd);
           ctx.stroke();
 
-          ctx.strokeStyle = '#fff5b8';
-          ctx.lineWidth = Math.max(1.2, size * 0.028);
+          ctx.strokeStyle = '#fff5bd';
+          ctx.lineWidth = Math.max(1.3, size * 0.028);
           ctx.beginPath();
-          ctx.arc(originX + unitScale * 2.2, originY - unitScale * 5.6, unitScale * 4.8, arcStart + 0.12, arcEnd - 0.08);
+          ctx.arc(originX + unitScale * 1.4, originY - unitScale * 7.6, unitScale * 3.95, arcStart + 0.12, arcEnd - 0.08);
           ctx.stroke();
           ctx.restore();
         }
 
-        // 受擊閃白（僅覆蓋角色輪廓，不溢出透明背景）
+        // 胸像底部柔和收邊漸層（自然融入頭像框下緣）
+        if (isBust) {
+          const bottomFade = ctx.createLinearGradient(0, size * 0.84, 0, size);
+          bottomFade.addColorStop(0, 'rgba(6, 10, 20, 0)');
+          bottomFade.addColorStop(1, 'rgba(6, 10, 20, 0.58)');
+          ctx.fillStyle = bottomFade;
+          ctx.fillRect(0, size * 0.84, size, size * 0.16);
+        }
+
+        // 受擊閃白（僅覆蓋角色輪廓，不溢出背景）
         if (hitFlashAlpha > 0.01) {
           ctx.save();
           ctx.globalCompositeOperation = 'source-atop';
@@ -4039,7 +4407,14 @@
         if (!shinSprites.duel || shinSprites.duel.destroyed || !DOM.duelAllyIcon.contains(shinSprites.duel.canvas)) {
           destroyShinDuelSprite();
           DOM.duelAllyIcon.classList.add('is-voxel');
-          shinSprites.duel = new ShinVoxelSprite(DOM.duelAllyIcon, { size: 72 });
+          shinSprites.duel = new ShinVoxelSprite(DOM.duelAllyIcon, {
+            size: 104,
+            autoSize: true,
+            variant: 'bust',
+            supersample: 1.5,
+            maxScale: 3.25,
+            maxBackingPx: 360
+          });
         }
       } else {
         destroyShinDuelSprite();
@@ -4149,6 +4524,7 @@
       updateCommandButtons();
       renderDuelModal();
       if (!DOM.duelDialog.open) DOM.duelDialog.showModal();
+      if (shinSprites.duel) shinSprites.duel.resize();
     }
 
     async function handleDuelMove(moveId) {
@@ -4418,7 +4794,17 @@
         DOM.allyList.appendChild(row);
         if (unit.id === 'shin') {
           const slot = row.querySelector('[data-voxel-slot="shin-row"]');
-          if (slot) shinSprites.row = new ShinVoxelSprite(slot, { size: 64 });
+          if (slot) {
+            shinSprites.row = new ShinVoxelSprite(slot, {
+              size: 48,
+              autoSize: false,
+              variant: 'row',
+              supersample: 1.25,
+              maxScale: 2.0,
+              maxBackingPx: 96,
+              fpsLimit: 24
+            });
+          }
         }
       });
     }
