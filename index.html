@@ -840,6 +840,470 @@
     .result-stat-label { display: block; font-family: var(--font-retro); font-size: 10px; color: var(--text-dim); margin-bottom: 2px; }
     .result-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+    /* ======================== 一騎討（單挑）入口與覆蓋彈窗 ======================== */
+    .duel-entry-btn {
+      width: 100%;
+      min-height: 36px;
+      margin-bottom: 5px;
+      padding: 4px 10px;
+      background: linear-gradient(90deg, #27151b 0%, #1b172c 55%, #162238 100%);
+      color: var(--text-main);
+      border: 2px solid var(--accent-gold);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background-color 0.12s, transform 0.08s, border-color 0.12s;
+    }
+
+    .duel-entry-btn:hover:not(:disabled) {
+      background: linear-gradient(90deg, #381b24 0%, #241f3b 55%, #1f304f 100%);
+      border-color: #ffe88a;
+    }
+
+    .duel-entry-btn:active:not(:disabled) { transform: scale(0.985); }
+
+    .duel-entry-btn:disabled {
+      opacity: 0.45;
+      border-color: var(--border-dim);
+      background: #101522;
+      cursor: not-allowed;
+    }
+
+    .duel-entry-label {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .duel-entry-btn:disabled .duel-entry-label { color: var(--text-dim); }
+
+    .duel-entry-sub {
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .duel-entry-btn:disabled .duel-entry-sub { color: var(--text-dim); }
+
+    .duel-dialog {
+      padding: 0;
+      margin: auto;
+      color: var(--text-main);
+      max-width: none;
+      max-height: 92vh;
+      max-height: 92dvh;
+      overflow: hidden;
+    }
+
+    .duel-dialog[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .duel-dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    .duel-dialog::backdrop {
+      background: rgba(3, 5, 12, 0.84);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .duel-shell {
+      width: 100%;
+      max-height: calc(92vh - 4px);
+      max-height: calc(92dvh - 4px);
+      display: grid;
+      gap: 6px;
+      padding: 8px;
+      overflow: hidden;
+    }
+
+    .duel-header {
+      grid-area: head;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      background: #121a2e;
+      border: 1px solid rgba(240, 244, 255, 0.35);
+      min-height: 30px;
+    }
+
+    .duel-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .duel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .duel-round-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: rgba(77, 227, 255, 0.1);
+      white-space: nowrap;
+    }
+
+    .duel-score-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border: 1px solid var(--accent-gold);
+      background: rgba(255, 216, 77, 0.12);
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .duel-arena {
+      grid-area: arena;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 5px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .duel-card {
+      position: relative;
+      padding: 7px 9px;
+      background: var(--bg-row);
+      border: 2px solid rgba(240, 244, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .duel-card-enemy {
+      border-color: rgba(255, 108, 108, 0.85);
+      background: linear-gradient(180deg, #1f1119 0%, #101422 100%);
+    }
+
+    .duel-card-ally {
+      border-color: rgba(77, 227, 255, 0.85);
+      background: linear-gradient(180deg, #101c30 0%, #0d1322 100%);
+    }
+
+    .duel-card.is-hit { animation: unitShake 0.34s linear; }
+    .duel-card.is-crit-hit { animation: unitCritShake 0.4s linear; }
+    .duel-card.is-lunge-up { animation: lungeUp 0.24s ease-out; }
+    .duel-card.is-lunge-down { animation: lungeDown 0.24s ease-out; }
+
+    .duel-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .duel-fighter-id {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .duel-portrait {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(240, 244, 255, 0.4);
+      background: #080c15;
+      flex-shrink: 0;
+    }
+
+    .duel-portrait .unit-sprite { width: 18px; height: 18px; }
+
+    .duel-fighter-names {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .duel-role-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border: 1px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .duel-role-tag.enemy { color: #ff8585; background: rgba(255, 84, 84, 0.14); }
+    .duel-role-tag.ally { color: var(--accent-cyan); background: rgba(77, 227, 255, 0.14); }
+
+    .duel-name {
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .duel-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .duel-stat-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .duel-win-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .duel-win-dot {
+      width: 9px;
+      height: 9px;
+      border: 1px solid rgba(240, 244, 255, 0.55);
+      background: #090d17;
+    }
+
+    .duel-win-dot.on {
+      background: var(--accent-gold);
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 5px rgba(255, 216, 77, 0.7);
+    }
+
+    .duel-hp-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .duel-hp-track {
+      flex: 1 1 auto;
+      height: 11px;
+      background: var(--hp-bg);
+      border: 1px solid rgba(240, 244, 255, 0.45);
+      padding: 1px;
+      overflow: hidden;
+    }
+
+    .duel-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--hp-high);
+      transition: width 0.28s ease-out, background-color 0.25s;
+    }
+
+    .duel-hp-fill.mid { background: var(--hp-mid); }
+    .duel-hp-fill.low { background: var(--hp-low); }
+
+    .duel-hp-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      min-width: 66px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .duel-move-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .duel-move-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border: 1px solid rgba(240, 244, 255, 0.45);
+      background: #141c30;
+      color: var(--text-main);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .duel-move-badge.heavy { border-color: var(--accent-red); color: #ff9c9c; background: rgba(255, 84, 84, 0.18); }
+    .duel-move-badge.guard { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(77, 227, 255, 0.16); }
+    .duel-move-badge.thrust { border-color: var(--accent-gold); color: var(--accent-gold); background: rgba(255, 216, 77, 0.16); }
+
+    .duel-quote {
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .duel-clash-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 8px;
+      background: #0a0f1c;
+      border: 1px solid rgba(240, 244, 255, 0.3);
+      min-height: 24px;
+    }
+
+    .duel-clash-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--accent-gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .duel-clash-badge.win { color: var(--accent-green); }
+    .duel-clash-badge.lose { color: var(--accent-red); }
+    .duel-clash-badge.draw { color: var(--accent-cyan); }
+
+    .duel-control-col {
+      grid-area: ctrl;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 6px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .duel-rules-hint {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 2px 6px;
+      border: 1px dashed rgba(240, 244, 255, 0.25);
+      background: #0c1221;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .duel-log-box {
+      min-height: 0;
+      padding: 6px 8px;
+      background: #090e1a;
+      border: 1px solid rgba(240, 244, 255, 0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 3px;
+      overflow: hidden;
+      font-size: 11.5px;
+      line-height: 1.38;
+    }
+
+    .duel-log-line {
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .duel-log-line.win { color: var(--accent-gold); font-weight: 700; }
+    .duel-log-line.lose { color: #ff8e8e; }
+    .duel-log-line.draw { color: var(--accent-cyan); }
+    .duel-log-line.sys { color: var(--text-dim); }
+
+    .duel-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .duel-move-btn {
+      min-height: 56px;
+      padding: 6px 4px;
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      border: 2px solid var(--border-white);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: background-color 0.1s, transform 0.08s;
+    }
+
+    .duel-move-btn.heavy { border-color: #ff6b6b; background: #26131a; }
+    .duel-move-btn.heavy .duel-move-title { color: #ff9c9c; }
+    .duel-move-btn.guard { border-color: var(--accent-cyan); background: #102133; }
+    .duel-move-btn.guard .duel-move-title { color: var(--accent-cyan); }
+    .duel-move-btn.thrust { border-color: var(--accent-gold); background: #241f12; }
+    .duel-move-btn.thrust .duel-move-title { color: var(--accent-gold); }
+
+    .duel-move-btn:hover:not(:disabled) { filter: brightness(1.18); }
+    .duel-move-btn:active:not(:disabled) { transform: scale(0.96); }
+    .duel-move-btn:focus-visible,
+    .duel-finish-btn:focus-visible,
+    .duel-entry-btn:focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: -4px;
+    }
+    .duel-move-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .duel-move-title { font-size: 16px; font-weight: 900; letter-spacing: 1px; line-height: 1.1; }
+    .duel-move-sub { font-size: 10.5px; color: var(--text-dim); line-height: 1.1; white-space: nowrap; }
+
+    .duel-finish-bar { display: flex; }
+
+    .duel-finish-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 8px 12px;
+      background: #1a2845;
+      color: var(--accent-gold);
+      border: 2px solid var(--accent-gold);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: background-color 0.12s, transform 0.08s;
+    }
+
+    .duel-finish-btn:hover:not(:disabled) { background: #253861; }
+    .duel-finish-btn:active:not(:disabled) { transform: scale(0.98); }
+
     /* ======================== 直式佈局 (Portrait) ======================== */
     @media (orientation: portrait) {
       #battle-screen {
@@ -862,6 +1326,18 @@
 
       .unit-row.is-attacking-ally { animation: lungeUp 0.24s ease-out; }
       .unit-row.is-attacking-enemy { animation: lungeDown 0.24s ease-out; }
+
+      .duel-dialog { width: min(94vw, 460px); }
+      .duel-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas:
+          "head"
+          "arena"
+          "ctrl";
+      }
+      .duel-log-box { min-height: 66px; max-height: 106px; }
+      .duel-move-btn, .duel-finish-btn { min-height: 56px; }
 
       @media (max-width: 390px) {
         .hud-title { font-size: 11px; }
@@ -931,6 +1407,35 @@
       /* 橫式抽屜僅覆蓋右欄，保留左欄戰場可視 */
       #drawer-backdrop { justify-content: flex-end; align-items: stretch; padding: 6px; }
       #drawer-sheet { width: calc(100% / 2.35); min-width: 260px; max-height: 100%; }
+
+      /* 橫式一騎討：左右雙欄，鎖在 92dvh 內無捲軸 */
+      .duel-dialog { width: min(94vw, 840px); }
+      .duel-shell {
+        grid-template-columns: 1.15fr 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+          "head  head"
+          "arena ctrl";
+        gap: 6px;
+        padding: 7px;
+      }
+      .duel-move-btn, .duel-finish-btn { min-height: 54px; }
+
+      @media (max-height: 430px) {
+        .duel-shell { gap: 4px; padding: 5px; }
+        .duel-header { min-height: 26px; padding: 2px 7px; }
+        .duel-title { font-size: 13px; }
+        .duel-card { padding: 4px 7px; gap: 3px; }
+        .duel-portrait { width: 20px; height: 20px; }
+        .duel-portrait .unit-sprite { width: 14px; height: 14px; }
+        .duel-name { font-size: 12.5px; }
+        .duel-hp-track { height: 9px; }
+        .duel-clash-bar { min-height: 20px; padding: 2px 6px; }
+        .duel-clash-badge { font-size: 10.5px; }
+        .duel-log-box { padding: 4px 6px; font-size: 10.5px; line-height: 1.3; }
+        .duel-move-btn, .duel-finish-btn { min-height: 52px; padding: 4px; }
+        .duel-move-title { font-size: 14.5px; }
+      }
 
       .unit-row.is-attacking-ally { animation: lungeLeft 0.24s ease-out; }
       .unit-row.is-attacking-enemy { animation: lungeRight 0.24s ease-out; }
@@ -1093,6 +1598,10 @@
       </section>
 
       <section class="cmd-panel retro-box" aria-label="戰鬥指令">
+        <button type="button" class="duel-entry-btn" id="btn-duel-entry" disabled>
+          <span class="duel-entry-label">⚔ 一騎討</span>
+          <span class="duel-entry-sub" id="duel-entry-sub">信 vs 縛虎申・剩 2/2</span>
+        </button>
         <div class="cmd-grid" id="cmd-grid">
           <button type="button" class="cmd-btn primary" data-cmd="attack">
             <span class="cmd-btn-label">攻擊</span>
@@ -1134,6 +1643,99 @@
           <div class="drawer-body" id="drawer-body"></div>
         </div>
       </div>
+
+      <!-- 一騎討（單挑）覆蓋彈窗 -->
+      <dialog id="duel-dialog" class="duel-dialog retro-box" closedby="none" aria-labelledby="duel-title">
+        <div class="duel-shell">
+          <header class="duel-header">
+            <div class="duel-header-left">
+              <h1 class="duel-title" id="duel-title">⚔ 一騎討</h1>
+              <span class="duel-round-tag" id="duel-round-tag">第 1 / 3 合</span>
+            </div>
+            <div class="duel-score-pill" id="duel-score-pill">我 0 : 0 敵</div>
+          </header>
+
+          <section class="duel-arena" aria-label="單挑武將狀態">
+            <article class="duel-card duel-card-enemy" id="duel-enemy-card">
+              <div class="duel-card-top">
+                <div class="duel-fighter-id">
+                  <span class="duel-portrait" id="duel-enemy-icon" aria-hidden="true"></span>
+                  <div class="duel-fighter-names">
+                    <span class="duel-role-tag enemy">敵將</span>
+                    <span class="duel-name" id="duel-enemy-name">縛虎申</span>
+                  </div>
+                </div>
+                <div class="duel-meta-right">
+                  <span class="duel-stat-chip" id="duel-enemy-str">武 90</span>
+                  <span class="duel-win-dots" id="duel-enemy-dots" aria-label="敵將勝場"></span>
+                </div>
+              </div>
+              <div class="duel-hp-row">
+                <div class="duel-hp-track"><div class="duel-hp-fill" id="duel-enemy-hp-fill"></div></div>
+                <span class="duel-hp-text" id="duel-enemy-hp-text">820/820</span>
+              </div>
+              <div class="duel-move-row">
+                <span class="duel-move-badge" id="duel-enemy-move">待命</span>
+                <span class="duel-quote" id="duel-enemy-quote"></span>
+              </div>
+            </article>
+
+            <div class="duel-clash-bar">
+              <span class="duel-clash-badge" id="duel-clash-badge">請擇一招式・先勝兩合或兵力歸零決勝</span>
+            </div>
+
+            <article class="duel-card duel-card-ally" id="duel-ally-card">
+              <div class="duel-card-top">
+                <div class="duel-fighter-id">
+                  <span class="duel-portrait" id="duel-ally-icon" aria-hidden="true"></span>
+                  <div class="duel-fighter-names">
+                    <span class="duel-role-tag ally">我將</span>
+                    <span class="duel-name" id="duel-ally-name">信</span>
+                  </div>
+                </div>
+                <div class="duel-meta-right">
+                  <span class="duel-stat-chip" id="duel-ally-str">武 92</span>
+                  <span class="duel-win-dots" id="duel-ally-dots" aria-label="我將勝場"></span>
+                </div>
+              </div>
+              <div class="duel-hp-row">
+                <div class="duel-hp-track"><div class="duel-hp-fill" id="duel-ally-hp-fill"></div></div>
+                <span class="duel-hp-text" id="duel-ally-hp-text">520/520</span>
+              </div>
+              <div class="duel-move-row">
+                <span class="duel-move-badge" id="duel-ally-move">待命</span>
+                <span class="duel-quote" id="duel-ally-quote"></span>
+              </div>
+            </article>
+          </section>
+
+          <section class="duel-control-col" aria-label="單挑指令與戰報">
+            <div class="duel-rules-hint">猛攻破守勢 ・ 守勢剋突刺 ・ 突刺剋猛攻</div>
+            <div class="duel-log-box" id="duel-log-box" role="log" aria-live="polite"></div>
+
+            <div class="duel-actions" id="duel-actions">
+              <button type="button" class="duel-move-btn heavy" data-move="heavy" autofocus>
+                <span class="duel-move-title">猛攻</span>
+                <span class="duel-move-sub">破守勢</span>
+              </button>
+              <button type="button" class="duel-move-btn guard" data-move="guard">
+                <span class="duel-move-title">守勢</span>
+                <span class="duel-move-sub">剋突刺</span>
+              </button>
+              <button type="button" class="duel-move-btn thrust" data-move="thrust">
+                <span class="duel-move-title">突刺</span>
+                <span class="duel-move-sub">剋猛攻</span>
+              </button>
+            </div>
+
+            <div class="duel-finish-bar hidden" id="duel-finish-bar">
+              <button type="button" class="duel-finish-btn" id="btn-duel-finish">
+                結束單挑・回寫戰場
+              </button>
+            </div>
+          </section>
+        </div>
+      </dialog>
 
       <!-- 勝敗結算覆蓋層 -->
       <div id="result-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
@@ -1301,6 +1903,94 @@
       ]
     };
 
+    const DUEL_CONFIG = {
+      maxRounds: 3,
+      winsNeeded: 2,
+      maxUsesPerBattle: 2,
+      resolveDelayMs: 520,
+      eligibleEnemyIds: ['bakukoshin'],
+      eligibleAllyIds: ['shin', 'kyokai', 'en', 'bihei', 'suugen'],
+
+      multipliers: {
+        baseDamageScale: 1.55,
+        win: 1.45,
+        draw: 0.52,
+        lose: 0,
+        strDiffWeight: 0.012,
+        strDiffClamp: 0.25,
+        varianceMin: 0.94,
+        varianceMax: 1.06,
+        minWinDamage: 20,
+        minDrawDamage: 10
+      },
+
+      moves: [
+        { id: 'heavy',  name: '猛攻', beats: 'guard',  hint: '破守勢', enemyWeight: 0.36 },
+        { id: 'guard',  name: '守勢', beats: 'thrust', hint: '剋突刺', enemyWeight: 0.32 },
+        { id: 'thrust', name: '突刺', beats: 'heavy',  hint: '剋猛攻', enemyWeight: 0.32 }
+      ],
+
+      rewards: {
+        win: {
+          challengerHpDelta: 30,
+          targetHpDelta: -70,
+          challengerMorale: 18,
+          allyTeamMorale: 12,
+          targetMorale: -22,
+          enemyTeamMorale: -12
+        },
+        lose: {
+          challengerHpDelta: -40,
+          targetHpDelta: 20,
+          challengerMorale: -16,
+          allyTeamMorale: -10,
+          targetMorale: 14,
+          enemyTeamMorale: 8
+        },
+        draw: {
+          challengerHpDelta: 0,
+          targetHpDelta: 0,
+          challengerMorale: 6,
+          allyTeamMorale: 3,
+          targetMorale: 4,
+          enemyTeamMorale: 2
+        }
+      },
+
+      lines: {
+        open: {
+          ally: {
+            shin: '「縛虎申！由我信來砍下你的首級！」',
+            kyokai: '「巫舞將起……一決勝負吧。」',
+            default: '「敢與我飛信隊一騎討嗎！放馬過來！」'
+          },
+          enemy: {
+            bakukoshin: '「哼，無名小卒也敢叫陣？老夫一刀劈了你！」',
+            default: '「休得狂妄！接本將一招！」'
+          }
+        },
+        clash: {
+          heavy:  '全力劈斬，勢如破竹！',
+          guard:  '沉肩架盾，以靜制動！',
+          thrust: '疾電突進，直取要害！'
+        },
+        finish: {
+          playerWin: {
+            ally: '「贏了！這就是飛信隊的氣魄！」',
+            enemy: '「可惡……竟然被這小子壓制了！」'
+          },
+          enemyWin: {
+            ally: '「唔……好沉重的刀勢……」',
+            enemy: '「哈哈！憑你們還不夠格！」'
+          },
+          draw: {
+            ally: '「旗鼓相當……下次定分勝負！」',
+            enemy: '「有點本事，暫且記下你的名字！」'
+          }
+        }
+      }
+    };
+
     const SAVE_KEY = `${GAME_CONFIG.savePrefix}_save`;
     const PREFS_KEY = `${GAME_CONFIG.savePrefix}_prefs`;
 
@@ -1374,7 +2064,9 @@
         debuff: () => { tone(360, 0.08, 'square', 0.05); tone(260, 0.09, 'square', 0.05, 0.07); tone(180, 0.14, 'square', 0.05, 0.14); },
         formation: () => { tone(392, 0.06, 'square', 0.045); tone(523, 0.09, 'square', 0.045, 0.06); },
         victory: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', 0.055, i * 0.11)); },
-        defeat: () => { [330, 294, 247, 196].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.05, i * 0.14)); }
+        defeat: () => { [330, 294, 247, 196].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.05, i * 0.14)); },
+        duelStart: () => { [294, 392, 587].forEach((f, i) => tone(f, 0.11, 'square', 0.055, i * 0.075)); },
+        duelClash: () => { tone(420, 0.06, 'sawtooth', 0.055); tone(310, 0.08, 'square', 0.05, 0.05); }
       };
     })();
 
@@ -1401,7 +2093,31 @@
       openDrawer: null
     };
 
-    window[GAME_CONFIG.namespace] = { config: GAME_CONFIG, state };
+    const duelState = {
+      active: false,
+      challengerId: null,
+      targetId: null,
+      round: 1,
+      maxRounds: DUEL_CONFIG.maxRounds,
+      playerWins: 0,
+      enemyWins: 0,
+      log: [],
+      locked: false,
+      usedCount: 0,
+      playerHp: 0,
+      playerMaxHp: 0,
+      enemyHp: 0,
+      enemyMaxHp: 0,
+      lastPlayerMove: null,
+      lastEnemyMove: null,
+      lastResult: null,
+      finished: false,
+      winner: null,
+      allyQuote: '',
+      enemyQuote: ''
+    };
+
+    window[GAME_CONFIG.namespace] = { config: GAME_CONFIG, duelConfig: DUEL_CONFIG, state, duelState };
 
     /* =======================================================================
        四、DOM 快取參考
@@ -1437,6 +2153,8 @@
       logList: document.getElementById('log-list'),
       logTargetHint: document.getElementById('log-target-hint'),
 
+      btnDuelEntry: document.getElementById('btn-duel-entry'),
+      duelEntrySub: document.getElementById('duel-entry-sub'),
       cmdGrid: document.getElementById('cmd-grid'),
       cmdAttackTarget: document.getElementById('cmd-attack-target'),
       cmdSpHint: document.getElementById('cmd-sp-hint'),
@@ -1448,6 +2166,33 @@
       drawerSub: document.getElementById('drawer-sub'),
       drawerBody: document.getElementById('drawer-body'),
       btnDrawerClose: document.getElementById('btn-drawer-close'),
+
+      duelDialog: document.getElementById('duel-dialog'),
+      duelRoundTag: document.getElementById('duel-round-tag'),
+      duelScorePill: document.getElementById('duel-score-pill'),
+      duelEnemyCard: document.getElementById('duel-enemy-card'),
+      duelEnemyIcon: document.getElementById('duel-enemy-icon'),
+      duelEnemyName: document.getElementById('duel-enemy-name'),
+      duelEnemyStr: document.getElementById('duel-enemy-str'),
+      duelEnemyDots: document.getElementById('duel-enemy-dots'),
+      duelEnemyHpFill: document.getElementById('duel-enemy-hp-fill'),
+      duelEnemyHpText: document.getElementById('duel-enemy-hp-text'),
+      duelEnemyMove: document.getElementById('duel-enemy-move'),
+      duelEnemyQuote: document.getElementById('duel-enemy-quote'),
+      duelClashBadge: document.getElementById('duel-clash-badge'),
+      duelAllyCard: document.getElementById('duel-ally-card'),
+      duelAllyIcon: document.getElementById('duel-ally-icon'),
+      duelAllyName: document.getElementById('duel-ally-name'),
+      duelAllyStr: document.getElementById('duel-ally-str'),
+      duelAllyDots: document.getElementById('duel-ally-dots'),
+      duelAllyHpFill: document.getElementById('duel-ally-hp-fill'),
+      duelAllyHpText: document.getElementById('duel-ally-hp-text'),
+      duelAllyMove: document.getElementById('duel-ally-move'),
+      duelAllyQuote: document.getElementById('duel-ally-quote'),
+      duelLogBox: document.getElementById('duel-log-box'),
+      duelActions: document.getElementById('duel-actions'),
+      duelFinishBar: document.getElementById('duel-finish-bar'),
+      btnDuelFinish: document.getElementById('btn-duel-finish'),
 
       resultOverlay: document.getElementById('result-overlay'),
       resultTitle: document.getElementById('result-title'),
@@ -1510,6 +2255,31 @@
       }
     }
 
+    function resetDuelState(resetUsedCount = true) {
+      duelState.active = false;
+      duelState.challengerId = null;
+      duelState.targetId = null;
+      duelState.round = 1;
+      duelState.maxRounds = DUEL_CONFIG.maxRounds;
+      duelState.playerWins = 0;
+      duelState.enemyWins = 0;
+      duelState.log = [];
+      duelState.locked = false;
+      if (resetUsedCount) duelState.usedCount = 0;
+      duelState.playerHp = 0;
+      duelState.playerMaxHp = 0;
+      duelState.enemyHp = 0;
+      duelState.enemyMaxHp = 0;
+      duelState.lastPlayerMove = null;
+      duelState.lastEnemyMove = null;
+      duelState.lastResult = null;
+      duelState.finished = false;
+      duelState.winner = null;
+      duelState.allyQuote = '';
+      duelState.enemyQuote = '';
+      if (DOM.duelDialog && DOM.duelDialog.open) DOM.duelDialog.close();
+    }
+
     function saveProgress(showToast = true) {
       try {
         const payload = {
@@ -1526,7 +2296,8 @@
           allies: state.allies,
           enemies: state.enemies,
           items: state.items,
-          logs: state.logs.slice(-GAME_CONFIG.stage.maxLogEntries)
+          logs: state.logs.slice(-GAME_CONFIG.stage.maxLogEntries),
+          duelUsedCount: duelState.usedCount
         };
         localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
         if (showToast) flashSaveToast();
@@ -1581,6 +2352,7 @@
       state.phase = 'player';
       state.isResolving = false;
       state.openDrawer = null;
+      resetDuelState(true);
 
       addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰！點擊敵軍列可切換鎖定目標。`, 'sys');
       addLog(`第 1 回合開始，請指揮飛信隊迎戰魏軍！`, 'sys');
@@ -1617,6 +2389,10 @@
       state.phase = 'player';
       state.isResolving = false;
       state.openDrawer = null;
+      resetDuelState(true);
+      duelState.usedCount = typeof saved.duelUsedCount === 'number'
+        ? clamp(saved.duelUsedCount, 0, DUEL_CONFIG.maxUsesPerBattle)
+        : 0;
 
       ensureValidLockedTarget();
       advanceActiveAllyCursor();
@@ -1634,6 +2410,7 @@
       state.sessionId += 1;
       state.screen = 'title';
       state.isResolving = false;
+      resetDuelState(false);
       closeDrawer(false);
       DOM.resultOverlay.classList.add('hidden');
       DOM.battleScreen.classList.add('hidden');
@@ -2173,6 +2950,451 @@
     }
 
     /* =======================================================================
+       九之二、一騎討（單挑）系統（轉向保留 duelState、防連點、結算回寫存檔）
+       ======================================================================= */
+    function isDuelEligibleEnemy(unit) {
+      return Boolean(
+        unit &&
+        unit.hp > 0 &&
+        (unit.icon === 'boss' || unit.isGeneral || DUEL_CONFIG.eligibleEnemyIds.includes(unit.id))
+      );
+    }
+
+    function isDuelEligibleAlly(unit) {
+      return Boolean(
+        unit &&
+        unit.hp > 0 &&
+        unit.isGeneral !== false &&
+        DUEL_CONFIG.eligibleAllyIds.includes(unit.id)
+      );
+    }
+
+    function getDuelChallenger() {
+      const active = getActiveAlly();
+      if (isDuelEligibleAlly(active)) return active;
+      return state.allies.find(isDuelEligibleAlly) || null;
+    }
+
+    function getDuelMove(moveId) {
+      return DUEL_CONFIG.moves.find((m) => m.id === moveId) || DUEL_CONFIG.moves[0];
+    }
+
+    function pickDuelEnemyMove() {
+      const total = DUEL_CONFIG.moves.reduce((sum, m) => sum + (m.enemyWeight || 1), 0);
+      let roll = Math.random() * total;
+      for (const move of DUEL_CONFIG.moves) {
+        roll -= (move.enemyWeight || 1);
+        if (roll <= 0) return move;
+      }
+      return DUEL_CONFIG.moves[0];
+    }
+
+    function getDuelEntryStatus() {
+      const target = ensureValidLockedTarget();
+      const challenger = getDuelChallenger();
+      const remaining = Math.max(0, DUEL_CONFIG.maxUsesPerBattle - duelState.usedCount);
+
+      if (duelState.active) {
+        return { canStart: false, challenger, target, remaining, subText: '單挑進行中' };
+      }
+      if (remaining <= 0) {
+        return {
+          canStart: false,
+          challenger,
+          target,
+          remaining,
+          subText: `本戰役已達上限 (${duelState.usedCount}/${DUEL_CONFIG.maxUsesPerBattle})`
+        };
+      }
+      if (!isDuelEligibleEnemy(target)) {
+        return { canStart: false, challenger, target, remaining, subText: '請鎖定敵將（如縛虎申）' };
+      }
+      if (!challenger) {
+        return { canStart: false, challenger, target, remaining, subText: '我方無可用武將' };
+      }
+      if (state.isResolving || state.phase !== 'player') {
+        return { canStart: false, challenger, target, remaining, subText: '行動結算中' };
+      }
+      return {
+        canStart: true,
+        challenger,
+        target,
+        remaining,
+        subText: `${challenger.name} vs ${target.name}・剩 ${remaining}/${DUEL_CONFIG.maxUsesPerBattle}`
+      };
+    }
+
+    function pushDuelLog(text, type = 'sys') {
+      duelState.log.push({ text, type });
+      if (duelState.log.length > 12) duelState.log.shift();
+    }
+
+    function triggerDuelCardAnim(cardEl, className, duration = 400) {
+      if (!cardEl) return;
+      cardEl.classList.remove('is-hit', 'is-crit-hit', 'is-lunge-up', 'is-lunge-down');
+      void cardEl.offsetWidth;
+      cardEl.classList.add(className);
+      setTimeout(() => cardEl.classList.remove(className), duration);
+    }
+
+    function renderDuelDots(container, wins) {
+      const needed = DUEL_CONFIG.winsNeeded;
+      let html = '';
+      for (let i = 0; i < needed; i += 1) {
+        html += `<span class="duel-win-dot ${i < wins ? 'on' : ''}"></span>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderDuelHpBar(fillEl, textEl, hp, maxHp) {
+      const pct = clamp(maxHp > 0 ? (hp / maxHp) * 100 : 0, 0, 100);
+      fillEl.style.width = `${pct}%`;
+      fillEl.classList.toggle('mid', pct <= 55 && pct > 25);
+      fillEl.classList.toggle('low', pct <= 25);
+      textEl.textContent = `${hp}/${maxHp}`;
+    }
+
+    function renderDuelControls() {
+      const disableMoves = !duelState.active || duelState.locked || duelState.finished;
+      DOM.duelActions.classList.toggle('hidden', duelState.finished);
+      DOM.duelFinishBar.classList.toggle('hidden', !duelState.finished);
+      DOM.duelActions.querySelectorAll('.duel-move-btn').forEach((btn) => {
+        btn.disabled = disableMoves;
+      });
+      DOM.btnDuelFinish.disabled = !duelState.finished || duelState.locked;
+    }
+
+    function renderDuelModal() {
+      if (!duelState.active) return;
+      const challenger = getUnitById(duelState.challengerId);
+      const target = getUnitById(duelState.targetId);
+      if (!challenger || !target) return;
+
+      DOM.duelRoundTag.textContent = duelState.finished
+        ? '勝負已分'
+        : `第 ${duelState.round} / ${duelState.maxRounds} 合`;
+      DOM.duelScorePill.textContent = `我 ${duelState.playerWins} : ${duelState.enemyWins} 敵`;
+
+      DOM.duelEnemyIcon.innerHTML = PIXEL_ICONS[target.icon] || PIXEL_ICONS.boss;
+      DOM.duelEnemyName.textContent = target.name;
+      DOM.duelEnemyStr.textContent = `武 ${target.str}`;
+      renderDuelDots(DOM.duelEnemyDots, duelState.enemyWins);
+      renderDuelHpBar(DOM.duelEnemyHpFill, DOM.duelEnemyHpText, duelState.enemyHp, duelState.enemyMaxHp);
+
+      DOM.duelAllyIcon.innerHTML = PIXEL_ICONS[challenger.icon] || PIXEL_ICONS.sword;
+      DOM.duelAllyName.textContent = challenger.name;
+      DOM.duelAllyStr.textContent = `武 ${challenger.str}`;
+      renderDuelDots(DOM.duelAllyDots, duelState.playerWins);
+      renderDuelHpBar(DOM.duelAllyHpFill, DOM.duelAllyHpText, duelState.playerHp, duelState.playerMaxHp);
+
+      const enemyMoveObj = duelState.lastEnemyMove ? getDuelMove(duelState.lastEnemyMove) : null;
+      const allyMoveObj = duelState.lastPlayerMove ? getDuelMove(duelState.lastPlayerMove) : null;
+
+      DOM.duelEnemyMove.textContent = enemyMoveObj ? enemyMoveObj.name : '待命';
+      DOM.duelEnemyMove.className = `duel-move-badge ${enemyMoveObj ? enemyMoveObj.id : ''}`;
+      DOM.duelAllyMove.textContent = allyMoveObj ? allyMoveObj.name : '待命';
+      DOM.duelAllyMove.className = `duel-move-badge ${allyMoveObj ? allyMoveObj.id : ''}`;
+
+      DOM.duelEnemyQuote.textContent = duelState.enemyQuote;
+      DOM.duelAllyQuote.textContent = duelState.allyQuote;
+
+      if (duelState.finished) {
+        if (duelState.winner === 'player') {
+          DOM.duelClashBadge.textContent = `★ 一騎討勝利！${challenger.name} 技壓 ${target.name}！`;
+          DOM.duelClashBadge.className = 'duel-clash-badge win';
+        } else if (duelState.winner === 'enemy') {
+          DOM.duelClashBadge.textContent = `✕ 一騎討敗陣！${challenger.name} 不敵 ${target.name}…`;
+          DOM.duelClashBadge.className = 'duel-clash-badge lose';
+        } else {
+          DOM.duelClashBadge.textContent = `＝ 旗鼓相當！雙方各退一步，平手收場`;
+          DOM.duelClashBadge.className = 'duel-clash-badge draw';
+        }
+      } else if (duelState.lastResult === 'player') {
+        DOM.duelClashBadge.textContent = `我方得勢！【${allyMoveObj.name}】壓制【${enemyMoveObj.name}】`;
+        DOM.duelClashBadge.className = 'duel-clash-badge win';
+      } else if (duelState.lastResult === 'enemy') {
+        DOM.duelClashBadge.textContent = `敵將佔優！【${enemyMoveObj.name}】克制【${allyMoveObj.name}】`;
+        DOM.duelClashBadge.className = 'duel-clash-badge lose';
+      } else if (duelState.lastResult === 'draw') {
+        DOM.duelClashBadge.textContent = `兵刃相交！【${allyMoveObj.name}】對撞，雙方互損！`;
+        DOM.duelClashBadge.className = 'duel-clash-badge draw';
+      } else {
+        DOM.duelClashBadge.textContent = '請擇一招式・先勝兩合或兵力歸零決勝';
+        DOM.duelClashBadge.className = 'duel-clash-badge';
+      }
+
+      const visibleLogs = duelState.log.slice(-3);
+      DOM.duelLogBox.innerHTML = visibleLogs
+        .map((entry) => `<div class="duel-log-line ${entry.type}">${entry.text}</div>`)
+        .join('');
+
+      renderDuelControls();
+    }
+
+    function openDuelModal() {
+      const status = getDuelEntryStatus();
+      if (!status.canStart) return;
+
+      closeDrawer(false);
+      const { challenger, target } = status;
+
+      duelState.active = true;
+      duelState.challengerId = challenger.id;
+      duelState.targetId = target.id;
+      duelState.round = 1;
+      duelState.maxRounds = DUEL_CONFIG.maxRounds;
+      duelState.playerWins = 0;
+      duelState.enemyWins = 0;
+      duelState.log = [];
+      duelState.locked = false;
+      duelState.usedCount += 1;
+      duelState.playerHp = challenger.hp;
+      duelState.playerMaxHp = challenger.maxHp;
+      duelState.enemyHp = target.hp;
+      duelState.enemyMaxHp = target.maxHp;
+      duelState.lastPlayerMove = null;
+      duelState.lastEnemyMove = null;
+      duelState.lastResult = null;
+      duelState.finished = false;
+      duelState.winner = null;
+      duelState.allyQuote = DUEL_CONFIG.lines.open.ally[challenger.id] || DUEL_CONFIG.lines.open.ally.default;
+      duelState.enemyQuote = DUEL_CONFIG.lines.open.enemy[target.id] || DUEL_CONFIG.lines.open.enemy.default;
+
+      pushDuelLog(`一騎討開戰！${challenger.name}（武${challenger.str}）單挑 ${target.name}（武${target.str}）！`, 'sys');
+      RetroSFX.duelStart();
+
+      updateCommandButtons();
+      renderDuelModal();
+      if (!DOM.duelDialog.open) DOM.duelDialog.showModal();
+    }
+
+    async function handleDuelMove(moveId) {
+      if (!duelState.active || duelState.locked || duelState.finished) return;
+
+      const challenger = getUnitById(duelState.challengerId);
+      const target = getUnitById(duelState.targetId);
+      if (!challenger || !target) return;
+
+      const sessionId = state.sessionId;
+      duelState.locked = true;
+      renderDuelControls();
+
+      const playerMove = getDuelMove(moveId);
+      const enemyMove = pickDuelEnemyMove();
+      const mult = DUEL_CONFIG.multipliers;
+
+      let outcome = 'draw';
+      if (playerMove.beats === enemyMove.id) outcome = 'player';
+      else if (enemyMove.beats === playerMove.id) outcome = 'enemy';
+
+      const allyMod = 1 + clamp((challenger.str - target.str) * mult.strDiffWeight, -mult.strDiffClamp, mult.strDiffClamp);
+      const enemyMod = 1 + clamp((target.str - challenger.str) * mult.strDiffWeight, -mult.strDiffClamp, mult.strDiffClamp);
+      const variance = randRange(mult.varianceMin, mult.varianceMax);
+
+      let enemyDmg = 0;
+      let playerDmg = 0;
+
+      if (outcome === 'player') {
+        enemyDmg = Math.max(mult.minWinDamage, Math.round(challenger.str * mult.baseDamageScale * allyMod * mult.win * variance));
+        duelState.enemyHp = Math.max(0, duelState.enemyHp - enemyDmg);
+        duelState.playerWins += 1;
+        RetroSFX.crit();
+        triggerDuelCardAnim(DOM.duelAllyCard, 'is-lunge-up', 260);
+        triggerDuelCardAnim(DOM.duelEnemyCard, 'is-crit-hit', 420);
+        pushDuelLog(
+          `第${duelState.round}合：${challenger.name}【${playerMove.name}】破【${enemyMove.name}】，${target.name} -${enemyDmg} 兵力！`,
+          'win'
+        );
+      } else if (outcome === 'enemy') {
+        playerDmg = Math.max(mult.minWinDamage, Math.round(target.str * mult.baseDamageScale * enemyMod * mult.win * variance));
+        duelState.playerHp = Math.max(0, duelState.playerHp - playerDmg);
+        duelState.enemyWins += 1;
+        RetroSFX.hit();
+        triggerDuelCardAnim(DOM.duelEnemyCard, 'is-lunge-down', 260);
+        triggerDuelCardAnim(DOM.duelAllyCard, 'is-hit', 360);
+        pushDuelLog(
+          `第${duelState.round}合：${target.name}【${enemyMove.name}】壓制【${playerMove.name}】，${challenger.name} -${playerDmg} 兵力！`,
+          'lose'
+        );
+      } else {
+        enemyDmg = Math.max(mult.minDrawDamage, Math.round(challenger.str * mult.baseDamageScale * mult.draw * variance));
+        playerDmg = Math.max(mult.minDrawDamage, Math.round(target.str * mult.baseDamageScale * mult.draw * variance));
+        duelState.enemyHp = Math.max(0, duelState.enemyHp - enemyDmg);
+        duelState.playerHp = Math.max(0, duelState.playerHp - playerDmg);
+        RetroSFX.duelClash();
+        triggerDuelCardAnim(DOM.duelEnemyCard, 'is-hit', 340);
+        triggerDuelCardAnim(DOM.duelAllyCard, 'is-hit', 340);
+        pushDuelLog(
+          `第${duelState.round}合：雙方皆使【${playerMove.name}】硬碰！${target.name} -${enemyDmg}／${challenger.name} -${playerDmg}`,
+          'draw'
+        );
+      }
+
+      duelState.lastPlayerMove = playerMove.id;
+      duelState.lastEnemyMove = enemyMove.id;
+      duelState.lastResult = outcome;
+      duelState.allyQuote = DUEL_CONFIG.lines.clash[playerMove.id];
+      duelState.enemyQuote = DUEL_CONFIG.lines.clash[enemyMove.id];
+      renderDuelModal();
+
+      await sleep(DUEL_CONFIG.resolveDelayMs);
+      if (sessionId !== state.sessionId || !duelState.active) return;
+
+      const enemyKo = duelState.enemyHp <= 0;
+      const playerKo = duelState.playerHp <= 0;
+      const reachedWinCap = duelState.playerWins >= DUEL_CONFIG.winsNeeded || duelState.enemyWins >= DUEL_CONFIG.winsNeeded;
+      const reachedMaxRound = duelState.round >= duelState.maxRounds;
+
+      if (enemyKo || playerKo || reachedWinCap || reachedMaxRound) {
+        let winner = 'draw';
+        if (enemyKo && !playerKo) winner = 'player';
+        else if (playerKo && !enemyKo) winner = 'enemy';
+        else if (enemyKo && playerKo) winner = 'draw';
+        else if (duelState.playerWins > duelState.enemyWins) winner = 'player';
+        else if (duelState.enemyWins > duelState.playerWins) winner = 'enemy';
+
+        duelState.finished = true;
+        duelState.winner = winner;
+        duelState.locked = false;
+
+        if (winner === 'player') {
+          duelState.allyQuote = DUEL_CONFIG.lines.finish.playerWin.ally;
+          duelState.enemyQuote = DUEL_CONFIG.lines.finish.playerWin.enemy;
+          pushDuelLog(`【結算】${challenger.name} 勝出！我軍士氣大振、敵陣動搖！`, 'win');
+          RetroSFX.victory();
+        } else if (winner === 'enemy') {
+          duelState.allyQuote = DUEL_CONFIG.lines.finish.enemyWin.ally;
+          duelState.enemyQuote = DUEL_CONFIG.lines.finish.enemyWin.enemy;
+          pushDuelLog(`【結算】${target.name} 佔得上風，我軍士氣受挫！`, 'lose');
+          RetroSFX.defeat();
+        } else {
+          duelState.allyQuote = DUEL_CONFIG.lines.finish.draw.ally;
+          duelState.enemyQuote = DUEL_CONFIG.lines.finish.draw.enemy;
+          pushDuelLog(`【結算】雙方勢均力敵，各返本陣重整旗鼓！`, 'draw');
+          RetroSFX.formation();
+        }
+
+        renderDuelModal();
+        DOM.btnDuelFinish.focus();
+      } else {
+        duelState.round += 1;
+        duelState.locked = false;
+        renderDuelModal();
+      }
+    }
+
+    async function settleAndCloseDuel() {
+      if (!duelState.active || !duelState.finished || duelState.locked) return;
+
+      duelState.locked = true;
+      const sessionId = state.sessionId;
+      const challenger = getUnitById(duelState.challengerId);
+      const target = getUnitById(duelState.targetId);
+      const winner = duelState.winner;
+      const rewardKey = winner === 'player' ? 'win' : winner === 'enemy' ? 'lose' : 'draw';
+      const reward = DUEL_CONFIG.rewards[rewardKey];
+      const finalPlayerWins = duelState.playerWins;
+      const finalEnemyWins = duelState.enemyWins;
+      const duelEndAllyHp = duelState.playerHp;
+      const duelEndEnemyHp = duelState.enemyHp;
+
+      if (challenger && target) {
+        const beforeAllyHp = challenger.hp;
+        const beforeEnemyHp = target.hp;
+
+        if (winner === 'player') {
+          challenger.hp = clamp(duelEndAllyHp + reward.challengerHpDelta, 1, challenger.maxHp);
+          target.hp = clamp(duelEndEnemyHp + reward.targetHpDelta, 0, target.maxHp);
+        } else if (winner === 'enemy') {
+          challenger.hp = clamp(duelEndAllyHp + reward.challengerHpDelta, 0, challenger.maxHp);
+          target.hp = clamp(duelEndEnemyHp + reward.targetHpDelta, 1, target.maxHp);
+        } else {
+          challenger.hp = clamp(duelEndAllyHp + reward.challengerHpDelta, 0, challenger.maxHp);
+          target.hp = clamp(duelEndEnemyHp + reward.targetHpDelta, 0, target.maxHp);
+        }
+
+        if (challenger.hp > 0) adjustMorale(challenger, reward.challengerMorale);
+        state.allies.forEach((a) => {
+          if (a.hp > 0 && a.id !== challenger.id) adjustMorale(a, reward.allyTeamMorale);
+        });
+
+        if (target.hp > 0) adjustMorale(target, reward.targetMorale);
+        state.enemies.forEach((e) => {
+          if (e.hp > 0 && e.id !== target.id) adjustMorale(e, reward.enemyTeamMorale);
+        });
+
+        if (target.hp === 0) {
+          state.enemies.forEach((e) => {
+            if (e.hp > 0) adjustMorale(e, -GAME_CONFIG.combat.moraleLossOnAllyFall);
+          });
+          ensureValidLockedTarget();
+        }
+        if (challenger.hp === 0) {
+          state.allies.forEach((a) => {
+            if (a.hp > 0) adjustMorale(a, -GAME_CONFIG.combat.moraleLossOnAllyFall);
+          });
+        }
+
+        const allyHpDiff = challenger.hp - beforeAllyHp;
+        const enemyHpDiff = target.hp - beforeEnemyHp;
+        const outcomeLabel = winner === 'player' ? '勝' : winner === 'enemy' ? '敗' : '平';
+        const logType = winner === 'player' ? 'crit' : winner === 'enemy' ? 'enemy' : 'sys';
+
+        addLog(
+          `【一騎討・${outcomeLabel}】${challenger.name} vs ${target.name}（${finalPlayerWins}:${finalEnemyWins}）｜${challenger.name} 兵力 ${beforeAllyHp}→${challenger.hp}、${target.name} 兵力 ${beforeEnemyHp}→${target.hp}，全軍士氣變動！`,
+          logType
+        );
+
+        if (target.hp === 0) {
+          addLog(`${target.name} 在一騎討中重創潰散，退出戰線！`, 'crit');
+        }
+        if (challenger.hp === 0) {
+          addLog(`${challenger.name} 在一騎討中力竭退場！`, 'enemy');
+        }
+
+        if (DOM.duelDialog.open) DOM.duelDialog.close();
+        resetDuelState(false);
+
+        triggerCenterFx(
+          winner === 'player' ? '單挑大勝！' : winner === 'enemy' ? '單挑受挫' : '單挑平手',
+          winner === 'player' ? 'crit' : winner === 'enemy' ? 'debuff' : 'form'
+        );
+        if (enemyHpDiff < 0) {
+          triggerUnitAnimation(target.id, winner === 'player' ? 'is-crit-hit' : 'is-hit', 420);
+          spawnFloatingText(target.id, `${enemyHpDiff}`, winner === 'player' ? 'crit' : 'dmg');
+        }
+        if (allyHpDiff < 0) {
+          triggerUnitAnimation(challenger.id, 'is-hit', 360);
+          spawnFloatingText(challenger.id, `${allyHpDiff}`, 'dmg');
+        } else if (allyHpDiff > 0) {
+          triggerUnitAnimation(challenger.id, 'is-healed', 420);
+          spawnFloatingText(challenger.id, `+${allyHpDiff}`, 'heal');
+        }
+
+        if (!state.actedAllyIds.includes(challenger.id)) {
+          state.actedAllyIds.push(challenger.id);
+        }
+      } else {
+        if (DOM.duelDialog.open) DOM.duelDialog.close();
+        resetDuelState(false);
+      }
+
+      if (checkBattleOutcome()) return;
+
+      const hasMoreAllies = advanceActiveAllyCursor();
+      saveProgress(true);
+      renderAll();
+
+      if (!hasMoreAllies) {
+        state.isResolving = true;
+        updateCommandButtons();
+        await sleep(420);
+        if (sessionId !== state.sessionId) return;
+        await runEnemyPhase(sessionId);
+      }
+    }
+
+    /* =======================================================================
        十、DOM 差量渲染
        ======================================================================= */
     function buildUnitRowsOnce() {
@@ -2305,8 +3527,12 @@
     }
 
     function updateCommandButtons() {
-      const disabled = state.isResolving || state.phase !== 'player';
+      const disabled = state.isResolving || state.phase !== 'player' || duelState.active;
       DOM.cmdGrid.querySelectorAll('.cmd-btn').forEach((btn) => { btn.disabled = disabled; });
+
+      const duelStatus = getDuelEntryStatus();
+      DOM.btnDuelEntry.disabled = !duelStatus.canStart;
+      DOM.duelEntrySub.textContent = duelStatus.subText;
     }
 
     function renderLogs() {
@@ -2344,6 +3570,27 @@
     DOM.btnDrawerClose.addEventListener('click', () => closeDrawer(true));
     DOM.drawerBackdrop.addEventListener('click', (e) => { if (e.target === DOM.drawerBackdrop) closeDrawer(true); });
 
+    DOM.btnDuelEntry.addEventListener('click', () => openDuelModal());
+    DOM.duelActions.addEventListener('click', (e) => {
+      const btn = e.target.closest('.duel-move-btn');
+      if (!btn || btn.disabled) return;
+      handleDuelMove(btn.dataset.move);
+    });
+    DOM.btnDuelFinish.addEventListener('click', () => {
+      RetroSFX.click();
+      settleAndCloseDuel();
+    });
+    DOM.duelDialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      if (!duelState.active) return;
+      if (duelState.finished) {
+        settleAndCloseDuel();
+      } else {
+        DOM.duelClashBadge.textContent = '單挑進行中，請分出勝負！';
+        DOM.duelClashBadge.className = 'duel-clash-badge';
+      }
+    });
+
     DOM.cmdGrid.addEventListener('click', (e) => {
       const btn = e.target.closest('.cmd-btn');
       if (!btn || btn.disabled) return;
@@ -2360,7 +3607,7 @@
     DOM.btnResultTitle.addEventListener('click', () => { RetroSFX.click(); returnToTitle(); });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.openDrawer) closeDrawer(true);
+      if (e.key === 'Escape' && state.openDrawer && !duelState.active) closeDrawer(true);
     });
 
     window.addEventListener('resize', () => {
