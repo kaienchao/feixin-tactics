@@ -2985,23 +2985,26 @@
 
     .v2-tabs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 4px;
-      padding: 6px 8px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
+      padding: 5px 6px;
       background: #0d1424;
       border-bottom: 1px solid rgba(240, 244, 255, 0.18);
       flex-shrink: 0;
     }
 
     .v2-tab-btn {
-      padding: 6px 4px;
+      padding: 5px 2px;
       background: #131c31;
       color: var(--text-dim);
       border: 1px solid rgba(240, 244, 255, 0.28);
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 10.5px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .v2-tab-btn.is-active {
@@ -3019,6 +3022,185 @@
       flex-direction: column;
       gap: 8px;
       overscroll-behavior: contain;
+    }
+
+    .title-sub.is-chapter-trigger {
+      cursor: pointer;
+      transition: border-color 0.14s, background-color 0.14s;
+    }
+    .title-sub.is-chapter-trigger:hover {
+      border-color: var(--accent-gold);
+      background: rgba(255, 216, 77, 0.14);
+      color: #fff3b0;
+    }
+
+    /* 八章戰役切換與解謎／隱藏道具提示卡（收斂於 <=92dvh 內捲動） */
+    .campaign-hint-card {
+      padding: 7px 9px;
+      background: rgba(77, 227, 255, 0.08);
+      border: 1px solid rgba(77, 227, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .campaign-hint-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--accent-gold);
+    }
+
+    .campaign-hint-line {
+      font-size: 11px;
+      line-height: 1.38;
+      color: var(--text-main);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .campaign-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .campaign-card {
+      padding: 7px 9px;
+      background: #101729;
+      border: 1px solid rgba(240, 244, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .campaign-card.is-current {
+      border-color: var(--accent-gold);
+      background: #16233e;
+    }
+
+    .campaign-card.is-roadmap {
+      opacity: 0.78;
+      border-style: dashed;
+    }
+
+    .campaign-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .campaign-card-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .campaign-card-meta {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .campaign-node-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .campaign-node-pill {
+      font-size: 10px;
+      padding: 1px 5px;
+      border: 1px solid rgba(240, 244, 255, 0.28);
+      background: #0b1120;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    .campaign-node-pill.is-cleared {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .campaign-node-pill.is-next {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background: rgba(255, 216, 77, 0.12);
+    }
+
+    /* 五丈原機關解謎原生 Modal（嚴格 <=92dvh，直橫式零溢出） */
+    .puzzle-slots {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .puzzle-slot {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--accent-gold);
+      background: #091020;
+      border: 2px solid rgba(240, 244, 255, 0.35);
+    }
+
+    .puzzle-slot.is-filled {
+      border-color: var(--accent-cyan);
+      background: rgba(77, 227, 255, 0.14);
+    }
+
+    .puzzle-pad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .puzzle-dir-btn {
+      min-height: 44px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--text-main);
+      background: #141f38;
+      border: 2px solid rgba(240, 244, 255, 0.45);
+      cursor: pointer;
+    }
+
+    .puzzle-dir-btn.is-hint-glow {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 12px rgba(255, 216, 77, 0.65);
+      color: var(--accent-gold);
+    }
+
+    .puzzle-status {
+      min-height: 18px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--accent-cyan);
+    }
+
+    @media (max-height: 430px) {
+      .puzzle-slot { height: 28px; font-size: 14px; }
+      .puzzle-dir-btn { min-height: 34px; font-size: 13px; }
     }
 
     /* 武將圖鑑卡片 */
@@ -3283,7 +3465,7 @@
         <div class="title-col-left">
           <div class="title-crest" id="title-crest" title="連點 7 下可觸發秘技彩蛋">⚔ <span class="muse-header-badge" id="muse-header-badge">飛信改寫戰國</span> ⚔</div>
           <h1 class="title-logo" id="title-game-name">吞食戰國：飛信傳</h1>
-          <p class="title-sub" id="title-stage-name">蛇甘平原初陣</p>
+          <p class="title-sub is-chapter-trigger" id="title-stage-name" role="button" tabindex="0" title="點擊切換 Ch.1–Ch.8 戰役與查看提示卡">蛇甘平原初陣 ▾</p>
 
           <!-- 動態體素主視覺對峙台 -->
           <div class="title-hero-stage" aria-hidden="true">
@@ -3344,7 +3526,7 @@
     <section id="map-screen" class="hidden" aria-label="蛇甘平原地圖探索">
       <header class="map-hud retro-box">
         <div class="map-hud-left">
-          <span class="hud-title">蛇甘平原</span>
+          <span class="hud-title" id="map-hud-title">蛇甘平原</span>
           <span class="hud-tag zone-camp" id="map-zone-tag">起點營地</span>
           <span class="hud-tag safe-pill" id="map-status-tag">安全區</span>
           <button type="button" class="hud-sw-update-btn hidden" id="btn-map-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
@@ -3693,10 +3875,11 @@
         </form>
       </header>
       <div class="v2-tabs" id="hub-tabs" role="tablist">
+        <button type="button" class="v2-tab-btn" data-tab="campaign" role="tab">🗺 戰役</button>
         <button type="button" class="v2-tab-btn is-active" data-tab="codex" role="tab">📜 圖鑑</button>
         <button type="button" class="v2-tab-btn" data-tab="stickers" role="tab">🏅 貼紙</button>
         <button type="button" class="v2-tab-btn" data-tab="settings" role="tab">⚙ 設定</button>
-        <button type="button" class="v2-tab-btn" data-tab="manual" role="tab">📖 說明書</button>
+        <button type="button" class="v2-tab-btn" data-tab="manual" role="tab">📖 說明</button>
       </div>
       <div class="v2-dlg-body" id="hub-body"></div>
     </dialog>
@@ -3753,6 +3936,33 @@
           <button type="button" class="confirm-btn" id="btn-share-native">📤 一鍵分享</button>
         </div>
         <div class="share-card-status" id="share-card-status" role="status" aria-live="polite"></div>
+      </div>
+    </dialog>
+
+    <!-- 第八章・五丈原破陣機關彈窗（原生 <dialog>，嚴格 <=92dvh） -->
+    <dialog id="puzzle-dialog" class="v2-dialog retro-box" closedby="any" aria-labelledby="puzzle-dialog-title">
+      <header class="v2-dlg-header">
+        <h1 class="v2-dlg-title" id="puzzle-dialog-title">⚡ 五丈原・破陣兵符機關</h1>
+        <form method="dialog">
+          <button type="submit" value="cancel" class="drawer-close-btn">✕ 關閉</button>
+        </form>
+      </header>
+      <div class="v2-dlg-body">
+        <div class="campaign-hint-card">
+          <div class="campaign-hint-head">
+            <span>📜 軍師河了貂口訣提示</span>
+            <span id="puzzle-step-tag">0 / 4</span>
+          </div>
+          <div class="campaign-hint-line" id="puzzle-hint-text">依序輸入口訣方向破解落雷石陣，開啟前往長安城門的通道！</div>
+        </div>
+        <div class="puzzle-slots" id="puzzle-slots" aria-label="已輸入破陣方向"></div>
+        <div class="puzzle-pad" id="puzzle-pad" role="group" aria-label="方向機關按鈕">
+          <button type="button" class="puzzle-dir-btn" data-pdir="up" aria-label="上">▲ 上</button>
+          <button type="button" class="puzzle-dir-btn" data-pdir="down" aria-label="下">▼ 下</button>
+          <button type="button" class="puzzle-dir-btn" data-pdir="left" aria-label="左">◀ 左</button>
+          <button type="button" class="puzzle-dir-btn" data-pdir="right" aria-label="右">▶ 右</button>
+        </div>
+        <div class="puzzle-status" id="puzzle-status" role="status" aria-live="polite">請依序按下 4 道兵符方向！</div>
       </div>
     </dialog>
 
@@ -4284,6 +4494,256 @@
       }
       return chars.slice(0, limit).join('');
     }
+
+    // 八章戰役資料表（Ch.1 完整骨架＋Ch.8 四大節點即時可玩；Ch.2–Ch.7 欄位對齊預留擴充）
+    const CAMPAIGN_CHAPTERS = [
+      {
+        id: 'ch1',
+        order: 1,
+        status: 'playable',
+        title: '第一章・蛇甘平原初陣',
+        shortTitle: 'Ch.1 蛇甘平原',
+        mapTitle: '蛇甘平原',
+        terrain: '丘陵',
+        bossSummary: '縛虎申＋魏重步兵甲/乙＋魏弓手甲/乙',
+        nodes: [
+          { id: 'shakan_boss', type: 'battle', order: 1, label: '東北隘口・縛虎申', x: 830, y: 112, requires: [] }
+        ],
+        hiddenItems: [
+          { id: 'chest_rations', name: '行軍乾糧箱', effect: '軍糧 +3', hint: '南側草叢內搜尋' },
+          { id: 'chest_steed', name: '戰馬鞍具', effect: '移速 +18%・士氣 +12', hint: '北側荒草區搜尋' },
+          { id: 'chest_blade', name: '青銅鍛刃', effect: '全軍武力 +6', hint: '丘陵深草區搜尋' },
+          { id: 'chest_ouki_gold', name: '王騎令旗金箱', effect: '解鎖大將軍王騎', hint: '擊破縛虎申後開隘口後方金箱' }
+        ],
+        puzzleHint: {
+          title: '初陣行軍提示',
+          shortHint: '先搜草叢金寶箱補強戰力，再直攻東北隘口縛虎申！',
+          kidHint: '💡 小軍師提示：跟著領隊旁的發光箭頭走，先撿金寶箱再挑戰縛虎申！'
+        }
+      },
+      {
+        id: 'ch2',
+        order: 2,
+        status: 'roadmap',
+        title: '第二章・馬陽迎擊戰',
+        shortTitle: 'Ch.2 馬陽',
+        mapTitle: '馬陽山谷',
+        terrain: '山林',
+        bossSummary: '趙莊・萬極先鋒＋輕騎伏兵',
+        nodes: [
+          { id: 'mayang_beacon', type: 'puzzle', order: 1, label: '南翼烽火台', requires: [] },
+          { id: 'mayang_boss', type: 'battle', order: 2, label: '馬陽本陣', requires: ['mayang_beacon'] }
+        ],
+        hiddenItems: [
+          { id: 'ch2_bracer', name: '玄鐵護腕', effect: '全軍防禦 +8', hint: '烽火台西側岩縫' },
+          { id: 'ch2_tally', name: '飛信兵符', effect: '最大 SP +10', hint: '林道北側古樹下' }
+        ],
+        puzzleHint: {
+          title: '馬陽烽火提示',
+          shortHint: '先奪南翼高地烽火台，即可削弱敵騎衝鋒威脅。',
+          kidHint: '💡 未來開放：先點亮南邊烽火台再打大魔王！'
+        }
+      },
+      {
+        id: 'ch3',
+        order: 3,
+        status: 'roadmap',
+        title: '第三章・山陽合圍戰',
+        shortTitle: 'Ch.3 山陽',
+        mapTitle: '山陽城郊',
+        terrain: '平原／河岸',
+        bossSummary: '輪虎・廉頗先鋒＋重盾衛',
+        nodes: [
+          { id: 'sanyang_fire', type: 'puzzle', order: 1, label: '三營火計', requires: [] },
+          { id: 'sanyang_boss', type: 'battle', order: 2, label: '輪虎夜襲陣', requires: ['sanyang_fire'] }
+        ],
+        hiddenItems: [
+          { id: 'ch3_scroll', name: '火計竹簡', effect: '火攻傷害 +20%', hint: '河岸棧橋盡頭' },
+          { id: 'ch3_spear', name: '破甲短矛', effect: '對重步兵傷害 +15%', hint: '糧營西南側' }
+        ],
+        puzzleHint: {
+          title: '山陽火計提示',
+          shortHint: '依軍師暗號順風點燃三處糧草營，削弱敵重盾防禦。',
+          kidHint: '💡 未來開放：順著風向點亮三座糧草營！'
+        }
+      },
+      {
+        id: 'ch4',
+        order: 4,
+        status: 'roadmap',
+        title: '第四章・函谷關守衛戰',
+        shortTitle: 'Ch.4 函谷關',
+        mapTitle: '函谷關牆',
+        terrain: '關隘',
+        bossSummary: '汗明・合縱軍先鋒＋攻城隊',
+        nodes: [
+          { id: 'hangu_gates', type: 'puzzle', order: 1, label: '三門聯防', requires: [] },
+          { id: 'hangu_boss', type: 'battle', order: 2, label: '合縱總攻', requires: ['hangu_gates'] }
+        ],
+        hiddenItems: [
+          { id: 'ch4_shield', name: '鐵壁大盾', effect: '淵兵力上限 +120', hint: '中門箭樓後方' },
+          { id: 'ch4_drum', name: '激勵軍鼓', effect: '開場士氣 +15', hint: '右翼鼓台旁' }
+        ],
+        puzzleHint: {
+          title: '函谷聯防提示',
+          shortHint: '關牆三門依「左→中→右」順序支援守軍可解鎖攻城反擊。',
+          kidHint: '💡 未來開放：照左、中、右順序守城門！'
+        }
+      },
+      {
+        id: 'ch5',
+        order: 5,
+        status: 'roadmap',
+        title: '第五章・鄴城糧道戰',
+        shortTitle: 'Ch.5 鄴城',
+        mapTitle: '鄴城外圍',
+        terrain: '密林',
+        bossSummary: '堯雲・趙軍精銳重騎＋連弩營',
+        nodes: [
+          { id: 'ye_stealth', type: 'puzzle', order: 1, label: '密林繞道', requires: [] },
+          { id: 'ye_boss', type: 'battle', order: 2, label: '糧道決戰', requires: ['ye_stealth'] }
+        ],
+        hiddenItems: [
+          { id: 'ch5_quiver', name: '連弩箭匣', effect: '總攻擊連擊率提升', hint: '北側密林深處' },
+          { id: 'ch5_elixir', name: '行軍秘藥', effect: '軍糧回復量 +30%', hint: '斷糧車隊殘骸' }
+        ],
+        puzzleHint: {
+          title: '鄴城繞行提示',
+          shortHint: '繞行北側密林避開重騎巡邏圈，直擊敵軍糧車。',
+          kidHint: '💡 未來開放：走北邊樹林偷襲敵軍糧車！'
+        }
+      },
+      {
+        id: 'ch6',
+        order: 6,
+        status: 'roadmap',
+        title: '第六章・朱海平原決戰',
+        shortTitle: 'Ch.6 朱海平原',
+        mapTitle: '朱海平原',
+        terrain: '草原',
+        bossSummary: '馬南慈・本陣兩翼精銳',
+        nodes: [
+          { id: 'shukai_wings', type: 'battle', order: 1, label: '兩翼傳令兵', requires: [] },
+          { id: 'shukai_boss', type: 'battle', order: 2, label: '朱海中軍決戰', requires: ['shukai_wings'] }
+        ],
+        hiddenItems: [
+          { id: 'ch6_banner', name: '覺醒軍旗', effect: '全軍高士氣加成強化', hint: '右翼高坡旗桿下' },
+          { id: 'ch6_charm', name: '蚩尤護符', effect: '羌瘣暴擊率 +15%', hint: '營帳北角暗箱' }
+        ],
+        puzzleHint: {
+          title: '朱海破陣提示',
+          shortHint: '先擊破兩翼傳令兵中斷敵軍陣型加成，再直取中軍。',
+          kidHint: '💡 未來開放：先打傳令兵再衝向大本營！'
+        }
+      },
+      {
+        id: 'ch7',
+        order: 7,
+        status: 'roadmap',
+        title: '第七章・咸陽東進戰',
+        shortTitle: 'Ch.7 咸陽東進',
+        mapTitle: '東進官道',
+        terrain: '峽谷',
+        bossSummary: '龐煖・武神攔道陣',
+        nodes: [
+          { id: 'east_duel', type: 'battle', order: 1, label: '武神試煉關', requires: [] }
+        ],
+        hiddenItems: [
+          { id: 'ch7_sword', name: '神鐵長劍', effect: '信武力 +8', hint: '峽谷石碑背面' },
+          { id: 'ch7_jade', name: '回氣玉佩', effect: '每回合 SP 回復 +4', hint: '驛站古井旁' }
+        ],
+        puzzleHint: {
+          title: '破武神提示',
+          shortHint: '集結士氣滿百再啟一騎討，可擊破武神霸體減傷！',
+          kidHint: '💡 未來開放：士氣滿滿再用一騎討就打得贏！'
+        }
+      },
+      {
+        id: 'ch8',
+        order: 8,
+        status: 'playable',
+        title: '第八章・決戰洛陽（終章）',
+        shortTitle: 'Ch.8 決戰洛陽',
+        mapTitle: '關中洛陽',
+        terrain: '城關／古道',
+        bossSummary: '渭水關→五丈原機關→長安→洛陽雙戰（雙戟副帥→李牧幻影）',
+        nodes: [
+          {
+            id: 'weishui_pass',
+            type: 'battle',
+            order: 1,
+            label: '渭水關',
+            x: 245,
+            y: 410,
+            requires: [],
+            terrain: '關隘',
+            bossTitle: '渭水關守將・魏武卒統帥',
+            bossQuote: '「想踏入關中？先問過我渭水關鐵壁大軍！」',
+            bossDesc: '第八章首戰！擊破渭水關守軍可開啟暗格取得「金仙軍糧丸」（全軍兵力＋SP 回滿）並推進至五丈原！',
+            hpScale: 1.04,
+            strBonus: 2,
+            rewardItemId: 'ch8_jinxian',
+            rewardDesc: '金仙軍糧丸：全軍兵力與 SP 完全回復！'
+          },
+          {
+            id: 'wuzhang_puzzle',
+            type: 'puzzle',
+            order: 2,
+            label: '五丈原機關',
+            x: 465,
+            y: 295,
+            requires: ['weishui_pass'],
+            sequence: ['up', 'up', 'down', 'right'],
+            rewardItemId: 'ch8_thunder',
+            rewardDesc: '破雷寶玉：解除落雷石陣＋全軍軍功 +80 EXP！'
+          },
+          {
+            id: 'changan_gate',
+            type: 'battle',
+            order: 3,
+            label: '長安城門',
+            x: 660,
+            y: 235,
+            requires: ['wuzhang_puzzle'],
+            terrain: '城牆',
+            bossTitle: '長安守將・關中玄甲統領',
+            bossQuote: '「五丈原石陣竟被識破？那就用長安堅城埋葬飛信隊！」',
+            bossDesc: '攻克長安城門後，將獲得城垛暗寶「伏龍玄盾」（全軍永久武力 +6）並直指最終洛陽雙戰！',
+            hpScale: 1.12,
+            strBonus: 4,
+            rewardItemId: 'ch8_fulong',
+            rewardDesc: '伏龍玄盾：全軍永久武力 +6！'
+          },
+          {
+            id: 'luoyang_dual',
+            type: 'dual_battle',
+            order: 4,
+            label: '洛陽雙戰',
+            x: 825,
+            y: 128,
+            requires: ['changan_gate'],
+            terrain: '洛陽皇城',
+            bossTitle: '終局連戰・洛陽雙戰（1/2 → 2/2）',
+            bossQuote: '「能殺到洛陽城下，飛信隊果然名不虛傳！準備迎接雙重決戰吧！」',
+            bossDesc: '本作最終極決戰！須連續擊破兩支主力大軍：① 聯軍前陣雙戟副帥 → ② 天下總帥・大將軍李牧（幻影）。戰勝即迎來「天下一統」結局！',
+            waves: [
+              { title: '洛陽雙戰 1/2・前陣雙戟副帥', bossName: '雙戟副帥', hpScale: 1.08, strBonus: 4 },
+              { title: '洛陽雙戰 2/2・天下總帥李牧', bossName: '大將軍李牧', hpScale: 1.22, strBonus: 6 }
+            ]
+          }
+        ],
+        hiddenItems: [
+          { id: 'ch8_jinxian', name: '金仙軍糧丸', effect: '全軍兵力＋SP 全滿', hint: '突破渭水關自動取得' },
+          { id: 'ch8_thunder', name: '破雷寶玉', effect: '破落雷石陣＋軍功 +80', hint: '五丈原機關按「▲ ▲ ▼ ▶」' },
+          { id: 'ch8_fulong', name: '伏龍玄盾', effect: '全軍武力 +6', hint: '攻克長安城門暗寶取得' }
+        ],
+        puzzleHint: {
+          title: '五丈原・破陣兵符口訣',
+          shortHint: '順序：渭水關 → 五丈原機關（▲ ▲ ▼ ▶）→ 長安 → 洛陽雙戰',
+          kidHint: '💡 小軍師口訣：五丈原按「上、上、下、右」就能破關去長安囉！'
+        }
+      }
+    ];
 
     const SAVE_KEY = `${GAME_CONFIG.savePrefix}_save`;
     const PREFS_KEY = `${GAME_CONFIG.savePrefix}_prefs`;
@@ -7823,9 +8283,143 @@
       return createDefaultProgression();
     })();
 
+    const CAMPAIGN_CHAPTER_MAP = Object.fromEntries(CAMPAIGN_CHAPTERS.map((ch) => [ch.id, ch]));
+
+    function createDefaultCampaignState() {
+      const chapters = {};
+      CAMPAIGN_CHAPTERS.forEach((ch) => {
+        chapters[ch.id] = {
+          cleared: false,
+          clearedNodes: [],
+          solvedPuzzles: [],
+          foundItems: []
+        };
+      });
+      return {
+        schemaVersion: 1,
+        activeChapterId: 'ch1',
+        unlockedChapters: ['ch1', 'ch8'],
+        chapters
+      };
+    }
+
+    function normalizeCampaignState(raw, savedMapState = null) {
+      const def = createDefaultCampaignState();
+      const src = raw && typeof raw === 'object' ? raw : {};
+      const activeCand = typeof src.activeChapterId === 'string' && CAMPAIGN_CHAPTER_MAP[src.activeChapterId]
+        && CAMPAIGN_CHAPTER_MAP[src.activeChapterId].status === 'playable'
+        ? src.activeChapterId
+        : 'ch1';
+      const unlockedSet = new Set(['ch1', 'ch8']);
+      if (Array.isArray(src.unlockedChapters)) {
+        src.unlockedChapters.forEach((id) => {
+          if (CAMPAIGN_CHAPTER_MAP[id]) unlockedSet.add(id);
+        });
+      }
+      const chapters = {};
+      CAMPAIGN_CHAPTERS.forEach((ch) => {
+        const cRaw = src.chapters && src.chapters[ch.id] && typeof src.chapters[ch.id] === 'object'
+          ? src.chapters[ch.id]
+          : {};
+        const validNodes = new Set((ch.nodes || []).map((n) => n.id));
+        const validPuzzles = new Set((ch.nodes || []).filter((n) => n.type === 'puzzle').map((n) => n.id));
+        const validItems = new Set((ch.hiddenItems || []).map((it) => it.id));
+        const clearedNodes = Array.isArray(cRaw.clearedNodes)
+          ? [...new Set(cRaw.clearedNodes.filter((id) => validNodes.has(id)))]
+          : [];
+        const solvedPuzzles = Array.isArray(cRaw.solvedPuzzles)
+          ? [...new Set(cRaw.solvedPuzzles.filter((id) => validPuzzles.has(id)))]
+          : [];
+        const foundItems = Array.isArray(cRaw.foundItems)
+          ? [...new Set(cRaw.foundItems.filter((id) => validItems.has(id)))]
+          : [];
+        let cleared = Boolean(cRaw.cleared);
+        if (ch.id === 'ch8' && clearedNodes.includes('luoyang_dual')) cleared = true;
+        chapters[ch.id] = { cleared, clearedNodes, solvedPuzzles, foundItems };
+      });
+
+      // 舊檔無縫遷移：若舊存檔 mapState.bossCleared === true 或已開寶箱，自動同步回 Ch.1 戰役進度
+      if (savedMapState && typeof savedMapState === 'object') {
+        if (savedMapState.bossCleared) {
+          chapters.ch1.cleared = true;
+          if (!chapters.ch1.clearedNodes.includes('shakan_boss')) {
+            chapters.ch1.clearedNodes.push('shakan_boss');
+          }
+        }
+        if (Array.isArray(savedMapState.openedChests)) {
+          const validCh1Items = new Set((CAMPAIGN_CHAPTER_MAP.ch1.hiddenItems || []).map((it) => it.id));
+          savedMapState.openedChests.forEach((cid) => {
+            if (validCh1Items.has(cid) && !chapters.ch1.foundItems.includes(cid)) {
+              chapters.ch1.foundItems.push(cid);
+            }
+          });
+        }
+      }
+
+      return {
+        schemaVersion: 1,
+        activeChapterId: activeCand,
+        unlockedChapters: [...unlockedSet],
+        chapters
+      };
+    }
+
+    function serializeCampaignState() {
+      return normalizeCampaignState(campaignState);
+    }
+
+    function mergeCampaignState(target, incoming, adoptActive = false) {
+      if (!incoming || typeof incoming !== 'object') return;
+      const norm = normalizeCampaignState(incoming);
+      if (adoptActive && CAMPAIGN_CHAPTER_MAP[norm.activeChapterId]?.status === 'playable') {
+        target.activeChapterId = norm.activeChapterId;
+      }
+      target.unlockedChapters = [...new Set([...(target.unlockedChapters || ['ch1', 'ch8']), ...norm.unlockedChapters])];
+      CAMPAIGN_CHAPTERS.forEach((ch) => {
+        const t = target.chapters[ch.id] || { cleared: false, clearedNodes: [], solvedPuzzles: [], foundItems: [] };
+        const s = norm.chapters[ch.id];
+        t.cleared = Boolean(t.cleared || s.cleared);
+        t.clearedNodes = [...new Set([...t.clearedNodes, ...s.clearedNodes])];
+        t.solvedPuzzles = [...new Set([...t.solvedPuzzles, ...s.solvedPuzzles])];
+        t.foundItems = [...new Set([...t.foundItems, ...s.foundItems])];
+        target.chapters[ch.id] = t;
+      });
+    }
+
+    const campaignState = (() => {
+      let metaCampaign = null;
+      let saveCampaign = null;
+      let saveMap = null;
+      try {
+        const rawMeta = localStorage.getItem(META_KEY);
+        if (rawMeta) {
+          const parsedMeta = JSON.parse(rawMeta);
+          if (parsedMeta && parsedMeta.campaign) metaCampaign = parsedMeta.campaign;
+        }
+      } catch (_) {}
+      try {
+        const rawSave = localStorage.getItem(SAVE_KEY);
+        if (rawSave) {
+          const parsedSave = JSON.parse(rawSave);
+          if (parsedSave && parsedSave.namespace === GAME_CONFIG.namespace) {
+            if (parsedSave.campaign) saveCampaign = parsedSave.campaign;
+            if (parsedSave.mapState) saveMap = parsedSave.mapState;
+          }
+        }
+      } catch (_) {}
+      const base = normalizeCampaignState(metaCampaign || saveCampaign, saveMap);
+      if (metaCampaign && saveCampaign) {
+        mergeCampaignState(base, normalizeCampaignState(saveCampaign, saveMap), false);
+      }
+      return base;
+    })();
+
     function saveV2Meta() {
       try {
-        localStorage.setItem(META_KEY, JSON.stringify(v2Progress));
+        localStorage.setItem(META_KEY, JSON.stringify({
+          ...v2Progress,
+          campaign: serializeCampaignState()
+        }));
       } catch (_) {}
     }
 
@@ -7833,7 +8427,9 @@
       sessionId: 0,
       gamePhase: 'title', // 'title' | 'map' | 'battle'
       screen: 'title',
-      battleContext: 'direct', // 'direct' | 'random' | 'boss' | 'elite'
+      battleContext: 'direct', // 'direct' | 'random' | 'boss' | 'elite' | 'ch8_node'
+      activeNodeId: null,
+      dualWaveIndex: 0,
       hasActiveBattle: false,
       currentBattleTitle: GAME_CONFIG.stage.stageName,
       currentBattleTerrain: GAME_CONFIG.stage.terrain,
@@ -7973,12 +8569,15 @@
       v2Config: V2_CONFIG,
       duelConfig: DUEL_CONFIG,
       mapConfig: MAP_CONFIG,
+      campaignChapters: CAMPAIGN_CHAPTERS,
       allyRosterPresets,
       enemyRosterPresets,
       enemyDuelPresets,
       state,
       v2Prefs,
       v2Progress,
+      campaignState,
+      normalizeCampaignState,
       mapState,
       mapRuntime,
       duelState,
@@ -8001,6 +8600,7 @@
       mapScreen: document.getElementById('map-screen'),
       battleScreen: document.getElementById('battle-screen'),
       titleCrest: document.getElementById('title-crest'),
+      titleStageName: document.getElementById('title-stage-name'),
       titleHeroAlly: document.getElementById('title-hero-ally'),
       titleHeroEnemy: document.getElementById('title-hero-enemy'),
       titleHeroCaption: document.getElementById('title-hero-caption'),
@@ -8016,6 +8616,7 @@
 
       mapCanvas: document.getElementById('map-canvas'),
       mapStage: document.getElementById('map-stage'),
+      mapHudTitle: document.getElementById('map-hud-title'),
       mapZoneTag: document.getElementById('map-zone-tag'),
       mapStatusTag: document.getElementById('map-status-tag'),
       btnMapToBattle: document.getElementById('btn-map-to-battle'),
@@ -8171,6 +8772,13 @@
       btnShareNative: document.getElementById('btn-share-native'),
       shareCardStatus: document.getElementById('share-card-status'),
 
+      puzzleDialog: document.getElementById('puzzle-dialog'),
+      puzzleStepTag: document.getElementById('puzzle-step-tag'),
+      puzzleHintText: document.getElementById('puzzle-hint-text'),
+      puzzleSlots: document.getElementById('puzzle-slots'),
+      puzzlePad: document.getElementById('puzzle-pad'),
+      puzzleStatus: document.getElementById('puzzle-status'),
+
       perfHud: document.getElementById('perf-hud')
     };
 
@@ -8216,6 +8824,149 @@
       };
     })();
 
+    const CampaignEngine = (() => {
+      function getChapter(chId = campaignState.activeChapterId) {
+        return CAMPAIGN_CHAPTER_MAP[chId] || CAMPAIGN_CHAPTERS[0];
+      }
+
+      function getActiveChapter() {
+        return getChapter(campaignState.activeChapterId);
+      }
+
+      function isCh8() {
+        return campaignState.activeChapterId === 'ch8';
+      }
+
+      function getProgress(chId = campaignState.activeChapterId) {
+        if (!campaignState.chapters[chId]) {
+          campaignState.chapters[chId] = { cleared: false, clearedNodes: [], solvedPuzzles: [], foundItems: [] };
+        }
+        return campaignState.chapters[chId];
+      }
+
+      function getNode(chId, nodeId) {
+        const ch = getChapter(chId);
+        return (ch.nodes || []).find((n) => n.id === nodeId) || null;
+      }
+
+      function isNodeCleared(chId, nodeId) {
+        return getProgress(chId).clearedNodes.includes(nodeId);
+      }
+
+      function isNodeUnlocked(chId, nodeId) {
+        const node = getNode(chId, nodeId);
+        if (!node) return false;
+        const cleared = getProgress(chId).clearedNodes;
+        return (node.requires || []).every((reqId) => cleared.includes(reqId));
+      }
+
+      function getNextNode(chId = campaignState.activeChapterId) {
+        const ch = getChapter(chId);
+        const nodes = [...(ch.nodes || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
+        return nodes.find((n) => !isNodeCleared(ch.id, n.id)) || null;
+      }
+
+      function markNodeCleared(chId, nodeId, options = {}) {
+        const prog = getProgress(chId);
+        if (nodeId && !prog.clearedNodes.includes(nodeId)) {
+          prog.clearedNodes.push(nodeId);
+        }
+        if (options.solvedPuzzle && nodeId && !prog.solvedPuzzles.includes(nodeId)) {
+          prog.solvedPuzzles.push(nodeId);
+        }
+        if (options.rewardItemId && !prog.foundItems.includes(options.rewardItemId)) {
+          prog.foundItems.push(options.rewardItemId);
+        }
+        if (chId === 'ch1' && nodeId === 'shakan_boss') prog.cleared = true;
+        if (chId === 'ch8' && nodeId === 'luoyang_dual') prog.cleared = true;
+        mapRuntime.staticLayerDirty = true;
+        saveV2Meta();
+      }
+
+      function buildCh8Enemies(node, waveIdx = 0) {
+        const wave = node && Array.isArray(node.waves) ? (node.waves[waveIdx] || node.waves[0]) : null;
+        const hpScale = wave ? wave.hpScale : (node?.hpScale || 1.08);
+        const strBonus = wave ? wave.strBonus : (node?.strBonus || 3);
+        const bossName = wave ? wave.bossName : (node?.id === 'changan_gate' ? '玄甲統領' : '魏武卒統帥');
+        const bossTitle = wave ? wave.title : (node?.bossTitle || '第八章守將');
+        const enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+        enemies.forEach((e, idx) => {
+          e.maxHp = Math.max(260, Math.round((e.maxHp * hpScale) / 10) * 10);
+          e.hp = e.maxHp;
+          e.str += strBonus;
+          e.morale = clamp(e.morale + 6 + waveIdx * 6, GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax);
+          if (idx === 0) {
+            e.name = bossName;
+            e.title = bossTitle;
+          }
+        });
+        return enemies;
+      }
+
+      function syncTitleUi() {
+        const ch = getActiveChapter();
+        if (DOM.titleStageName) {
+          DOM.titleStageName.textContent = `${ch.title} ▾`;
+        }
+        if (DOM.btnStartMap) {
+          DOM.btnStartMap.textContent = ch.id === 'ch8'
+            ? '探索關中洛陽（Ch.8 四節點）'
+            : '探索蛇甘平原（地圖行軍）';
+        }
+      }
+
+      function switchChapter(chId, options = {}) {
+        const { enterMap = true, silent = false } = options;
+        const ch = CAMPAIGN_CHAPTER_MAP[chId];
+        if (!ch || ch.status !== 'playable') return false;
+        const changed = campaignState.activeChapterId !== chId;
+        campaignState.activeChapterId = chId;
+        if (!silent) RetroSFX.hooves();
+        if (changed) {
+          state.activeNodeId = null;
+          state.dualWaveIndex = 0;
+          state.hasActiveBattle = false;
+          mapState.x = MAP_CONFIG.spawn.x;
+          mapState.y = MAP_CONFIG.spawn.y;
+          mapState.facing = MAP_CONFIG.spawn.facing;
+          mapState.zone = 'camp';
+          mapState.trail = createDefaultTrail(mapState.x, mapState.y, mapState.facing);
+          mapRuntime.followerPos.clear();
+        }
+        mapRuntime.staticLayerDirty = true;
+        syncTitleUi();
+        saveV2Meta();
+        if (enterMap) {
+          ensurePartyInitialized();
+          const nextNode = getNextNode(ch.id);
+          const announce = ch.id === 'ch8'
+            ? `切入【${ch.title}】！下一目標：${nextNode ? nextNode.label : '洛陽全破（可重戰）'}`
+            : `切入【${ch.title}】！搜尋金寶箱並突破東北隘口！`;
+          enterMapPhase({ grantSafe: true, saveNow: true, announce });
+        } else if (state.gamePhase === 'map' && typeof MapExplorer !== 'undefined') {
+          MapExplorer.syncMapUi(true);
+        }
+        return true;
+      }
+
+      return {
+        chapters: CAMPAIGN_CHAPTERS,
+        getChapter,
+        getActiveChapter,
+        isCh8,
+        getProgress,
+        getNode,
+        isNodeCleared,
+        isNodeUnlocked,
+        getNextNode,
+        markNodeCleared,
+        buildCh8Enemies,
+        syncTitleUi,
+        switchChapter
+      };
+    })();
+    window[GAME_CONFIG.namespace].CampaignEngine = CampaignEngine;
+
     function getDifficultyCfg() {
       return V2_CONFIG.difficulties[v2Prefs.difficulty] || V2_CONFIG.difficulties.normal;
     }
@@ -8255,6 +9006,7 @@
       if (DOM.museHeaderBadge) {
         DOM.museHeaderBadge.textContent = MuseCopy.getHeaderBadge();
       }
+      CampaignEngine.syncTitleUi();
       if (DOM.resultMuseTagline && v2Progress.lastBattleOutcome) {
         DOM.resultMuseTagline.textContent = MuseCopy.getBattleResult(v2Progress.lastBattleOutcome);
       }
@@ -8656,15 +9408,18 @@
           items: state.items,
           logs: state.logs.slice(-GAME_CONFIG.stage.maxLogEntries),
           duelUsedCount: duelState.usedCount,
-          // 向後相容之可選地圖探索與 V2 延伸欄位
+          // 向後相容之可選地圖探索與 V2/八章延伸欄位（不動既有鍵名）
           gamePhase: savedPhase,
           battleContext: state.battleContext,
+          activeNodeId: state.activeNodeId || null,
+          dualWaveIndex: state.dualWaveIndex || 0,
           hasActiveBattle: state.hasActiveBattle,
           currentBattleTitle: state.currentBattleTitle,
           currentBattleTerrain: state.currentBattleTerrain,
           mapState: serializeMapState(),
           difficulty: v2Prefs.difficulty,
-          progression: v2Progress
+          progression: v2Progress,
+          campaign: serializeCampaignState()
         };
         localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
         saveV2Meta();
@@ -8716,12 +9471,16 @@
       if (hasAliveAllies && (isMapSave || hasAliveEnemies)) {
         DOM.btnContinue.disabled = false;
         const aliveAllies = saved.allies.filter((a) => a.hp > 0).length;
+        const savedCamp = normalizeCampaignState(saved.campaign, saved.mapState);
+        const chTag = savedCamp.activeChapterId === 'ch8' ? 'Ch.8・' : '';
         if (isMapSave) {
-          const bossNote = saved.mapState && saved.mapState.bossCleared ? '・已克隘口' : '';
-          DOM.continueMeta.textContent = `（地圖・我${aliveAllies}/${saved.allies.length}${bossNote}）`;
+          const bossNote = savedCamp.activeChapterId === 'ch8'
+            ? (savedCamp.chapters.ch8.cleared ? '・洛陽全破' : `・${savedCamp.chapters.ch8.clearedNodes.length}/4節點`)
+            : (saved.mapState && saved.mapState.bossCleared ? '・已克隘口' : '');
+          DOM.continueMeta.textContent = `（${chTag}地圖・我${aliveAllies}/${saved.allies.length}${bossNote}）`;
         } else {
           const aliveEnemies = saved.enemies.filter((e) => e.hp > 0).length;
-          DOM.continueMeta.textContent = `（R.${saved.round}・我${aliveAllies} vs 敵${aliveEnemies}）`;
+          DOM.continueMeta.textContent = `（${chTag}R.${saved.round}・我${aliveAllies} vs 敵${aliveEnemies}）`;
         }
       } else {
         DOM.btnContinue.disabled = true;
@@ -8788,23 +9547,33 @@
       state.isResolving = false;
       state.openDrawer = null;
       state.battleContext = 'random';
+      state.activeNodeId = null;
+      state.dualWaveIndex = 0;
       state.hasActiveBattle = false;
       state.currentBattleTitle = GAME_CONFIG.stage.stageName;
       state.currentBattleTerrain = GAME_CONFIG.stage.terrain;
       resetDuelState(true);
       applyMapState(createDefaultMapState());
 
+      const isCh8 = CampaignEngine.isCh8();
       enterMapPhase({
         grantSafe: false,
         saveNow: true,
-        announce: '抵達蛇甘平原起點營地！搜尋金寶箱並突破東北隘口！'
+        announce: isCh8
+          ? '進軍第八章・關中洛陽！依序突破：渭水關 → 五丈原機關 → 長安 → 洛陽雙戰！'
+          : '抵達蛇甘平原起點營地！搜尋金寶箱並突破東北隘口！'
       });
 
       if (typeof FCDialogue !== 'undefined') {
-        FCDialogue.enqueue([
-          { speaker: 'shin', text: '這裡就是蛇甘平原！大夥兒跟緊我，我們要一路殺穿東北隘口，成為天下大將軍！' },
-          { speaker: 'karyoten', text: '信，別衝太快啦！草叢裡藏著魏軍伏兵，但也藏有補血軍糧與神兵金寶箱，小心搜索再迎戰縛虎申！' }
-        ]);
+        FCDialogue.enqueue(isCh8
+          ? [
+              { speaker: 'shin', text: '終於來到最終章・決戰洛陽！渭水關、五丈原、長安，我們飛信隊一路殺穿它！' },
+              { speaker: 'karyoten', text: '五丈原設有落雷石陣，記得軍師口訣「▲ ▲ ▼ ▶」破陣，就能直取長安與洛陽雙戰！' }
+            ]
+          : [
+              { speaker: 'shin', text: '這裡就是蛇甘平原！大夥兒跟緊我，我們要一路殺穿東北隘口，成為天下大將軍！' },
+              { speaker: 'karyoten', text: '信，別衝太快啦！草叢裡藏著魏軍伏兵，但也藏有補血軍糧與神兵金寶箱，小心搜索再迎戰縛虎申！' }
+            ]);
       }
     }
 
@@ -8841,7 +9610,9 @@
         title = GAME_CONFIG.stage.stageName,
         terrain = GAME_CONFIG.stage.terrain,
         enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy'),
-        introLog = ''
+        introLog = '',
+        activeNodeId = null,
+        dualWaveIndex = 0
       } = options;
 
       if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
@@ -8856,6 +9627,8 @@
       state.gamePhase = 'battle';
       state.screen = 'battle';
       state.battleContext = context;
+      state.activeNodeId = activeNodeId;
+      state.dualWaveIndex = dualWaveIndex;
       state.hasActiveBattle = true;
       state.currentBattleTitle = title;
       state.currentBattleTerrain = terrain;
@@ -8872,8 +9645,8 @@
       resetDuelState(false); // 保留 duelState.usedCount
 
       const diff = getDifficultyCfg();
-      addLog(introLog || `遭遇【${title}】（${diff.label}難度）！點擊敵軍列可切換鎖定目標。`, context === 'boss' || context === 'elite' ? 'crit' : 'sys');
-      addLog(`第 1 回合開始，請指揮飛信隊迎戰魏軍！`, 'sys');
+      addLog(introLog || `遭遇【${title}】（${diff.label}難度）！點擊敵軍列可切換鎖定目標。`, (context === 'boss' || context === 'elite' || context === 'ch8_node') ? 'crit' : 'sys');
+      addLog(`第 1 回合開始，請指揮飛信隊迎戰敵軍！`, 'sys');
 
       DOM.titleScreen.classList.add('hidden');
       DOM.mapScreen.classList.add('hidden');
@@ -8889,6 +9662,15 @@
 
     function resumeActiveBattleFromMap() {
       if (!state.hasActiveBattle || getLiving(state.enemies).length === 0 || getLiving(state.allies).length === 0) {
+        if (CampaignEngine.isCh8()) {
+          const nextNode = CampaignEngine.getNextNode('ch8') || CampaignEngine.getNode('ch8', 'luoyang_dual');
+          if (nextNode && nextNode.type === 'puzzle') {
+            if (typeof WuzhangPuzzle !== 'undefined') WuzhangPuzzle.open(nextNode);
+          } else if (nextNode && typeof MapExplorer !== 'undefined') {
+            MapExplorer.openCh8NodeConfirm(nextNode);
+          }
+          return;
+        }
         if (!mapState.bossCleared) {
           if (typeof MapExplorer !== 'undefined') MapExplorer.openBossConfirm();
         } else if (typeof MapExplorer !== 'undefined') {
@@ -8934,6 +9716,8 @@
       state.gamePhase = 'battle';
       state.screen = 'battle';
       state.battleContext = 'direct';
+      state.activeNodeId = null;
+      state.dualWaveIndex = 0;
       state.hasActiveBattle = true;
       state.currentBattleTitle = GAME_CONFIG.stage.stageName;
       state.currentBattleTerrain = GAME_CONFIG.stage.terrain;
@@ -8991,8 +9775,13 @@
         v2Progress.eliteCleared = v2Progress.eliteCleared || norm.eliteCleared;
         v2Progress.stickers = [...new Set([...v2Progress.stickers, ...norm.stickers])];
         getCurrentRank();
-        saveV2Meta();
       }
+
+      // 舊存檔無縫遷移：自動補齊 campaign 並同步 Ch.1 bossCleared / 寶箱
+      const migratedCamp = normalizeCampaignState(saved.campaign, saved.mapState);
+      mergeCampaignState(campaignState, migratedCamp, true);
+      saveV2Meta();
+      CampaignEngine.syncTitleUi();
 
       state.sessionId += 1;
       state.round = saved.round || 1;
@@ -9014,6 +9803,8 @@
       state.isResolving = false;
       state.openDrawer = null;
       state.battleContext = saved.battleContext || 'direct';
+      state.activeNodeId = typeof saved.activeNodeId === 'string' ? saved.activeNodeId : null;
+      state.dualWaveIndex = Number.isFinite(Number(saved.dualWaveIndex)) ? Math.max(0, Math.floor(Number(saved.dualWaveIndex))) : 0;
       state.currentBattleTitle = saved.currentBattleTitle || GAME_CONFIG.stage.stageName;
       state.currentBattleTerrain = saved.currentBattleTerrain || GAME_CONFIG.stage.terrain;
       state.hasActiveBattle = typeof saved.hasActiveBattle === 'boolean'
@@ -9028,11 +9819,12 @@
       applyMapState(normalizeMapState(saved.mapState));
 
       const savedPhase = saved.gamePhase === 'map' ? 'map' : 'battle';
+      const activeCh = CampaignEngine.getActiveChapter();
       if (savedPhase === 'map' || !state.enemies.some((e) => e.hp > 0)) {
         enterMapPhase({
           grantSafe: false,
           saveNow: false,
-          announce: '已讀取存檔，重返蛇甘平原！'
+          announce: `已讀取存檔，重返【${activeCh.mapTitle}】！`
         });
         return;
       }
@@ -9214,29 +10006,84 @@
     }
 
     let lastBattleXpResult = { leveledUp: false, rank: null, gained: 0 };
+    let lastClearedCh8Node = null;
 
     function checkBattleOutcome() {
       if (getLiving(state.enemies).length === 0) {
+        const isCh8Battle = state.battleContext === 'ch8_node' && Boolean(state.activeNodeId);
+        const ch8Node = isCh8Battle ? CampaignEngine.getNode('ch8', state.activeNodeId) : null;
+
+        // 第八章「洛陽雙戰」第一戰突破 → 無縫銜接第二戰（總帥李牧），不退出戰場
+        if (ch8Node && ch8Node.type === 'dual_battle' && state.dualWaveIndex === 0 && Array.isArray(ch8Node.waves) && ch8Node.waves.length > 1) {
+          state.dualWaveIndex = 1;
+          const wave2 = ch8Node.waves[1];
+          state.sp = Math.min(state.maxSp, state.sp + 15);
+          state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 8); });
+          state.enemies = CampaignEngine.buildCh8Enemies(ch8Node, 1);
+          state.currentBattleTitle = wave2.title;
+          state.lockedTargetId = state.enemies[0]?.id || null;
+          state.actedAllyIds = [];
+          state.activeAllyIndex = Math.max(0, state.allies.findIndex((u) => u.hp > 0));
+          state.formationChangedThisRound = false;
+          state.phase = 'player';
+          state.isResolving = false;
+          state.hasActiveBattle = true;
+          RetroSFX.alarm();
+          RetroSFX.siege();
+          triggerScreenShake();
+          buildUnitRowsOnce();
+          addLog(`🔥 洛陽雙戰 1/2 突破！總帥【${wave2.bossName}】親率本陣壓境（2/2 終戰開打・全軍 SP +15、士氣 +8）！`, 'crit');
+          renderAll();
+          saveProgress(false, 'battle');
+          if (v2Prefs.autoBattle) scheduleAutoTurn();
+          return true;
+        }
+
         state.phase = 'victory';
         state.isResolving = false;
         state.hasActiveBattle = false;
-        const beatElite = state.battleContext === 'elite';
-        const beatBoss = state.battleContext === 'boss' || (!beatElite && state.enemies.some((e) => e.id === 'bakukoshin'));
-        if (beatBoss) {
+        lastClearedCh8Node = ch8Node || null;
+
+        const beatElite = !isCh8Battle && state.battleContext === 'elite';
+        const beatBoss = !isCh8Battle && (state.battleContext === 'boss' || (!beatElite && state.enemies.some((e) => e.id === 'bakukoshin')));
+        const beatLuoyang = Boolean(ch8Node && ch8Node.id === 'luoyang_dual');
+        let ch8RewardNote = '';
+
+        if (ch8Node) {
+          const ch8Prog = CampaignEngine.getProgress('ch8');
+          const alreadyGotItem = Boolean(ch8Node.rewardItemId && ch8Prog.foundItems.includes(ch8Node.rewardItemId));
+          CampaignEngine.markNodeCleared('ch8', ch8Node.id, {
+            rewardItemId: ch8Node.rewardItemId || null
+          });
+          if (ch8Node.rewardItemId === 'ch8_jinxian' && !alreadyGotItem) {
+            state.allies.forEach((u) => { u.hp = u.maxHp; adjustMorale(u, 10); });
+            state.sp = state.maxSp;
+            RetroSFX.letter();
+            ch8RewardNote = `獲得暗寶【${ch8Node.rewardDesc}】`;
+          } else if (ch8Node.rewardItemId === 'ch8_fulong' && !alreadyGotItem) {
+            v2Progress.strBonusChest = Math.min(30, (v2Progress.strBonusChest || 0) + 6);
+            applyProgressionBonusesToRoster(state.allies);
+            RetroSFX.letter();
+            ch8RewardNote = `獲得暗寶【${ch8Node.rewardDesc}】`;
+          }
+          mapState.randomWins += 1;
+        } else if (beatBoss) {
           mapState.bossCleared = true;
           mapRuntime.staticLayerDirty = true;
+          CampaignEngine.markNodeCleared('ch1', 'shakan_boss');
         } else if (beatElite) {
           v2Progress.eliteCleared = true;
           mapState.randomWins += 1;
         } else {
           mapState.randomWins += 1;
         }
+
         const preHealHp = state.allies.reduce((sum, a) => sum + a.hp, 0);
         const preHealMaxHp = Math.max(1, state.allies.reduce((sum, a) => sum + a.maxHp, 0));
         const preHealSurvivors = getLiving(state.allies).length;
         v2Progress.totalWins += 1;
         v2Progress.winStreak = (v2Progress.winStreak || 0) + 1;
-        if (beatElite || beatBoss) {
+        if (beatLuoyang || beatElite || beatBoss) {
           v2Progress.lastBattleOutcome = 'unify_realm';
         } else if (preHealSurvivors <= 2 || preHealHp / preHealMaxHp <= 0.35) {
           v2Progress.lastBattleOutcome = 'comeback_win';
@@ -9262,26 +10109,32 @@
           const sp = allyRowSprites.get(u.id);
           if (sp && !sp.destroyed) sp.setAnimState('attack');
         });
-        const xpGain = beatElite ? 160 : beatBoss ? 120 : 55;
+        const xpGain = beatLuoyang ? 200 : ch8Node ? 110 : beatElite ? 160 : beatBoss ? 120 : 55;
         lastBattleXpResult = grantPartyXp(xpGain);
         unlockSticker('first_win', true);
         if (getLiving(state.allies).length === state.allies.length) {
           unlockSticker('flawless', true);
         }
         if (beatBoss) unlockSticker('boss_slayer', true);
-        if (beatElite) unlockSticker('great_general', true);
+        if (beatElite || beatLuoyang) unlockSticker('great_general', true);
 
+        state.activeNodeId = null;
+        state.dualWaveIndex = 0;
         grantMapSafeBuffer();
-        // 戰後回寫存活／兵力／士氣／duelUsedCount 與 bossCleared 並自動存檔
+        // 戰後回寫存活／兵力／士氣／duelUsedCount 與戰役進度並自動存檔
         saveProgress(false, 'map');
         RetroSFX.setBgmMode('none');
         RetroSFX.victory();
         addLog(
-          beatElite
-            ? `魏軍增援精銳崩潰！飛信隊威震中原（軍功 +${lastBattleXpResult.gained}）！`
-            : beatBoss
-              ? `縛虎申主力崩潰！飛信隊打通蛇甘平原隘口（軍功 +${lastBattleXpResult.gained}）！`
-              : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}）！返回地圖享安全緩衝。`,
+          beatLuoyang
+            ? `🏆 洛陽雙戰全破！飛信隊一統天下（軍功 +${lastBattleXpResult.gained}）！`
+            : ch8Node
+              ? `攻克第八章【${ch8Node.label}】（軍功 +${lastBattleXpResult.gained}）！${ch8RewardNote}`
+              : beatElite
+                ? `魏軍增援精銳崩潰！飛信隊威震中原（軍功 +${lastBattleXpResult.gained}）！`
+                : beatBoss
+                  ? `縛虎申主力崩潰！飛信隊打通蛇甘平原隘口（軍功 +${lastBattleXpResult.gained}）！`
+                  : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}）！返回地圖享安全緩衝。`,
           'crit'
         );
         if (lastBattleXpResult.leveledUp) {
@@ -9295,6 +10148,9 @@
         state.phase = 'defeat';
         state.isResolving = false;
         state.hasActiveBattle = false;
+        state.activeNodeId = null;
+        state.dualWaveIndex = 0;
+        lastClearedCh8Node = null;
         v2Progress.winStreak = 0;
         v2Progress.lastBattleOutcome = 'defeat_retry';
         saveV2Meta();
@@ -9315,6 +10171,7 @@
       const survivors = getLiving(state.allies).length;
       const isRandom = state.battleContext === 'random';
       const isElite = state.battleContext === 'elite';
+      const ch8Node = state.battleContext === 'ch8_node' ? lastClearedCh8Node : null;
       const rank = getCurrentRank();
       const diff = getDifficultyCfg();
       const outcomeKey = isWin ? (v2Progress.lastBattleOutcome || 'first_win') : 'defeat_retry';
@@ -9330,21 +10187,32 @@
 
       if (isWin) {
         spawnVictoryConfetti();
-        DOM.resultTitle.textContent = isElite
-          ? '魏軍精銳・大破！'
-          : isRandom ? '伏兵擊退・小勝！' : '蛇甘平原・大勝！';
-        DOM.resultTitle.className = 'result-title win';
-        DOM.resultDesc.textContent = isElite
-          ? '飛信隊以雷霆之勢擊潰魏軍增援本陣！天下大將軍的傳說正式揭開序幕！'
-          : isRandom
-            ? `擊退【${state.currentBattleTitle}】！已回寫兵力、軍功並自動存檔，返回地圖享 5 秒安全緩衝。`
-            : '縛虎申與魏軍主力已被擊潰！東北隘口已正式打通，快去開啟隘口後方的「王騎令旗金箱」！';
-        if (DOM.btnResultMap) DOM.btnResultMap.textContent = isRandom ? '返回蛇甘平原' : '凱旋返回地圖';
+        if (ch8Node) {
+          DOM.resultTitle.textContent = ch8Node.id === 'luoyang_dual'
+            ? '洛陽雙戰・天下一統！'
+            : `${ch8Node.label}・突破！`;
+          DOM.resultTitle.className = 'result-title win';
+          DOM.resultDesc.textContent = ch8Node.id === 'luoyang_dual'
+            ? '連續擊潰前陣雙戟副帥與天下總帥李牧！第八章「決戰洛陽」全破，飛信隊名留青史！'
+            : `成功突破【${ch8Node.label}】！${ch8Node.rewardDesc ? `${ch8Node.rewardDesc} ` : ''}返回關中地圖繼續推進下一節點！`;
+          if (DOM.btnResultMap) DOM.btnResultMap.textContent = '返回關中地圖';
+        } else {
+          DOM.resultTitle.textContent = isElite
+            ? '魏軍精銳・大破！'
+            : isRandom ? '伏兵擊退・小勝！' : '蛇甘平原・大勝！';
+          DOM.resultTitle.className = 'result-title win';
+          DOM.resultDesc.textContent = isElite
+            ? '飛信隊以雷霆之勢擊潰魏軍增援本陣！天下大將軍的傳說正式揭開序幕！'
+            : isRandom
+              ? `擊退【${state.currentBattleTitle}】！已回寫兵力、軍功並自動存檔，返回地圖享 5 秒安全緩衝。`
+              : '縛虎申與魏軍主力已被擊潰！東北隘口已正式打通，快去開啟隘口後方的「王騎令旗金箱」！';
+          if (DOM.btnResultMap) DOM.btnResultMap.textContent = isRandom ? '返回蛇甘平原' : '凱旋返回地圖';
+        }
       } else {
         if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';
         DOM.resultTitle.textContent = '飛信隊・敗走…';
         DOM.resultTitle.className = 'result-title lose';
-        DOM.resultDesc.textContent = '魏軍攻勢猛烈，飛信隊暫時撤退。可返回起點營地休整重振旗鼓（也可切換「童子兵」輕鬆模式）！';
+        DOM.resultDesc.textContent = '敵軍攻勢猛烈，飛信隊暫時撤退。可返回起點營地休整重振旗鼓（也可切換「童子兵」輕鬆模式）！';
         if (DOM.btnResultMap) DOM.btnResultMap.textContent = '回營地重整';
       }
 
@@ -10814,7 +11682,8 @@
        ======================================================================= */
     const MapExplorer = (() => {
       const ctx = DOM.mapCanvas ? DOM.mapCanvas.getContext('2d') : null;
-      let bossDialogMode = 'boss'; // 'boss' | 'elite'
+      let bossDialogMode = 'boss'; // 'boss' | 'elite' | 'ch8_node'
+      let pendingCh8Node = null;
       let resizeRafId = null;
 
       function inRect(x, y, r, pad = 0) {
@@ -10823,6 +11692,14 @@
 
       function getZoneAt(x, y) {
         if (inRect(x, y, MAP_CONFIG.campZone)) return 'camp';
+        if (CampaignEngine.isCh8()) {
+          const ch8 = CampaignEngine.getChapter('ch8');
+          for (let i = 0; i < ch8.nodes.length; i += 1) {
+            const nd = ch8.nodes[i];
+            if (Math.hypot(x - nd.x, y - nd.y) <= 46) return 'boss_gate';
+          }
+          return 'hills';
+        }
         const bg = MAP_CONFIG.bossGate;
         if (inRect(x, y, bg) || Math.hypot(x - bg.bossX, y - bg.bossY) <= bg.triggerRadius + 8) {
           return 'boss_gate';
@@ -10838,6 +11715,9 @@
         if (x < r + 8 || x > MAP_CONFIG.width - r - 8 || y < r + 8 || y > MAP_CONFIG.height - r - 8) {
           return false;
         }
+        if (CampaignEngine.isCh8()) {
+          return true;
+        }
         for (let i = 0; i < MAP_CONFIG.obstacles.length; i += 1) {
           if (inRect(x, y, MAP_CONFIG.obstacles[i], r - 2)) return false;
         }
@@ -10848,7 +11728,7 @@
         return true;
       }
 
-      // 離屏快取蛇甘平原靜態地形層（僅首次或攻克隘口時烘焙一次，省下每幀 70% 繪製）
+      // 離屏快取靜態地形層（Ch.1 蛇甘平原／Ch.8 關中洛陽共用同一離屏快取，省下每幀 70% 繪製）
       function bakeStaticLayer() {
         try { if (performance.mark) performance.mark('feixin:map-bake-start'); } catch (_) {}
         if (!mapRuntime.staticLayerCanvas) {
@@ -10858,6 +11738,120 @@
         }
         const sctx = mapRuntime.staticLayerCanvas.getContext('2d');
         sctx.clearRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
+
+        const cz = MAP_CONFIG.campZone;
+        const drawTent = (tx, ty) => {
+          sctx.fillStyle = '#1e355c';
+          sctx.beginPath();
+          sctx.moveTo(tx, ty - 18); sctx.lineTo(tx + 22, ty + 6); sctx.lineTo(tx - 22, ty + 6); sctx.closePath();
+          sctx.fill();
+          sctx.strokeStyle = '#ffd84d';
+          sctx.lineWidth = 1.2;
+          sctx.stroke();
+          sctx.fillStyle = '#0c1324';
+          sctx.fillRect(tx - 5, ty - 4, 10, 10);
+        };
+
+        if (CampaignEngine.isCh8()) {
+          const ch8 = CampaignEngine.getChapter('ch8');
+          // 1. 第八章・關中暮色皇城古道底圖
+          const bgGrad = sctx.createLinearGradient(0, MAP_CONFIG.height, MAP_CONFIG.width, 0);
+          bgGrad.addColorStop(0, '#1d1c2e');
+          bgGrad.addColorStop(0.52, '#2a2234');
+          bgGrad.addColorStop(1, '#3b2128');
+          sctx.fillStyle = bgGrad;
+          sctx.fillRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
+
+          // 皇城石磚網格與山脊陰影
+          sctx.strokeStyle = 'rgba(255, 224, 175, 0.055)';
+          sctx.lineWidth = 1;
+          for (let gx = 0; gx <= MAP_CONFIG.width; gx += 40) {
+            sctx.beginPath(); sctx.moveTo(gx, 0); sctx.lineTo(gx, MAP_CONFIG.height); sctx.stroke();
+          }
+          for (let gy = 0; gy <= MAP_CONFIG.height; gy += 40) {
+            sctx.beginPath(); sctx.moveTo(0, gy); sctx.lineTo(MAP_CONFIG.width, gy); sctx.stroke();
+          }
+          sctx.fillStyle = 'rgba(196, 138, 92, 0.12)';
+          [[330, 445, 130, 44], [555, 175, 125, 48], [765, 360, 118, 46]].forEach(([hx, hy, rx, ry]) => {
+            sctx.beginPath(); sctx.ellipse(hx, hy, rx, ry, -0.22, 0, Math.PI * 2); sctx.fill();
+          });
+
+          // 2. 關中官道（營地 → 渭水關 → 五丈原機關 → 長安城門 → 洛陽雙戰）
+          const ch8Road = [
+            { x: MAP_CONFIG.spawn.x, y: MAP_CONFIG.spawn.y },
+            ...ch8.nodes.map((n) => ({ x: n.x, y: n.y }))
+          ];
+          sctx.lineCap = 'round';
+          sctx.lineJoin = 'round';
+          sctx.strokeStyle = 'rgba(66, 46, 52, 0.85)';
+          sctx.lineWidth = 44;
+          sctx.beginPath();
+          ch8Road.forEach((p, idx) => (idx === 0 ? sctx.moveTo(p.x, p.y) : sctx.lineTo(p.x, p.y)));
+          sctx.stroke();
+
+          sctx.strokeStyle = '#6c5648';
+          sctx.lineWidth = 30;
+          sctx.stroke();
+
+          sctx.strokeStyle = 'rgba(255, 216, 128, 0.45)';
+          sctx.lineWidth = 2;
+          sctx.setLineDash([8, 10]);
+          sctx.stroke();
+          sctx.setLineDash([]);
+
+          // 3. 關中前進營地（安全區）
+          sctx.fillStyle = 'rgba(34, 68, 62, 0.58)';
+          sctx.fillRect(cz.x, cz.y, cz.w, cz.h);
+          sctx.strokeStyle = 'rgba(84, 240, 120, 0.68)';
+          sctx.lineWidth = 2;
+          sctx.strokeRect(cz.x, cz.y, cz.w, cz.h);
+          drawTent(cz.x + 48, cz.y + 42);
+          drawTent(cz.x + 114, cz.y + 38);
+          sctx.font = 'bold 11px "Noto Sans TC", monospace';
+          sctx.fillStyle = '#a4ffbb';
+          sctx.fillText('關中前進營地・安全區', cz.x + 8, cz.y + cz.h - 8);
+
+          // 4. 四大關鍵節點石台底座
+          ch8.nodes.forEach((nd) => {
+            const cleared = CampaignEngine.isNodeCleared('ch8', nd.id);
+            const isPuzzle = nd.type === 'puzzle';
+            const isDual = nd.type === 'dual_battle';
+            const padR = isDual ? 46 : 36;
+            sctx.fillStyle = cleared
+              ? 'rgba(42, 86, 76, 0.58)'
+              : isPuzzle
+                ? 'rgba(32, 62, 98, 0.62)'
+                : isDual
+                  ? 'rgba(116, 22, 34, 0.62)'
+                  : 'rgba(92, 34, 38, 0.56)';
+            sctx.beginPath();
+            sctx.arc(nd.x, nd.y, padR, 0, Math.PI * 2);
+            sctx.fill();
+            sctx.strokeStyle = cleared ? '#ffd84d' : isPuzzle ? '#4de3ff' : '#ff7b7b';
+            sctx.lineWidth = 2;
+            sctx.stroke();
+
+            // 城門或雷陣像素紋理
+            if (isPuzzle) {
+              sctx.strokeStyle = 'rgba(77, 227, 255, 0.45)';
+              sctx.lineWidth = 1.4;
+              sctx.strokeRect(nd.x - 16, nd.y - 16, 32, 32);
+            } else {
+              sctx.fillStyle = cleared ? '#4e5f7a' : '#5e4346';
+              sctx.fillRect(nd.x - 24, nd.y - padR + 4, 48, 10);
+              sctx.strokeStyle = '#1f161b';
+              sctx.lineWidth = 1.5;
+              sctx.strokeRect(nd.x - 24, nd.y - padR + 4, 48, 10);
+            }
+          });
+
+          mapRuntime.staticLayerDirty = false;
+          try {
+            if (performance.mark) performance.mark('feixin:map-bake-end');
+            if (performance.measure) performance.measure('feixin:map-static-bake', 'feixin:map-bake-start', 'feixin:map-bake-end');
+          } catch (_) {}
+          return;
+        }
 
         // 1. 蛇甘平原丘陵底圖與柔和等高層次
         const bgGrad = sctx.createLinearGradient(0, MAP_CONFIG.height, MAP_CONFIG.width, 0);
@@ -10902,24 +11896,11 @@
         sctx.setLineDash([]);
 
         // 3. 起點營地靜態設施（木柵、秦帳、標籤）
-        const cz = MAP_CONFIG.campZone;
         sctx.fillStyle = 'rgba(40, 76, 56, 0.56)';
         sctx.fillRect(cz.x, cz.y, cz.w, cz.h);
         sctx.strokeStyle = 'rgba(84, 240, 120, 0.65)';
         sctx.lineWidth = 2;
         sctx.strokeRect(cz.x, cz.y, cz.w, cz.h);
-
-        const drawTent = (tx, ty) => {
-          sctx.fillStyle = '#1e355c';
-          sctx.beginPath();
-          sctx.moveTo(tx, ty - 18); sctx.lineTo(tx + 22, ty + 6); sctx.lineTo(tx - 22, ty + 6); sctx.closePath();
-          sctx.fill();
-          sctx.strokeStyle = '#ffd84d';
-          sctx.lineWidth = 1.2;
-          sctx.stroke();
-          sctx.fillStyle = '#0c1324';
-          sctx.fillRect(tx - 5, ty - 4, 10, 10);
-        };
         drawTent(cz.x + 48, cz.y + 42);
         drawTent(cz.x + 114, cz.y + 38);
 
@@ -11147,6 +12128,7 @@
       }
 
       function checkChestPickup() {
+        if (CampaignEngine.isCh8()) return;
         if (!Array.isArray(MAP_CONFIG.chests)) return;
         if (!Array.isArray(mapState.openedChests)) mapState.openedChests = [];
         for (let i = 0; i < MAP_CONFIG.chests.length; i += 1) {
@@ -11155,6 +12137,8 @@
           if (ch.requireBossClear && !mapState.bossCleared) continue;
           if (Math.hypot(mapState.x - ch.x, mapState.y - ch.y) <= 30) {
             mapState.openedChests.push(ch.id);
+            const ch1Prog = CampaignEngine.getProgress('ch1');
+            if (!ch1Prog.foundItems.includes(ch.id)) ch1Prog.foundItems.push(ch.id);
             mapRuntime.moveTarget = null;
             RetroSFX.chest();
             triggerHaptic([20, 30, 40]);
@@ -11236,8 +12220,8 @@
             terrain: tpl.terrain,
             enemies,
             introLog: manual
-              ? `飛信隊主動截擊【${tpl.title}】！擊退伏兵即可重返蛇甘平原。`
-              : `在${zone === 'tallgrass' ? '蛇甘草叢' : '丘陵地帶'}遭遇【${tpl.title}】伏擊！`
+              ? `飛信隊主動截擊【${tpl.title}】！擊退伏兵即可重返地圖。`
+              : `在${zone === 'tallgrass' ? '草叢深處' : '行軍大道'}遭遇【${tpl.title}】伏擊！`
           });
         }, 240);
       }
@@ -11245,6 +12229,7 @@
       function openBossConfirm() {
         if (!DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
         bossDialogMode = 'boss';
+        pendingCh8Node = null;
         mapRuntime.moveTarget = null;
         mapRuntime.keysDown.clear();
         mapRuntime.dpadDirs.clear();
@@ -11277,6 +12262,7 @@
       function openEliteConfirm() {
         if (!DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
         bossDialogMode = 'elite';
+        pendingCh8Node = null;
         mapRuntime.moveTarget = null;
         mapRuntime.keysDown.clear();
         mapRuntime.dpadDirs.clear();
@@ -11302,6 +12288,75 @@
         }
         DOM.bossConfirmDialog.returnValue = '';
         DOM.bossConfirmDialog.showModal();
+      }
+
+      function stepBackFromNode(node) {
+        if (!node) return;
+        const dx = MAP_CONFIG.spawn.x - node.x;
+        const dy = MAP_CONFIG.spawn.y - node.y;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        mapState.x = clamp(node.x + (dx / dist) * 52, 32, MAP_CONFIG.width - 32);
+        mapState.y = clamp(node.y + (dy / dist) * 52, 32, MAP_CONFIG.height - 32);
+        mapState.facing = dx >= 0 ? 1 : -1;
+        mapState.zone = getZoneAt(mapState.x, mapState.y);
+        mapState.trail.unshift({ x: mapState.x, y: mapState.y, facing: mapState.facing });
+        if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+      }
+
+      function openCh8NodeConfirm(node) {
+        if (!node || !DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
+        bossDialogMode = 'ch8_node';
+        pendingCh8Node = node;
+        mapRuntime.moveTarget = null;
+        mapRuntime.keysDown.clear();
+        mapRuntime.dpadDirs.clear();
+        mapRuntime.isMoving = false;
+
+        DOM.bossConfirmTitle.textContent = node.bossTitle || `第八章・${node.label}`;
+        DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
+        DOM.bossConfirmDesc.textContent = node.bossDesc || `即將攻打第八章節點【${node.label}】，是否立即開戰？`;
+
+        destroyBossDialogSprite();
+        if (DOM.bossConfirmPortrait) {
+          mapRuntime.bossDialogSprite = new ShinVoxelSprite(DOM.bossConfirmPortrait, {
+            characterId: 'bakukoshin',
+            preset: enemyRosterPresets.bakukoshin,
+            size: 72,
+            autoSize: false,
+            variant: 'bust',
+            supersample: 1.5,
+            maxScale: 2.4,
+            maxBackingPx: 180
+          });
+        }
+        DOM.bossConfirmDialog.returnValue = '';
+        DOM.bossConfirmDialog.showModal();
+      }
+
+      function launchCh8NodeBattle(node, waveIdx = 0) {
+        if (!node || mapRuntime.encounterLocked) return;
+        mapRuntime.encounterLocked = true;
+        RetroSFX.alarm();
+        if (node.type === 'dual_battle') RetroSFX.siege();
+        if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
+        setTimeout(() => {
+          if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+          mapRuntime.encounterLocked = false;
+          const wave = Array.isArray(node.waves) ? (node.waves[waveIdx] || node.waves[0]) : null;
+          const title = wave ? wave.title : `Ch.8 ${node.label}`;
+          const enemies = CampaignEngine.buildCh8Enemies(node, waveIdx);
+          startEncounterBattle({
+            context: 'ch8_node',
+            activeNodeId: node.id,
+            dualWaveIndex: waveIdx,
+            title,
+            terrain: node.terrain || '城關',
+            enemies,
+            introLog: node.type === 'dual_battle'
+              ? `終局連戰【${title}】開打！連續擊破雙重本陣即一統天下！`
+              : `飛信隊強攻第八章【${node.label}】！擊破敵守將即可推進戰線！`
+          });
+        }, 220);
       }
 
       function launchBossGateBattle(isElite = false) {
@@ -11396,7 +12451,8 @@
       function update(dt, nowMs) {
         if (state.gamePhase !== 'map') return;
         const dialogueOpen = DOM.fcDialogueBar && !DOM.fcDialogueBar.classList.contains('hidden');
-        if (mapRuntime.encounterLocked || (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) || dialogueOpen) {
+        const puzzleOpen = Boolean(DOM.puzzleDialog && DOM.puzzleDialog.open);
+        if (mapRuntime.encounterLocked || (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) || puzzleOpen || dialogueOpen) {
           mapRuntime.isMoving = false;
           updateFollowers(dt);
           return;
@@ -11462,7 +12518,7 @@
           }
         }
 
-        // 檢查隱藏寶箱撿取
+        // 檢查隱藏寶箱撿取（Ch.1）
         checkChestPickup();
 
         const nextZone = getZoneAt(mapState.x, mapState.y);
@@ -11470,9 +12526,9 @@
 
         // 進入新區域提示與自動存檔
         if (nextZone !== prevZone) {
-          if (nextZone === 'camp') showBanner('進入起點營地（安全區，可點擊休整）', 1700);
+          if (nextZone === 'camp') showBanner('進入前進營地（安全區，可點擊休整）', 1700);
           else if (nextZone === 'tallgrass') showBanner('進入草叢地帶（魏軍伏兵出沒頻繁，留心寶箱！）', 1600);
-          else if (nextZone === 'boss_gate' && mapState.bossCleared) showBanner('東北隘口已由飛信隊攻克！別忘了後方金寶箱！', 1800);
+          else if (!CampaignEngine.isCh8() && nextZone === 'boss_gate' && mapState.bossCleared) showBanner('東北隘口已由飛信隊攻克！別忘了後方金寶箱！', 1800);
           syncMapUi(true);
           scheduleSaveProgress(false, 'map', 250);
           mapRuntime.lastAutoSaveMs = nowMs;
@@ -11499,8 +12555,29 @@
           }
         }
 
-        // 終點守門 BOSS 踩點偵測
-        if (!mapState.bossCleared) {
+        // 關鍵節點／終點守門 BOSS 踩點偵測
+        if (CampaignEngine.isCh8()) {
+          const ch8 = CampaignEngine.getChapter('ch8');
+          for (let i = 0; i < ch8.nodes.length; i += 1) {
+            const nd = ch8.nodes[i];
+            if (CampaignEngine.isNodeCleared('ch8', nd.id)) continue;
+            if (Math.hypot(mapState.x - nd.x, mapState.y - nd.y) <= 34) {
+              if (!CampaignEngine.isNodeUnlocked('ch8', nd.id)) {
+                const reqNode = CampaignEngine.getNode('ch8', nd.requires[0]);
+                showBanner(`🔒 須先完成【${reqNode ? reqNode.label : '前置節點'}】才能挑戰【${nd.label}】！`, 2100);
+                stepBackFromNode(nd);
+                return;
+              }
+              RetroSFX.target();
+              if (nd.type === 'puzzle') {
+                if (typeof WuzhangPuzzle !== 'undefined') WuzhangPuzzle.open(nd);
+              } else {
+                openCh8NodeConfirm(nd);
+              }
+              return;
+            }
+          }
+        } else if (!mapState.bossCleared) {
           const bg = MAP_CONFIG.bossGate;
           if (Math.hypot(mapState.x - bg.bossX, mapState.y - bg.bossY) <= bg.triggerRadius) {
             RetroSFX.target();
@@ -11660,51 +12737,117 @@
         ctx.fillStyle = '#ffd84d';
         ctx.fillRect(cz.x + 165, cz.y + 49, 6, 6);
 
-        // 3. 動態搖曳深草（僅繪製視窗內可見草叢區）
-        ctx.strokeStyle = '#52b862';
-        ctx.lineWidth = 1.6;
-        MAP_CONFIG.grassZones.forEach((gz) => {
-          if (gz.x + gz.w < mapRuntime.camX - 20 || gz.x > mapRuntime.camX + vw + 20) return;
-          for (let bx = gz.x + 14; bx < gz.x + gz.w - 10; bx += 22) {
-            for (let by = gz.y + 18; by < gz.y + gz.h - 14; by += 24) {
-              const sway = Math.sin(t * 3.2 + bx * 0.08 + by * 0.05) * 2.5;
-              ctx.beginPath();
-              ctx.moveTo(bx - 3, by); ctx.lineTo(bx - 5 + sway, by - 9);
-              ctx.moveTo(bx, by);     ctx.lineTo(bx + sway, by - 11);
-              ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 5 + sway, by - 8);
-              ctx.stroke();
-            }
-          }
-        });
-
-        // 4. 隘口警戒圈與飄動戰旗
-        ctx.strokeStyle = mapState.bossCleared
-          ? 'rgba(255, 216, 77, 0.45)'
-          : `rgba(255, 84, 84, ${0.38 + Math.sin(t * 4) * 0.22})`;
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([6, 5]);
-        ctx.beginPath();
-        ctx.arc(bg.bossX, bg.bossY, bg.triggerRadius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        const flagX = bg.x + bg.w - 22;
-        const flagY = bg.y + 24;
-        const flagWave = Math.sin(t * 5.2) * 2;
-        ctx.fillStyle = '#c8b89a';
-        ctx.fillRect(flagX, flagY, 3, 34);
-        ctx.fillStyle = mapState.bossCleared ? '#2b67c4' : '#b82132';
-        ctx.fillRect(flagX + 3, flagY + 2 + flagWave * 0.3, 16, 14);
-        ctx.fillStyle = '#ffd84d';
-        ctx.font = 'bold 10px "Noto Sans TC", monospace';
-        ctx.fillText(mapState.bossCleared ? '信' : '魏', flagX + 6, flagY + 13 + flagWave * 0.3);
-
-        // 5. 隱藏寶箱（4 處）
+        // 3–5. 依章節繪製動態場景元素（Ch.8 四大關鍵節點 vs Ch.1 草叢/隘口/寶箱）
+        const isCh8 = CampaignEngine.isCh8();
+        const ch8 = isCh8 ? CampaignEngine.getChapter('ch8') : null;
+        const nextCh8Node = isCh8 ? CampaignEngine.getNextNode('ch8') : null;
         const openedSet = new Set(mapState.openedChests || []);
-        (MAP_CONFIG.chests || []).forEach((ch) => {
-          if (ch.requireBossClear && !mapState.bossCleared) return;
-          drawTreasureChest(ch, t, openedSet.has(ch.id));
-        });
+
+        if (isCh8 && ch8) {
+          ch8.nodes.forEach((nd) => {
+            const cleared = CampaignEngine.isNodeCleared('ch8', nd.id);
+            const unlocked = CampaignEngine.isNodeUnlocked('ch8', nd.id);
+            const isNext = Boolean(nextCh8Node && nextCh8Node.id === nd.id);
+            const isPuzzle = nd.type === 'puzzle';
+            const ringR = (nd.type === 'dual_battle' ? 40 : 30) + (isNext ? Math.sin(t * 5) * 3 : 0);
+
+            ctx.strokeStyle = cleared
+              ? 'rgba(255, 216, 77, 0.55)'
+              : isNext
+                ? (isPuzzle ? `rgba(77, 227, 255, ${0.55 + Math.sin(t * 5) * 0.3})` : `rgba(255, 92, 92, ${0.55 + Math.sin(t * 5) * 0.3})`)
+                : 'rgba(160, 174, 200, 0.35)';
+            ctx.lineWidth = isNext ? 2.2 : 1.4;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.arc(nd.x, nd.y, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (isPuzzle) {
+              const glyphPulse = 0.65 + Math.sin(t * 4.5) * 0.35;
+              ctx.save();
+              ctx.globalAlpha = cleared ? 0.45 : glyphPulse;
+              ctx.fillStyle = cleared ? '#ffd84d' : '#4de3ff';
+              ctx.font = 'bold 16px "Noto Sans TC", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(cleared ? '★' : '⚡', nd.x, nd.y + 5);
+              ctx.restore();
+            } else if (cleared) {
+              ctx.fillStyle = '#c8b89a';
+              ctx.fillRect(nd.x + 14, nd.y - 24, 3, 28);
+              ctx.fillStyle = '#2b67c4';
+              ctx.fillRect(nd.x + 17, nd.y - 22, 14, 12);
+              ctx.fillStyle = '#ffd84d';
+              ctx.font = 'bold 9px "Noto Sans TC", monospace';
+              ctx.fillText('信', nd.x + 19, nd.y - 13);
+            }
+
+            // 節點銘牌
+            ctx.save();
+            ctx.font = 'bold 10px "Noto Sans TC", monospace';
+            ctx.textAlign = 'center';
+            const badgeText = cleared
+              ? `✓ ${nd.label}`
+              : unlocked
+                ? `${nd.order}. ${nd.label}`
+                : `🔒 ${nd.label}`;
+            const bw = ctx.measureText(badgeText).width + 10;
+            const by = nd.y + (nd.type === 'dual_battle' ? 42 : 34);
+            ctx.fillStyle = 'rgba(8, 12, 22, 0.88)';
+            ctx.fillRect(nd.x - bw * 0.5, by, bw, 14);
+            ctx.strokeStyle = cleared ? '#ffd84d' : isNext ? (isPuzzle ? '#4de3ff' : '#ff8a7a') : 'rgba(180,192,218,0.45)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(nd.x - bw * 0.5, by, bw, 14);
+            ctx.fillStyle = cleared ? '#ffd84d' : isNext ? '#fff5c8' : '#b8c3dc';
+            ctx.fillText(badgeText, nd.x, by + 10.5);
+            ctx.restore();
+          });
+        } else {
+          // 3. 動態搖曳深草（僅繪製視窗內可見草叢區）
+          ctx.strokeStyle = '#52b862';
+          ctx.lineWidth = 1.6;
+          MAP_CONFIG.grassZones.forEach((gz) => {
+            if (gz.x + gz.w < mapRuntime.camX - 20 || gz.x > mapRuntime.camX + vw + 20) return;
+            for (let bx = gz.x + 14; bx < gz.x + gz.w - 10; bx += 22) {
+              for (let by = gz.y + 18; by < gz.y + gz.h - 14; by += 24) {
+                const sway = Math.sin(t * 3.2 + bx * 0.08 + by * 0.05) * 2.5;
+                ctx.beginPath();
+                ctx.moveTo(bx - 3, by); ctx.lineTo(bx - 5 + sway, by - 9);
+                ctx.moveTo(bx, by);     ctx.lineTo(bx + sway, by - 11);
+                ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 5 + sway, by - 8);
+                ctx.stroke();
+              }
+            }
+          });
+
+          // 4. 隘口警戒圈與飄動戰旗
+          ctx.strokeStyle = mapState.bossCleared
+            ? 'rgba(255, 216, 77, 0.45)'
+            : `rgba(255, 84, 84, ${0.38 + Math.sin(t * 4) * 0.22})`;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.arc(bg.bossX, bg.bossY, bg.triggerRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const flagX = bg.x + bg.w - 22;
+          const flagY = bg.y + 24;
+          const flagWave = Math.sin(t * 5.2) * 2;
+          ctx.fillStyle = '#c8b89a';
+          ctx.fillRect(flagX, flagY, 3, 34);
+          ctx.fillStyle = mapState.bossCleared ? '#2b67c4' : '#b82132';
+          ctx.fillRect(flagX + 3, flagY + 2 + flagWave * 0.3, 16, 14);
+          ctx.fillStyle = '#ffd84d';
+          ctx.font = 'bold 10px "Noto Sans TC", monospace';
+          ctx.fillText(mapState.bossCleared ? '信' : '魏', flagX + 6, flagY + 13 + flagWave * 0.3);
+
+          // 5. 隱藏寶箱（4 處）
+          (MAP_CONFIG.chests || []).forEach((ch) => {
+            if (ch.requireBossClear && !mapState.bossCleared) return;
+            drawTreasureChest(ch, t, openedSet.has(ch.id));
+          });
+        }
 
         // 6. 點擊移動目標波紋
         if (mapRuntime.moveTarget) {
@@ -11720,11 +12863,13 @@
           ctx.beginPath(); ctx.arc(mt.x, mt.y, pulse, 0, Math.PI * 2); ctx.stroke();
         }
 
-        // 7. 領隊目標指引羅盤箭頭（讓小孩與玩家一眼知道寶箱或隘口方向）
-        const nextChest = (MAP_CONFIG.chests || []).find((c) => !openedSet.has(c.id) && (!c.requireBossClear || mapState.bossCleared));
-        const guideTarget = !mapState.bossCleared
-          ? { x: bg.bossX, y: bg.bossY, color: '#ff8a7a' }
-          : nextChest ? { x: nextChest.x, y: nextChest.y, color: '#ffd84d' } : null;
+        // 7. 領隊目標指引羅盤箭頭（讓小孩與玩家一眼知道下一節點／寶箱／隘口方向）
+        const nextChest = !isCh8 ? (MAP_CONFIG.chests || []).find((c) => !openedSet.has(c.id) && (!c.requireBossClear || mapState.bossCleared)) : null;
+        const guideTarget = isCh8
+          ? (nextCh8Node ? { x: nextCh8Node.x, y: nextCh8Node.y, color: nextCh8Node.type === 'puzzle' ? '#4de3ff' : '#ff8a7a' } : null)
+          : !mapState.bossCleared
+            ? { x: bg.bossX, y: bg.bossY, color: '#ff8a7a' }
+            : nextChest ? { x: nextChest.x, y: nextChest.y, color: '#ffd84d' } : null;
         if (guideTarget) {
           const gdx = guideTarget.x - mapState.x;
           const gdy = guideTarget.y - mapState.y;
@@ -11766,7 +12911,7 @@
         });
         ctx.globalAlpha = 1;
 
-        // 9. 繪製所有角色（依 y 座標由上而下畫家排序：飛信隊領隊＋跟隨隊列＋守門縛虎申護衛）
+        // 9. 繪製所有角色（依 y 座標由上而下畫家排序：飛信隊領隊＋跟隨隊列＋章節守將）
         const drawables = [];
         const party = getMapPartyOrder();
         party.forEach((unit, idx) => {
@@ -11791,7 +12936,20 @@
           }
         });
 
-        if (!mapState.bossCleared) {
+        if (isCh8 && ch8) {
+          ch8.nodes.forEach((nd) => {
+            if (nd.type === 'puzzle' || CampaignEngine.isNodeCleared('ch8', nd.id)) return;
+            const spriteId = nd.id === 'luoyang_dual' ? 'bakukoshin' : nd.id === 'changan_gate' ? 'bakukoshin' : 'wei_inf_a';
+            const size = nd.id === 'luoyang_dual' ? 44 : 38;
+            drawables.push({
+              y: nd.y,
+              draw: () => drawUnitSprite(spriteId, nd.x, nd.y, -1, false, nd.order, {
+                size,
+                ringColor: CampaignEngine.isNodeUnlocked('ch8', nd.id) ? 'rgba(255, 84, 84, 0.85)' : 'rgba(140, 152, 180, 0.45)'
+              })
+            });
+          });
+        } else if (!mapState.bossCleared) {
           drawables.push({
             y: bg.bossY - 12,
             draw: () => drawUnitSprite('wei_inf_a', bg.bossX - 30, bg.bossY - 12, -1, false, 0.6, { size: 34 })
@@ -11815,7 +12973,7 @@
         drawables.forEach((d) => d.draw());
 
         // 10. 戰場暖金微風飛塵粒子（增加立體空氣感）
-        ctx.fillStyle = '#ffe9a6';
+        ctx.fillStyle = isCh8 ? '#ffcf8f' : '#ffe9a6';
         for (let i = 0; i < mapRuntime.ambientMotes.length; i += 1) {
           const m = mapRuntime.ambientMotes[i];
           ctx.globalAlpha = m.alpha;
@@ -11825,7 +12983,7 @@
 
         ctx.restore();
 
-        // 11. 右下角迷你雷達圖（含未開寶箱閃爍金點）
+        // 11. 右下角迷你雷達圖
         const mmW = 84;
         const mmH = 49;
         const mmX = vw - mmW - 6;
@@ -11840,18 +12998,27 @@
 
         ctx.fillStyle = 'rgba(84, 240, 120, 0.55)';
         ctx.fillRect(mmX + cz.x * sx, mmY + cz.y * sy, cz.w * sx, cz.h * sy);
-        ctx.fillStyle = 'rgba(130, 214, 110, 0.45)';
-        MAP_CONFIG.grassZones.forEach((gz) => {
-          ctx.fillRect(mmX + gz.x * sx, mmY + gz.y * sy, gz.w * sx, gz.h * sy);
-        });
-        // 寶箱金點
-        (MAP_CONFIG.chests || []).forEach((ch) => {
-          if (openedSet.has(ch.id) || (ch.requireBossClear && !mapState.bossCleared)) return;
-          ctx.fillStyle = '#ffd84d';
-          ctx.fillRect(mmX + ch.x * sx - 1.5, mmY + ch.y * sy - 1.5, 3, 3);
-        });
-        ctx.fillStyle = mapState.bossCleared ? '#ffd84d' : '#ff5454';
-        ctx.fillRect(mmX + bg.bossX * sx - 3, mmY + bg.bossY * sy - 3, 6, 6);
+        if (isCh8 && ch8) {
+          ch8.nodes.forEach((nd) => {
+            const cleared = CampaignEngine.isNodeCleared('ch8', nd.id);
+            const isNext = Boolean(nextCh8Node && nextCh8Node.id === nd.id);
+            ctx.fillStyle = cleared ? '#ffd84d' : isNext ? (nd.type === 'puzzle' ? '#4de3ff' : '#ff5454') : '#7b87a4';
+            ctx.fillRect(mmX + nd.x * sx - 2.5, mmY + nd.y * sy - 2.5, 5, 5);
+          });
+        } else {
+          ctx.fillStyle = 'rgba(130, 214, 110, 0.45)';
+          MAP_CONFIG.grassZones.forEach((gz) => {
+            ctx.fillRect(mmX + gz.x * sx, mmY + gz.y * sy, gz.w * sx, gz.h * sy);
+          });
+          // 寶箱金點
+          (MAP_CONFIG.chests || []).forEach((ch) => {
+            if (openedSet.has(ch.id) || (ch.requireBossClear && !mapState.bossCleared)) return;
+            ctx.fillStyle = '#ffd84d';
+            ctx.fillRect(mmX + ch.x * sx - 1.5, mmY + ch.y * sy - 1.5, 3, 3);
+          });
+          ctx.fillStyle = mapState.bossCleared ? '#ffd84d' : '#ff5454';
+          ctx.fillRect(mmX + bg.bossX * sx - 3, mmY + bg.bossY * sy - 3, 6, 6);
+        }
         ctx.fillStyle = '#4de3ff';
         ctx.fillRect(mmX + mapState.x * sx - 2.5, mmY + mapState.y * sy - 2.5, 5, 5);
 
@@ -11861,13 +13028,27 @@
       function syncMapUi(force = false) {
         if (state.gamePhase !== 'map' && !force) return;
         const now = Date.now();
+        const isCh8 = CampaignEngine.isCh8();
+        const ch8Prog = isCh8 ? CampaignEngine.getProgress('ch8') : null;
+        const nextCh8Node = isCh8 ? CampaignEngine.getNextNode('ch8') : null;
         const zone = mapState.zone;
-        const zoneMeta = {
-          camp:      { text: '起點營地', cls: 'zone-camp',  enc: '安全區（可休整）', encCls: 'is-safe' },
-          hills:     { text: '丘陵大道', cls: 'zone-hills', enc: '遇敵：低',       encCls: '' },
-          tallgrass: { text: '草叢地帶', cls: 'zone-grass', enc: '遇敵：高',       encCls: 'is-alert' },
-          boss_gate: { text: '終點隘口', cls: 'zone-boss',  enc: mapState.bossCleared ? '隘口已通關' : '守將縛虎申', encCls: mapState.bossCleared ? 'is-safe' : 'is-alert' }
-        }[zone] || { text: '蛇甘平原', cls: 'zone-hills', enc: '探索中', encCls: '' };
+
+        if (DOM.mapHudTitle) {
+          DOM.mapHudTitle.textContent = isCh8 ? 'Ch.8 洛陽' : '蛇甘平原';
+        }
+
+        const zoneMeta = isCh8
+          ? ({
+              camp:      { text: '關中營地', cls: 'zone-camp',  enc: '安全區（可休整）', encCls: 'is-safe' },
+              hills:     { text: '關中官道', cls: 'zone-hills', enc: '遇敵：低', encCls: '' },
+              boss_gate: { text: '戰役節點', cls: 'zone-boss',  enc: nextCh8Node ? `下一關：${nextCh8Node.label}` : '洛陽已全破', encCls: nextCh8Node ? 'is-alert' : 'is-safe' }
+            }[zone] || { text: '關中洛陽', cls: 'zone-hills', enc: '探索中', encCls: '' })
+          : ({
+              camp:      { text: '起點營地', cls: 'zone-camp',  enc: '安全區（可休整）', encCls: 'is-safe' },
+              hills:     { text: '丘陵大道', cls: 'zone-hills', enc: '遇敵：低',       encCls: '' },
+              tallgrass: { text: '草叢地帶', cls: 'zone-grass', enc: '遇敵：高',       encCls: 'is-alert' },
+              boss_gate: { text: '終點隘口', cls: 'zone-boss',  enc: mapState.bossCleared ? '隘口已通關' : '守將縛虎申', encCls: mapState.bossCleared ? 'is-safe' : 'is-alert' }
+            }[zone] || { text: '蛇甘平原', cls: 'zone-hills', enc: '探索中', encCls: '' });
 
         if (DOM.mapZoneTag) {
           DOM.mapZoneTag.textContent = zoneMeta.text;
@@ -11884,6 +13065,14 @@
           if (safeSec > 0 || mapState.safeSteps > 0) {
             DOM.mapStatusTag.textContent = `緩衝 ${safeText}`;
             DOM.mapStatusTag.className = 'hud-tag safe-pill';
+          } else if (isCh8) {
+            if (ch8Prog.cleared) {
+              DOM.mapStatusTag.textContent = '洛陽全破';
+              DOM.mapStatusTag.className = 'hud-tag boss-clear';
+            } else {
+              DOM.mapStatusTag.textContent = `節點 ${ch8Prog.clearedNodes.length}/4`;
+              DOM.mapStatusTag.className = 'hud-tag';
+            }
           } else if (mapState.bossCleared) {
             DOM.mapStatusTag.textContent = '隘口已克';
             DOM.mapStatusTag.className = 'hud-tag boss-clear';
@@ -11898,16 +13087,35 @@
 
         if (DOM.btnMapToBattle) {
           const canResume = state.hasActiveBattle && getLiving(state.enemies).length > 0 && getLiving(state.allies).length > 0;
-          DOM.btnMapToBattle.textContent = canResume ? '續戰' : mapState.bossCleared ? '精銳' : '決戰';
-          DOM.btnMapToBattle.title = canResume ? '切回未完戰局' : mapState.bossCleared ? '挑戰二番戰：魏軍精銳本陣' : '開啟主戰場決戰';
+          if (isCh8) {
+            DOM.btnMapToBattle.textContent = canResume
+              ? '續戰'
+              : nextCh8Node
+                ? (nextCh8Node.type === 'puzzle' ? '機關' : '攻關')
+                : '重戰';
+            DOM.btnMapToBattle.title = canResume
+              ? '切回未完戰局'
+              : nextCh8Node
+                ? `立即前往【${nextCh8Node.label}】`
+                : '重戰洛陽雙戰';
+          } else {
+            DOM.btnMapToBattle.textContent = canResume ? '續戰' : mapState.bossCleared ? '精銳' : '決戰';
+            DOM.btnMapToBattle.title = canResume ? '切回未完戰局' : mapState.bossCleared ? '挑戰二番戰：魏軍精銳本陣' : '開啟主戰場決戰';
+          }
         }
 
         const chestCount = Array.isArray(mapState.openedChests) ? mapState.openedChests.length : 0;
         const totalChests = (MAP_CONFIG.chests || []).length;
         if (DOM.mapObjectiveChip) {
-          DOM.mapObjectiveChip.textContent = mapState.bossCleared
-            ? `★ 隘口已克・寶箱 ${chestCount}/${totalChests}（可挑戰精銳）`
-            : `目標：縛虎申・寶箱 ${chestCount}/${totalChests}`;
+          if (isCh8) {
+            DOM.mapObjectiveChip.textContent = nextCh8Node
+              ? `目標：${nextCh8Node.label}（${ch8Prog.clearedNodes.length}/4）`
+              : `★ 洛陽雙戰全破・暗寶 ${ch8Prog.foundItems.length}/3`;
+          } else {
+            DOM.mapObjectiveChip.textContent = mapState.bossCleared
+              ? `★ 隘口已克・寶箱 ${chestCount}/${totalChests}（可挑戰精銳）`
+              : `目標：縛虎申・寶箱 ${chestCount}/${totalChests}`;
+          }
         }
 
         if (DOM.mapEncounterChip) {
@@ -11940,6 +13148,11 @@
         const needsHeal = state.allies.some((u) => u.hp < u.maxHp) || state.sp < state.maxSp;
         if (DOM.btnMapCampHeal) {
           DOM.btnMapCampHeal.classList.toggle('hidden', !(zone === 'camp' && needsHeal));
+        }
+        if (DOM.mapHintText) {
+          DOM.mapHintText.textContent = isCh8
+            ? '點擊地圖／WASD 行軍・突破關中 4 節點'
+            : '點擊地圖／WASD 行軍・尋找金寶箱';
         }
       }
 
@@ -11992,6 +13205,9 @@
         destroySpritePool();
         if (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) {
           DOM.bossConfirmDialog.close('');
+        }
+        if (DOM.puzzleDialog && DOM.puzzleDialog.open) {
+          DOM.puzzleDialog.close('cancel');
         }
       }
 
@@ -12054,10 +13270,22 @@
           DOM.bossConfirmDialog.addEventListener('close', () => {
             const choice = DOM.bossConfirmDialog.returnValue;
             DOM.bossConfirmDialog.returnValue = '';
+            const ch8Target = pendingCh8Node;
+            pendingCh8Node = null;
             destroyBossDialogSprite();
             if (choice === 'fight') {
               RetroSFX.click();
-              launchBossGateBattle(bossDialogMode === 'elite');
+              if (bossDialogMode === 'ch8_node' && ch8Target) {
+                launchCh8NodeBattle(ch8Target, 0);
+              } else {
+                launchBossGateBattle(bossDialogMode === 'elite');
+              }
+            } else if (state.gamePhase === 'map' && bossDialogMode === 'ch8_node' && ch8Target) {
+              RetroSFX.click();
+              stepBackFromNode(ch8Target);
+              syncMapUi(true);
+              saveProgress(false);
+              showBanner('暫緩攻關，可回營地休整或先查看戰役提示！', 1800);
             } else if (state.gamePhase === 'map' && bossDialogMode === 'boss') {
               RetroSFX.click();
               mapState.x = MAP_CONFIG.bossGate.retreatX;
@@ -12076,6 +13304,7 @@
         window.addEventListener('keydown', (e) => {
           if (state.gamePhase !== 'map') return;
           if (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) return;
+          if (DOM.puzzleDialog && DOM.puzzleDialog.open) return;
           if (DOM.hubDialog && DOM.hubDialog.open) return;
           if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
             e.preventDefault();
@@ -12104,6 +13333,9 @@
         campRest,
         openBossConfirm,
         openEliteConfirm,
+        openCh8NodeConfirm,
+        launchCh8NodeBattle,
+        stepBackFromNode,
         launchBossGateBattle,
         triggerRandomEncounter,
         getZoneAt,
@@ -12114,6 +13346,161 @@
     })();
 
     window[GAME_CONFIG.namespace].MapExplorer = MapExplorer;
+
+    // 第八章・五丈原落雷兵符機關彈窗控制器（沿用既有 4 層音效與 <=92dvh 原生 <dialog>）
+    const WuzhangPuzzle = (() => {
+      const DIR_LABELS = { up: '▲', down: '▼', left: '◀', right: '▶' };
+      let activeNode = null;
+      let inputs = [];
+      let solvedNow = false;
+      let closeTimer = null;
+
+      function getSequence() {
+        return (activeNode && Array.isArray(activeNode.sequence) && activeNode.sequence.length > 0)
+          ? activeNode.sequence
+          : ['up', 'up', 'down', 'right'];
+      }
+
+      function render() {
+        const seq = getSequence();
+        const ch8 = CampaignEngine.getChapter('ch8');
+        const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
+        if (DOM.puzzleStepTag) DOM.puzzleStepTag.textContent = `${inputs.length} / ${seq.length}`;
+        if (DOM.puzzleHintText) {
+          DOM.puzzleHintText.textContent = isKid ? ch8.puzzleHint.kidHint : ch8.puzzleHint.shortHint;
+        }
+        if (DOM.puzzleSlots) {
+          DOM.puzzleSlots.innerHTML = seq.map((_, idx) => {
+            const val = inputs[idx];
+            return `<div class="puzzle-slot ${val ? 'is-filled' : ''}">${val ? DIR_LABELS[val] : (idx + 1)}</div>`;
+          }).join('');
+        }
+        if (DOM.puzzlePad) {
+          const nextExpected = !solvedNow ? seq[inputs.length] : null;
+          DOM.puzzlePad.querySelectorAll('.puzzle-dir-btn').forEach((btn) => {
+            btn.classList.toggle('is-hint-glow', Boolean(isKid && nextExpected && btn.dataset.pdir === nextExpected));
+            btn.disabled = solvedNow;
+          });
+        }
+      }
+
+      function open(node = null) {
+        if (!DOM.puzzleDialog) return;
+        activeNode = node || CampaignEngine.getNode('ch8', 'wuzhang_puzzle');
+        inputs = [];
+        solvedNow = false;
+        clearTimeout(closeTimer);
+        mapRuntime.moveTarget = null;
+        mapRuntime.keysDown.clear();
+        mapRuntime.dpadDirs.clear();
+        mapRuntime.isMoving = false;
+        if (DOM.puzzleStatus) {
+          DOM.puzzleStatus.textContent = '請依序按下 4 道兵符方向解除落雷石陣！';
+          DOM.puzzleStatus.style.color = 'var(--accent-green)';
+        }
+        render();
+        if (!DOM.puzzleDialog.open) {
+          DOM.puzzleDialog.returnValue = '';
+          DOM.puzzleDialog.showModal();
+        }
+      }
+
+      function pressDir(dir) {
+        if (!activeNode || solvedNow || !DIR_LABELS[dir]) return false;
+        const seq = getSequence();
+        const expected = seq[inputs.length];
+        if (dir === expected) {
+          inputs.push(dir);
+          if (inputs.length >= seq.length) {
+            solvedNow = true;
+            RetroSFX.letter();
+            triggerHaptic([20, 35, 50]);
+            const alreadySolved = CampaignEngine.isNodeCleared('ch8', activeNode.id);
+            CampaignEngine.markNodeCleared('ch8', activeNode.id, {
+              solvedPuzzle: true,
+              rewardItemId: activeNode.rewardItemId || 'ch8_thunder'
+            });
+            if (!alreadySolved) {
+              grantPartyXp(80);
+            }
+            saveV2Meta();
+            saveProgress(false, 'map');
+            if (DOM.puzzleStatus) {
+              DOM.puzzleStatus.textContent = `✅ 破陣成功！獲得「破雷寶玉」（軍功 +80），長安城門已開啟！`;
+              DOM.puzzleStatus.style.color = 'var(--accent-gold)';
+            }
+            render();
+            MapExplorer.syncMapUi(true);
+            clearTimeout(closeTimer);
+            closeTimer = setTimeout(() => {
+              if (DOM.puzzleDialog && DOM.puzzleDialog.open) DOM.puzzleDialog.close('solved');
+              MapExplorer.showBanner('⚡ 五丈原落雷石陣已破！獲得「破雷寶玉」，直取長安城門！', 2800);
+            }, 380);
+            return true;
+          }
+          RetroSFX.click();
+          if (DOM.puzzleStatus) {
+            DOM.puzzleStatus.textContent = `兵符共鳴（${inputs.length}/${seq.length}）…繼續輸入下一方向！`;
+            DOM.puzzleStatus.style.color = 'var(--accent-cyan)';
+          }
+          render();
+          return true;
+        }
+        // 錯誤輸入：重設並播 debuff 提示
+        inputs = [];
+        RetroSFX.debuff();
+        triggerHaptic(35);
+        if (DOM.puzzleStatus) {
+          DOM.puzzleStatus.textContent = '⚠ 落雷震退！順序有誤，請依口訣「▲ ▲ ▼ ▶」重新輸入！';
+          DOM.puzzleStatus.style.color = '#ff9898';
+        }
+        render();
+        return false;
+      }
+
+      if (DOM.puzzlePad) {
+        DOM.puzzlePad.addEventListener('click', (e) => {
+          const btn = e.target.closest('.puzzle-dir-btn');
+          if (!btn || btn.disabled) return;
+          pressDir(btn.dataset.pdir);
+        });
+      }
+
+      if (DOM.puzzleDialog) {
+        DOM.puzzleDialog.addEventListener('close', () => {
+          clearTimeout(closeTimer);
+          const wasSolved = solvedNow || DOM.puzzleDialog.returnValue === 'solved';
+          const nd = activeNode;
+          DOM.puzzleDialog.returnValue = '';
+          if (!wasSolved && state.gamePhase === 'map' && nd) {
+            MapExplorer.stepBackFromNode(nd);
+            MapExplorer.syncMapUi(true);
+            saveProgress(false, 'map');
+          }
+        });
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (!DOM.puzzleDialog || !DOM.puzzleDialog.open || solvedNow) return;
+        const mapKey = {
+          ArrowUp: 'up', KeyW: 'up',
+          ArrowDown: 'down', KeyS: 'down',
+          ArrowLeft: 'left', KeyA: 'left',
+          ArrowRight: 'right', KeyD: 'right'
+        };
+        if (mapKey[e.code]) {
+          e.preventDefault();
+          pressDir(mapKey[e.code]);
+        }
+      });
+
+      return {
+        open,
+        pressDir,
+        getState: () => ({ open: Boolean(DOM.puzzleDialog && DOM.puzzleDialog.open), inputs: inputs.slice(), solvedNow })
+      };
+    })();
+    window[GAME_CONFIG.namespace].WuzhangPuzzle = WuzhangPuzzle;
 
     /* =======================================================================
        十之三、FC 紅白機逐字對話框（附武將頭像、音色嗶聲、兒童注音白話輔助）
@@ -12637,19 +14024,100 @@
         if (next) next.addEventListener('click', () => { RetroSFX.click(); manualPage = Math.min(MANUAL_PAGES.length - 1, manualPage + 1); renderManual(); });
       }
 
+      function renderCampaign() {
+        destroyCodexSprite();
+        const activeCh = CampaignEngine.getActiveChapter();
+        const activeProg = CampaignEngine.getProgress(activeCh.id);
+        const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
+        const badgeText = MuseCopy.getHeaderBadge();
+        const rawHint = isKid ? activeCh.puzzleHint.kidHint : activeCh.puzzleHint.shortHint;
+        const hintLine = MuseCopy.truncate(rawHint, 54, 'truncate_ellipsis');
+        const hiddenSummary = (activeCh.hiddenItems || []).map((it) => {
+          const found = activeProg.foundItems.includes(it.id);
+          return `${found ? '✓' : '◇'}${it.name}`;
+        }).join('・');
+        const outcomeLine = v2Progress.lastBattleOutcome
+          ? MuseCopy.getBattleResult(v2Progress.lastBattleOutcome)
+          : '';
+
+        DOM.hubBody.innerHTML = `
+          <div class="campaign-hint-card">
+            <div class="campaign-hint-head">
+              <span>📜 ${activeCh.puzzleHint.title}（${activeCh.shortTitle}）</span>
+              <span class="hud-tag">${badgeText}</span>
+            </div>
+            <div class="campaign-hint-line">${hintLine}</div>
+            <div class="campaign-hint-line" style="color:var(--text-dim);">暗寶 ${activeProg.foundItems.length}/${(activeCh.hiddenItems || []).length}：${MuseCopy.truncate(hiddenSummary, 48, 'truncate_ellipsis')}</div>
+            ${outcomeLine ? `<div class="campaign-hint-line" style="color:var(--accent-gold);">★ ${outcomeLine}</div>` : ''}
+          </div>
+          <div class="campaign-list" id="campaign-list">
+            ${CAMPAIGN_CHAPTERS.map((ch) => {
+              const prog = CampaignEngine.getProgress(ch.id);
+              const isActive = ch.id === campaignState.activeChapterId;
+              const isPlayable = ch.status === 'playable';
+              const totalNodes = (ch.nodes || []).length;
+              const clearedCount = prog.clearedNodes.length;
+              const statusTag = prog.cleared
+                ? '★ 已通關'
+                : isActive
+                  ? '● 進行中'
+                  : isPlayable
+                    ? '可出陣'
+                    : '骨架待開';
+              const btnLabel = isActive ? '▶ 進地圖' : '▶ 切換章節';
+              return `
+                <div class="campaign-card ${isActive ? 'is-active' : ''} ${isPlayable ? '' : 'is-roadmap'}">
+                  <div class="campaign-card-head">
+                    <span class="campaign-card-title">${MuseCopy.truncate(ch.title, 18, 'truncate_ellipsis')}</span>
+                    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                      <span class="hud-tag">${statusTag}</span>
+                      ${isPlayable
+                        ? `<button type="button" class="seg-btn ${isActive ? 'is-active' : ''}" data-switch-ch="${ch.id}">${btnLabel}</button>`
+                        : ''}
+                    </div>
+                  </div>
+                  <div class="campaign-card-meta">BOSS：${MuseCopy.truncate(ch.bossSummary, 34, 'truncate_ellipsis')}｜暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}｜節點 ${clearedCount}/${totalNodes}</div>
+                  ${ch.id === 'ch8' ? `
+                    <div class="campaign-node-pills">
+                      ${ch.nodes.map((nd) => {
+                        const ndCleared = prog.clearedNodes.includes(nd.id);
+                        const ndUnlocked = CampaignEngine.isNodeUnlocked('ch8', nd.id);
+                        const cls = ndCleared ? 'is-done' : ndUnlocked ? 'is-next' : '';
+                        const prefix = ndCleared ? '✓' : ndUnlocked ? (nd.type === 'puzzle' ? '⚡' : '⚔') : '🔒';
+                        return `<span class="campaign-node-pill ${cls}">${prefix} ${nd.label}</span>`;
+                      }).join('')}
+                    </div>` : ''}
+                </div>`;
+            }).join('')}
+          </div>
+        `;
+
+        const listEl = document.getElementById('campaign-list');
+        if (listEl) {
+          listEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-switch-ch]');
+            if (!btn) return;
+            const chId = btn.dataset.switchCh;
+            DOM.hubDialog.close();
+            CampaignEngine.switchChapter(chId, { enterMap: true });
+          });
+        }
+      }
+
       function renderTab() {
         if (DOM.hubTabs) {
           DOM.hubTabs.querySelectorAll('.v2-tab-btn').forEach((btn) => {
             btn.classList.toggle('is-active', btn.dataset.tab === activeTab);
           });
         }
-        if (activeTab === 'codex') renderCodex();
+        if (activeTab === 'campaign') renderCampaign();
+        else if (activeTab === 'codex') renderCodex();
         else if (activeTab === 'stickers') renderStickers();
         else if (activeTab === 'settings') renderSettings();
         else renderManual();
       }
 
-      function open(tab = 'codex') {
+      function open(tab = 'campaign') {
         activeTab = tab;
         renderTab();
         if (DOM.hubDialog && !DOM.hubDialog.open) {
@@ -13070,10 +14538,20 @@
       }
     });
 
+    if (DOM.titleStageName) {
+      DOM.titleStageName.addEventListener('click', () => { RetroSFX.click(); CampHub.open('campaign'); });
+      DOM.titleStageName.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          RetroSFX.click();
+          CampHub.open('campaign');
+        }
+      });
+    }
     if (DOM.btnTitleCodex) DOM.btnTitleCodex.addEventListener('click', () => { RetroSFX.click(); CampHub.open('codex'); });
     if (DOM.btnTitlePvp) DOM.btnTitlePvp.addEventListener('click', () => { RetroSFX.click(); PvpSetup.open(); });
     if (DOM.btnTitleSettings) DOM.btnTitleSettings.addEventListener('click', () => { RetroSFX.click(); CampHub.open('settings'); });
-    if (DOM.btnMapHub) DOM.btnMapHub.addEventListener('click', () => { RetroSFX.click(); CampHub.open('codex'); });
+    if (DOM.btnMapHub) DOM.btnMapHub.addEventListener('click', () => { RetroSFX.click(); CampHub.open('campaign'); });
     if (DOM.btnBattleHub) DOM.btnBattleHub.addEventListener('click', () => { RetroSFX.click(); CampHub.open('settings'); });
 
     // 3. 戰鬥 AUTO 與 1×/2× 加速切換
@@ -13112,7 +14590,13 @@
       DOM.btnToMap.addEventListener('click', () => {
         if (state.isResolving || duelState.active) return;
         RetroSFX.click();
-        if (!mapState.bossCleared && Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 14) {
+        const activeCh = CampaignEngine.getActiveChapter();
+        if (CampaignEngine.isCh8() && state.activeNodeId) {
+          const nd = CampaignEngine.getNode('ch8', state.activeNodeId);
+          if (nd && Math.hypot(mapState.x - nd.x, mapState.y - nd.y) <= 44) {
+            MapExplorer.stepBackFromNode(nd);
+          }
+        } else if (!CampaignEngine.isCh8() && !mapState.bossCleared && Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 14) {
           mapState.x = MAP_CONFIG.bossGate.retreatX;
           mapState.y = MAP_CONFIG.bossGate.retreatY;
           mapState.facing = -1;
@@ -13121,8 +14605,8 @@
           grantSafe: true,
           saveNow: true,
           announce: state.hasActiveBattle
-            ? '暫返蛇甘平原（5 秒安全緩衝，點「續戰」可回原戰局）'
-            : '返回蛇甘平原地圖（5 秒安全緩衝）'
+            ? `暫返【${activeCh.mapTitle}】（5 秒安全緩衝，點「續戰」可回原戰局）`
+            : `返回【${activeCh.mapTitle}】地圖（5 秒安全緩衝）`
         });
       });
     }
@@ -13244,6 +14728,7 @@
     if (DOM.btnResultMap) {
       DOM.btnResultMap.addEventListener('click', () => {
         RetroSFX.click();
+        const activeCh = CampaignEngine.getActiveChapter();
         if (getLiving(state.allies).length === 0) {
           // 戰敗後回起點營地重整，滿血恢復並保留探索進度
           state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
@@ -13257,15 +14742,17 @@
           enterMapPhase({
             grantSafe: true,
             saveNow: true,
-            announce: '撤回起點營地完成重整！全軍兵力已恢復。'
+            announce: '撤回前進營地完成重整！全軍兵力已恢復。'
           });
         } else {
+          const nextCh8 = CampaignEngine.isCh8() ? CampaignEngine.getNextNode('ch8') : null;
+          const announce = CampaignEngine.isCh8()
+            ? (nextCh8 ? `返回關中地圖！下一節點：【${nextCh8.label}】` : '🏆 洛陽雙戰全破・天下一統！')
+            : (mapState.bossCleared ? '凱旋重返蛇甘平原！東北隘口已正式攻克！' : `重返【${activeCh.mapTitle}】！獲得 5 秒／8 步安全緩衝。`);
           enterMapPhase({
             grantSafe: true,
             saveNow: true,
-            announce: mapState.bossCleared
-              ? '凱旋重返蛇甘平原！東北隘口已正式攻克！'
-              : '重返蛇甘平原！獲得 5 秒／8 步安全緩衝。'
+            announce
           });
         }
       });
@@ -13381,7 +14868,6 @@
     window[GAME_CONFIG.namespace].SwUpdater = SwUpdater;
 
     document.getElementById('title-game-name').textContent = GAME_CONFIG.stage.gameTitle;
-    document.getElementById('title-stage-name').textContent = GAME_CONFIG.stage.stageFullTitle;
     applyV2VisualPrefs();
     syncSfxButtonUi();
     refreshTitleSaveState();
