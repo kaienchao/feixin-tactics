@@ -2750,6 +2750,108 @@
       line-height: 1.35;
     }
 
+    /* Muse-2 四語短標語、戰報情境文案與超長截斷防撐高 */
+    .muse-header-badge {
+      display: inline-block;
+      max-width: min(210px, 64vw);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
+    }
+
+    .result-muse-tagline {
+      margin: 2px auto 0;
+      max-width: 100%;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #d8f4ff;
+      background: rgba(77, 227, 255, 0.08);
+      border: 1px solid rgba(77, 227, 255, 0.36);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-break: break-word;
+    }
+
+    .share-lang-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .share-lang-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .share-lang-btn {
+      padding: 2px 7px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-dim);
+      background: #10182b;
+      border: 1px solid rgba(240, 244, 255, 0.28);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .share-lang-btn.is-active {
+      color: var(--accent-gold);
+      border-color: var(--accent-gold);
+      background: rgba(255, 216, 77, 0.14);
+    }
+
+    .share-card-tagline {
+      padding: 4px 7px;
+      font-size: 11px;
+      line-height: 1.35;
+      max-height: 36px;
+      color: #ffe89e;
+      background: rgba(255, 216, 77, 0.07);
+      border: 1px solid rgba(255, 216, 77, 0.34);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      word-break: break-word;
+    }
+
+    @media (max-height: 430px) {
+      #share-card-canvas {
+        max-height: 148px;
+        width: auto;
+        max-width: 100%;
+        margin: 0 auto;
+        display: block;
+      }
+      .share-card-tagline {
+        max-height: 22px;
+        -webkit-line-clamp: 1;
+        padding: 2px 6px;
+        font-size: 10px;
+      }
+      .share-card-actions .confirm-btn {
+        min-height: 30px;
+        padding: 4px;
+        font-size: 11px;
+      }
+      .share-card-status {
+        font-size: 10px;
+        min-height: 14px;
+      }
+    }
+
     /* FC 紅白機逐字對話框（含武將體素頭像＋注音白話行＋閃爍▼） */
     #fc-dialogue-bar {
       position: absolute;
@@ -3122,9 +3224,19 @@
     #share-card-canvas {
       width: 100%;
       height: auto;
+      aspect-ratio: 16 / 9;
       display: block;
       border: 2px solid var(--accent-gold);
       background: #080c16;
+    }
+
+    @media (max-height: 430px) {
+      #share-card-canvas {
+        height: 148px;
+        width: auto;
+        max-width: 100%;
+        margin: 0 auto;
+      }
     }
 
     /* 效能監測浮標（僅 ?debug=1 或於設定開啟時顯示） */
@@ -3169,7 +3281,7 @@
       <div class="title-card retro-box">
         <button type="button" class="hud-sw-update-btn is-title-pill hidden" id="btn-title-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
         <div class="title-col-left">
-          <div class="title-crest" id="title-crest" title="連點 7 下可觸發秘技彩蛋">⚔ 16-BIT 戰國回合制・旗艦版 ⚔</div>
+          <div class="title-crest" id="title-crest" title="連點 7 下可觸發秘技彩蛋">⚔ <span class="muse-header-badge" id="muse-header-badge">飛信改寫戰國</span> ⚔</div>
           <h1 class="title-logo" id="title-game-name">吞食戰國：飛信傳</h1>
           <p class="title-sub" id="title-stage-name">蛇甘平原初陣</p>
 
@@ -3423,6 +3535,7 @@
           <div class="result-confetti" id="result-confetti" aria-hidden="true"></div>
           <h2 class="result-title" id="result-title">勝利！</h2>
           <div class="result-rank-badge" id="result-rank-badge">飛信隊・Lv.1 伍長</div>
+          <div class="result-muse-tagline" id="result-muse-tagline"></div>
           <p class="result-desc" id="result-desc"></p>
           <div class="result-stats" id="result-stats"></div>
           <div class="result-actions">
@@ -3623,7 +3736,17 @@
         </form>
       </header>
       <div class="v2-dlg-body">
+        <div class="share-lang-bar">
+          <div class="share-lang-pills" id="share-lang-pills" role="group" aria-label="切換戰報語系">
+            <button type="button" class="share-lang-btn is-active" data-lang="zh">繁中</button>
+            <button type="button" class="share-lang-btn" data-lang="ja">日本語</button>
+            <button type="button" class="share-lang-btn" data-lang="en">EN</button>
+            <button type="button" class="share-lang-btn" data-lang="ko">한국어</button>
+          </div>
+          <button type="button" class="share-lang-btn" id="btn-share-variant" title="切換主／副分享文案">↻ 換句</button>
+        </div>
         <canvas id="share-card-canvas" width="640" height="360"></canvas>
+        <div class="share-card-tagline" id="share-card-tagline"></div>
         <div class="share-card-actions">
           <button type="button" class="confirm-btn" id="btn-share-download">💾 下載圖檔</button>
           <button type="button" class="confirm-btn" id="btn-share-copy">📋 複製戰報</button>
@@ -4089,6 +4212,78 @@
         wei_arc_b:  { role: '魏軍草叢伏兵', quote: '「草叢裡早已佈好埋伏！」', bio: '披著暗綠兜帽潛伏於深草區的游擊弓手。' }
       }
     };
+
+    // Muse-2 多語文案包（繁中 / 日 / 英 / 韓；嚴格遵守 maxChars 與 truncate_ellipsis 防撐高）
+    const MUSE2_COPY = {
+      header_badge: {
+        zh: { text: '飛信改寫戰國', maxChars: 12, overflowPolicy: 'truncate_ellipsis' },
+        ja: { text: '飛信で天下へ', maxChars: 12, overflowPolicy: 'truncate_ellipsis' },
+        en: { text: 'Rewrite War', maxChars: 12, overflowPolicy: 'truncate_ellipsis' },
+        ko: { text: '전국 개혁 전령', maxChars: 12, overflowPolicy: 'truncate_ellipsis' }
+      },
+      share_card: {
+        zh: {
+          main: { text: '我的戰報出爐啦！一封飛信改寫戰國，來跟我一起吞食天下！ #吞食戰國 #飛信傳', maxChars: 60, overflowPolicy: 'truncate_ellipsis' },
+          alt:  { text: '戰國由我改寫！點開我的戰報，看看這局誰能吞下天下？ #吞食戰國 #飛信傳', maxChars: 60, overflowPolicy: 'truncate_ellipsis' }
+        },
+        ja: {
+          main: { text: '私の戦報が出たよ！飛信一通で戦国を変えて、一緒に天下を狙おう！ #戦国ゲーム #飛信伝', maxChars: 65, overflowPolicy: 'truncate_ellipsis' },
+          alt:  { text: '戦国は私が書き換える。私の戦報をチェックして、天下統一に挑もう！ #戦国ゲーム #飛信伝', maxChars: 65, overflowPolicy: 'truncate_ellipsis' }
+        },
+        en: {
+          main: { text: 'My war report is in! One letter can rewrite the war—join me and claim the realm! #Sengoku #WarReport', maxChars: 140, overflowPolicy: 'truncate_ellipsis' },
+          alt:  { text: 'I rewrote the war with a single letter. Check my report—think you can conquer the realm? #Sengoku #WarReport', maxChars: 140, overflowPolicy: 'truncate_ellipsis' }
+        },
+        ko: {
+          main: { text: '내 전보가 나왔어! 전령 하나로 전국을 바꾸고, 함께 천하를 노려보자! #전국시대 #전보', maxChars: 70, overflowPolicy: 'truncate_ellipsis' },
+          alt:  { text: '전국은 내가 다시 쓴다! 내 전보를 확인하고 천하 통일에 도전해 봐! #전국시대 #전보', maxChars: 70, overflowPolicy: 'truncate_ellipsis' }
+        }
+      },
+      battle_result: {
+        first_win: {
+          zh: { text: '首戰告捷！飛信一到，戰國變天。來看看我的戰報！', maxChars: 36, overflowPolicy: 'truncate_ellipsis' },
+          ja: { text: '初陣、勝利！飛信が届けば、戦国が変わる。私の戦報を見て！', maxChars: 40, overflowPolicy: 'truncate_ellipsis' },
+          en: { text: 'First victory! When the letter lands, the war changes. See my report!', maxChars: 90, overflowPolicy: 'truncate_ellipsis' },
+          ko: { text: '첫 승리! 전령이 닿으면 전국이 바뀐다. 내 전보를 봐!', maxChars: 45, overflowPolicy: 'truncate_ellipsis' }
+        },
+        win_streak: {
+          zh: { text: '連勝進行中，天下正在被我一口口吞下！', maxChars: 36, overflowPolicy: 'truncate_ellipsis' },
+          ja: { text: '連勝中！天下を少しずつ呑み込んでいく！', maxChars: 40, overflowPolicy: 'truncate_ellipsis' },
+          en: { text: 'On a winning streak—devouring the realm, one battle at a time!', maxChars: 90, overflowPolicy: 'truncate_ellipsis' },
+          ko: { text: '연승 중! 천하를 한 판씩 집어삼키는 중!', maxChars: 45, overflowPolicy: 'truncate_ellipsis' }
+        },
+        comeback_win: {
+          zh: { text: '絕境逆轉！最後一封飛信，改寫了整場戰局！', maxChars: 36, overflowPolicy: 'truncate_ellipsis' },
+          ja: { text: '大逆転！最後の飛信が戦局を書き換えた！', maxChars: 40, overflowPolicy: 'truncate_ellipsis' },
+          en: { text: 'Comeback! One last letter rewrote the entire battle!', maxChars: 90, overflowPolicy: 'truncate_ellipsis' },
+          ko: { text: '대역전! 마지막 전령이 전황을 완전히 바꿨다!', maxChars: 45, overflowPolicy: 'truncate_ellipsis' }
+        },
+        defeat_retry: {
+          zh: { text: '這局雖敗，飛信未停。下一回合，我再戰天下！', maxChars: 36, overflowPolicy: 'truncate_ellipsis' },
+          ja: { text: '敗れても、飛信は止まらない。次の一手で天下を狙う！', maxChars: 40, overflowPolicy: 'truncate_ellipsis' },
+          en: { text: 'Defeated, not done. The next letter changes everything!', maxChars: 90, overflowPolicy: 'truncate_ellipsis' },
+          ko: { text: '졌지만 끝이 아니다. 다음 전령으로 다시 천하에 도전한다!', maxChars: 45, overflowPolicy: 'truncate_ellipsis' }
+        },
+        unify_realm: {
+          zh: { text: '天下已入我手！這封飛信，寫完了戰國結局。', maxChars: 36, overflowPolicy: 'truncate_ellipsis' },
+          ja: { text: '天下統一！この飛信が戦国の結末を書いた。', maxChars: 40, overflowPolicy: 'truncate_ellipsis' },
+          en: { text: 'The realm is mine! This letter wrote the war’s ending.', maxChars: 90, overflowPolicy: 'truncate_ellipsis' },
+          ko: { text: '천하 통일! 이 전령이 전국의 결말을 썼다.', maxChars: 45, overflowPolicy: 'truncate_ellipsis' }
+        }
+      }
+    };
+
+    const MUSE2_LANGS = ['zh', 'ja', 'en', 'ko'];
+
+    function truncateMuseText(text, maxChars, policy = 'truncate_ellipsis') {
+      const chars = [...String(text || '')];
+      const limit = Number(maxChars);
+      if (!Number.isFinite(limit) || limit <= 0 || chars.length <= limit) return chars.join('');
+      if (policy === 'truncate_ellipsis') {
+        return `${chars.slice(0, Math.max(1, limit - 1)).join('')}…`;
+      }
+      return chars.slice(0, limit).join('');
+    }
 
     const SAVE_KEY = `${GAME_CONFIG.savePrefix}_save`;
     const PREFS_KEY = `${GAME_CONFIG.savePrefix}_prefs`;
@@ -6183,20 +6378,87 @@
     const RetroSFX = (() => {
       const DEFAULT_BGM_VOLUME = 0.65;
       const DEFAULT_SFX_VOLUME = 0.85;
-      const MASTER_LEVEL = 0.88;
-      const AUDIO_PROFILES = {
-        standard: { master: MASTER_LEVEL, bgmLpf: 840, bgmQ: 0.65, sfxLpf: 1850, sfxQ: 0.65, duckFloorMin: 0.14 },
-        night:    { master: 0.54,         bgmLpf: 520, bgmQ: 0.55, sfxLpf: 1080, sfxQ: 0.55, duckFloorMin: 0.42 }
+      const PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3, P4: 4 };
+
+      // Muse-1 WebAudio Handoff v0.1.0（保留瀏覽器精確項與近似項標註，不更動既有存檔鍵名）
+      const MUSE1_SPEC = {
+        version: '0.1.0',
+        constraints: { saveKey: 'night_mode.enabled', renameSaveKeys: false, backgroundScheduling: false },
+        transition: { durationMs: 800, method: 'AudioParam.setTargetAtTime', timeConstantMs: 267 },
+        modes: {
+          normal: {
+            master: {
+              gain: 0.8,
+              integratedLufsTarget: -16,
+              truePeakCeilingDbtp: -1,
+              loudnessRangeCeilingLu: 10,
+              limiterApprox: { type: 'DynamicsCompressor', thresholdDb: -14, ratio: 2, attackMs: 10, releaseMs: 200, kneeDb: 6 }
+            },
+            panLimit: 0.8,
+            buses: {
+              bgm:      { gain: 0.5,  filter: { type: 'lowpass', frequencyHz: 16000 }, targetLufs: -20, peakCeilingDbtp: -6 },
+              combat:   { gain: 0.9,  filter: { type: 'lowpass', frequencyHz: 16000 }, shortTermLufsCeiling: -14, peakCeilingDbtp: -3, maxVoices: 8 },
+              ui:       { gain: 0.6,  filter: { type: 'lowpass', frequencyHz: 12000 }, targetLufs: -18, peakCeilingDbtp: -6 },
+              ambience: { gain: 0.25, filter: { type: 'lowpass', frequencyHz: 12000 }, targetLufs: -28, peakCeilingDbtp: -8, reverbWet: 0.15, stereoWidth: 1.0 }
+            }
+          },
+          night_mode: {
+            master: {
+              gain: 0.5,
+              integratedLufsTarget: -22,
+              truePeakCeilingDbtp: -3,
+              loudnessRangeCeilingLu: 6,
+              limiterApprox: { type: 'DynamicsCompressor', thresholdDb: -18, ratio: 4, attackMs: 10, releaseMs: 200, kneeDb: 6 }
+            },
+            panLimit: 0.5,
+            buses: {
+              bgm:      { gain: 0.25, filter: { type: 'lowpass', frequencyHz: 7000 }, targetLufs: -26, peakCeilingDbtp: -9 },
+              combat:   { gain: 0.34, filter: { type: 'lowpass', frequencyHz: 6000 }, shortTermLufsCeiling: -20, peakCeilingDbtp: -9, maxVoices: 4 },
+              ui:       { gain: 0.18, filter: { type: 'lowpass', frequencyHz: 4000 }, targetLufs: -28, peakCeilingDbtp: -12 },
+              ambience: { gain: 0.15, filter: { type: 'lowpass', frequencyHz: 8000 }, targetLufs: -32, peakCeilingDbtp: -14, reverbWet: 0.25, stereoWidth: 0.7 }
+            }
+          }
+        },
+        events: {
+          letter:  { id: 'letter',  name: '飛信送達', bus: 'ui',     cooldownMs: 1500, priority: 'P1', maxVoices: { normal: 1, night_mode: 1 }, duckingMs: { normal: 600, night_mode: 400 }, ducking: [{ bus: 'bgm', gainMultiplier: { normal: 0.63, night_mode: 0.8 } }] },
+          sword:   { id: 'sword',   name: '刀劍命中', bus: 'combat', cooldownMs: 80,   priority: 'P2', maxVoices: { normal: 4, night_mode: 2 }, duckingMs: { normal: 0, night_mode: 0 },     ducking: [] },
+          arrows:  { id: 'arrows',  name: '箭矢齊射', bus: 'combat', cooldownMs: 250,  priority: 'P3', maxVoices: { normal: 6, night_mode: 3 }, duckingMs: { normal: 0, night_mode: 0 },     ducking: [] },
+          hooves:  { id: 'hooves',  name: '馬蹄衝鋒', bus: 'combat', cooldownMs: 500,  priority: 'P2', maxVoices: { normal: 2, night_mode: 1 }, duckingMs: { normal: 0, night_mode: 0 },     ducking: [] },
+          siege:   { id: 'siege',   name: '攻城撞擊', bus: 'combat', cooldownMs: 800,  priority: 'P1', maxVoices: { normal: 1, night_mode: 1 }, duckingMs: { normal: 0, night_mode: 0 },     ducking: [] },
+          alarm:   { id: 'alarm',   name: '敵襲警報', bus: 'ui',     cooldownMs: 5000, priority: 'P0', maxVoices: { normal: 1, night_mode: 1 }, duckingMs: { normal: 600, night_mode: 600 }, ducking: [{ bus: 'bgm', gainMultiplier: { normal: 0.63, night_mode: 0.63 } }, { bus: 'combat', gainMultiplier: { normal: 0.7, night_mode: 0.7 } }], repeats: { normal: 2, night_mode: 1 } },
+          victory: { id: 'victory', name: '勝利結算', bus: 'ui',     cooldownMs: 1000, priority: 'P1', maxVoices: { normal: 1, night_mode: 1 }, duckingMs: { normal: 0, night_mode: 0 },     ducking: [] },
+          click:   { id: 'click',   name: 'UI 點擊',  bus: 'ui',     cooldownMs: 50,   priority: 'P4', maxVoices: { normal: 2, night_mode: 1 }, duckingMs: { normal: 0, night_mode: 0 },     ducking: [] }
+        },
+        // 瀏覽器端近似項目明確標註（WebAudio 原生不提供 BS.1770/TruePeak/LRA/M-S/brickwall/IR）
+        browserApproximations: [
+          { fields: ['modes.*.master.integratedLufsTarget', 'modes.*.buses.*.targetLufs', 'modes.*.buses.combat.shortTermLufsCeiling'], note: 'WebAudio 無內建 BS.1770 響度量測，以 Gain staging 近似' },
+          { fields: ['modes.*.master.truePeakCeilingDbtp', 'modes.*.buses.*.peakCeilingDbtp'], note: '無 true-peak oversampling，峰值上限為近似值' },
+          { fields: ['modes.*.master.limiterApprox'], note: '以 DynamicsCompressor 近似 Limiter，非 brickwall limiter' },
+          { fields: ['modes.*.master.loudnessRangeCeilingLu'], note: '瀏覽器端無即時 LRA 量測，僅為驗收目標' },
+          { fields: ['modes.*.buses.ambience.reverbWet'], note: '未掛載 ConvolverNode IR，以低通環境底鳴近似' },
+          { fields: ['modes.*.buses.ambience.stereoWidth', 'modes.*.panLimit'], note: '以 StereoPanner 夾限 Pan 近似，非 M/S 寬度處理' },
+          { fields: ['modes.*.buses.*.filter'], note: '規格頻段 EQ 以單一低通濾波器近似' }
+        ],
+        exactInBrowser: ['gain', 'filter.frequencyHz', 'transition.durationMs', 'cooldownMs', 'priority', 'maxVoices', 'duckingMs', 'panLimit']
       };
 
       let ctx = null;
+      let masterCompressor = null;
       let masterGain = null;
       let bgmLowBus = null;
       let bgmMidBus = null;
+      let bgmWarmFilter = null;
       let bgmFilter = null;
       let bgmModeGain = null;
+      let bgmBusGain = null;
       let bgmGain = null;
-      let sfxFilter = null;
+      let combatFilter = null;
+      let combatBusGain = null;
+      let uiFilter = null;
+      let uiBusGain = null;
+      let ambienceFilter = null;
+      let ambienceBusGain = null;
+      let sfxFilter = null; // 向下相容別名 → 指向 combatFilter
       let sfxGain = null;
       let noiseBuffer = null;
       let droneNodes = null;
@@ -6204,7 +6466,7 @@
       let enabled = true;
       let bgmVolume = DEFAULT_BGM_VOLUME;
       let sfxVolume = DEFAULT_SFX_VOLUME;
-      let audioProfile = 'standard'; // 'standard' | 'night'
+      let audioProfile = 'standard'; // 'standard' (Muse-1 normal) | 'night' (Muse-1 night_mode)
 
       let bgmMode = 'none'; // 'none' | 'battle' | 'duel' | 'map'
       let schedulerTimer = null;
@@ -6220,6 +6482,13 @@
       let strikeCount = 0;
       let hitCount = 0;
       let lastStrike = null;
+
+      // Muse-1 事件冷卻、優先級與聲部上限追蹤
+      const eventLastPlayedMs = Object.create(null);
+      const eventPlayedCounts = Object.create(null);
+      let activeVoices = [];
+      let cooldownDrops = 0;
+      let voiceDrops = 0;
 
       const BGM_PRESETS = {
         // 蛇甘平原戰鼓：底層低頻戰鼓/Drone ＋ 中層軍鼓/低音量號角點綴，避免高頻刺耳
@@ -6279,7 +6548,8 @@
       };
 
       const clampNum = (val, min, max) => Math.max(min, Math.min(max, val));
-      const getProfileCfg = () => AUDIO_PROFILES[audioProfile] || AUDIO_PROFILES.standard;
+      const getModeKey = () => (audioProfile === 'night' ? 'night_mode' : 'normal');
+      const getModeCfg = () => MUSE1_SPEC.modes[getModeKey()];
 
       function sanitizeVolume(val, fallback) {
         const n = Number(val);
@@ -6294,7 +6564,11 @@
           if (typeof prefs.sfx === 'boolean') enabled = prefs.sfx;
           if (prefs.bgmVolume !== undefined) bgmVolume = sanitizeVolume(prefs.bgmVolume, DEFAULT_BGM_VOLUME);
           if (prefs.sfxVolume !== undefined) sfxVolume = sanitizeVolume(prefs.sfxVolume, DEFAULT_SFX_VOLUME);
-          if (prefs.audioProfile === 'night' || prefs.audioProfile === 'standard') audioProfile = prefs.audioProfile;
+          if (prefs.night_mode && typeof prefs.night_mode.enabled === 'boolean') {
+            audioProfile = prefs.night_mode.enabled ? 'night' : 'standard';
+          } else if (prefs.audioProfile === 'night' || prefs.audioProfile === 'standard') {
+            audioProfile = prefs.audioProfile;
+          }
         }
       } catch (_) {}
 
@@ -6311,7 +6585,8 @@
             sfx: enabled,
             bgmVolume,
             sfxVolume,
-            audioProfile
+            audioProfile,
+            night_mode: { ...(existing.night_mode || {}), enabled: audioProfile === 'night' }
           }));
         } catch (_) {}
       }
@@ -6333,45 +6608,93 @@
           if (!AudioCtx) return null;
           ctx = new AudioCtx();
           const now = ctx.currentTime;
-          const prof = getProfileCfg();
+          const m = getModeCfg();
+          const lim = m.master.limiterApprox;
+
+          // Master Limiter 近似（DynamicsCompressorNode）→ destination
+          masterCompressor = ctx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(lim.thresholdDb, now);
+          masterCompressor.ratio.setValueAtTime(lim.ratio, now);
+          masterCompressor.attack.setValueAtTime(lim.attackMs / 1000, now);
+          masterCompressor.release.setValueAtTime(lim.releaseMs / 1000, now);
+          masterCompressor.knee.setValueAtTime(lim.kneeDb, now);
+          masterCompressor.connect(ctx.destination);
 
           masterGain = ctx.createGain();
-          masterGain.gain.setValueAtTime(prof.master, now);
-          masterGain.connect(ctx.destination);
+          masterGain.gain.setValueAtTime(m.master.gain, now);
+          masterGain.connect(masterCompressor);
 
-          // 獨立 BGM 匯流排：bgmLowBus / bgmMidBus → bgmFilter(標準840Hz/深夜520Hz) → bgmModeGain → bgmGain → masterGain
+          // Bus 1: BGM（低／中頻戰鼓與號角 → 柔化低通 → Muse-1 BGM LPF → modeGain → busGain → bgmGain → masterGain）
           bgmGain = ctx.createGain();
           bgmGain.gain.setValueAtTime(bgmVolume, now);
           bgmGain.connect(masterGain);
 
+          bgmBusGain = ctx.createGain();
+          bgmBusGain.gain.setValueAtTime(m.buses.bgm.gain, now);
+          bgmBusGain.connect(bgmGain);
+
           bgmModeGain = ctx.createGain();
           bgmModeGain.gain.setValueAtTime(0, now);
-          bgmModeGain.connect(bgmGain);
+          bgmModeGain.connect(bgmBusGain);
 
           bgmFilter = ctx.createBiquadFilter();
           bgmFilter.type = 'lowpass';
-          bgmFilter.frequency.setValueAtTime(prof.bgmLpf, now);
-          bgmFilter.Q.setValueAtTime(prof.bgmQ, now);
+          bgmFilter.frequency.setValueAtTime(m.buses.bgm.filter.frequencyHz, now);
+          bgmFilter.Q.setValueAtTime(0.6, now);
           bgmFilter.connect(bgmModeGain);
+
+          bgmWarmFilter = ctx.createBiquadFilter();
+          bgmWarmFilter.type = 'lowpass';
+          bgmWarmFilter.frequency.setValueAtTime(920, now);
+          bgmWarmFilter.Q.setValueAtTime(0.65, now);
+          bgmWarmFilter.connect(bgmFilter);
 
           bgmLowBus = ctx.createGain();
           bgmLowBus.gain.setValueAtTime(1.0, now);
-          bgmLowBus.connect(bgmFilter);
+          bgmLowBus.connect(bgmWarmFilter);
 
           bgmMidBus = ctx.createGain();
           bgmMidBus.gain.setValueAtTime(0.92, now);
-          bgmMidBus.connect(bgmFilter);
+          bgmMidBus.connect(bgmWarmFilter);
 
-          // 獨立 SFX 匯流排：打擊/介面音效 → sfxFilter(標準1850Hz/深夜1080Hz) → sfxGain → masterGain
+          // SFX 使用者總音量匯流排
           sfxGain = ctx.createGain();
           sfxGain.gain.setValueAtTime(sfxVolume, now);
           sfxGain.connect(masterGain);
 
-          sfxFilter = ctx.createBiquadFilter();
-          sfxFilter.type = 'lowpass';
-          sfxFilter.frequency.setValueAtTime(prof.sfxLpf, now);
-          sfxFilter.Q.setValueAtTime(prof.sfxQ, now);
-          sfxFilter.connect(sfxGain);
+          // Bus 2: Combat（刀劍／箭矢／馬蹄／攻城／一騎討）
+          combatBusGain = ctx.createGain();
+          combatBusGain.gain.setValueAtTime(m.buses.combat.gain, now);
+          combatBusGain.connect(sfxGain);
+
+          combatFilter = ctx.createBiquadFilter();
+          combatFilter.type = 'lowpass';
+          combatFilter.frequency.setValueAtTime(m.buses.combat.filter.frequencyHz, now);
+          combatFilter.Q.setValueAtTime(0.6, now);
+          combatFilter.connect(combatBusGain);
+          sfxFilter = combatFilter;
+
+          // Bus 3: UI（點擊／飛信送達／敵襲警報／勝利結算）
+          uiBusGain = ctx.createGain();
+          uiBusGain.gain.setValueAtTime(m.buses.ui.gain, now);
+          uiBusGain.connect(sfxGain);
+
+          uiFilter = ctx.createBiquadFilter();
+          uiFilter.type = 'lowpass';
+          uiFilter.frequency.setValueAtTime(m.buses.ui.filter.frequencyHz, now);
+          uiFilter.Q.setValueAtTime(0.6, now);
+          uiFilter.connect(uiBusGain);
+
+          // Bus 4: Ambience（古戰場低鳴 Drone 環境層，受 bgmGain 與靜音／背景零排程同控）
+          ambienceBusGain = ctx.createGain();
+          ambienceBusGain.gain.setValueAtTime(m.buses.ambience.gain, now);
+          ambienceBusGain.connect(bgmGain);
+
+          ambienceFilter = ctx.createBiquadFilter();
+          ambienceFilter.type = 'lowpass';
+          ambienceFilter.frequency.setValueAtTime(m.buses.ambience.filter.frequencyHz, now);
+          ambienceFilter.Q.setValueAtTime(0.6, now);
+          ambienceFilter.connect(ambienceBusGain);
 
           noiseBuffer = createNoiseBuffer(ctx);
         }
@@ -6381,18 +6704,34 @@
         return ctx;
       }
 
-      function applyAudioProfileNodes(durationSec = 0.08) {
+      // Muse-1 800ms 平滑過渡（AudioParam.setTargetAtTime, timeConstant = 0.267s）
+      function setTargetSmooth(param, targetVal, tauSec = MUSE1_SPEC.transition.timeConstantMs / 1000, allowNeg = false) {
+        if (!ctx || !param) return;
+        try {
+          const now = ctx.currentTime;
+          const safeTarget = allowNeg ? targetVal : Math.max(0, targetVal);
+          param.cancelScheduledValues(now);
+          param.setTargetAtTime(safeTarget, now, Math.max(0.015, tauSec));
+        } catch (_) {}
+      }
+
+      function applyAudioProfileNodes(tauSec = MUSE1_SPEC.transition.timeConstantMs / 1000) {
         if (!ctx || !enabled || document.hidden) return;
-        const prof = getProfileCfg();
-        if (masterGain) rampParam(masterGain.gain, prof.master, durationSec);
-        if (bgmFilter) {
-          rampParam(bgmFilter.frequency, prof.bgmLpf, durationSec);
-          rampParam(bgmFilter.Q, prof.bgmQ, durationSec);
+        const m = getModeCfg();
+        const lim = m.master.limiterApprox;
+        if (masterGain) setTargetSmooth(masterGain.gain, m.master.gain, tauSec);
+        if (masterCompressor) {
+          setTargetSmooth(masterCompressor.threshold, lim.thresholdDb, tauSec, true);
+          setTargetSmooth(masterCompressor.ratio, lim.ratio, tauSec);
         }
-        if (sfxFilter) {
-          rampParam(sfxFilter.frequency, prof.sfxLpf, durationSec);
-          rampParam(sfxFilter.Q, prof.sfxQ, durationSec);
-        }
+        if (bgmBusGain) setTargetSmooth(bgmBusGain.gain, m.buses.bgm.gain, tauSec);
+        if (bgmFilter) setTargetSmooth(bgmFilter.frequency, m.buses.bgm.filter.frequencyHz, tauSec);
+        if (combatBusGain) setTargetSmooth(combatBusGain.gain, m.buses.combat.gain, tauSec);
+        if (combatFilter) setTargetSmooth(combatFilter.frequency, m.buses.combat.filter.frequencyHz, tauSec);
+        if (uiBusGain) setTargetSmooth(uiBusGain.gain, m.buses.ui.gain, tauSec);
+        if (uiFilter) setTargetSmooth(uiFilter.frequency, m.buses.ui.filter.frequencyHz, tauSec);
+        if (ambienceBusGain) setTargetSmooth(ambienceBusGain.gain, m.buses.ambience.gain, tauSec);
+        if (ambienceFilter) setTargetSmooth(ambienceFilter.frequency, m.buses.ambience.filter.frequencyHz, tauSec);
       }
 
       function rampParam(param, targetVal, durationSec) {
@@ -6445,7 +6784,7 @@
 
       function startDrone(preset, fadeInSec = 0.42) {
         stopDrone(true);
-        if (!enabled || document.hidden || !ctx || !bgmLowBus || !preset) return;
+        if (!enabled || document.hidden || !ctx || !ambienceFilter || !preset) return;
         try {
           const now = ctx.currentTime;
           const [f1, f2] = preset.droneFreqs || [73.42, 110.00];
@@ -6457,7 +6796,7 @@
 
           const gain = ctx.createGain();
           gain.gain.setValueAtTime(0, now);
-          gain.gain.linearRampToValueAtTime(preset.droneLevel || 0.036, now + Math.max(0.12, fadeInSec));
+          gain.gain.linearRampToValueAtTime((preset.droneLevel || 0.036) * 2.2, now + Math.max(0.12, fadeInSec));
 
           const osc1 = ctx.createOscillator();
           osc1.type = 'sine';
@@ -6481,7 +6820,7 @@
           osc2.connect(osc2Gain);
           osc2Gain.connect(filter);
           filter.connect(gain);
-          gain.connect(bgmLowBus);
+          gain.connect(ambienceFilter);
 
           osc1.start(now);
           osc2.start(now);
@@ -6493,13 +6832,15 @@
         }
       }
 
-      // 靜音與背景分頁立即清排程、關 Drone、停 AudioContext，零殘留
+      // 靜音與背景分頁立即清排程、關 Drone、清聲部並暫停 AudioContext，零背景排程殘留
       function suspendAudioImmediately() {
         stopScheduler();
         stopDrone(true);
+        activeVoices = [];
         if (!ctx) return;
         try {
           const now = ctx.currentTime;
+          const m = getModeCfg();
           if (bgmModeGain) {
             bgmModeGain.gain.cancelScheduledValues(now);
             bgmModeGain.gain.setValueAtTime(0, now);
@@ -6507,6 +6848,10 @@
           if (bgmGain) {
             bgmGain.gain.cancelScheduledValues(now);
             bgmGain.gain.setValueAtTime(bgmVolume, now);
+          }
+          if (combatBusGain) {
+            combatBusGain.gain.cancelScheduledValues(now);
+            combatBusGain.gain.setValueAtTime(m.buses.combat.gain, now);
           }
           if (masterGain && !enabled) {
             masterGain.gain.cancelScheduledValues(now);
@@ -6518,27 +6863,92 @@
         } catch (_) {}
       }
 
-      // 讓位（Ducking）：重擊／暴擊時對 bgmGain 短暫壓低約 180ms 再平滑回升
-      function duckBgm(durationMs = 180, duckRatio = 0.30, delaySec = 0) {
-        if (!enabled || document.hidden || !ctx || !bgmGain) return;
+      // 單匯流排讓位（支援 BGM 180ms 暴擊讓位及 Muse-1 400–600ms 事件讓位）
+      function duckBus(busName, duckRatio = 0.63, durationMs = 180, delaySec = 0) {
+        if (!enabled || document.hidden || !ctx) return;
+        const m = getModeCfg();
+        const node = busName === 'combat' ? combatBusGain : bgmGain;
+        const base = busName === 'combat' ? m.buses.combat.gain : bgmVolume;
+        if (!node) return;
         try {
-          const base = bgmVolume;
-          const totalSec = clampNum(durationMs, 100, 320) / 1000;
+          const totalSec = clampNum(durationMs, 100, 900) / 1000;
           const start = ctx.currentTime + Math.max(0, delaySec);
           const attackSec = 0.016;
-          const holdSec = Math.min(0.046, totalSec * 0.25);
-          const prof = getProfileCfg();
-          const floor = Math.max(0, base * clampNum(duckRatio, prof.duckFloorMin, 0.78));
+          const holdSec = Math.min(0.12, totalSec * 0.28);
+          const minFloor = audioProfile === 'night' ? 0.36 : 0.14;
+          const floor = Math.max(0, base * clampNum(duckRatio, minFloor, 0.88));
 
-          bgmGain.gain.cancelScheduledValues(start);
-          bgmGain.gain.setValueAtTime(delaySec > 0 ? base : Math.max(0, bgmGain.gain.value), start);
-          bgmGain.gain.linearRampToValueAtTime(floor, start + attackSec);
-          bgmGain.gain.setValueAtTime(floor, start + attackSec + holdSec);
-          bgmGain.gain.linearRampToValueAtTime(base, start + totalSec);
+          node.gain.cancelScheduledValues(start);
+          node.gain.setValueAtTime(delaySec > 0 ? base : Math.max(0, node.gain.value), start);
+          node.gain.linearRampToValueAtTime(floor, start + attackSec);
+          node.gain.setValueAtTime(floor, start + attackSec + holdSec);
+          node.gain.linearRampToValueAtTime(base, start + totalSec);
 
           duckCount += 1;
           lastDuckMs = Math.round(totalSec * 1000);
         } catch (_) {}
+      }
+
+      function duckBgm(durationMs = 180, duckRatio = 0.30, delaySec = 0) {
+        duckBus('bgm', duckRatio, durationMs, delaySec);
+      }
+
+      // Muse-1 事件冷卻、優先級（P0>P1>P2>P3>P4）與聲部上限裁決器
+      function acquireEventVoice(eventId, voiceDurationMs = 240) {
+        if (!enabled || document.hidden) return null;
+        const spec = MUSE1_SPEC.events[eventId];
+        if (!spec) return null;
+        const nowMs = performance.now();
+        const lastMs = eventLastPlayedMs[eventId] || -Infinity;
+        if (nowMs - lastMs < spec.cooldownMs) {
+          cooldownDrops += 1;
+          return null;
+        }
+        activeVoices = activeVoices.filter((v) => v.expiresAtMs > nowMs);
+        const modeKey = getModeKey();
+        const eventCap = spec.maxVoices[modeKey] || 1;
+        const rank = PRIORITY_RANK[spec.priority] ?? 4;
+
+        // 檢查同事件聲部上限
+        const sameEvent = activeVoices.filter((v) => v.id === eventId);
+        if (sameEvent.length >= eventCap) {
+          voiceDrops += 1;
+          return null;
+        }
+        // 檢查 combat 總聲部上限（normal 8 / night_mode 4），高優先級可搶佔低優先級聲部
+        const busCap = MUSE1_SPEC.modes[modeKey].buses[spec.bus]?.maxVoices;
+        if (busCap) {
+          const busVoices = activeVoices.filter((v) => v.bus === spec.bus);
+          if (busVoices.length >= busCap) {
+            let lowestIdx = -1;
+            let lowestRank = rank;
+            activeVoices.forEach((v, idx) => {
+              if (v.bus === spec.bus && v.priorityRank > lowestRank) {
+                lowestRank = v.priorityRank;
+                lowestIdx = idx;
+              }
+            });
+            if (lowestIdx === -1) {
+              voiceDrops += 1;
+              return null;
+            }
+            activeVoices.splice(lowestIdx, 1);
+          }
+        }
+
+        eventLastPlayedMs[eventId] = nowMs;
+        eventPlayedCounts[eventId] = (eventPlayedCounts[eventId] || 0) + 1;
+        activeVoices.push({ id: eventId, bus: spec.bus, priorityRank: rank, expiresAtMs: nowMs + Math.max(80, voiceDurationMs) });
+
+        // 執行事件規格指定的跨匯流排讓位
+        const duckMs = spec.duckingMs[modeKey] || 0;
+        if (duckMs > 0 && Array.isArray(spec.ducking)) {
+          spec.ducking.forEach((d) => {
+            const mult = d.gainMultiplier[modeKey];
+            if (typeof mult === 'number') duckBus(d.bus, mult, duckMs);
+          });
+        }
+        return spec;
       }
 
       // Layer 1：底層低頻戰鼓
@@ -7085,10 +7495,17 @@
         return sfxVolume;
       }
 
-      function tone(freq, duration, type = 'square', gainVal = 0.055, delay = 0) {
+      function getBusFilter(busName) {
+        if (busName === 'ui') return uiFilter || sfxFilter;
+        if (busName === 'ambience') return ambienceFilter || bgmFilter;
+        return combatFilter || sfxFilter;
+      }
+
+      function tone(freq, duration, type = 'square', gainVal = 0.055, delay = 0, busName = 'combat', pan = 0) {
         try {
           const c = ensureCtx();
-          if (!c || !sfxFilter) return;
+          const dest = getBusFilter(busName);
+          if (!c || !dest) return;
           const now = c.currentTime + Math.max(0, delay);
           const osc = c.createOscillator();
           const gain = c.createGain();
@@ -7097,17 +7514,62 @@
           gain.gain.setValueAtTime(gainVal, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
           osc.connect(gain);
-          gain.connect(sfxFilter);
+          if (pan !== 0 && typeof c.createStereoPanner === 'function') {
+            const panner = c.createStereoPanner();
+            const lim = getModeCfg().panLimit;
+            panner.pan.setValueAtTime(clampNum(pan, -lim, lim), now);
+            gain.connect(panner);
+            panner.connect(dest);
+          } else {
+            gain.connect(dest);
+          }
           osc.start(now);
           osc.stop(now + duration);
         } catch (_) {}
       }
 
+      // Muse-1 8 大事件落地（含冷卻、聲部上限、優先級搶佔、多 Bus 讓位與夜間 repeats 降次）
+      function playEvent(eventId, pan = 0, baseDelay = 0) {
+        if (!enabled || document.hidden) return false;
+        ensureCtx();
+        const durMap = { letter: 420, sword: 180, arrows: 280, hooves: 340, siege: 420, alarm: 520, victory: 580, click: 80 };
+        const spec = acquireEventVoice(eventId, durMap[eventId] || 220);
+        if (!spec) return false;
+        const modeKey = getModeKey();
+        if (eventId === 'click') {
+          tone(520, 0.045, 'triangle', 0.05, baseDelay, 'ui', pan);
+        } else if (eventId === 'letter') {
+          [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.11, 'triangle', 0.062, baseDelay + i * 0.075, 'ui', pan));
+        } else if (eventId === 'sword') {
+          tone(210, 0.075, 'sawtooth', 0.06, baseDelay, 'combat', pan);
+          tone(120, 0.095, 'triangle', 0.065, baseDelay + 0.042, 'combat', pan);
+        } else if (eventId === 'arrows') {
+          [660, 540, 420].forEach((f, i) => tone(f, 0.065, 'triangle', 0.045, baseDelay + i * 0.048, 'combat', pan + (i - 1) * 0.25));
+        } else if (eventId === 'hooves') {
+          [135, 118, 148, 122].forEach((f, i) => tone(f, 0.055, 'triangle', 0.06, baseDelay + i * 0.072, 'combat', pan));
+        } else if (eventId === 'siege') {
+          duckBgm(180, 0.34, baseDelay);
+          tone(110, 0.18, 'sawtooth', 0.075, baseDelay, 'combat', pan);
+          tone(68, 0.24, 'sine', 0.085, baseDelay + 0.04, 'combat', pan);
+        } else if (eventId === 'alarm') {
+          const reps = spec.repeats ? (spec.repeats[modeKey] || 1) : 1;
+          for (let r = 0; r < reps; r += 1) {
+            const off = baseDelay + r * 0.22;
+            tone(440, 0.09, 'sawtooth', 0.055, off, 'ui', pan);
+            tone(330, 0.10, 'triangle', 0.055, off + 0.095, 'ui', pan);
+          }
+        } else if (eventId === 'victory') {
+          [440, 554, 659, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.065, baseDelay + i * 0.11, 'ui', pan));
+        }
+        return true;
+      }
+
       function setAudioProfile(profile) {
-        const next = profile === 'night' ? 'night' : 'standard';
+        const next = profile === 'night' || profile === 'night_mode' ? 'night' : 'standard';
         audioProfile = next;
         persistPref();
-        applyAudioProfileNodes(0.08);
+        // Muse-1 規格：800ms 過渡（AudioParam.setTargetAtTime, timeConstant = 267ms）
+        applyAudioProfileNodes(MUSE1_SPEC.transition.timeConstantMs / 1000);
         return audioProfile;
       }
 
@@ -7133,25 +7595,42 @@
         getAudioProfile: () => audioProfile,
         setAudioProfile,
         toggleNightMode: () => setAudioProfile(audioProfile === 'night' ? 'standard' : 'night'),
-        getState: () => ({
-          enabled,
-          bgmMode,
-          bgmVolume,
-          sfxVolume,
-          audioProfile,
-          schedulerActive: schedulerTimer !== null,
-          fadePending: fadeTimer !== null,
-          droneActive: droneNodes !== null,
-          scheduledBeats,
-          snareBeats,
-          gongCount,
-          duckCount,
-          lastDuckMs,
-          strikeCount,
-          hitCount,
-          lastStrike,
-          ctxState: ctx ? ctx.state : 'uninitialized'
-        }),
+        getMuse1Spec: () => MUSE1_SPEC,
+        playEvent,
+        getState: () => {
+          const m = getModeCfg();
+          return {
+            enabled,
+            bgmMode,
+            bgmVolume,
+            sfxVolume,
+            audioProfile,
+            nightModeEnabled: audioProfile === 'night',
+            modeKey: getModeKey(),
+            transitionMs: MUSE1_SPEC.transition.durationMs,
+            transitionMethod: MUSE1_SPEC.transition.method,
+            timeConstantMs: MUSE1_SPEC.transition.timeConstantMs,
+            buses: Object.keys(m.buses),
+            panLimit: m.panLimit,
+            schedulerActive: schedulerTimer !== null,
+            fadePending: fadeTimer !== null,
+            droneActive: droneNodes !== null,
+            activeVoiceCount: activeVoices.filter((v) => v.expiresAtMs > performance.now()).length,
+            cooldownDrops,
+            voiceDrops,
+            eventPlayedCounts: { ...eventPlayedCounts },
+            scheduledBeats,
+            snareBeats,
+            gongCount,
+            duckCount,
+            lastDuckMs,
+            strikeCount,
+            hitCount,
+            lastStrike,
+            browserApproximationsCount: MUSE1_SPEC.browserApproximations.length,
+            ctxState: ctx ? ctx.state : 'uninitialized'
+          };
+        },
         setBgmMode,
         toggle: () => {
           enabled = !enabled;
@@ -7167,42 +7646,58 @@
           }
           return enabled;
         },
-        click: () => tone(520, 0.045, 'triangle', 0.045),
-        target: () => tone(640, 0.05, 'triangle', 0.04),
-        hit: () => { tone(180, 0.075, 'sawtooth', 0.055); tone(110, 0.095, 'triangle', 0.06, 0.045); },
+        click: () => playEvent('click'),
+        target: () => tone(640, 0.05, 'triangle', 0.045, 0, 'ui'),
+        hit: () => playEvent('sword', -0.2),
         crit: () => {
-          duckBgm(180, 0.34);
-          tone(440, 0.06, 'square', 0.05);
-          tone(620, 0.07, 'triangle', 0.06, 0.045);
-          tone(210, 0.12, 'sawtooth', 0.065, 0.095);
+          playEvent('siege', 0);
+          tone(440, 0.06, 'square', 0.05, 0, 'combat', 0.2);
+          tone(620, 0.07, 'triangle', 0.06, 0.045, 'combat', -0.2);
         },
         fire: () => {
           duckBgm(180, 0.36);
-          tone(290, 0.08, 'sawtooth', 0.055);
-          tone(195, 0.1, 'sawtooth', 0.055, 0.06);
-          tone(130, 0.14, 'sawtooth', 0.055, 0.13);
+          playEvent('arrows', 0.15);
+          tone(290, 0.08, 'sawtooth', 0.05, 0, 'combat');
+          tone(160, 0.12, 'sawtooth', 0.055, 0.08, 'combat');
         },
-        heal: () => { tone(392, 0.07, 'triangle', 0.055); tone(523, 0.07, 'triangle', 0.055, 0.07); tone(659, 0.12, 'triangle', 0.055, 0.14); },
-        debuff: () => { tone(330, 0.08, 'square', 0.045); tone(240, 0.09, 'square', 0.045, 0.07); tone(165, 0.14, 'square', 0.045, 0.14); },
-        formation: (baseDelay = 0) => { tone(330, 0.06, 'triangle', 0.05, baseDelay); tone(440, 0.09, 'triangle', 0.05, baseDelay + 0.06); },
-        victory: (baseDelay = 0) => { [440, 554, 659, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.06, baseDelay + i * 0.11)); },
-        defeat: (baseDelay = 0) => { [294, 262, 220, 175].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.045, baseDelay + i * 0.14)); },
+        heal: () => {
+          tone(392, 0.07, 'triangle', 0.055, 0, 'ui');
+          tone(523, 0.07, 'triangle', 0.055, 0.07, 'ui');
+          tone(659, 0.12, 'triangle', 0.055, 0.14, 'ui');
+        },
+        debuff: () => {
+          tone(330, 0.08, 'square', 0.045, 0, 'combat');
+          tone(240, 0.09, 'square', 0.045, 0.07, 'combat');
+          tone(165, 0.14, 'square', 0.045, 0.14, 'combat');
+        },
+        formation: (baseDelay = 0) => {
+          playEvent('hooves', 0, baseDelay);
+          tone(330, 0.06, 'triangle', 0.048, baseDelay, 'ui');
+          tone(440, 0.09, 'triangle', 0.048, baseDelay + 0.06, 'ui');
+        },
+        alarm: (baseDelay = 0) => playEvent('alarm', 0, baseDelay),
+        letter: (baseDelay = 0) => playEvent('letter', 0, baseDelay),
+        arrows: (pan = 0) => playEvent('arrows', pan),
+        hooves: (pan = 0) => playEvent('hooves', pan),
+        siege: (pan = 0) => playEvent('siege', pan),
+        victory: (baseDelay = 0) => playEvent('victory', 0, baseDelay),
+        defeat: (baseDelay = 0) => { [294, 262, 220, 175].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.048, baseDelay + i * 0.14, 'ui')); },
         duelStart: () => playGong(0, false),
         playClosingGong: (delay = 0) => playGong(delay, true),
         playDuelStrike,
         playDuelHit,
-        duelClash: () => { tone(340, 0.06, 'sawtooth', 0.05); tone(240, 0.085, 'triangle', 0.055, 0.045); },
+        duelClash: () => { tone(340, 0.06, 'sawtooth', 0.05, 0, 'combat'); tone(240, 0.085, 'triangle', 0.055, 0.045, 'combat'); },
         chest: () => {
-          duckBgm(160, 0.45);
-          [392, 494, 587, 784].forEach((f, i) => tone(f, 0.11, 'triangle', 0.058, i * 0.075));
+          playEvent('letter');
+          [392, 494, 587, 784].forEach((f, i) => tone(f, 0.11, 'triangle', 0.055, i * 0.075, 'ui'));
         },
         levelUp: () => {
-          duckBgm(180, 0.35);
-          [440, 554, 659, 554, 659, 880].forEach((f, i) => tone(f, i === 5 ? 0.24 : 0.09, 'triangle', 0.062, i * 0.085));
+          playEvent('letter');
+          [440, 554, 659, 554, 659, 880].forEach((f, i) => tone(f, i === 5 ? 0.24 : 0.09, 'triangle', 0.06, i * 0.085, 'ui'));
         },
         secret: () => {
-          duckBgm(180, 0.32);
-          [523, 659, 784, 1046, 988, 1046].forEach((f, i) => tone(f, 0.10, 'square', 0.042, i * 0.07));
+          playEvent('letter');
+          [523, 659, 784, 1046, 988, 1046].forEach((f, i) => tone(f, 0.10, 'square', 0.042, i * 0.07, 'ui'));
         },
         voiceBlip: (charId = 'shin') => {
           const voiceMap = {
@@ -7217,7 +7712,7 @@
           };
           const v = voiceMap[charId] || voiceMap.shin;
           const jitter = (Math.random() - 0.5) * 34;
-          tone(v.f + jitter, 0.032, v.t, 0.032);
+          tone(v.f + jitter, 0.032, v.t, 0.032, 0, 'ui');
         }
       };
     })();
@@ -7230,6 +7725,8 @@
     const v2Prefs = {
       difficulty: 'normal', // 'kid' | 'normal' | 'hard'
       crtMode: 'classic',   // 'classic' | 'arcade' | 'off'
+      lang: 'zh',           // 'zh' | 'ja' | 'en' | 'ko'
+      shareVariant: 'main', // 'main' | 'alt'
       kidHelper: false,
       bigButtons: false,
       haptics: true,
@@ -7245,6 +7742,8 @@
         if (p && typeof p === 'object') {
           if (V2_CONFIG.difficulties[p.difficulty]) v2Prefs.difficulty = p.difficulty;
           if (['classic', 'arcade', 'off'].includes(p.crtMode)) v2Prefs.crtMode = p.crtMode;
+          if (MUSE2_LANGS.includes(p.lang)) v2Prefs.lang = p.lang;
+          if (p.shareVariant === 'alt' || p.shareVariant === 'main') v2Prefs.shareVariant = p.shareVariant;
           if (typeof p.kidHelper === 'boolean') v2Prefs.kidHelper = p.kidHelper;
           if (typeof p.bigButtons === 'boolean') v2Prefs.bigButtons = p.bigButtons;
           if (typeof p.haptics === 'boolean') v2Prefs.haptics = p.haptics;
@@ -7278,6 +7777,8 @@
         level: 1,
         duelWinsTotal: 0,
         totalWins: 0,
+        winStreak: 0,
+        lastBattleOutcome: '',
         stickers: [],
         oukiUnlocked: false,
         speedBoots: false,
@@ -7297,11 +7798,14 @@
       const xp = Number.isFinite(Number(raw.xp)) ? Math.max(0, Math.floor(Number(raw.xp))) : 0;
       let level = 1;
       V2_CONFIG.ranks.forEach((r) => { if (xp >= r.xp) level = r.lv; });
+      const validOutcomes = new Set(['', 'first_win', 'win_streak', 'comeback_win', 'defeat_retry', 'unify_realm']);
       return {
         xp,
         level,
         duelWinsTotal: Number.isFinite(Number(raw.duelWinsTotal)) ? Math.max(0, Math.floor(Number(raw.duelWinsTotal))) : 0,
         totalWins: Number.isFinite(Number(raw.totalWins)) ? Math.max(0, Math.floor(Number(raw.totalWins))) : 0,
+        winStreak: Number.isFinite(Number(raw.winStreak)) ? Math.max(0, Math.floor(Number(raw.winStreak))) : 0,
+        lastBattleOutcome: validOutcomes.has(raw.lastBattleOutcome) ? raw.lastBattleOutcome : '',
         stickers,
         oukiUnlocked: Boolean(raw.oukiUnlocked),
         speedBoots: Boolean(raw.speedBoots),
@@ -7627,10 +8131,12 @@
       duelPassDesc: document.getElementById('duel-pass-desc'),
       btnDuelPassReady: document.getElementById('btn-duel-pass-ready'),
 
+      museHeaderBadge: document.getElementById('muse-header-badge'),
       resultOverlay: document.getElementById('result-overlay'),
       resultConfetti: document.getElementById('result-confetti'),
       resultTitle: document.getElementById('result-title'),
       resultRankBadge: document.getElementById('result-rank-badge'),
+      resultMuseTagline: document.getElementById('result-muse-tagline'),
       resultDesc: document.getElementById('result-desc'),
       resultStats: document.getElementById('result-stats'),
       btnResultMap: document.getElementById('btn-result-map'),
@@ -7656,7 +8162,10 @@
       btnPvpLaunch: document.getElementById('btn-pvp-launch'),
 
       shareCardDialog: document.getElementById('share-card-dialog'),
+      shareLangPills: document.getElementById('share-lang-pills'),
+      btnShareVariant: document.getElementById('btn-share-variant'),
       shareCardCanvas: document.getElementById('share-card-canvas'),
+      shareCardTagline: document.getElementById('share-card-tagline'),
       btnShareDownload: document.getElementById('btn-share-download'),
       btnShareCopy: document.getElementById('btn-share-copy'),
       btnShareNative: document.getElementById('btn-share-native'),
@@ -7672,6 +8181,40 @@
     const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
     const randRange = (min, max) => min + Math.random() * (max - min);
     const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const MuseCopy = (() => {
+      const getLang = (lang) => (MUSE2_LANGS.includes(lang) ? lang : (MUSE2_LANGS.includes(v2Prefs.lang) ? v2Prefs.lang : 'zh'));
+      const pick = (entry) => entry ? truncateMuseText(entry.text, entry.maxChars, entry.overflowPolicy) : '';
+      const getHeaderBadge = (lang) => pick(MUSE2_COPY.header_badge[getLang(lang)] || MUSE2_COPY.header_badge.zh);
+      const getShareCopy = (variant, lang) => {
+        const l = getLang(lang);
+        const v = variant === 'alt' ? 'alt' : (variant === 'main' ? 'main' : (v2Prefs.shareVariant === 'alt' ? 'alt' : 'main'));
+        const bucket = MUSE2_COPY.share_card[l] || MUSE2_COPY.share_card.zh;
+        return pick(bucket[v] || bucket.main);
+      };
+      const getBattleResult = (scenario, lang) => {
+        const l = getLang(lang);
+        const bucket = MUSE2_COPY.battle_result[scenario] || MUSE2_COPY.battle_result.first_win;
+        return pick(bucket[l] || bucket.zh);
+      };
+      const setLang = (lang) => {
+        if (!MUSE2_LANGS.includes(lang)) return v2Prefs.lang;
+        v2Prefs.lang = lang;
+        saveV2Prefs();
+        applyV2VisualPrefs();
+        return v2Prefs.lang;
+      };
+      return {
+        raw: MUSE2_COPY,
+        langs: MUSE2_LANGS,
+        truncate: truncateMuseText,
+        getLang,
+        setLang,
+        getHeaderBadge,
+        getShareCopy,
+        getBattleResult
+      };
+    })();
 
     function getDifficultyCfg() {
       return V2_CONFIG.difficulties[v2Prefs.difficulty] || V2_CONFIG.difficulties.normal;
@@ -7708,6 +8251,13 @@
     function applyV2VisualPrefs() {
       document.body.dataset.crt = v2Prefs.crtMode || 'classic';
       document.body.dataset.bigButtons = v2Prefs.bigButtons ? '1' : '0';
+      document.body.dataset.lang = MuseCopy.getLang();
+      if (DOM.museHeaderBadge) {
+        DOM.museHeaderBadge.textContent = MuseCopy.getHeaderBadge();
+      }
+      if (DOM.resultMuseTagline && v2Progress.lastBattleOutcome) {
+        DOM.resultMuseTagline.textContent = MuseCopy.getBattleResult(v2Progress.lastBattleOutcome);
+      }
       if (DOM.perfHud) {
         DOM.perfHud.classList.toggle('hidden', !v2Prefs.showFps);
       }
@@ -8681,7 +9231,20 @@
         } else {
           mapState.randomWins += 1;
         }
+        const preHealHp = state.allies.reduce((sum, a) => sum + a.hp, 0);
+        const preHealMaxHp = Math.max(1, state.allies.reduce((sum, a) => sum + a.maxHp, 0));
+        const preHealSurvivors = getLiving(state.allies).length;
         v2Progress.totalWins += 1;
+        v2Progress.winStreak = (v2Progress.winStreak || 0) + 1;
+        if (beatElite || beatBoss) {
+          v2Progress.lastBattleOutcome = 'unify_realm';
+        } else if (preHealSurvivors <= 2 || preHealHp / preHealMaxHp <= 0.35) {
+          v2Progress.lastBattleOutcome = 'comeback_win';
+        } else if (v2Progress.totalWins === 1) {
+          v2Progress.lastBattleOutcome = 'first_win';
+        } else {
+          v2Progress.lastBattleOutcome = 'win_streak';
+        }
 
         // 童子兵難度戰後自動休整回復 30% 兵力，讓孩子打起來更有成就感
         const diff = getDifficultyCfg();
@@ -8732,6 +9295,9 @@
         state.phase = 'defeat';
         state.isResolving = false;
         state.hasActiveBattle = false;
+        v2Progress.winStreak = 0;
+        v2Progress.lastBattleOutcome = 'defeat_retry';
+        saveV2Meta();
         grantMapSafeBuffer();
         RetroSFX.setBgmMode('none');
         RetroSFX.defeat();
@@ -8751,11 +9317,15 @@
       const isElite = state.battleContext === 'elite';
       const rank = getCurrentRank();
       const diff = getDifficultyCfg();
+      const outcomeKey = isWin ? (v2Progress.lastBattleOutcome || 'first_win') : 'defeat_retry';
 
       if (DOM.resultRankBadge) {
         DOM.resultRankBadge.textContent = lastBattleXpResult.leveledUp && isWin
           ? `⭐ 晉升！Lv.${rank.lv} ${rank.title}（+${lastBattleXpResult.gained} EXP）`
           : `Lv.${rank.lv} ${rank.title}・${diff.label}難度${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`;
+      }
+      if (DOM.resultMuseTagline) {
+        DOM.resultMuseTagline.textContent = MuseCopy.getBattleResult(outcomeKey);
       }
 
       if (isWin) {
@@ -10652,7 +11222,7 @@
         mapState.encounterCount += 1;
 
         const { tpl, enemies } = buildRandomEnemySquad(zone);
-        RetroSFX.formation();
+        RetroSFX.alarm();
         if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
         showBanner(`遭遇 ${tpl.title}！`, 800);
 
@@ -11948,10 +12518,19 @@
             </div>
           </div>
           <div class="setting-row">
-            <div><div class="setting-label">音訊輸出預設</div><div class="setting-sub">深夜耳機柔化高頻與動態，久聽不刺耳</div></div>
+            <div><div class="setting-label">音訊輸出預設</div><div class="setting-sub">深夜耳機 800ms 柔化高頻與動態，久聽不刺耳</div></div>
             <div class="seg-group" id="seg-audio-profile">
               <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'standard' ? 'is-active' : ''}" data-profile="standard">標準音場</button>
               <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'night' ? 'is-active' : ''}" data-profile="night">🌙 深夜耳機</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">標語／戰報語系</div><div class="setting-sub">即時切換中／日／英／韓標語與分享戰報</div></div>
+            <div class="seg-group" data-pref="lang">
+              <button type="button" class="seg-btn ${v2Prefs.lang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
+              <button type="button" class="seg-btn ${v2Prefs.lang === 'ja' ? 'is-active' : ''}" data-val="ja">日</button>
+              <button type="button" class="seg-btn ${v2Prefs.lang === 'en' ? 'is-active' : ''}" data-val="en">EN</button>
+              <button type="button" class="seg-btn ${v2Prefs.lang === 'ko' ? 'is-active' : ''}" data-val="ko">한</button>
             </div>
           </div>
           <div class="setting-row">
@@ -12235,20 +12814,47 @@
         });
 
         // 底部貼紙列與狀態
+        function fitCanvasText(ctx2d, raw, maxPx) {
+          if (ctx2d.measureText(raw).width <= maxPx) return raw;
+          const chars = [...String(raw || '')];
+          let out = '';
+          for (let i = 0; i < chars.length; i += 1) {
+            const next = out + chars[i];
+            if (ctx2d.measureText(`${next}…`).width > maxPx) break;
+            out = next;
+          }
+          return `${out}…`;
+        }
+
+        // 右上角 Muse-2 多語短標語膠囊（超長自動截斷）
+        const badgeText = MuseCopy.getHeaderBadge();
+        c.font = 'bold 12px "Noto Sans TC", sans-serif';
+        const badgeDisplay = fitCanvasText(c, badgeText, 128);
+        const badgeW = Math.min(144, Math.max(76, Math.ceil(c.measureText(badgeDisplay).width) + 18));
+        const badgeX = W - 26 - badgeW;
+        c.fillStyle = 'rgba(255, 216, 77, 0.16)';
+        c.fillRect(badgeX, 34, badgeW, 24);
+        c.strokeStyle = '#ffd84d';
+        c.lineWidth = 1.5;
+        c.strokeRect(badgeX, 34, badgeW, 24);
+        c.fillStyle = '#ffe885';
+        c.textAlign = 'center';
+        c.fillText(badgeDisplay, badgeX + badgeW / 2, 50);
+        c.textAlign = 'left';
+
+        // 底部貼紙列與 Muse-2 情境戰報文案（雙重字數＋像素寬度截斷防溢出）
         c.fillStyle = '#f4f7ff';
         c.font = 'bold 15px "Noto Sans TC", monospace';
         const icons = V2_CONFIG.stickers.map((s) => (v2Progress.stickers.includes(s.id) ? s.icon : '▫')).join('  ');
         c.fillText(`勳章收集：${icons}`, 36, 266);
 
+        const activeScenario = v2Progress.lastBattleOutcome || (mapState.bossCleared ? 'unify_realm' : 'first_win');
+        const museLine = v2Progress.lastBattleOutcome || mapState.bossCleared
+          ? MuseCopy.getBattleResult(activeScenario)
+          : MuseCopy.getShareCopy();
         c.fillStyle = mapState.bossCleared ? '#54f078' : '#ffb870';
-        c.font = 'bold 14px "Noto Sans TC", monospace';
-        c.fillText(
-          mapState.bossCleared
-            ? '★ 蛇甘平原東北隘口已正式攻克！向天下大將軍之路邁進！'
-            : '⚔ 蛇甘平原行軍激戰中 — 飛信隊全速突擊！',
-          36,
-          302
-        );
+        c.font = 'bold 14px "Noto Sans TC", sans-serif';
+        c.fillText(fitCanvasText(c, `★ ${museLine}`, W - 72), 36, 302);
 
         c.fillStyle = '#8b99b5';
         c.font = '12px Consolas, monospace';
@@ -12256,6 +12862,21 @@
         c.fillStyle = 'rgba(77, 227, 255, 0.72)';
         c.font = '11px Consolas, monospace';
         c.fillText('kaienchao.github.io/feixin-tactics', 392, 330);
+      }
+
+      function syncCopyUi() {
+        const lang = MuseCopy.getLang();
+        if (DOM.shareLangPills) {
+          DOM.shareLangPills.querySelectorAll('.share-lang-btn').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.dataset.lang === lang);
+          });
+        }
+        if (DOM.btnShareVariant) {
+          DOM.btnShareVariant.textContent = v2Prefs.shareVariant === 'alt' ? '↻ 副文案' : '↻ 主文案';
+        }
+        if (DOM.shareCardTagline) {
+          DOM.shareCardTagline.textContent = MuseCopy.getShareCopy();
+        }
       }
 
       function setStatus(msg, isWarm = true) {
@@ -12266,12 +12887,14 @@
 
       function buildShareText() {
         const rank = getCurrentRank();
-        const diff = getDifficultyCfg();
-        const statusText = mapState.bossCleared ? '★ 已攻克蛇甘平原隘口！' : '⚔ 蛇甘平原激戰中！';
-        return `⚔《吞食戰國：飛信傳》Lv.${rank.lv} ${rank.title}（${diff.label}）\n` +
-          `${statusText} 勝場 ${v2Progress.totalWins}｜單挑 ${v2Progress.duelWinsTotal}｜貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}\n` +
-          `FC 軍令密碼：${encodeRetroPassword()}\n` +
-          `來挑戰我的飛信隊戰功 👉 https://kaienchao.github.io/feixin-tactics/`;
+        const badge = MuseCopy.getHeaderBadge();
+        const mainCopy = MuseCopy.getShareCopy();
+        const resultLine = v2Progress.lastBattleOutcome
+          ? `\n${MuseCopy.getBattleResult(v2Progress.lastBattleOutcome)}`
+          : '';
+        return `⚔【${badge}】${mainCopy}${resultLine}\n` +
+          `Lv.${rank.lv} ${rank.title}｜勝場 ${v2Progress.totalWins}｜貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}｜FC：${encodeRetroPassword()}\n` +
+          `👉 https://kaienchao.github.io/feixin-tactics/`;
       }
 
       async function copyTextSafe(text) {
@@ -12299,18 +12922,40 @@
 
       function triggerPngDownload() {
         const link = document.createElement('a');
-        link.download = `feixin-report-lv${v2Progress.level}.png`;
+        link.download = `feixin-report-lv${v2Progress.level}-${MuseCopy.getLang()}.png`;
         link.href = DOM.shareCardCanvas.toDataURL('image/png');
         link.click();
       }
 
       function open() {
+        syncCopyUi();
         drawCard();
-        setStatus('點擊下方按鈕即可下載戰報圖，或複製戰績貼給好友！', false);
+        setStatus('可切換四語／主副文案，一鍵下載戰報圖或複製貼給好友！', false);
         if (DOM.shareCardDialog && !DOM.shareCardDialog.open) {
           DOM.shareCardDialog.returnValue = '';
           DOM.shareCardDialog.showModal();
         }
+      }
+
+      if (DOM.shareLangPills) {
+        DOM.shareLangPills.addEventListener('click', (e) => {
+          const btn = e.target.closest('.share-lang-btn');
+          if (!btn || !btn.dataset.lang) return;
+          RetroSFX.click();
+          MuseCopy.setLang(btn.dataset.lang);
+          syncCopyUi();
+          drawCard();
+        });
+      }
+
+      if (DOM.btnShareVariant) {
+        DOM.btnShareVariant.addEventListener('click', () => {
+          RetroSFX.click();
+          v2Prefs.shareVariant = v2Prefs.shareVariant === 'alt' ? 'main' : 'alt';
+          saveV2Prefs();
+          syncCopyUi();
+          drawCard();
+        });
       }
 
       if (DOM.btnShareDownload) {
@@ -12326,7 +12971,7 @@
           RetroSFX.click();
           const ok = await copyTextSafe(buildShareText());
           setStatus(ok
-            ? '✅ 已複製戰報文與 FC 密碼，可直接貼到 LINE／Discord！'
+            ? '✅ 已複製多語戰報文與 FC 密碼，可直接貼到 LINE／Discord！'
             : 'ℹ 已準備戰報卡，可直接按「下載圖檔」分享！', ok);
         });
       }
@@ -12360,9 +13005,10 @@
         });
       }
 
-      return { open, drawCard, buildShareText };
+      return { open, drawCard, buildShareText, syncCopyUi };
     })();
 
+    window[GAME_CONFIG.namespace].MuseCopy = MuseCopy;
     window[GAME_CONFIG.namespace].FCDialogue = FCDialogue;
     window[GAME_CONFIG.namespace].CampHub = CampHub;
     window[GAME_CONFIG.namespace].PvpSetup = PvpSetup;
