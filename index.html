@@ -1044,6 +1044,34 @@
 
     .duel-portrait .unit-sprite { width: 18px; height: 18px; }
 
+    .duel-portrait.is-voxel {
+      width: 64px;
+      height: 64px;
+      border-color: var(--accent-cyan);
+      background: radial-gradient(circle at 50% 62%, #1a2e52 0%, #070b14 82%);
+      box-shadow: inset 0 0 8px rgba(77, 227, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .duel-portrait.is-voxel canvas,
+    .unit-voxel-slot canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .unit-voxel-slot {
+      width: 26px;
+      height: 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid rgba(77, 227, 255, 0.48);
+      background: radial-gradient(circle at 50% 64%, #182a4a 0%, #070b14 82%);
+      overflow: hidden;
+    }
+
     .duel-fighter-names {
       display: flex;
       align-items: center;
@@ -1347,6 +1375,7 @@
         .hp-text { font-size: 10px; min-width: 54px; }
         .stat-str { display: none; }
         .unit-sprite { width: 15px; height: 15px; }
+        .unit-voxel-slot { width: 22px; height: 22px; }
       }
     }
 
@@ -1397,6 +1426,7 @@
       .unit-hp-wrap { grid-column: 1 / 3; grid-row: 2; }
       .unit-name { font-size: clamp(11px, 1.7vw, 13px); min-width: 0; }
       .unit-sprite { width: 15px; height: 15px; }
+      .unit-voxel-slot { width: 22px; height: 22px; }
       .stat-str { display: none; }
       .hp-text { font-size: 10px; min-width: 52px; }
       .morale-badge { font-size: 9.5px; min-width: 34px; padding: 0 3px; }
@@ -1428,6 +1458,7 @@
         .duel-card { padding: 4px 7px; gap: 3px; }
         .duel-portrait { width: 20px; height: 20px; }
         .duel-portrait .unit-sprite { width: 14px; height: 14px; }
+        .duel-portrait.is-voxel { width: 54px; height: 54px; }
         .duel-name { font-size: 12.5px; }
         .duel-hp-track { height: 9px; }
         .duel-clash-bar { min-height: 20px; padding: 2px 6px; }
@@ -1445,6 +1476,7 @@
         .unit-main { gap: 2px; }
         .unit-cursor { width: 11px; font-size: 10px; }
         .unit-sprite { width: 12px; height: 12px; }
+        .unit-voxel-slot { width: 19px; height: 19px; }
         .unit-name { font-size: 10.5px; }
         .morale-badge { min-width: 28px; font-size: 9px; padding: 0 2px; }
         .hp-text { font-size: 9.5px; min-width: 46px; }
@@ -1453,6 +1485,8 @@
       @media (min-width: 960px) {
         .stat-str { display: inline; }
         .unit-sprite { width: 18px; height: 18px; }
+        .unit-voxel-slot { width: 28px; height: 28px; }
+        .duel-portrait.is-voxel { width: 72px; height: 72px; }
         .unit-name { font-size: 14px; }
         .hp-text { font-size: 11px; min-width: 62px; }
       }
@@ -2007,6 +2041,495 @@
       archer: `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="4" height="2" fill="#e09f4f"/><rect x="3" y="4" width="2" height="8" fill="#e09f4f"/><rect x="4" y="12" width="4" height="2" fill="#e09f4f"/><rect x="7" y="3" width="1" height="10" fill="#d6dfef"/><rect x="5" y="7" width="8" height="2" fill="#ff6b6b"/><rect x="12" y="6" width="2" height="4" fill="#ffd84d"/></svg>`
     };
 
+    /* =======================================================================
+       二之二、主角「信」Minecraft 方塊立體投影 Canvas 2D 動態精靈 (ShinVoxelSprite)
+       支援 dpr 高清縮放、64x64/72x72 視窗，以及 idle / attack / hit 三段動畫狀態
+       ======================================================================= */
+    class ShinVoxelSprite {
+      static instances = new Set();
+
+      static create(container, options = {}) {
+        return new ShinVoxelSprite(container, options);
+      }
+
+      static setAllAnimState(animState) {
+        ShinVoxelSprite.instances.forEach((inst) => inst.setAnimState(animState));
+      }
+
+      static resizeAll() {
+        ShinVoxelSprite.instances.forEach((inst) => inst.resize());
+      }
+
+      constructor(container, options = {}) {
+        this.container = container;
+        this.size = options.size || 64;
+        this.dpr = 1;
+        this.animState = 'idle';
+        this.stateStartMs = performance.now();
+        this.birthMs = this.stateStartMs;
+        this.attackDurationMs = options.attackDurationMs || 460;
+        this.hitDurationMs = options.hitDurationMs || 420;
+        this.destroyed = false;
+        this.rafId = null;
+
+        this.canvas = document.createElement('canvas');
+        this.canvas.className = 'shin-voxel-canvas';
+        this.canvas.setAttribute('aria-hidden', 'true');
+        this.ctx = this.canvas.getContext('2d');
+
+        if (this.container) {
+          this.container.innerHTML = '';
+          this.container.appendChild(this.canvas);
+        }
+
+        this.resize();
+        ShinVoxelSprite.instances.add(this);
+        this._boundTick = (now) => this._tick(now);
+        this.renderNow(performance.now());
+        this._startLoop();
+      }
+
+      resize() {
+        if (this.destroyed || !this.canvas) return;
+        const nextDpr = Math.min(window.devicePixelRatio || 1, 3);
+        const targetPx = Math.round(this.size * nextDpr);
+        if (this.dpr !== nextDpr || this.canvas.width !== targetPx || this.canvas.height !== targetPx) {
+          this.dpr = nextDpr;
+          this.canvas.width = targetPx;
+          this.canvas.height = targetPx;
+          this.canvas.style.width = '100%';
+          this.canvas.style.height = '100%';
+        }
+      }
+
+      getAnimState() {
+        return this.animState;
+      }
+
+      setAnimState(nextState) {
+        if (this.destroyed) return;
+        if (nextState !== 'idle' && nextState !== 'attack' && nextState !== 'hit') return;
+        this.animState = nextState;
+        this.stateStartMs = performance.now();
+        this.renderNow(this.stateStartMs);
+      }
+
+      renderNow(now = performance.now()) {
+        if (this.destroyed || !this.ctx) return;
+        this._drawFrame(now);
+      }
+
+      _startLoop() {
+        if (this.destroyed || this.rafId !== null) return;
+        this.rafId = requestAnimationFrame(this._boundTick);
+      }
+
+      _tick(now) {
+        this.rafId = null;
+        if (this.destroyed) return;
+        if (!document.hidden) {
+          this._drawFrame(now);
+        }
+        this.rafId = requestAnimationFrame(this._boundTick);
+      }
+
+      destroy() {
+        if (this.destroyed) return;
+        this.destroyed = true;
+        if (this.rafId !== null) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        ShinVoxelSprite.instances.delete(this);
+        if (this.canvas && this.canvas.parentNode) {
+          this.canvas.parentNode.removeChild(this.canvas);
+        }
+      }
+
+      _drawFrame(now) {
+        const ctx = this.ctx;
+        const size = this.size;
+        const elapsed = (now - this.birthMs) / 1000;
+        const stateElapsedMs = now - this.stateStartMs;
+
+        // 自動回復 idle（attack / hit 播畢後平滑銜接）
+        if (this.animState === 'attack' && stateElapsedMs >= this.attackDurationMs) {
+          this.animState = 'idle';
+          this.stateStartMs = now;
+        } else if (this.animState === 'hit' && stateElapsedMs >= this.hitDurationMs) {
+          this.animState = 'idle';
+          this.stateStartMs = now;
+        }
+
+        // 動畫參數計算
+        const breathe = Math.sin(elapsed * 3.0);
+        let bodyOffsetY = breathe * 0.14;
+        let bodyOffsetX = 0;
+        let bodyOffsetZ = 0;
+        let torsoPitch = breathe * 0.03;
+        let headYaw = Math.sin(elapsed * 1.4) * 0.05;
+        let headPitch = breathe * 0.035;
+        let swordArmPitch = -0.35 + breathe * 0.08;
+        let swordArmYaw = 0.08;
+        let leftArmPitch = 0.22 - breathe * 0.08;
+        let capeAngle1 = 0.46 + Math.sin(elapsed * 4.2) * 0.15;
+        let capeAngle2 = 0.28 + Math.sin(elapsed * 4.2 - 0.9) * 0.17;
+        let slashAlpha = 0;
+        let slashProgress = 0;
+        let hitFlashAlpha = 0;
+        let shakePxX = 0;
+        let shakePxY = 0;
+
+        if (this.animState === 'attack') {
+          const p = Math.max(0, Math.min(1, stateElapsedMs / this.attackDurationMs));
+          if (p < 0.24) {
+            // 蓄力舉刀
+            const k = p / 0.24;
+            bodyOffsetZ = -0.55 * k;
+            torsoPitch = -0.14 * k;
+            swordArmPitch = -0.35 - 1.15 * k;
+            leftArmPitch = 0.22 + 0.45 * k;
+            capeAngle1 = 0.22 + 0.18 * k;
+            capeAngle2 = 0.15 + 0.22 * k;
+          } else if (p < 0.66) {
+            // 揮刀前衝＋斬擊弧光
+            const k = (p - 0.24) / 0.42;
+            const ease = 1 - Math.pow(1 - k, 3);
+            bodyOffsetZ = -0.55 + 2.35 * ease;
+            bodyOffsetY += Math.sin(k * Math.PI) * 0.42;
+            torsoPitch = -0.14 + 0.36 * ease;
+            swordArmPitch = -1.50 + 2.48 * ease;
+            swordArmYaw = 0.08 + 0.32 * ease;
+            leftArmPitch = 0.67 - 0.95 * ease;
+            capeAngle1 = 0.40 + 0.48 * ease;
+            capeAngle2 = 0.37 + 0.42 * ease;
+            slashProgress = k;
+            slashAlpha = Math.sin(k * Math.PI) * 0.95;
+          } else {
+            // 收刀回位
+            const k = (p - 0.66) / 0.34;
+            const inv = 1 - k;
+            bodyOffsetZ = 1.80 * inv;
+            torsoPitch = 0.22 * inv;
+            swordArmPitch = -0.35 + 1.33 * inv;
+            swordArmYaw = 0.08 + 0.32 * inv;
+            leftArmPitch = 0.22 - 0.50 * inv;
+            capeAngle1 = 0.24 + 0.64 * inv;
+            capeAngle2 = 0.16 + 0.63 * inv;
+          }
+        } else if (this.animState === 'hit') {
+          const p = Math.max(0, Math.min(1, stateElapsedMs / this.hitDurationMs));
+          const decay = 1 - p;
+          shakePxX = Math.sin(p * Math.PI * 9) * 3.8 * decay;
+          shakePxY = Math.cos(p * Math.PI * 7) * 1.6 * decay;
+          bodyOffsetZ = -0.85 * Math.sin(p * Math.PI);
+          torsoPitch = -0.26 * Math.sin(p * Math.PI);
+          headPitch = -0.22 * Math.sin(p * Math.PI);
+          swordArmPitch = -0.75 * decay - 0.35 * p;
+          capeAngle1 = 0.24 - 0.22 * decay;
+          capeAngle2 = 0.16 + 0.32 * Math.sin(p * Math.PI * 3);
+          // 兩段清晰閃白脈衝
+          hitFlashAlpha = p < 0.24 ? 0.88 : (p > 0.36 && p < 0.62 ? 0.68 : Math.max(0, 0.3 * decay));
+        }
+
+        // 清空並套用 DPR 高清縮放
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.clearRect(0, 0, size, size);
+
+        // 三分之四立體方塊攝影機參數
+        const camYaw = -0.48;
+        const camPitch = 0.24;
+        const cosY = Math.cos(camYaw);
+        const sinY = Math.sin(camYaw);
+        const cosP = Math.cos(camPitch);
+        const sinP = Math.sin(camPitch);
+
+        const unitScale = size / 16.4;
+        const originX = size * 0.45 + shakePxX;
+        const originY = size * 0.90 + shakePxY;
+
+        // 地面陰影（穩固立體感）
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 5, 12, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(originX + bodyOffsetZ * unitScale * 0.35, originY + unitScale * 0.25, unitScale * 3.3, unitScale * 1.05, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 基礎 3D 旋轉工具
+        const rotX = (pt, a) => {
+          const c = Math.cos(a), s = Math.sin(a);
+          return { x: pt.x, y: pt.y * c - pt.z * s, z: pt.y * s + pt.z * c };
+        };
+        const rotY = (pt, a) => {
+          const c = Math.cos(a), s = Math.sin(a);
+          return { x: pt.x * c + pt.z * s, y: pt.y, z: -pt.x * s + pt.z * c };
+        };
+
+        const projectPt = (pt) => {
+          const x1 = pt.x * cosY - pt.z * sinY;
+          const z1 = pt.x * sinY + pt.z * cosY;
+          const y2 = pt.y * cosP - z1 * sinP;
+          const z2 = pt.y * sinP + z1 * cosP;
+          return {
+            x: x1,
+            y: y2,
+            z: z2,
+            sx: originX + x1 * unitScale,
+            sy: originY - y2 * unitScale
+          };
+        };
+
+        // 收集所有可見 3D 方塊面（以畫家演算法排序）
+        const faces = [];
+
+        const pushQuad = (pts3d, fill, stroke = 'rgba(6, 10, 20, 0.48)', zBias = 0) => {
+          const proj = pts3d.map(projectPt);
+          const e1x = proj[1].x - proj[0].x;
+          const e1y = proj[1].y - proj[0].y;
+          const e2x = proj[2].x - proj[0].x;
+          const e2y = proj[2].y - proj[0].y;
+          const nz = e1x * e2y - e1y * e2x;
+          if (nz <= 0.0001) return;
+          const zAvg = (proj[0].z + proj[1].z + proj[2].z + proj[3].z) * 0.25 + zBias;
+          faces.push({ proj, fill, stroke, zAvg });
+        };
+
+        const addBox = (box, colors, transformFn, zBias = 0) => {
+          const { x0, y0, z0, x1, y1, z1 } = box;
+          const raw = [
+            { x: x0, y: y0, z: z1 }, // 0: front-bl
+            { x: x1, y: y0, z: z1 }, // 1: front-br
+            { x: x1, y: y1, z: z1 }, // 2: front-tr
+            { x: x0, y: y1, z: z1 }, // 3: front-tl
+            { x: x0, y: y0, z: z0 }, // 4: back-bl
+            { x: x1, y: y0, z: z0 }, // 5: back-br
+            { x: x1, y: y1, z: z0 }, // 6: back-tr
+            { x: x0, y: y1, z: z0 }  // 7: back-tl
+          ];
+          const v = transformFn ? raw.map(transformFn) : raw;
+          const stroke = colors.stroke ?? 'rgba(6, 10, 20, 0.48)';
+          pushQuad([v[0], v[1], v[2], v[3]], colors.front, stroke, zBias);
+          pushQuad([v[5], v[4], v[7], v[6]], colors.back || colors.side, stroke, zBias);
+          pushQuad([v[1], v[5], v[6], v[2]], colors.right || colors.side, stroke, zBias);
+          pushQuad([v[4], v[0], v[3], v[7]], colors.left || colors.side, stroke, zBias);
+          pushQuad([v[3], v[2], v[6], v[7]], colors.top, stroke, zBias);
+          pushQuad([v[4], v[5], v[1], v[0]], colors.bottom || colors.side, stroke, zBias);
+        };
+
+        const addFrontPatch = (x0, y0, x1, y1, z, fill, transformFn, zBias = 0.04) => {
+          const raw = [
+            { x: x0, y: y0, z },
+            { x: x1, y: y0, z },
+            { x: x1, y: y1, z },
+            { x: x0, y: y1, z }
+          ];
+          const v = transformFn ? raw.map(transformFn) : raw;
+          pushQuad(v, fill, null, zBias);
+        };
+
+        // 角色根變換（前衝／呼吸／軀幹前傾）
+        const rootTransform = (pt) => {
+          let p = { x: pt.x, y: pt.y - 3.8, z: pt.z };
+          p = rotX(p, torsoPitch);
+          return {
+            x: p.x + bodyOffsetX,
+            y: p.y + 3.8 + bodyOffsetY,
+            z: p.z + bodyOffsetZ
+          };
+        };
+
+        // 1. 雙腿（深藍鐵甲戰靴＋金護膝）
+        const legStride = this.animState === 'attack' ? bodyOffsetZ * 0.25 : 0;
+        const leftLegTf = (pt) => {
+          let p = { x: pt.x, y: pt.y - 3.6, z: pt.z };
+          p = rotX(p, -legStride * 0.45);
+          return { x: p.x + bodyOffsetX, y: p.y + 3.6, z: p.z + bodyOffsetZ * 0.7 };
+        };
+        const rightLegTf = (pt) => {
+          let p = { x: pt.x, y: pt.y - 3.6, z: pt.z };
+          p = rotX(p, legStride * 0.55);
+          return { x: p.x + bodyOffsetX, y: p.y + 3.6, z: p.z + bodyOffsetZ * 0.7 };
+        };
+        const legColors = { front: '#1c335c', top: '#2b4d87', side: '#11203d', back: '#132445' };
+        const bootColors = { front: '#161f33', top: '#253352', side: '#0d1321', back: '#0f1626' };
+        addBox({ x0: -1.7, y0: 0.0, z0: -0.9, x1: -0.2, y1: 1.7, z1: 0.95 }, bootColors, leftLegTf);
+        addBox({ x0: -1.7, y0: 1.7, z0: -0.85, x1: -0.2, y1: 3.8, z1: 0.85 }, legColors, leftLegTf);
+        addFrontPatch(-1.45, 1.75, -0.45, 2.25, 0.88, '#e8c14a', leftLegTf);
+
+        addBox({ x0: 0.2, y0: 0.0, z0: -0.9, x1: 1.7, y1: 1.7, z1: 0.95 }, bootColors, rightLegTf);
+        addBox({ x0: 0.2, y0: 1.7, z0: -0.85, x1: 1.7, y1: 3.8, z1: 0.85 }, legColors, rightLegTf);
+        addFrontPatch(0.45, 1.75, 1.45, 2.25, 0.88, '#e8c14a', rightLegTf);
+
+        // 2. 紅披風（兩段式立體擺動＋肩領＋金邊下擺）
+        const capeColors = { front: '#e0313d', top: '#ff525e', side: '#a61d28', back: '#c4232f', bottom: '#8a1620' };
+        const capeHemColors = { front: '#ffd84d', top: '#ffe885', side: '#bf9b26', back: '#d9b232' };
+        addBox({ x0: -2.4, y0: 7.55, z0: -1.6, x1: 2.3, y1: 8.18, z1: -0.9 }, capeColors, rootTransform, -0.02);
+        const capeUpperTf = (pt) => {
+          let p = { x: pt.x, y: pt.y - 7.7, z: pt.z + 1.15 };
+          p = rotX(p, -capeAngle1);
+          p = { x: p.x, y: p.y + 7.7, z: p.z - 1.15 };
+          return rootTransform(p);
+        };
+        addBox({ x0: -2.45, y0: 4.5, z0: -1.75, x1: 2.2, y1: 7.75, z1: -1.15 }, capeColors, capeUpperTf, -0.05);
+
+        const capeJoint = capeUpperTf({ x: 0, y: 4.55, z: -1.45 });
+        const capeLowerTf = (pt) => {
+          let p = { x: pt.x, y: pt.y - 4.55, z: pt.z + 1.45 };
+          p = rotX(p, -(capeAngle1 + capeAngle2));
+          return {
+            x: p.x + capeJoint.x,
+            y: p.y + capeJoint.y,
+            z: p.z + capeJoint.z
+          };
+        };
+        addBox({ x0: -2.6, y0: 1.55, z0: -1.72, x1: 2.3, y1: 4.6, z1: -1.18 }, capeColors, capeLowerTf, -0.08);
+        addBox({ x0: -2.6, y0: 1.2, z0: -1.72, x1: 2.3, y1: 1.56, z1: -1.18 }, capeHemColors, capeLowerTf, -0.08);
+
+        // 3. 深藍戰甲軀幹＋金甲紋＋紅腰帶＋雙肩護甲
+        const armorColors = { front: '#1b3e7d', top: '#2e60b5', side: '#102752', back: '#132c59' };
+        const pauldronColors = { front: '#244f99', top: '#3c74cf', side: '#153166', back: '#193975' };
+        const beltColors = { front: '#c92a35', top: '#e8434e', side: '#8c1922', back: '#9c1d27' };
+        addBox({ x0: -2.0, y0: 4.6, z0: -1.1, x1: 2.0, y1: 8.0, z1: 1.1 }, armorColors, rootTransform);
+        addBox({ x0: -2.05, y0: 3.75, z0: -1.15, x1: 2.05, y1: 4.62, z1: 1.15 }, beltColors, rootTransform);
+        // 胸甲金色紋飾與腰帶扣
+        addFrontPatch(-1.6, 7.15, 1.6, 7.62, 1.13, '#ffd84d', rootTransform);
+        addFrontPatch(-1.35, 5.75, 1.35, 6.25, 1.13, '#2d5fb3', rootTransform);
+        addFrontPatch(-0.55, 5.3, 0.55, 7.2, 1.14, '#ffd84d', rootTransform);
+        addFrontPatch(-0.62, 3.85, 0.62, 4.52, 1.18, '#ffd84d', rootTransform);
+        // 雙肩甲
+        addBox({ x0: -2.95, y0: 6.75, z0: -1.25, x1: -1.9, y1: 8.15, z1: 1.25 }, pauldronColors, rootTransform);
+        addBox({ x0: 1.9, y0: 6.75, z0: -1.25, x1: 2.95, y1: 8.15, z1: 1.25 }, pauldronColors, rootTransform);
+        addFrontPatch(-2.85, 6.9, -2.0, 7.25, 1.28, '#ffd84d', rootTransform);
+        addFrontPatch(2.0, 6.9, 2.85, 7.25, 1.28, '#ffd84d', rootTransform);
+
+        // 4. 左臂（深藍戰袖＋護腕＋拳）
+        const leftArmTf = (pt) => {
+          let p = { x: pt.x + 2.4, y: pt.y - 7.1, z: pt.z };
+          p = rotX(p, leftArmPitch);
+          p = { x: p.x - 2.4, y: p.y + 7.1, z: p.z };
+          return rootTransform(p);
+        };
+        const sleeveColors = { front: '#1f4587', top: '#3161b5', side: '#132b57', back: '#152f5e' };
+        const skinColors = { front: '#f0c49a', top: '#fad8b4', side: '#cf9e74', back: '#c7966b' };
+        addBox({ x0: -2.85, y0: 5.05, z0: -0.75, x1: -1.95, y1: 7.05, z1: 0.75 }, sleeveColors, leftArmTf);
+        addBox({ x0: -2.8, y0: 4.15, z0: -0.7, x1: -2.0, y1: 5.05, z1: 0.7 }, skinColors, leftArmTf);
+
+        // 5. 頭部（方塊臉＋深色髮型＋頭盔飾邊＋高束深色髮髻）
+        const headTf = (pt) => {
+          let p = { x: pt.x, y: pt.y - 8.15, z: pt.z };
+          p = rotY(p, headYaw);
+          p = rotX(p, headPitch);
+          p = { x: p.x, y: p.y + 8.15, z: p.z };
+          return rootTransform(p);
+        };
+        const hairColors = { front: '#1b2030', top: '#2b334a', side: '#111521', back: '#141926' };
+        const helmTrimColors = { front: '#6c89ba', top: '#9bb8e6', side: '#445c87', back: '#4d6796' };
+        const goldColors = { front: '#ffd84d', top: '#ffeb94', side: '#c79f22', back: '#d6ad2b' };
+        const bandColors = { front: '#e03c46', top: '#ff5e68', side: '#9e212a', back: '#b02730' };
+
+        // 臉部方塊
+        addBox({ x0: -2.05, y0: 8.15, z0: -1.95, x1: 2.05, y1: 11.75, z1: 1.95 }, skinColors, headTf);
+        // 雙眼與劍眉
+        addFrontPatch(-1.35, 9.65, -0.5, 10.35, 1.98, '#141926', headTf);
+        addFrontPatch(-1.25, 10.05, -0.95, 10.3, 1.99, '#ffffff', headTf, 0.06);
+        addFrontPatch(0.5, 9.65, 1.35, 10.35, 1.98, '#141926', headTf);
+        addFrontPatch(0.6, 10.05, 0.9, 10.3, 1.99, '#ffffff', headTf, 0.06);
+        addFrontPatch(-1.45, 10.48, -0.35, 10.72, 1.98, '#1b2030', headTf);
+        addFrontPatch(0.35, 10.48, 1.45, 10.72, 1.98, '#1b2030', headTf);
+
+        // 深色頭髮覆蓋（後腦、側鬢、頭頂）
+        addBox({ x0: -2.18, y0: 9.0, z0: -2.12, x1: 2.18, y1: 12.15, z1: 0.4 }, hairColors, headTf);
+        addBox({ x0: -2.18, y0: 11.2, z0: -2.1, x1: 2.18, y1: 12.22, z1: 2.08 }, hairColors, headTf);
+        // 額前銳利深色劉海
+        addFrontPatch(-1.9, 10.7, -1.1, 11.3, 2.06, '#1b2030', headTf);
+        addFrontPatch(-0.45, 10.8, 0.45, 11.3, 2.06, '#1b2030', headTf);
+        addFrontPatch(1.1, 10.7, 1.9, 11.3, 2.06, '#1b2030', headTf);
+
+        // 頭盔飾邊（藍鋼護額＋中央金色戰徽飾條）
+        addBox({ x0: -2.28, y0: 10.95, z0: -2.18, x1: 2.28, y1: 11.62, z1: 2.18 }, helmTrimColors, headTf);
+        addBox({ x0: -1.1, y0: 11.0, z0: 2.02, x1: 1.1, y1: 11.72, z1: 2.34 }, goldColors, headTf);
+        addFrontPatch(-2.22, 11.46, 2.22, 11.62, 2.2, '#ffd84d', headTf);
+
+        // 深色高束髮髻＋紅金束帶
+        addBox({ x0: -0.95, y0: 12.15, z0: -1.1, x1: 0.95, y1: 12.55, z1: 0.55 }, bandColors, headTf);
+        addBox({ x0: -0.9, y0: 12.48, z0: -1.15, x1: 0.9, y1: 13.85, z1: 0.5 }, hairColors, headTf);
+        addBox({ x0: -0.6, y0: 13.55, z0: -1.65, x1: 0.6, y1: 14.3, z1: -0.65 }, hairColors, headTf);
+
+        // 6. 右臂＋長刀（隨攻擊揮斬前衝）
+        const rightArmTf = (pt) => {
+          let p = { x: pt.x - 2.4, y: pt.y - 7.1, z: pt.z };
+          p = rotX(p, swordArmPitch);
+          p = rotY(p, swordArmYaw);
+          p = { x: p.x + 2.4, y: p.y + 7.1, z: p.z };
+          return rootTransform(p);
+        };
+        addBox({ x0: 1.95, y0: 5.05, z0: -0.75, x1: 2.85, y1: 7.05, z1: 0.75 }, sleeveColors, rightArmTf);
+        addBox({ x0: 2.0, y0: 4.15, z0: -0.7, x1: 2.8, y1: 5.05, z1: 0.7 }, skinColors, rightArmTf);
+
+        // 長刀（紅纏柄＋金護手＋長身亮銀鋼刃）
+        const hiltColors = { front: '#c92a35', top: '#eb4450', side: '#8a1820', back: '#9c1c26' };
+        const bladeColors = { front: '#f0f6ff', top: '#ffffff', side: '#9cb2d6', back: '#7f97bf', bottom: '#8ba2c7' };
+        const bladeCoreColors = { front: '#cddbf2', top: '#e8f1ff', side: '#7d94ba', back: '#6980a8' };
+        addBox({ x0: 2.2, y0: 4.25, z0: -0.35, x1: 2.65, y1: 4.8, z1: 1.45 }, hiltColors, rightArmTf, 0.08);
+        addBox({ x0: 1.85, y0: 4.0, z0: 1.4, x1: 2.98, y1: 5.1, z1: 1.88 }, goldColors, rightArmTf, 0.1);
+        addBox({ x0: 2.24, y0: 4.28, z0: 1.86, x1: 2.62, y1: 4.92, z1: 7.65 }, bladeCoreColors, rightArmTf, 0.12);
+        addBox({ x0: 2.28, y0: 4.38, z0: 7.62, x1: 2.58, y1: 4.86, z1: 8.95 }, bladeColors, rightArmTf, 0.14);
+        // 刀鋒亮銀高光線
+        addBox({ x0: 2.27, y0: 4.86, z0: 1.88, x1: 2.59, y1: 5.02, z1: 8.3 }, bladeColors, rightArmTf, 0.15);
+
+        // 依深度由遠到近繪製所有立體方塊面
+        faces.sort((a, b) => a.zAvg - b.zAvg);
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(0.65, size / 78);
+        for (let i = 0; i < faces.length; i += 1) {
+          const f = faces[i];
+          ctx.beginPath();
+          ctx.moveTo(f.proj[0].sx, f.proj[0].sy);
+          ctx.lineTo(f.proj[1].sx, f.proj[1].sy);
+          ctx.lineTo(f.proj[2].sx, f.proj[2].sy);
+          ctx.lineTo(f.proj[3].sx, f.proj[3].sy);
+          ctx.closePath();
+          ctx.fillStyle = f.fill;
+          ctx.fill();
+          if (f.stroke) {
+            ctx.strokeStyle = f.stroke;
+            ctx.stroke();
+          }
+        }
+
+        // 攻擊揮刀弧光特效
+        if (slashAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = slashAlpha;
+          ctx.strokeStyle = '#4de3ff';
+          ctx.lineWidth = Math.max(2.2, size * 0.055);
+          ctx.lineCap = 'round';
+          const arcStart = -1.25 + slashProgress * 0.55;
+          const arcEnd = arcStart + 1.55;
+          ctx.beginPath();
+          ctx.arc(originX + unitScale * 2.2, originY - unitScale * 5.6, unitScale * 5.3, arcStart, arcEnd);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#fff5b8';
+          ctx.lineWidth = Math.max(1.2, size * 0.028);
+          ctx.beginPath();
+          ctx.arc(originX + unitScale * 2.2, originY - unitScale * 5.6, unitScale * 4.8, arcStart + 0.12, arcEnd - 0.08);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 受擊閃白（僅覆蓋角色輪廓，不溢出透明背景）
+        if (hitFlashAlpha > 0.01) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'source-atop';
+          ctx.fillStyle = `rgba(255, 255, 255, ${hitFlashAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, size, size);
+          ctx.restore();
+        }
+      }
+    }
+
     const RetroSFX = (() => {
       let ctx = null;
       let masterGain = null;
@@ -2525,7 +3048,21 @@
       enemyQuote: ''
     };
 
-    window[GAME_CONFIG.namespace] = { config: GAME_CONFIG, duelConfig: DUEL_CONFIG, state, duelState, audio: RetroSFX };
+    const shinSprites = {
+      row: null,
+      duel: null
+    };
+
+    window.ShinVoxelSprite = ShinVoxelSprite;
+    window[GAME_CONFIG.namespace] = {
+      config: GAME_CONFIG,
+      duelConfig: DUEL_CONFIG,
+      state,
+      duelState,
+      audio: RetroSFX,
+      ShinVoxelSprite,
+      shinSprites
+    };
 
     /* =======================================================================
        四、DOM 快取參考
@@ -2663,6 +3200,21 @@
       }
     }
 
+    function destroyShinDuelSprite() {
+      if (shinSprites.duel) {
+        shinSprites.duel.destroy();
+        shinSprites.duel = null;
+      }
+      if (DOM.duelAllyIcon) DOM.duelAllyIcon.classList.remove('is-voxel');
+    }
+
+    function destroyShinRowSprite() {
+      if (shinSprites.row) {
+        shinSprites.row.destroy();
+        shinSprites.row = null;
+      }
+    }
+
     function resetDuelState(resetUsedCount = true) {
       duelState.active = false;
       duelState.challengerId = null;
@@ -2685,6 +3237,7 @@
       duelState.winner = null;
       duelState.allyQuote = '';
       duelState.enemyQuote = '';
+      destroyShinDuelSprite();
       if (DOM.duelDialog && DOM.duelDialog.open) DOM.duelDialog.close();
     }
 
@@ -2821,6 +3374,7 @@
       state.screen = 'title';
       state.isResolving = false;
       resetDuelState(false);
+      destroyShinRowSprite();
       closeDrawer(false);
       RetroSFX.setBgmMode('none');
       DOM.resultOverlay.classList.add('hidden');
@@ -2909,6 +3463,8 @@
 
       triggerUnitAnimation(attacker.id, attacker.side === 'ally' ? 'is-attacking-ally' : 'is-attacking-enemy', 260);
       triggerUnitAnimation(defender.id, isCharge ? 'is-crit-hit' : 'is-hit', isCharge ? 440 : 360);
+      if (attacker.id === 'shin' && shinSprites.row) shinSprites.row.setAnimState('attack');
+      if (defender.id === 'shin' && shinSprites.row) shinSprites.row.setAnimState('hit');
 
       if (isCharge) {
         RetroSFX.crit();
@@ -3477,6 +4033,20 @@
       DOM.btnDuelFinish.disabled = !duelState.finished || duelState.locked;
     }
 
+    function syncDuelAllyAvatar(challenger) {
+      if (challenger && challenger.id === 'shin') {
+        DOM.duelAllyIcon.classList.add('is-voxel');
+        if (!shinSprites.duel || shinSprites.duel.destroyed || !DOM.duelAllyIcon.contains(shinSprites.duel.canvas)) {
+          destroyShinDuelSprite();
+          DOM.duelAllyIcon.classList.add('is-voxel');
+          shinSprites.duel = new ShinVoxelSprite(DOM.duelAllyIcon, { size: 72 });
+        }
+      } else {
+        destroyShinDuelSprite();
+        DOM.duelAllyIcon.innerHTML = PIXEL_ICONS[challenger?.icon] || PIXEL_ICONS.sword;
+      }
+    }
+
     function renderDuelModal() {
       if (!duelState.active) return;
       const challenger = getUnitById(duelState.challengerId);
@@ -3494,7 +4064,7 @@
       renderDuelDots(DOM.duelEnemyDots, duelState.enemyWins);
       renderDuelHpBar(DOM.duelEnemyHpFill, DOM.duelEnemyHpText, duelState.enemyHp, duelState.enemyMaxHp);
 
-      DOM.duelAllyIcon.innerHTML = PIXEL_ICONS[challenger.icon] || PIXEL_ICONS.sword;
+      syncDuelAllyAvatar(challenger);
       DOM.duelAllyName.textContent = challenger.name;
       DOM.duelAllyStr.textContent = `武 ${challenger.str}`;
       renderDuelDots(DOM.duelAllyDots, duelState.playerWins);
@@ -3614,6 +4184,7 @@
         RetroSFX.crit();
         triggerDuelCardAnim(DOM.duelAllyCard, 'is-lunge-up', 260);
         triggerDuelCardAnim(DOM.duelEnemyCard, 'is-crit-hit', 420);
+        if (challenger.id === 'shin' && shinSprites.duel) shinSprites.duel.setAnimState('attack');
         pushDuelLog(
           `第${duelState.round}合：${challenger.name}【${playerMove.name}】破【${enemyMove.name}】，${target.name} -${enemyDmg} 兵力！`,
           'win'
@@ -3625,6 +4196,7 @@
         RetroSFX.hit();
         triggerDuelCardAnim(DOM.duelEnemyCard, 'is-lunge-down', 260);
         triggerDuelCardAnim(DOM.duelAllyCard, 'is-hit', 360);
+        if (challenger.id === 'shin' && shinSprites.duel) shinSprites.duel.setAnimState('hit');
         pushDuelLog(
           `第${duelState.round}合：${target.name}【${enemyMove.name}】壓制【${playerMove.name}】，${challenger.name} -${playerDmg} 兵力！`,
           'lose'
@@ -3637,6 +4209,14 @@
         RetroSFX.duelClash();
         triggerDuelCardAnim(DOM.duelEnemyCard, 'is-hit', 340);
         triggerDuelCardAnim(DOM.duelAllyCard, 'is-hit', 340);
+        if (challenger.id === 'shin' && shinSprites.duel) {
+          shinSprites.duel.setAnimState('attack');
+          setTimeout(() => {
+            if (duelState.active && shinSprites.duel && !shinSprites.duel.destroyed) {
+              shinSprites.duel.setAnimState('hit');
+            }
+          }, 210);
+        }
         pushDuelLog(
           `第${duelState.round}合：雙方皆使【${playerMove.name}】硬碰！${target.name} -${enemyDmg}／${challenger.name} -${playerDmg}`,
           'draw'
@@ -3779,9 +4359,11 @@
         if (allyHpDiff < 0) {
           triggerUnitAnimation(challenger.id, 'is-hit', 360);
           spawnFloatingText(challenger.id, `${allyHpDiff}`, 'dmg');
+          if (challenger.id === 'shin' && shinSprites.row) shinSprites.row.setAnimState('hit');
         } else if (allyHpDiff > 0) {
           triggerUnitAnimation(challenger.id, 'is-healed', 420);
           spawnFloatingText(challenger.id, `+${allyHpDiff}`, 'heal');
+          if (challenger.id === 'shin' && winner === 'player' && shinSprites.row) shinSprites.row.setAnimState('attack');
         }
 
         if (!state.actedAllyIds.includes(challenger.id)) {
@@ -3812,6 +4394,7 @@
        十、DOM 差量渲染
        ======================================================================= */
     function buildUnitRowsOnce() {
+      destroyShinRowSprite();
       DOM.enemyList.innerHTML = '';
       DOM.allyList.innerHTML = '';
 
@@ -3831,7 +4414,12 @@
       });
 
       state.allies.forEach((unit) => {
-        DOM.allyList.appendChild(createUnitRowElement(unit));
+        const row = createUnitRowElement(unit);
+        DOM.allyList.appendChild(row);
+        if (unit.id === 'shin') {
+          const slot = row.querySelector('[data-voxel-slot="shin-row"]');
+          if (slot) shinSprites.row = new ShinVoxelSprite(slot, { size: 64 });
+        }
       });
     }
 
@@ -3847,10 +4435,14 @@
         });
       }
 
+      const avatarMarkup = unit.id === 'shin'
+        ? '<span class="unit-voxel-slot" data-voxel-slot="shin-row" aria-hidden="true"></span>'
+        : (PIXEL_ICONS[unit.icon] || PIXEL_ICONS.spear);
+
       row.innerHTML = `
         <div class="unit-main">
           <span class="unit-cursor"></span>
-          ${PIXEL_ICONS[unit.icon] || PIXEL_ICONS.spear}
+          ${avatarMarkup}
           <span class="unit-name">${unit.name}</span>
         </div>
         <div class="unit-hp-wrap">
@@ -4026,6 +4618,7 @@
 
     window.addEventListener('resize', () => {
       if (state.screen === 'battle') DOM.logList.scrollTop = DOM.logList.scrollHeight;
+      ShinVoxelSprite.resizeAll();
     });
 
     document.getElementById('title-game-name').textContent = GAME_CONFIG.stage.gameTitle;
