@@ -4849,69 +4849,325 @@
       {
         id: 'ch5',
         order: 5,
-        status: 'roadmap',
+        status: 'playable',
         title: '第五章・鄴城糧道戰',
         shortTitle: 'Ch.5 鄴城',
-        mapTitle: '鄴城外圍',
-        terrain: '密林',
-        bossSummary: '堯雲・趙軍精銳重騎＋連弩營',
+        mapTitle: '鄴城糧道',
+        terrain: '密林／糧道',
+        bossSummary: '列尾前城→密林繞道→閼與糧道→堯雲決戰',
+        mapTheme: {
+          hudShort: 'Ch.5 鄴城',
+          campLabel: '列尾前進營地・安全區',
+          zoneCamp: '列尾營地',
+          zoneRoad: '鄴城糧道',
+          bgStops: ['#10211c', '#183026', '#243c29'],
+          roadOuter: 'rgba(34, 62, 46, 0.85)',
+          roadInner: '#635c46',
+          dustColor: '#b9eb9a',
+          clearTag: '鄴城斷糧'
+        },
+        introDialogue: [
+          { speaker: 'shin', text: '第五章・鄴城糧道戰！咱們連克列尾與閼與糧道，把趙軍補給線一口氣斬斷！' },
+          { speaker: 'karyoten', text: '北側密林巡邏嚴密，繞道暗號是「▲ ▶ ▼ ◀」，解開就能奇襲馬呈與悍將堯雲！' }
+        ],
         nodes: [
-          { id: 'ye_stealth', type: 'puzzle', order: 1, label: '密林繞道', requires: [] },
-          { id: 'ye_boss', type: 'battle', order: 2, label: '糧道決戰', requires: ['ye_stealth'] }
+          {
+            id: 'ye_liewei',
+            type: 'battle',
+            order: 1,
+            label: '列尾前城',
+            x: 236,
+            y: 414,
+            requires: [],
+            terrain: '前哨城',
+            bossName: '趙軍先鋒',
+            bossTitle: '列尾前城・趙軍急襲先鋒',
+            bossQuote: '「想深入趙國腹地？列尾城牆就是秦軍的盡頭！」',
+            bossDesc: '突破列尾前城守軍可搜得城樓暗寶「連弩箭匣」（全軍滿血＋永久武力 +3），打通北上密林道！',
+            hpScale: 1.04,
+            strBonus: 2,
+            rewardItemId: 'ch5_quiver',
+            rewardType: 'heal_str',
+            rewardAmount: 3,
+            rewardDesc: '連弩箭匣：全軍兵力回滿＋永久武力 +3！'
+          },
+          {
+            id: 'ye_stealth',
+            type: 'puzzle',
+            order: 2,
+            label: '密林繞道',
+            x: 452,
+            y: 306,
+            requires: ['ye_liewei'],
+            puzzleTitle: '⚡ 鄴城・北側密林繞道暗號',
+            sequence: ['up', 'right', 'down', 'left'],
+            rewardItemId: 'ch5_tally',
+            rewardType: 'sp_xp',
+            rewardAmount: 80,
+            rewardDesc: '斷糧兵符：避開巡邏圈・全軍 SP 回滿＋軍功 +80 EXP！'
+          },
+          {
+            id: 'ye_supply',
+            type: 'battle',
+            order: 3,
+            label: '閼與糧道',
+            x: 656,
+            y: 238,
+            requires: ['ye_stealth'],
+            terrain: '密林官道',
+            bossName: '馬呈重騎長',
+            bossTitle: '閼與糧道・趙軍護糧重騎',
+            bossQuote: '「竟從密林抄我後路？護糧精騎，列陣衝鋒！」',
+            bossDesc: '奪下閼與糧道可取得暗寶「行軍秘藥」（全軍滿血＋乾糧 +3），直指堯雲本陣！',
+            hpScale: 1.1,
+            strBonus: 3,
+            rewardItemId: 'ch5_elixir',
+            rewardType: 'heal_rations',
+            rewardAmount: 3,
+            rewardDesc: '行軍秘藥：全軍滿血＋乾糧 +3！'
+          },
+          {
+            id: 'ye_boss',
+            type: 'battle',
+            order: 4,
+            label: '糧道決戰',
+            x: 824,
+            y: 132,
+            requires: ['ye_supply'],
+            terrain: '鄴城外圍',
+            bossName: '悍將堯雲',
+            bossTitle: '鄴城外圍・趙國老將堯雲本陣',
+            bossQuote: '「飛信隊的小子，讓我見識繼承大將軍之槍的器量！」',
+            bossDesc: '第五章終戰！迎擊趙軍老練猛將「堯雲」精銳重騎＋連弩營，勝出即完成鄴城斷糧！',
+            hpScale: 1.16,
+            strBonus: 4
+          }
         ],
         hiddenItems: [
-          { id: 'ch5_quiver', name: '連弩箭匣', effect: '總攻擊連擊率提升', hint: '北側密林深處' },
-          { id: 'ch5_elixir', name: '行軍秘藥', effect: '軍糧回復量 +30%', hint: '斷糧車隊殘骸' }
+          { id: 'ch5_quiver', name: '連弩箭匣', effect: '全軍滿血＋武力 +3', hint: '突破列尾前城取得' },
+          { id: 'ch5_tally', name: '斷糧兵符', effect: 'SP 全滿＋軍功 +80', hint: '密林繞道按「▲ ▶ ▼ ◀」' },
+          { id: 'ch5_elixir', name: '行軍秘藥', effect: '全軍滿血＋乾糧 +3', hint: '奪下閼與糧道取得' }
         ],
         puzzleHint: {
-          title: '鄴城繞行提示',
-          shortHint: '繞行北側密林避開重騎巡邏圈，直擊敵軍糧車。',
-          kidHint: '💡 未來開放：走北邊樹林偷襲敵軍糧車！'
+          title: '鄴城・密林繞道口訣',
+          shortHint: '順序：列尾前城 → 密林繞道（▲ ▶ ▼ ◀）→ 閼與糧道 → 堯雲決戰',
+          kidHint: '💡 小軍師口訣：密林繞道按「上、右、下、左」，繞過重騎就能直擊糧道！'
         }
       },
       {
         id: 'ch6',
         order: 6,
-        status: 'roadmap',
+        status: 'playable',
         title: '第六章・朱海平原決戰',
         shortTitle: 'Ch.6 朱海平原',
         mapTitle: '朱海平原',
-        terrain: '草原',
-        bossSummary: '馬南慈・本陣兩翼精銳',
+        terrain: '草原／高坡',
+        bossSummary: '兩翼傳令→右翼覺醒→中軍左翼→馬南慈決戰',
+        mapTheme: {
+          hudShort: 'Ch.6 朱海',
+          campLabel: '朱海右翼營地・安全區',
+          zoneCamp: '右翼營地',
+          zoneRoad: '朱海草原',
+          bgStops: ['#2b1e12', '#422a16', '#59331a'],
+          roadOuter: 'rgba(84, 52, 26, 0.85)',
+          roadInner: '#8a6845',
+          dustColor: '#ffe0a3',
+          clearTag: '朱海全破'
+        },
+        introDialogue: [
+          { speaker: 'shin', text: '第六章・朱海平原決戰！沒有退路了，飛信隊就在這裡全軍覺醒、殺穿右翼！' },
+          { speaker: 'kyokai', text: '先截斷兩翼傳令兵，再依變陣暗號「▶ ▼ ◀ ▲」喚醒右翼攻勢，直取趙峩龍與馬南慈！' }
+        ],
         nodes: [
-          { id: 'shukai_wings', type: 'battle', order: 1, label: '兩翼傳令兵', requires: [] },
-          { id: 'shukai_boss', type: 'battle', order: 2, label: '朱海中軍決戰', requires: ['shukai_wings'] }
+          {
+            id: 'shukai_wings',
+            type: 'battle',
+            order: 1,
+            label: '兩翼傳令兵',
+            x: 240,
+            y: 412,
+            requires: [],
+            terrain: '草原右翼',
+            bossName: '岳嬰突騎',
+            bossTitle: '朱海右翼・岳嬰急襲突騎營',
+            bossQuote: '「右翼已成死局！秦軍小隊就葬身在這片草原吧！」',
+            bossDesc: '斬斷敵軍兩翼傳令可奪取暗寶「覺醒軍旗」（全軍士氣 +15＋乾糧 +2），開啟飛信覺醒陣！',
+            hpScale: 1.06,
+            strBonus: 3,
+            rewardItemId: 'ch6_banner',
+            rewardType: 'morale_rations',
+            rewardAmount: 2,
+            rewardDesc: '覺醒軍旗：全軍士氣 +15＋乾糧 +2！'
+          },
+          {
+            id: 'shukai_gate',
+            type: 'puzzle',
+            order: 2,
+            label: '右翼覺醒陣',
+            x: 458,
+            y: 300,
+            requires: ['shukai_wings'],
+            puzzleTitle: '⚡ 朱海・飛信覺醒變陣暗號',
+            sequence: ['right', 'down', 'left', 'up'],
+            rewardItemId: 'ch6_charm',
+            rewardType: 'sp_xp',
+            rewardAmount: 85,
+            rewardDesc: '蚩尤護符：右翼覺醒・全軍 SP 回滿＋軍功 +85 EXP！'
+          },
+          {
+            id: 'shukai_flank',
+            type: 'battle',
+            order: 3,
+            label: '中軍左翼砦',
+            x: 662,
+            y: 236,
+            requires: ['shukai_gate'],
+            terrain: '高坡旗陣',
+            bossName: '趙峩龍',
+            bossTitle: '高坡旗陣・智將趙峩龍本隊',
+            bossQuote: '「居然激發出覺醒之火……但我手中這桿槍豈容你們越過！」',
+            bossDesc: '攻克高坡旗陣可獲得暗寶「飛信破陣刃」（全軍永久武力 +4），打開直衝中軍的缺口！',
+            hpScale: 1.13,
+            strBonus: 4,
+            rewardItemId: 'ch6_blade',
+            rewardType: 'str_boost',
+            rewardAmount: 4,
+            rewardDesc: '飛信破陣刃：全軍永久武力 +4！'
+          },
+          {
+            id: 'shukai_boss',
+            type: 'battle',
+            order: 4,
+            label: '朱海中軍決戰',
+            x: 826,
+            y: 130,
+            requires: ['shukai_flank'],
+            terrain: '朱海中軍',
+            bossName: '猛將馬南慈',
+            bossTitle: '朱海中軍・雁門猛將馬南慈',
+            bossQuote: '「殺到本陣前了嗎？讓你們嚐嚐北方鬼神的鐵拳！」',
+            bossDesc: '第六章終戰！決戰馬南慈與中軍兩翼精銳，擊破即奠定朱海平原大捷！',
+            hpScale: 1.19,
+            strBonus: 5
+          }
         ],
         hiddenItems: [
-          { id: 'ch6_banner', name: '覺醒軍旗', effect: '全軍高士氣加成強化', hint: '右翼高坡旗桿下' },
-          { id: 'ch6_charm', name: '蚩尤護符', effect: '羌瘣暴擊率 +15%', hint: '營帳北角暗箱' }
+          { id: 'ch6_banner', name: '覺醒軍旗', effect: '士氣 +15＋乾糧 +2', hint: '擊破兩翼傳令兵取得' },
+          { id: 'ch6_charm', name: '蚩尤護符', effect: 'SP 全滿＋軍功 +85', hint: '右翼覺醒陣按「▶ ▼ ◀ ▲」' },
+          { id: 'ch6_blade', name: '飛信破陣刃', effect: '全軍永久武力 +4', hint: '攻克中軍左翼砦取得' }
         ],
         puzzleHint: {
-          title: '朱海破陣提示',
-          shortHint: '先擊破兩翼傳令兵中斷敵軍陣型加成，再直取中軍。',
-          kidHint: '💡 未來開放：先打傳令兵再衝向大本營！'
+          title: '朱海・飛信覺醒口訣',
+          shortHint: '順序：兩翼傳令兵 → 覺醒陣（▶ ▼ ◀ ▲）→ 左翼砦 → 馬南慈本陣',
+          kidHint: '💡 小軍師口訣：覺醒陣按「右、下、左、上」，全軍士氣爆發直衝中軍！'
         }
       },
       {
         id: 'ch7',
         order: 7,
-        status: 'roadmap',
+        status: 'playable',
         title: '第七章・咸陽東進戰',
         shortTitle: 'Ch.7 咸陽東進',
         mapTitle: '東進官道',
-        terrain: '峽谷',
-        bossSummary: '龐煖・武神攔道陣',
+        terrain: '峽谷／古棧道',
+        bossSummary: '斜谷險關→破陣石碑→葫蘆峽→武神雙連戰',
+        mapTheme: {
+          hudShort: 'Ch.7 東進',
+          campLabel: '東進關隘營地・安全區',
+          zoneCamp: '東進營地',
+          zoneRoad: '險峻峽谷',
+          bgStops: ['#1b1426', '#2e1a2e', '#471b27'],
+          roadOuter: 'rgba(72, 34, 52, 0.86)',
+          roadInner: '#6b5358',
+          dustColor: '#ffb5c2',
+          clearTag: '破武神全通'
+        },
+        introDialogue: [
+          { speaker: 'shin', text: '第七章・咸陽東進戰！跨越前面這座峽谷，再斬落武神龐煖，就直指最終章洛陽了！' },
+          { speaker: 'karyoten', text: '峽谷石碑藏著破霸體口訣「▼ ▲ ◀ ▶」，先解開石碑削弱敵陣，再合力突破武神雙連戰！' }
+        ],
         nodes: [
-          { id: 'east_duel', type: 'battle', order: 1, label: '武神試煉關', requires: [] }
+          {
+            id: 'east_pass',
+            type: 'battle',
+            order: 1,
+            label: '斜谷險關',
+            x: 242,
+            y: 412,
+            requires: [],
+            terrain: '峽谷棧道',
+            bossName: '傅抵快騎',
+            bossTitle: '斜谷險關・趙軍疾風快騎',
+            bossQuote: '「想過斜谷棧道？先跟上我的劍速再說吧！」',
+            bossDesc: '攻破斜谷險關可於驛站古井尋得暗寶「回氣玉佩」（全軍兵力＋SP 全滿），推進至破陣石碑！',
+            hpScale: 1.08,
+            strBonus: 3,
+            rewardItemId: 'ch7_jade',
+            rewardType: 'heal_sp',
+            rewardDesc: '回氣玉佩：全軍兵力與 SP 完全回復！'
+          },
+          {
+            id: 'east_stele',
+            type: 'puzzle',
+            order: 2,
+            label: '風雷破陣碑',
+            x: 462,
+            y: 298,
+            requires: ['east_pass'],
+            puzzleTitle: '⚡ 東進峽谷・破武神石碑暗號',
+            sequence: ['down', 'up', 'left', 'right'],
+            rewardItemId: 'ch7_tome',
+            rewardType: 'sp_xp',
+            rewardAmount: 90,
+            rewardDesc: '破陣兵法卷：破除峽谷伏陣・SP 回滿＋軍功 +90 EXP！'
+          },
+          {
+            id: 'east_gorge',
+            type: 'battle',
+            order: 3,
+            label: '葫蘆峽伏陣',
+            x: 664,
+            y: 234,
+            requires: ['east_stele'],
+            terrain: '葫蘆峽谷',
+            bossName: '離眼紀慧',
+            bossTitle: '葫蘆峽伏陣・離眼城主紀慧',
+            bossQuote: '「連石碑機關也破了？那就以離眼軍的信念攔下你們！」',
+            bossDesc: '突破葫蘆峽伏陣可獲得暗寶「神鐵長劍」（全軍永久武力 +4），直面武神試煉關雙連戰！',
+            hpScale: 1.15,
+            strBonus: 4,
+            rewardItemId: 'ch7_sword',
+            rewardType: 'str_boost',
+            rewardAmount: 4,
+            rewardDesc: '神鐵長劍：全軍永久武力 +4！'
+          },
+          {
+            id: 'east_duel',
+            type: 'dual_battle',
+            order: 4,
+            label: '武神試煉關',
+            x: 828,
+            y: 128,
+            requires: ['east_gorge'],
+            terrain: '峽谷決戰台',
+            bossTitle: '東進終戰・武神試煉關（1/2 → 2/2）',
+            bossQuote: '「我乃武神龐煖！凡擋於求道之路者，皆化齏粉！」',
+            bossDesc: '第七章雙連戰！須連續擊破：① 金毛本陣副帥 → ② 三大天・武神龐煖！勝出即徹底打通前往終章洛陽之路！',
+            waves: [
+              { title: '武神試煉 1/2・金毛精銳本陣', bossName: '金毛副帥', hpScale: 1.1, strBonus: 4 },
+              { title: '武神試煉 2/2・三大天武神龐煖', bossName: '武神龐煖', hpScale: 1.2, strBonus: 6 }
+            ]
+          }
         ],
         hiddenItems: [
-          { id: 'ch7_sword', name: '神鐵長劍', effect: '信武力 +8', hint: '峽谷石碑背面' },
-          { id: 'ch7_jade', name: '回氣玉佩', effect: '每回合 SP 回復 +4', hint: '驛站古井旁' }
+          { id: 'ch7_jade', name: '回氣玉佩', effect: '全軍兵力＋SP 全滿', hint: '突破斜谷險關取得' },
+          { id: 'ch7_tome', name: '破陣兵法卷', effect: 'SP 全滿＋軍功 +90', hint: '風雷破陣碑按「▼ ▲ ◀ ▶」' },
+          { id: 'ch7_sword', name: '神鐵長劍', effect: '全軍永久武力 +4', hint: '突破葫蘆峽伏陣取得' }
         ],
         puzzleHint: {
-          title: '破武神提示',
-          shortHint: '集結士氣滿百再啟一騎討，可擊破武神霸體減傷！',
-          kidHint: '💡 未來開放：士氣滿滿再用一騎討就打得贏！'
+          title: '東進・風雷破陣碑口訣',
+          shortHint: '順序：斜谷險關 → 破陣碑（▼ ▲ ◀ ▶）→ 葫蘆峽 → 武神龐煖雙戰',
+          kidHint: '💡 小軍師口訣：石碑按「下、上、左、右」解陣，再全力迎擊武神龐煖！'
         }
       },
       {
