@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05070b">
+  <title>吞食戰國：飛信傳</title>
+  <style>
+    /* =====================================================================
+       《吞食戰國：飛信傳》— 16-bit 復古像素風格單檔 MVP (feixin-tactics)
+       致敬紅白機《吞食天地 II：諸葛孔明傳》
+       ===================================================================== */
+    :root {
+      --bg-void: #05070b;
+      --bg-panel: #0b0f19;
+      --bg-panel-alt: #111829;
+      --bg-row: #0e1422;
+      --bg-row-active: #162238;
+      --bg-row-locked: #281218;
+      --border-white: #f0f4ff;
+      --border-dim: #5e6c8a;
+      --text-main: #f4f7ff;
+      --text-dim: #9aa7c2;
+      --text-dead: #56607a;
+      --accent-gold: #ffd84d;
+      --accent-cyan: #4de3ff;
+      --accent-red: #ff5454;
+      --accent-orange: #ff9436;
+      --accent-green: #54f078;
+      --accent-purple: #c280ff;
+      --hp-high: #4be870;
+      --hp-mid: #f7b731;
+      --hp-low: #ff4757;
+      --hp-bg: #1e2538;
+      --font-retro: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Consolas", "Courier New", monospace;
+      --font-mono: "Consolas", "SFMono-Regular", "Menlo", "Monaco", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-retro);
+      line-height: 1.25;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.14) 3px,
+        rgba(0, 0, 0, 0.14) 4px
+      );
+    }
+
+    .retro-box {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-white);
+      box-shadow:
+        inset 0 0 0 2px var(--bg-void),
+        inset 0 0 0 3px rgba(240, 244, 255, 0.25);
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding:
+        env(safe-area-inset-top, 0px)
+        env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px)
+        env(safe-area-inset-left, 0px);
+      overflow: hidden;
+      background: var(--bg-void);
+    }
+
+    .hidden { display: none !important; }
+
+    /* ======================== 標題畫面 ======================== */
+    #title-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(45, 70, 120, 0.22), transparent 65%),
+        var(--bg-void);
+    }
+
+    .title-card {
+      width: 100%;
+      max-width: 460px;
+      padding: clamp(16px, 4vmin, 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(10px, 2.5vmin, 18px);
+    }
+
+    .title-crest {
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--accent-gold);
+    }
+
+    .title-logo {
+      margin: 0;
+      font-size: clamp(24px, 6.2vmin, 34px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--text-main);
+      text-shadow: 0 3px 0 #1f335c, 0 0 14px rgba(77, 227, 255, 0.28);
+    }
+
+    .title-sub {
+      margin: 0;
+      font-size: clamp(12px, 3vmin, 15px);
+      color: var(--accent-cyan);
+      letter-spacing: 2px;
+      padding: 3px 12px;
+      border-top: 1px solid rgba(240, 244, 255, 0.35);
+      border-bottom: 1px solid rgba(240, 244, 255, 0.35);
+    }
+
+    .title-menu {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .title-btn {
+      width: 100%;
+      min-height: 50px;
+      padding: 10px 16px;
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      border: 2px solid var(--border-white);
+      font-family: inherit;
+      font-size: clamp(14px, 3.4vmin, 16px);
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.12s, transform 0.08s;
+    }
+
+    .title-btn::before {
+      content: "▶";
+      color: var(--accent-gold);
+      font-size: 12px;
+      animation: blinkCursor 1s steps(2, start) infinite;
+    }
+
+    .title-btn:hover:not(:disabled) { background: #1b2844; }
+    .title-btn:active:not(:disabled) { transform: scale(0.98); background: #223254; }
+
+    .title-btn:disabled {
+      opacity: 0.42;
+      border-color: var(--border-dim);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    .title-btn:disabled::before {
+      content: "▪";
+      color: var(--text-dim);
+      animation: none;
+    }
+
+    .title-save-meta { font-size: 11px; color: var(--accent-gold); font-weight: 400; }
+    .title-foot { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; }
+
+    /* ======================== 戰鬥主畫面 ======================== */
+    #battle-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      gap: 5px;
+      padding: 5px;
+      overflow: hidden;
+    }
+
+    /* 1. 頂部精簡狀態列 */
+    .hud-bar {
+      grid-area: hud;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      row-gap: 3px;
+      column-gap: 6px;
+      padding: 4px 7px;
+      min-height: 36px;
+      overflow: hidden;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .hud-title {
+      font-size: clamp(11.5px, 3vw, 14px);
+      font-weight: 800;
+      color: var(--accent-gold);
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+
+    .hud-tag {
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border: 1px solid rgba(240, 244, 255, 0.4);
+      background: #131c30;
+      color: var(--text-main);
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+
+    .hud-tag.round { border-color: var(--accent-gold); color: var(--accent-gold); font-weight: 700; }
+    .hud-tag.terrain { border-color: #63c778; color: #9bf0ad; }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .hud-sp {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border: 1px solid var(--accent-cyan);
+      background: rgba(77, 227, 255, 0.1);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .hud-sp-label { color: var(--text-main); font-family: var(--font-retro); font-weight: 600; }
+
+    .hud-icon-btn {
+      min-width: 28px;
+      height: 24px;
+      padding: 0 6px;
+      background: #141c2f;
+      color: var(--text-main);
+      border: 1px solid rgba(240, 244, 255, 0.65);
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-icon-btn:active { background: #27375c; }
+
+    .hud-save-toast {
+      position: absolute;
+      top: 42px;
+      right: 10px;
+      z-index: 80;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-green);
+      background: rgba(11, 15, 25, 0.95);
+      border: 1px solid var(--accent-green);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .hud-save-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* 2. 戰場區 */
+    .battlefield {
+      grid-area: field;
+      min-height: 0;
+      min-width: 0;
+      display: grid;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .army-panel {
+      min-height: 0;
+      min-width: 0;
+      padding: 4px;
+      display: grid;
+      grid-template-rows: auto repeat(5, minmax(0, 1fr));
+      gap: 3px;
+      overflow: hidden;
+    }
+
+    .army-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      padding: 0 4px 2px;
+      border-bottom: 1px solid rgba(240, 244, 255, 0.22);
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+
+    .army-enemy .army-header-title { color: #ff8080; font-weight: 700; }
+    .army-ally .army-header-title { color: var(--accent-cyan); font-weight: 700; }
+
+    .unit-row {
+      position: relative;
+      min-height: 0;
+      min-width: 0;
+      padding: 3px 6px;
+      background: var(--bg-row);
+      border: 1px solid rgba(240, 244, 255, 0.26);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.14s, border-color 0.14s, box-shadow 0.14s;
+    }
+
+    .unit-row.enemy-unit { cursor: pointer; }
+    .unit-row.enemy-unit:hover:not(.is-dead) {
+      border-color: rgba(255, 130, 130, 0.75);
+      background: #1b131d;
+    }
+
+    .unit-row.is-locked {
+      background: var(--bg-row-locked);
+      border: 2px solid var(--accent-red);
+      box-shadow: 0 0 0 1px rgba(255, 216, 77, 0.65), inset 0 0 10px rgba(255, 84, 84, 0.24);
+    }
+
+    .unit-row.is-acting {
+      background: var(--bg-row-active);
+      border: 2px solid var(--accent-gold);
+      box-shadow: inset 0 0 10px rgba(255, 216, 77, 0.2);
+    }
+
+    .unit-row.is-acted:not(.is-dead) { opacity: 0.72; }
+    .unit-row.is-dead {
+      opacity: 0.34;
+      background: #0a0c12;
+      border-color: rgba(120, 130, 155, 0.25);
+      cursor: default;
+      filter: grayscale(0.85);
+    }
+
+    .unit-main {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 0 0 auto;
+    }
+
+    .unit-cursor {
+      width: 13px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .unit-row.is-locked .unit-cursor,
+    .unit-row.is-acting .unit-cursor {
+      color: var(--accent-gold);
+      animation: blinkCursor 0.8s steps(2, start) infinite;
+    }
+
+    .unit-row.is-acted .unit-cursor { color: var(--accent-green); }
+    .unit-row.is-dead .unit-cursor { color: var(--text-dead); }
+
+    .unit-sprite { width: 18px; height: 18px; flex-shrink: 0; image-rendering: pixelated; }
+
+    .unit-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 4.5em;
+    }
+
+    .unit-row.is-dead .unit-name { text-decoration: line-through; color: var(--text-dead); }
+
+    .unit-hp-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hp-bar-track {
+      flex: 1 1 auto;
+      height: 10px;
+      background: var(--hp-bg);
+      border: 1px solid rgba(240, 244, 255, 0.45);
+      padding: 1px;
+      overflow: hidden;
+      min-width: 36px;
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--hp-high);
+      transition: width 0.28s ease-out, background-color 0.25s;
+    }
+
+    .hp-bar-fill.mid { background: var(--hp-mid); }
+    .hp-bar-fill.low { background: var(--hp-low); }
+
+    .hp-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      text-align: right;
+      min-width: 62px;
+      color: var(--text-main);
+    }
+
+    .unit-meta { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .stat-str { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+
+    .morale-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border: 1px solid rgba(240, 244, 255, 0.35);
+      background: #141c2e;
+      color: var(--text-main);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      min-width: 38px;
+      text-align: center;
+    }
+
+    .morale-badge.high {
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+      background: rgba(255, 216, 77, 0.14);
+    }
+
+    .morale-badge.low {
+      border-color: var(--accent-purple);
+      color: #d6a4ff;
+      background: rgba(194, 128, 255, 0.14);
+    }
+
+    /* 單位受擊閃白、震動與相對容器定位浮動數字 */
+    .unit-fx-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      overflow: visible;
+    }
+
+    .unit-flash-veil {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .unit-row.is-hit { animation: unitShake 0.34s linear; }
+    .unit-row.is-hit .unit-flash-veil { background: #ffffff; animation: flashWhite 0.32s ease-out; }
+    .unit-row.is-crit-hit { animation: unitCritShake 0.42s linear; }
+    .unit-row.is-crit-hit .unit-flash-veil { background: #fff1a8; animation: flashWhite 0.4s ease-out; }
+    .unit-row.is-healed .unit-flash-veil { background: #54f078; animation: flashHeal 0.42s ease-out; }
+    .unit-row.is-debuffed .unit-flash-veil { background: #b773ff; animation: flashHeal 0.42s ease-out; }
+
+    .float-num {
+      position: absolute;
+      left: 50%;
+      top: 62%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 40;
+      text-shadow:
+        -1.5px -1.5px 0 #000,
+         1.5px -1.5px 0 #000,
+        -1.5px  1.5px 0 #000,
+         1.5px  1.5px 0 #000,
+         0px    2px   4px rgba(0, 0, 0, 0.9);
+      animation: floatUpDmg 0.85s cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+    }
+
+    .float-num.dmg { color: #ff6b6b; }
+    .float-num.crit { color: var(--accent-gold); font-size: 18px; }
+    .float-num.fire { color: var(--accent-orange); font-size: 17px; }
+    .float-num.heal { color: var(--accent-green); }
+    .float-num.morale-down { color: var(--accent-purple); font-size: 14px; }
+    .float-num.morale-up { color: var(--accent-cyan); font-size: 14px; }
+
+    /* 中央陣型與受擊特效區 */
+    .battle-center {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 8px;
+      background: #090d16;
+      border: 1px solid rgba(240, 244, 255, 0.35);
+      overflow: hidden;
+    }
+
+    .formation-badge { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+    .formation-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 5px);
+      grid-template-rows: repeat(3, 5px);
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid rgba(77, 227, 255, 0.45);
+      background: #060a12;
+      flex-shrink: 0;
+    }
+
+    .f-dot { width: 5px; height: 5px; background: rgba(240, 244, 255, 0.1); }
+    .f-dot.on { background: var(--accent-cyan); box-shadow: 0 0 4px var(--accent-cyan); }
+
+    .formation-info { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+    .formation-name { font-size: 11px; font-weight: 800; color: var(--accent-cyan); white-space: nowrap; }
+    .formation-effect { font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+
+    .center-fx-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      min-height: 22px;
+    }
+
+    .center-fx-badge {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      padding: 1px 6px;
+      border: 1px solid transparent;
+      opacity: 0;
+      transform: scale(0.8);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .center-fx-badge.burst { animation: centerBurst 0.52s ease-out forwards; }
+    .center-fx-badge.slash { color: var(--text-main); border-color: var(--text-main); background: rgba(255, 84, 84, 0.25); }
+    .center-fx-badge.crit { color: var(--accent-gold); border-color: var(--accent-gold); background: rgba(255, 216, 77, 0.25); }
+    .center-fx-badge.fire { color: var(--accent-orange); border-color: var(--accent-orange); background: rgba(255, 148, 54, 0.25); }
+    .center-fx-badge.heal { color: var(--accent-green); border-color: var(--accent-green); background: rgba(84, 240, 120, 0.22); }
+    .center-fx-badge.debuff { color: var(--accent-purple); border-color: var(--accent-purple); background: rgba(194, 128, 255, 0.22); }
+    .center-fx-badge.form { color: var(--accent-cyan); border-color: var(--accent-cyan); background: rgba(77, 227, 255, 0.22); }
+
+    .turn-pill { font-size: 11px; font-weight: 700; color: var(--accent-gold); white-space: nowrap; }
+
+    /* 3. 戰報框 */
+    .log-panel {
+      grid-area: log;
+      min-height: 0;
+      min-width: 0;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .log-header {
+      display: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      padding-bottom: 4px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid rgba(240, 244, 255, 0.25);
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .log-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-dim) transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      line-height: 1.42;
+    }
+
+    .log-line { word-break: break-word; }
+    .log-line.crit { color: var(--accent-gold); font-weight: 700; }
+    .log-line.fire { color: var(--accent-orange); font-weight: 700; }
+    .log-line.heal { color: var(--accent-green); }
+    .log-line.debuff { color: var(--accent-purple); }
+    .log-line.enemy { color: #ff9c9c; }
+    .log-line.sys { color: var(--accent-cyan); }
+
+    /* 4. 底部 3x2 拇指大按鈕 */
+    .cmd-panel {
+      grid-area: cmd;
+      position: relative;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(48px, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
+
+    .cmd-btn {
+      min-height: 48px;
+      padding: 4px 6px;
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      border: 2px solid var(--border-white);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: background-color 0.1s, transform 0.08s;
+    }
+
+    .cmd-btn-label { font-size: 14px; font-weight: 800; letter-spacing: 1px; line-height: 1.1; }
+    .cmd-btn-sub { font-size: 10px; color: var(--text-dim); line-height: 1.1; white-space: nowrap; }
+    .cmd-btn.primary { border-color: var(--accent-gold); background: #1b2238; }
+    .cmd-btn.primary .cmd-btn-label { color: var(--accent-gold); }
+    .cmd-btn.tactic .cmd-btn-sub { color: var(--accent-cyan); }
+    .cmd-btn.danger { border-color: rgba(255, 120, 120, 0.85); }
+    .cmd-btn.danger .cmd-btn-label { color: #ff9494; }
+    .cmd-btn:hover:not(:disabled) { background: #202d4d; }
+    .cmd-btn:active:not(:disabled) { transform: scale(0.96); background: #2c3e68; }
+    .cmd-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ======================== 底部抽屜 / 覆蓋面板 ======================== */
+    #drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 200;
+      background: rgba(3, 5, 10, 0.65);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 6px;
+    }
+
+    #drawer-sheet {
+      width: 100%;
+      max-height: 76%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: drawerSlideUp 0.16s ease-out;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(240, 244, 255, 0.35);
+      background: #11182a;
+      flex-shrink: 0;
+    }
+
+    .drawer-title { font-size: 13px; font-weight: 800; color: var(--accent-gold); letter-spacing: 1px; }
+    .drawer-sub { font-size: 11px; color: var(--accent-cyan); font-family: var(--font-mono); }
+
+    .drawer-close-btn {
+      min-width: 54px;
+      min-height: 32px;
+      padding: 2px 10px;
+      background: #1a2338;
+      color: var(--text-main);
+      border: 1px solid var(--border-white);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .drawer-body {
+      padding: 8px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .drawer-option {
+      width: 100%;
+      min-height: 48px;
+      padding: 8px 10px;
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      border: 2px solid rgba(240, 244, 255, 0.7);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drawer-option:hover:not(:disabled) { background: #1e2d4f; border-color: var(--accent-gold); }
+    .drawer-option:active:not(:disabled) { transform: scale(0.99); }
+    .drawer-option.is-current { border-color: var(--accent-cyan); background: rgba(77, 227, 255, 0.12); }
+    .drawer-option.is-recommended { border-color: var(--accent-green); background: rgba(84, 240, 120, 0.1); }
+    .drawer-option:disabled { opacity: 0.42; border-color: var(--border-dim); cursor: not-allowed; }
+
+    .opt-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .opt-name { font-size: 14px; font-weight: 800; color: var(--text-main); }
+    .opt-desc { font-size: 11px; color: var(--text-dim); line-height: 1.3; }
+    .opt-cost { font-family: var(--font-mono); font-size: 12px; font-weight: 800; color: var(--accent-cyan); white-space: nowrap; flex-shrink: 0; }
+    .opt-cost.active-tag { color: var(--accent-gold); }
+
+    .drawer-confirm-text { font-size: 13px; line-height: 1.5; color: var(--text-main); padding: 6px 4px; }
+    .drawer-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+
+    .confirm-btn {
+      min-height: 48px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      border: 2px solid var(--border-white);
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .confirm-btn.danger { border-color: var(--accent-red); color: #ff8e8e; background: #2b1218; }
+
+    /* ======================== 勝敗結算覆蓋層 ======================== */
+    #result-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 400;
+      background: rgba(4, 6, 12, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .result-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .result-title { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 2px; }
+    .result-title.win { color: var(--accent-gold); }
+    .result-title.lose { color: var(--accent-red); }
+    .result-desc { margin: 0; font-size: 13px; color: var(--text-main); line-height: 1.5; }
+
+    .result-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid rgba(240, 244, 255, 0.3);
+      background: #0d1322;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .result-stat-label { display: block; font-family: var(--font-retro); font-size: 10px; color: var(--text-dim); margin-bottom: 2px; }
+    .result-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* ======================== 直式佈局 (Portrait) ======================== */
+    @media (orientation: portrait) {
+      #battle-screen {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
+        grid-template-areas:
+          "hud"
+          "field"
+          "log"
+          "cmd";
+      }
+
+      .battlefield {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+      }
+
+      .log-panel { padding: 5px 8px; }
+      .log-list { height: 2.95em; max-height: 2.95em; line-height: 1.45; font-size: 12px; }
+
+      .unit-row.is-attacking-ally { animation: lungeUp 0.24s ease-out; }
+      .unit-row.is-attacking-enemy { animation: lungeDown 0.24s ease-out; }
+
+      @media (max-width: 390px) {
+        .hud-title { font-size: 11px; }
+        .hud-tag { font-size: 10px; padding: 1px 4px; }
+        .hud-sp { font-size: 10px; padding: 1px 5px; }
+        .unit-name { font-size: 12px; min-width: 4.1em; }
+        .hp-text { font-size: 10px; min-width: 54px; }
+        .stat-str { display: none; }
+        .unit-sprite { width: 15px; height: 15px; }
+      }
+    }
+
+    /* ======================== 橫式佈局 (Landscape 1.35fr : 1fr) ======================== */
+    @media (orientation: landscape) {
+      #battle-screen {
+        grid-template-columns: 1.35fr 1fr;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        grid-template-areas:
+          "hud   log"
+          "field log"
+          "field cmd";
+        gap: 6px;
+        padding: 6px;
+      }
+
+      .battlefield {
+        grid-template-columns: minmax(0, 1fr) clamp(58px, 8vw, 86px) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 4px;
+      }
+
+      .battle-center {
+        flex-direction: column;
+        justify-content: space-between;
+        text-align: center;
+        padding: 6px 3px;
+      }
+
+      .formation-badge { flex-direction: column; gap: 4px; }
+      .formation-info { flex-direction: column; align-items: center; gap: 1px; }
+      .formation-name { font-size: 11px; }
+      .formation-effect { font-size: 9px; white-space: normal; line-height: 1.2; }
+      .turn-pill { font-size: 10px; white-space: normal; line-height: 1.2; }
+
+      .unit-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        align-items: center;
+        row-gap: 3px;
+        column-gap: 4px;
+        padding: 3px 6px;
+      }
+
+      .unit-main { grid-column: 1; grid-row: 1; }
+      .unit-meta { grid-column: 2; grid-row: 1; }
+      .unit-hp-wrap { grid-column: 1 / 3; grid-row: 2; }
+      .unit-name { font-size: clamp(11px, 1.7vw, 13px); min-width: 0; }
+      .unit-sprite { width: 15px; height: 15px; }
+      .stat-str { display: none; }
+      .hp-text { font-size: 10px; min-width: 52px; }
+      .morale-badge { font-size: 9.5px; min-width: 34px; padding: 0 3px; }
+
+      .log-header { display: flex; }
+      .log-list { font-size: clamp(11px, 1.55vw, 13px); line-height: 1.45; }
+
+      /* 橫式抽屜僅覆蓋右欄，保留左欄戰場可視 */
+      #drawer-backdrop { justify-content: flex-end; align-items: stretch; padding: 6px; }
+      #drawer-sheet { width: calc(100% / 2.35); min-width: 260px; max-height: 100%; }
+
+      .unit-row.is-attacking-ally { animation: lungeLeft 0.24s ease-out; }
+      .unit-row.is-attacking-enemy { animation: lungeRight 0.24s ease-out; }
+
+      @media (max-width: 760px) {
+        .unit-row { padding: 2px 4px; column-gap: 2px; row-gap: 2px; }
+        .unit-main { gap: 2px; }
+        .unit-cursor { width: 11px; font-size: 10px; }
+        .unit-sprite { width: 12px; height: 12px; }
+        .unit-name { font-size: 10.5px; }
+        .morale-badge { min-width: 28px; font-size: 9px; padding: 0 2px; }
+        .hp-text { font-size: 9.5px; min-width: 46px; }
+      }
+
+      @media (min-width: 960px) {
+        .stat-str { display: inline; }
+        .unit-sprite { width: 18px; height: 18px; }
+        .unit-name { font-size: 14px; }
+        .hp-text { font-size: 11px; min-width: 62px; }
+      }
+    }
+
+    /* ======================== 動畫定義 ======================== */
+    @keyframes blinkCursor { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.2; } }
+
+    @keyframes unitShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes unitCritShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, -2px); }
+      30% { transform: translate(8px, 2px); }
+      45% { transform: translate(-6px, 2px); }
+      65% { transform: translate(6px, -2px); }
+      85% { transform: translate(-3px, 0); }
+    }
+
+    @keyframes flashWhite { 0% { opacity: 0.92; } 35% { opacity: 0.15; } 65% { opacity: 0.78; } 100% { opacity: 0; } }
+    @keyframes flashHeal { 0% { opacity: 0.6; } 100% { opacity: 0; } }
+
+    @keyframes floatUpDmg {
+      0% { opacity: 0; transform: translate(-50%, -10%) scale(0.72); }
+      20% { opacity: 1; transform: translate(-50%, -55%) scale(1.14); }
+      68% { opacity: 1; transform: translate(-50%, -88%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -115%) scale(0.92); }
+    }
+
+    @keyframes lungeUp { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-7px); } }
+    @keyframes lungeDown { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(7px); } }
+    @keyframes lungeLeft { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(-9px); } }
+    @keyframes lungeRight { 0%, 100% { transform: translateX(0); } 45% { transform: translateX(9px); } }
+
+    @keyframes centerBurst {
+      0% { opacity: 0; transform: scale(0.65); }
+      25% { opacity: 1; transform: scale(1.1); }
+      75% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(0.95); }
+    }
+
+    @keyframes drawerSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- ======================== 標題畫面 ======================== -->
+    <section id="title-screen" aria-label="遊戲標題畫面">
+      <div class="title-card retro-box">
+        <div class="title-crest">⚔ 16-BIT 戰國回合制 MVP ⚔</div>
+        <h1 class="title-logo" id="title-game-name">吞食戰國：飛信傳</h1>
+        <p class="title-sub" id="title-stage-name">蛇甘平原初陣</p>
+        <div class="title-menu">
+          <button type="button" class="title-btn" id="btn-start-new">
+            開始戰役（蛇甘平原）
+          </button>
+          <button type="button" class="title-btn" id="btn-continue" disabled>
+            <span>繼續進度</span>
+            <span class="title-save-meta" id="continue-meta">（尚無存檔）</span>
+          </button>
+        </div>
+        <div class="title-foot">
+          點擊敵軍列切換鎖定目標・支援手機直式／橫式無縫切換
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== 戰鬥主畫面 ======================== -->
+    <main id="battle-screen" class="hidden" aria-label="戰鬥畫面">
+      <header class="hud-bar retro-box">
+        <div class="hud-left">
+          <span class="hud-title" id="hud-game-title">吞食戰國：飛信傳</span>
+          <span class="hud-tag" id="hud-stage">蛇甘平原</span>
+          <span class="hud-tag round" id="hud-round">R.1</span>
+          <span class="hud-tag terrain" id="hud-terrain">丘陵</span>
+        </div>
+        <div class="hud-right">
+          <div class="hud-sp" title="軍師河了貂策略值，每回合結束自動回復">
+            <span class="hud-sp-label" id="hud-strategist">貂</span>
+            <span id="hud-sp-val">SP 80/80</span>
+          </div>
+          <button type="button" class="hud-icon-btn" id="btn-sfx-toggle" title="切換復古音效">音</button>
+          <button type="button" class="hud-icon-btn" id="btn-quick-restart" title="重新開局">重開</button>
+        </div>
+      </header>
+
+      <div id="save-toast" class="hud-save-toast" role="status" aria-live="polite">已自動存檔</div>
+
+      <section class="battlefield" aria-label="戰場對陣">
+        <div class="army-panel army-enemy retro-box" id="enemy-panel">
+          <div class="army-header">
+            <span class="army-header-title">魏軍（點擊切換鎖定）</span>
+            <span id="enemy-count-tag">5/5</span>
+          </div>
+          <div id="enemy-list" style="display:contents;"></div>
+        </div>
+
+        <div class="battle-center" id="battle-center">
+          <div class="formation-badge">
+            <div class="formation-mini-grid" id="formation-mini-grid" aria-hidden="true"></div>
+            <div class="formation-info">
+              <span class="formation-name" id="center-formation-name">散開陣</span>
+              <span class="formation-effect" id="center-formation-effect">攻防均衡</span>
+            </div>
+          </div>
+          <div class="center-fx-stage">
+            <span class="center-fx-badge" id="center-fx-badge">斬！</span>
+          </div>
+          <div class="turn-pill" id="center-turn-pill">輪到：信</div>
+        </div>
+
+        <div class="army-panel army-ally retro-box" id="ally-panel">
+          <div class="army-header">
+            <span class="army-header-title">秦軍・飛信隊</span>
+            <span id="ally-count-tag">5/5</span>
+          </div>
+          <div id="ally-list" style="display:contents;"></div>
+        </div>
+      </section>
+
+      <section class="log-panel retro-box" aria-label="戰報紀錄">
+        <div class="log-header">
+          <span>戰報紀錄</span>
+          <span id="log-target-hint">鎖定：縛虎申</span>
+        </div>
+        <div class="log-list" id="log-list" role="log" aria-live="polite"></div>
+      </section>
+
+      <section class="cmd-panel retro-box" aria-label="戰鬥指令">
+        <div class="cmd-grid" id="cmd-grid">
+          <button type="button" class="cmd-btn primary" data-cmd="attack">
+            <span class="cmd-btn-label">攻擊</span>
+            <span class="cmd-btn-sub" id="cmd-attack-target">打 縛虎申</span>
+          </button>
+          <button type="button" class="cmd-btn" data-cmd="allout">
+            <span class="cmd-btn-label">總攻擊</span>
+            <span class="cmd-btn-sub">全員普攻</span>
+          </button>
+          <button type="button" class="cmd-btn tactic" data-cmd="tactics">
+            <span class="cmd-btn-label">戰術</span>
+            <span class="cmd-btn-sub" id="cmd-sp-hint">貂 SP 80</span>
+          </button>
+          <button type="button" class="cmd-btn" data-cmd="formation">
+            <span class="cmd-btn-label">陣型</span>
+            <span class="cmd-btn-sub" id="cmd-form-hint">散開陣</span>
+          </button>
+          <button type="button" class="cmd-btn" data-cmd="items">
+            <span class="cmd-btn-label">道具</span>
+            <span class="cmd-btn-sub" id="cmd-item-hint">軍糧 ×5</span>
+          </button>
+          <button type="button" class="cmd-btn danger" data-cmd="retreat">
+            <span class="cmd-btn-label">撤退</span>
+            <span class="cmd-btn-sub">重置戰局</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 底部抽屜／覆蓋面板 -->
+      <div id="drawer-backdrop" class="hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+        <div id="drawer-sheet" class="retro-box">
+          <div class="drawer-header">
+            <div>
+              <div class="drawer-title" id="drawer-title">指令選擇</div>
+              <div class="drawer-sub" id="drawer-sub"></div>
+            </div>
+            <button type="button" class="drawer-close-btn" id="btn-drawer-close">✕ 關閉</button>
+          </div>
+          <div class="drawer-body" id="drawer-body"></div>
+        </div>
+      </div>
+
+      <!-- 勝敗結算覆蓋層 -->
+      <div id="result-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+        <div class="result-card retro-box">
+          <h2 class="result-title" id="result-title">勝利！</h2>
+          <p class="result-desc" id="result-desc"></p>
+          <div class="result-stats" id="result-stats"></div>
+          <div class="result-actions">
+            <button type="button" class="confirm-btn" id="btn-result-restart">再戰蛇甘平原</button>
+            <button type="button" class="confirm-btn" id="btn-result-title">回到標題</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* =======================================================================
+       一、頂部集中設定物件（所有角色數值、戰術、陣型、道具與戰鬥規則）
+       直接修改 GAME_CONFIG 即可即時試玩調整平衡！
+       ======================================================================= */
+    const GAME_CONFIG = {
+      namespace: 'tstd_feixin_v1',
+      savePrefix: 'tstd_feixin_v1',
+
+      stage: {
+        gameTitle: '吞食戰國：飛信傳',
+        stageName: '蛇甘平原',
+        stageFullTitle: '蛇甘平原初陣',
+        terrain: '丘陵',
+        defaultFormationId: 'dispersed',
+        actionDelayMs: 360,
+        allOutDelayMs: 250,
+        enemyActionDelayMs: 380,
+        maxLogEntries: 40
+      },
+
+      combat: {
+        // 普攻基礎傷害 = 武力 * (目前兵力 / 最大兵力) * attackScale * 浮動倍率
+        attackScale: 1.65,
+        varianceMin: 0.92,
+        varianceMax: 1.08,
+        minDamage: 1,
+
+        // 士氣系統（0~100）
+        moraleMin: 0,
+        moraleMax: 100,
+        chargeMoraleThreshold: 80,   // >= 80 機率觸發突擊
+        chargeBaseChance: 0.35,      // 士氣 80 基礎突擊率 35%
+        chargeBonusPerPoint: 0.012,  // 每超過 80 一點 +1.2%
+        chargeMultiplier: 1.4,       // 突擊傷害 1.4 倍
+
+        lowMoraleThreshold: 30,      // < 30 傷害降低
+        lowMoraleMultiplier: 0.72,   // 低士氣降傷 28%
+
+        // 戰中士氣變動
+        moraleGainOnCharge: 4,
+        moraleGainOnKill: 8,
+        moraleLossOnHitRatio: 0.22,
+        moraleLossOnHeavyHit: 5,
+        moraleLossOnAllyFall: 6
+      },
+
+      strategist: {
+        id: 'karyoten',
+        name: '河了貂',
+        shortName: '貂',
+        int: 88,
+        maxSp: 80,
+        initialSp: 80,
+        spRegenPerRound: 5
+      },
+
+      allies: [
+        { id: 'shin',   name: '信',   icon: 'sword',  str: 92, int: 45, maxHp: 520, hp: 520, morale: 86 },
+        { id: 'kyokai', name: '羌瘣', icon: 'blade',  str: 96, int: 78, maxHp: 440, hp: 440, morale: 82 },
+        { id: 'en',     name: '淵',   icon: 'shield', str: 74, int: 62, maxHp: 560, hp: 560, morale: 75 },
+        { id: 'bihei',  name: '尾平', icon: 'spear',  str: 58, int: 48, maxHp: 460, hp: 460, morale: 66 },
+        { id: 'suugen', name: '崇',   icon: 'spear',  str: 66, int: 56, maxHp: 480, hp: 480, morale: 72 }
+      ],
+
+      enemies: [
+        { id: 'bakukoshin', name: '縛虎申',     icon: 'boss',   str: 90, int: 60, maxHp: 820, hp: 820, morale: 84 },
+        { id: 'wei_inf_a',  name: '魏重步兵甲', icon: 'heavy',  str: 70, int: 40, maxHp: 620, hp: 620, morale: 62 },
+        { id: 'wei_inf_b',  name: '魏重步兵乙', icon: 'heavy',  str: 70, int: 40, maxHp: 620, hp: 620, morale: 60 },
+        { id: 'wei_arc_a',  name: '魏弓手甲',   icon: 'archer', str: 76, int: 48, maxHp: 420, hp: 420, morale: 56 },
+        { id: 'wei_arc_b',  name: '魏弓手乙',   icon: 'archer', str: 76, int: 48, maxHp: 420, hp: 420, morale: 52 }
+      ],
+
+      tactics: [
+        {
+          id: 'fire_attack',
+          name: '火攻',
+          spCost: 18,
+          type: 'damage_single',
+          basePower: 2.35,
+          intDiffWeight: 0.55,
+          moraleDelta: -10,
+          fxLabel: '火攻！',
+          desc: '對鎖定敵軍施放猛烈火計（不受我方兵力衰減），造成高額傷害並削弱士氣。'
+        },
+        {
+          id: 'rally',
+          name: '激勵',
+          spCost: 16,
+          type: 'heal_all',
+          healScale: 1.55,
+          moraleDelta: 14,
+          fxLabel: '激勵！',
+          desc: '河了貂鼓舞全軍，回復我方全體存活單位兵力，並大幅提升士氣 +14。'
+        },
+        {
+          id: 'feint',
+          name: '疑兵',
+          spCost: 14,
+          type: 'debuff_morale_all',
+          moraleDropBase: 26,
+          intDiffWeight: 0.22,
+          fxLabel: '疑兵！',
+          desc: '佈下疑兵擾亂魏軍軍心，使敵方全體士氣大幅下降（低於 30 將降傷）。'
+        }
+      ],
+
+      formations: [
+        {
+          id: 'dispersed',
+          name: '散開陣',
+          shortEffect: '攻防均衡',
+          atkMult: 1.0,
+          defMult: 1.0,
+          dots: [1, 0, 1, 0, 1, 0, 1, 0, 1],
+          desc: '標準散開隊形，攻守平衡無破綻（攻擊 100%／受損 100%）。'
+        },
+        {
+          id: 'fish_scale',
+          name: '魚鱗陣',
+          shortEffect: '受損-28%',
+          atkMult: 0.9,
+          defMult: 0.72,
+          dots: [0, 1, 0, 1, 1, 1, 0, 1, 0],
+          desc: '重甲層層護衛，大幅降低敵軍傷害（受損 -28%／攻擊 -10%）。'
+        },
+        {
+          id: 'crane_wing',
+          name: '鶴翼陣',
+          shortEffect: '攻擊+25%',
+          atkMult: 1.25,
+          defMult: 1.15,
+          dots: [1, 0, 1, 1, 0, 1, 0, 1, 0],
+          desc: '兩翼包抄猛攻，顯著強化我方輸出（攻擊 +25%／受損 +15%）。'
+        }
+      ],
+
+      items: [
+        {
+          id: 'rations',
+          name: '軍糧',
+          initialCount: 5,
+          healAmount: 230,
+          moraleBonus: 6,
+          desc: '回復指定友軍 230 兵力並小幅提振士氣 +6。'
+        }
+      ]
+    };
+
+    const SAVE_KEY = `${GAME_CONFIG.savePrefix}_save`;
+    const PREFS_KEY = `${GAME_CONFIG.savePrefix}_prefs`;
+
+    /* =======================================================================
+       二、像素小圖示 SVG 與 8-bit 合成音效
+       ======================================================================= */
+    const PIXEL_ICONS = {
+      sword:  `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="11" y="2" width="3" height="3" fill="#ffd84d"/><rect x="9" y="4" width="3" height="3" fill="#e8eefc"/><rect x="7" y="6" width="3" height="3" fill="#e8eefc"/><rect x="5" y="8" width="3" height="3" fill="#cdd9f5"/><rect x="3" y="8" width="2" height="2" fill="#ffd84d"/><rect x="6" y="11" width="2" height="2" fill="#ffd84d"/><rect x="2" y="12" width="3" height="2" fill="#ff5454"/></svg>`,
+      blade:  `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="12" y="1" width="2" height="4" fill="#4de3ff"/><rect x="10" y="4" width="2" height="4" fill="#e8f9ff"/><rect x="8" y="7" width="2" height="3" fill="#4de3ff"/><rect x="5" y="9" width="4" height="2" fill="#f0f4ff"/><rect x="3" y="11" width="3" height="3" fill="#2a86b5"/><rect x="2" y="4" width="4" height="2" fill="#ffffff"/></svg>`,
+      shield: `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="3" y="2" width="10" height="8" fill="#639bff"/><rect x="4" y="3" width="8" height="6" fill="#24478f"/><rect x="7" y="3" width="2" height="8" fill="#ffd84d"/><rect x="4" y="5" width="8" height="2" fill="#ffd84d"/><rect x="5" y="10" width="6" height="3" fill="#639bff"/><rect x="7" y="13" width="2" height="2" fill="#639bff"/></svg>`,
+      spear:  `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="11" y="1" width="3" height="3" fill="#f0f4ff"/><rect x="10" y="3" width="2" height="2" fill="#c7d5f0"/><rect x="8" y="5" width="2" height="2" fill="#d9944c"/><rect x="6" y="7" width="2" height="2" fill="#d9944c"/><rect x="4" y="9" width="2" height="2" fill="#d9944c"/><rect x="2" y="11" width="2" height="3" fill="#a8692c"/></svg>`,
+      boss:   `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="2" y="2" width="2" height="4" fill="#ffd84d"/><rect x="12" y="2" width="2" height="4" fill="#ffd84d"/><rect x="4" y="4" width="8" height="6" fill="#d93848"/><rect x="5" y="6" width="2" height="2" fill="#ffd84d"/><rect x="9" y="6" width="2" height="2" fill="#ffd84d"/><rect x="3" y="10" width="10" height="4" fill="#8f212f"/><rect x="6" y="10" width="4" height="4" fill="#ffd84d"/></svg>`,
+      heavy:  `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="8" height="5" fill="#9eaac4"/><rect x="5" y="4" width="6" height="2" fill="#2a3245"/><rect x="3" y="7" width="10" height="7" fill="#a8323e"/><rect x="5" y="8" width="6" height="5" fill="#6e1d26"/><rect x="7" y="8" width="2" height="5" fill="#d4dceb"/></svg>`,
+      archer: `<svg class="unit-sprite" viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="4" y="2" width="4" height="2" fill="#e09f4f"/><rect x="3" y="4" width="2" height="8" fill="#e09f4f"/><rect x="4" y="12" width="4" height="2" fill="#e09f4f"/><rect x="7" y="3" width="1" height="10" fill="#d6dfef"/><rect x="5" y="7" width="8" height="2" fill="#ff6b6b"/><rect x="12" y="6" width="2" height="4" fill="#ffd84d"/></svg>`
+    };
+
+    const RetroSFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (raw) {
+          const prefs = JSON.parse(raw);
+          if (typeof prefs.sfx === 'boolean') enabled = prefs.sfx;
+        }
+      } catch (_) {}
+
+      function persistPref() {
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify({ sfx: enabled })); } catch (_) {}
+      }
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, duration, type = 'square', gainVal = 0.055, delay = 0) {
+        try {
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (_) {}
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle: () => { enabled = !enabled; persistPref(); return enabled; },
+        click: () => tone(640, 0.045, 'square', 0.04),
+        target: () => tone(820, 0.05, 'square', 0.035),
+        hit: () => { tone(190, 0.07, 'sawtooth', 0.06); tone(120, 0.09, 'square', 0.05, 0.05); },
+        crit: () => { tone(520, 0.06, 'square', 0.06); tone(780, 0.07, 'square', 0.06, 0.05); tone(240, 0.12, 'sawtooth', 0.07, 0.1); },
+        fire: () => { tone(320, 0.08, 'sawtooth', 0.06); tone(210, 0.1, 'sawtooth', 0.06, 0.06); tone(140, 0.14, 'sawtooth', 0.06, 0.13); },
+        heal: () => { tone(440, 0.07, 'triangle', 0.06); tone(587, 0.07, 'triangle', 0.06, 0.07); tone(784, 0.12, 'triangle', 0.06, 0.14); },
+        debuff: () => { tone(360, 0.08, 'square', 0.05); tone(260, 0.09, 'square', 0.05, 0.07); tone(180, 0.14, 'square', 0.05, 0.14); },
+        formation: () => { tone(392, 0.06, 'square', 0.045); tone(523, 0.09, 'square', 0.045, 0.06); },
+        victory: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.14, 'square', 0.055, i * 0.11)); },
+        defeat: () => { [330, 294, 247, 196].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.05, i * 0.14)); }
+      };
+    })();
+
+    /* =======================================================================
+       三、單一共享狀態（直式／橫式轉向絕不重置）
+       ======================================================================= */
+    const state = {
+      sessionId: 0,
+      screen: 'title',
+      round: 1,
+      sp: GAME_CONFIG.strategist.initialSp,
+      maxSp: GAME_CONFIG.strategist.maxSp,
+      formationId: GAME_CONFIG.stage.defaultFormationId,
+      formationChangedThisRound: false,
+      lockedTargetId: GAME_CONFIG.enemies[0].id,
+      activeAllyIndex: 0,
+      actedAllyIds: [],
+      allies: [],
+      enemies: [],
+      items: {},
+      logs: [],
+      phase: 'player',
+      isResolving: false,
+      openDrawer: null
+    };
+
+    window[GAME_CONFIG.namespace] = { config: GAME_CONFIG, state };
+
+    /* =======================================================================
+       四、DOM 快取參考
+       ======================================================================= */
+    const DOM = {
+      titleScreen: document.getElementById('title-screen'),
+      battleScreen: document.getElementById('battle-screen'),
+      btnStartNew: document.getElementById('btn-start-new'),
+      btnContinue: document.getElementById('btn-continue'),
+      continueMeta: document.getElementById('continue-meta'),
+
+      hudGameTitle: document.getElementById('hud-game-title'),
+      hudStage: document.getElementById('hud-stage'),
+      hudRound: document.getElementById('hud-round'),
+      hudTerrain: document.getElementById('hud-terrain'),
+      hudStrategist: document.getElementById('hud-strategist'),
+      hudSpVal: document.getElementById('hud-sp-val'),
+      btnSfxToggle: document.getElementById('btn-sfx-toggle'),
+      btnQuickRestart: document.getElementById('btn-quick-restart'),
+      saveToast: document.getElementById('save-toast'),
+
+      enemyList: document.getElementById('enemy-list'),
+      allyList: document.getElementById('ally-list'),
+      enemyCountTag: document.getElementById('enemy-count-tag'),
+      allyCountTag: document.getElementById('ally-count-tag'),
+
+      formationMiniGrid: document.getElementById('formation-mini-grid'),
+      centerFormationName: document.getElementById('center-formation-name'),
+      centerFormationEffect: document.getElementById('center-formation-effect'),
+      centerFxBadge: document.getElementById('center-fx-badge'),
+      centerTurnPill: document.getElementById('center-turn-pill'),
+
+      logList: document.getElementById('log-list'),
+      logTargetHint: document.getElementById('log-target-hint'),
+
+      cmdGrid: document.getElementById('cmd-grid'),
+      cmdAttackTarget: document.getElementById('cmd-attack-target'),
+      cmdSpHint: document.getElementById('cmd-sp-hint'),
+      cmdFormHint: document.getElementById('cmd-form-hint'),
+      cmdItemHint: document.getElementById('cmd-item-hint'),
+
+      drawerBackdrop: document.getElementById('drawer-backdrop'),
+      drawerTitle: document.getElementById('drawer-title'),
+      drawerSub: document.getElementById('drawer-sub'),
+      drawerBody: document.getElementById('drawer-body'),
+      btnDrawerClose: document.getElementById('btn-drawer-close'),
+
+      resultOverlay: document.getElementById('result-overlay'),
+      resultTitle: document.getElementById('result-title'),
+      resultDesc: document.getElementById('result-desc'),
+      resultStats: document.getElementById('result-stats'),
+      btnResultRestart: document.getElementById('btn-result-restart'),
+      btnResultTitle: document.getElementById('btn-result-title')
+    };
+
+    /* =======================================================================
+       五、工具函式與 localStorage 存檔管理 (tstd_feixin_v1_save)
+       ======================================================================= */
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+    const randRange = (min, max) => min + Math.random() * (max - min);
+
+    function cloneRoster(roster, side) {
+      return roster.map((u) => ({
+        ...u,
+        side,
+        hp: u.hp ?? u.maxHp,
+        morale: clamp(u.morale, GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax)
+      }));
+    }
+
+    function getFormation(id = state.formationId) {
+      return GAME_CONFIG.formations.find((f) => f.id === id) || GAME_CONFIG.formations[0];
+    }
+
+    function getLiving(units) { return units.filter((u) => u.hp > 0); }
+
+    function getUnitById(id) {
+      return state.allies.find((u) => u.id === id) || state.enemies.find((u) => u.id === id) || null;
+    }
+
+    function getActiveAlly() {
+      const cand = state.allies[state.activeAllyIndex];
+      if (cand && cand.hp > 0 && !state.actedAllyIds.includes(cand.id)) return cand;
+      return state.allies.find((u) => u.hp > 0 && !state.actedAllyIds.includes(u.id)) || null;
+    }
+
+    function ensureValidLockedTarget() {
+      const current = state.enemies.find((e) => e.id === state.lockedTargetId && e.hp > 0);
+      if (current) return current;
+      const fallback = state.enemies.find((e) => e.hp > 0) || state.enemies[0];
+      state.lockedTargetId = fallback ? fallback.id : null;
+      return fallback && fallback.hp > 0 ? fallback : null;
+    }
+
+    function readSaveData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.namespace !== GAME_CONFIG.namespace) return null;
+        if (!Array.isArray(parsed.allies) || !Array.isArray(parsed.enemies)) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveProgress(showToast = true) {
+      try {
+        const payload = {
+          namespace: GAME_CONFIG.namespace,
+          savedAt: Date.now(),
+          round: state.round,
+          sp: state.sp,
+          maxSp: state.maxSp,
+          formationId: state.formationId,
+          formationChangedThisRound: state.formationChangedThisRound,
+          lockedTargetId: state.lockedTargetId,
+          activeAllyIndex: state.activeAllyIndex,
+          actedAllyIds: state.actedAllyIds,
+          allies: state.allies,
+          enemies: state.enemies,
+          items: state.items,
+          logs: state.logs.slice(-GAME_CONFIG.stage.maxLogEntries)
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        if (showToast) flashSaveToast();
+      } catch (_) {}
+    }
+
+    function clearSaveData() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    }
+
+    let saveToastTimer = null;
+    function flashSaveToast() {
+      DOM.saveToast.classList.add('show');
+      clearTimeout(saveToastTimer);
+      saveToastTimer = setTimeout(() => DOM.saveToast.classList.remove('show'), 1500);
+    }
+
+    function refreshTitleSaveState() {
+      const saved = readSaveData();
+      if (saved && saved.allies.some((a) => a.hp > 0) && saved.enemies.some((e) => e.hp > 0)) {
+        DOM.btnContinue.disabled = false;
+        const aliveAllies = saved.allies.filter((a) => a.hp > 0).length;
+        const aliveEnemies = saved.enemies.filter((e) => e.hp > 0).length;
+        DOM.continueMeta.textContent = `（R.${saved.round}・我${aliveAllies} vs 敵${aliveEnemies}）`;
+      } else {
+        DOM.btnContinue.disabled = true;
+        DOM.continueMeta.textContent = '（尚無存檔）';
+      }
+    }
+
+    /* =======================================================================
+       六、開局、讀取存檔與返回標題
+       ======================================================================= */
+    function initNewBattle(clearOldSave = true) {
+      if (clearOldSave) clearSaveData();
+
+      state.sessionId += 1;
+      state.screen = 'battle';
+      state.round = 1;
+      state.sp = GAME_CONFIG.strategist.initialSp;
+      state.maxSp = GAME_CONFIG.strategist.maxSp;
+      state.formationId = GAME_CONFIG.stage.defaultFormationId;
+      state.formationChangedThisRound = false;
+      state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
+      state.enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+      state.lockedTargetId = state.enemies[0].id;
+      state.actedAllyIds = [];
+      state.activeAllyIndex = 0;
+      state.items = {};
+      GAME_CONFIG.items.forEach((it) => { state.items[it.id] = it.initialCount; });
+      state.logs = [];
+      state.phase = 'player';
+      state.isResolving = false;
+      state.openDrawer = null;
+
+      addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰！點擊敵軍列可切換鎖定目標。`, 'sys');
+      addLog(`第 1 回合開始，請指揮飛信隊迎戰魏軍！`, 'sys');
+
+      DOM.titleScreen.classList.add('hidden');
+      DOM.battleScreen.classList.remove('hidden');
+      DOM.resultOverlay.classList.add('hidden');
+      closeDrawer(false);
+      buildUnitRowsOnce();
+      renderAll();
+    }
+
+    function loadSavedBattle() {
+      const saved = readSaveData();
+      if (!saved) { initNewBattle(false); return; }
+
+      state.sessionId += 1;
+      state.screen = 'battle';
+      state.round = saved.round || 1;
+      state.sp = clamp(saved.sp ?? GAME_CONFIG.strategist.initialSp, 0, GAME_CONFIG.strategist.maxSp);
+      state.maxSp = saved.maxSp || GAME_CONFIG.strategist.maxSp;
+      state.formationId = saved.formationId || GAME_CONFIG.stage.defaultFormationId;
+      state.formationChangedThisRound = Boolean(saved.formationChangedThisRound);
+      state.allies = saved.allies;
+      state.enemies = saved.enemies;
+      state.lockedTargetId = saved.lockedTargetId || state.enemies[0]?.id;
+      state.actedAllyIds = Array.isArray(saved.actedAllyIds) ? saved.actedAllyIds : [];
+      state.activeAllyIndex = saved.activeAllyIndex || 0;
+      state.items = saved.items || {};
+      GAME_CONFIG.items.forEach((it) => {
+        if (typeof state.items[it.id] !== 'number') state.items[it.id] = it.initialCount;
+      });
+      state.logs = Array.isArray(saved.logs) ? saved.logs : [];
+      state.phase = 'player';
+      state.isResolving = false;
+      state.openDrawer = null;
+
+      ensureValidLockedTarget();
+      advanceActiveAllyCursor();
+      addLog(`已讀取 R.${state.round} 存檔，戰役繼續！`, 'sys');
+
+      DOM.titleScreen.classList.add('hidden');
+      DOM.battleScreen.classList.remove('hidden');
+      DOM.resultOverlay.classList.add('hidden');
+      closeDrawer(false);
+      buildUnitRowsOnce();
+      renderAll();
+    }
+
+    function returnToTitle() {
+      state.sessionId += 1;
+      state.screen = 'title';
+      state.isResolving = false;
+      closeDrawer(false);
+      DOM.resultOverlay.classList.add('hidden');
+      DOM.battleScreen.classList.add('hidden');
+      DOM.titleScreen.classList.remove('hidden');
+      refreshTitleSaveState();
+    }
+
+    /* =======================================================================
+       七、核心戰鬥公式與動畫演出
+       ======================================================================= */
+    function addLog(text, type = '') {
+      state.logs.push({ text, type });
+      if (state.logs.length > GAME_CONFIG.stage.maxLogEntries) state.logs.shift();
+      renderLogs();
+    }
+
+    function adjustMorale(unit, delta) {
+      const before = unit.morale;
+      unit.morale = clamp(Math.round(unit.morale + delta), GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax);
+      return unit.morale - before;
+    }
+
+    function calcNormalAttack(attacker) {
+      const rules = GAME_CONFIG.combat;
+      const effectiveStr = attacker.str * (attacker.hp / attacker.maxHp);
+      let dmg = effectiveStr * rules.attackScale;
+
+      const allyFormation = getFormation();
+      dmg *= attacker.side === 'ally' ? allyFormation.atkMult : allyFormation.defMult;
+
+      let isCharge = false;
+      let isLowMorale = false;
+
+      if (attacker.morale >= rules.chargeMoraleThreshold) {
+        const chance = Math.min(
+          0.75,
+          rules.chargeBaseChance + (attacker.morale - rules.chargeMoraleThreshold) * rules.chargeBonusPerPoint
+        );
+        if (Math.random() < chance) {
+          isCharge = true;
+          dmg *= rules.chargeMultiplier;
+        }
+      } else if (attacker.morale < rules.lowMoraleThreshold) {
+        isLowMorale = true;
+        dmg *= rules.lowMoraleMultiplier;
+      }
+
+      dmg *= randRange(rules.varianceMin, rules.varianceMax);
+      return { damage: Math.max(rules.minDamage, Math.round(dmg)), isCharge, isLowMorale };
+    }
+
+    function triggerUnitAnimation(unitId, className, duration = 420) {
+      const el = document.querySelector(`.unit-row[data-unit-id="${unitId}"]`);
+      if (!el) return;
+      el.classList.remove(className);
+      void el.offsetWidth;
+      el.classList.add(className);
+      setTimeout(() => el.classList.remove(className), duration);
+    }
+
+    function spawnFloatingText(unitId, text, variant = 'dmg') {
+      const el = document.querySelector(`.unit-row[data-unit-id="${unitId}"] .unit-fx-overlay`);
+      if (!el) return;
+      const badge = document.createElement('span');
+      badge.className = `float-num ${variant}`;
+      badge.textContent = text;
+      el.appendChild(badge);
+      setTimeout(() => badge.remove(), 900);
+    }
+
+    function triggerCenterFx(label, styleClass = 'slash') {
+      const badge = DOM.centerFxBadge;
+      badge.textContent = label;
+      badge.className = `center-fx-badge ${styleClass}`;
+      void badge.offsetWidth;
+      badge.classList.add('burst');
+    }
+
+    async function executeNormalAttack(attacker, defender) {
+      if (!attacker || attacker.hp <= 0 || !defender || defender.hp <= 0) return;
+
+      const rules = GAME_CONFIG.combat;
+      const { damage, isCharge, isLowMorale } = calcNormalAttack(attacker);
+      defender.hp = Math.max(0, defender.hp - damage);
+
+      triggerUnitAnimation(attacker.id, attacker.side === 'ally' ? 'is-attacking-ally' : 'is-attacking-enemy', 260);
+      triggerUnitAnimation(defender.id, isCharge ? 'is-crit-hit' : 'is-hit', isCharge ? 440 : 360);
+
+      if (isCharge) {
+        RetroSFX.crit();
+        spawnFloatingText(defender.id, `突擊! -${damage}`, 'crit');
+        triggerCenterFx('突擊！', 'crit');
+        adjustMorale(attacker, rules.moraleGainOnCharge);
+        addLog(`【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害！`, 'crit');
+      } else {
+        RetroSFX.hit();
+        spawnFloatingText(defender.id, `-${damage}`, 'dmg');
+        triggerCenterFx(attacker.side === 'ally' ? '斬！' : '敵襲！', 'slash');
+        if (isLowMorale) {
+          addLog(`${attacker.name} 士氣低落，攻擊 ${defender.name} 僅造成 ${damage} 傷害。`, attacker.side === 'enemy' ? 'enemy' : '');
+        } else {
+          addLog(`${attacker.name} 攻擊 ${defender.name}，造成 ${damage} 傷害！`, attacker.side === 'enemy' ? 'enemy' : '');
+        }
+      }
+
+      if (defender.hp === 0) {
+        adjustMorale(attacker, rules.moraleGainOnKill);
+        const teammates = defender.side === 'ally' ? state.allies : state.enemies;
+        teammates.forEach((m) => { if (m.hp > 0) adjustMorale(m, -rules.moraleLossOnAllyFall); });
+        addLog(`${defender.name} 兵力潰散，退出戰線！`, defender.side === 'enemy' ? 'crit' : 'enemy');
+        ensureValidLockedTarget();
+      } else if (damage / defender.maxHp >= rules.moraleLossOnHitRatio) {
+        adjustMorale(defender, -rules.moraleLossOnHeavyHit);
+      }
+
+      updateUnitRowDom(attacker);
+      updateUnitRowDom(defender);
+      updateHeaderAndHints();
+    }
+
+    function checkBattleOutcome() {
+      if (getLiving(state.enemies).length === 0) {
+        state.phase = 'victory';
+        state.isResolving = false;
+        clearSaveData();
+        RetroSFX.victory();
+        addLog(`魏軍全線崩潰！飛信隊於第 ${state.round} 回合奪下蛇甘平原初陣大勝！`, 'crit');
+        showResultOverlay(true);
+        return true;
+      }
+
+      if (getLiving(state.allies).length === 0) {
+        state.phase = 'defeat';
+        state.isResolving = false;
+        clearSaveData();
+        RetroSFX.defeat();
+        addLog(`飛信隊力戰不敵，暫時撤出蛇甘平原…`, 'enemy');
+        showResultOverlay(false);
+        return true;
+      }
+
+      return false;
+    }
+
+    function showResultOverlay(isWin) {
+      const remainingHp = state.allies.reduce((sum, a) => sum + a.hp, 0);
+      const totalMaxHp = state.allies.reduce((sum, a) => sum + a.maxHp, 0);
+      const survivors = getLiving(state.allies).length;
+
+      DOM.resultTitle.textContent = isWin ? '蛇甘平原・大勝！' : '飛信隊・敗走…';
+      DOM.resultTitle.className = `result-title ${isWin ? 'win' : 'lose'}`;
+      DOM.resultDesc.textContent = isWin
+        ? '縛虎申與魏軍主力已被擊潰！信與飛信隊在蛇甘平原打響初陣威名！'
+        : '魏軍攻勢猛烈，飛信隊暫時撤退重整。善用陣型與河了貂的戰術再戰一回吧！';
+
+      DOM.resultStats.innerHTML = `
+        <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
+        <div><span class="result-stat-label">存活將士</span>${survivors}/${state.allies.length}</div>
+        <div><span class="result-stat-label">殘餘兵力</span>${remainingHp}/${totalMaxHp}</div>
+      `;
+      DOM.resultOverlay.classList.remove('hidden');
+      renderAll();
+    }
+
+    /* =======================================================================
+       八、回合推進、玩家指令與敵軍 AI
+       ======================================================================= */
+    function advanceActiveAllyCursor() {
+      const nextIdx = state.allies.findIndex((u) => u.hp > 0 && !state.actedAllyIds.includes(u.id));
+      if (nextIdx !== -1) {
+        state.activeAllyIndex = nextIdx;
+        return true;
+      }
+      return false;
+    }
+
+    async function completeAllyAction(ally, sessionId) {
+      if (sessionId !== state.sessionId) return;
+      if (ally && !state.actedAllyIds.includes(ally.id)) state.actedAllyIds.push(ally.id);
+      renderUnitsStateOnly();
+      if (checkBattleOutcome()) return;
+
+      if (advanceActiveAllyCursor()) {
+        state.isResolving = false;
+        renderAll();
+      } else {
+        await runEnemyPhase(sessionId);
+      }
+    }
+
+    async function handleSingleAttack() {
+      if (state.isResolving || state.phase !== 'player') return;
+      const ally = getActiveAlly();
+      const target = ensureValidLockedTarget();
+      if (!ally || !target) return;
+
+      const sessionId = state.sessionId;
+      state.isResolving = true;
+      closeDrawer(false);
+      updateCommandButtons();
+
+      await executeNormalAttack(ally, target);
+      await sleep(GAME_CONFIG.stage.actionDelayMs);
+      await completeAllyAction(ally, sessionId);
+    }
+
+    async function handleAllOutAttack() {
+      if (state.isResolving || state.phase !== 'player') return;
+      const remaining = state.allies.filter((u) => u.hp > 0 && !state.actedAllyIds.includes(u.id));
+      if (remaining.length === 0) return;
+
+      const sessionId = state.sessionId;
+      state.isResolving = true;
+      closeDrawer(false);
+      updateCommandButtons();
+      addLog(`飛信隊發動「總攻擊」！全員全線突進！`, 'sys');
+
+      for (const ally of remaining) {
+        if (sessionId !== state.sessionId) return;
+        if (ally.hp <= 0) continue;
+        const target = ensureValidLockedTarget();
+        if (!target) break;
+
+        state.activeAllyIndex = state.allies.findIndex((u) => u.id === ally.id);
+        renderUnitsStateOnly();
+        await executeNormalAttack(ally, target);
+        state.actedAllyIds.push(ally.id);
+        renderUnitsStateOnly();
+
+        if (checkBattleOutcome()) return;
+        await sleep(GAME_CONFIG.stage.allOutDelayMs);
+      }
+
+      if (sessionId !== state.sessionId) return;
+      await runEnemyPhase(sessionId);
+    }
+
+    async function executeTactic(tacticId) {
+      if (state.isResolving || state.phase !== 'player') return;
+      const tactic = GAME_CONFIG.tactics.find((t) => t.id === tacticId);
+      const ally = getActiveAlly();
+      const strat = GAME_CONFIG.strategist;
+      if (!tactic || !ally || state.sp < tactic.spCost) return;
+
+      const sessionId = state.sessionId;
+      state.isResolving = true;
+      closeDrawer(false);
+      state.sp = Math.max(0, state.sp - tactic.spCost);
+      updateHeaderAndHints();
+      updateCommandButtons();
+
+      if (tactic.type === 'damage_single') {
+        const target = ensureValidLockedTarget();
+        if (target) {
+          const intDiff = Math.max(0, strat.int - target.int);
+          const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight) * randRange(0.94, 1.08);
+          const dmg = Math.max(1, Math.round(raw));
+          target.hp = Math.max(0, target.hp - dmg);
+          const mDiff = adjustMorale(target, tactic.moraleDelta || 0);
+
+          RetroSFX.fire();
+          triggerUnitAnimation(target.id, 'is-crit-hit', 440);
+          spawnFloatingText(target.id, `火計 -${dmg}`, 'fire');
+          triggerCenterFx(tactic.fxLabel, 'fire');
+          addLog(
+            `${strat.name} 施放【${tactic.name}】焚燒 ${target.name}，造成 ${dmg} 傷害${mDiff < 0 ? `（士氣${mDiff}）` : ''}！`,
+            'fire'
+          );
+
+          if (target.hp === 0) {
+            state.enemies.forEach((e) => { if (e.hp > 0) adjustMorale(e, -GAME_CONFIG.combat.moraleLossOnAllyFall); });
+            addLog(`${target.name} 在火勢中全滅！`, 'crit');
+            ensureValidLockedTarget();
+          }
+          updateUnitRowDom(target);
+        }
+      } else if (tactic.type === 'heal_all') {
+        const healVal = Math.round(strat.int * tactic.healScale);
+        RetroSFX.heal();
+        triggerCenterFx(tactic.fxLabel, 'heal');
+        getLiving(state.allies).forEach((u) => {
+          const prev = u.hp;
+          u.hp = Math.min(u.maxHp, u.hp + healVal);
+          const actualHeal = u.hp - prev;
+          adjustMorale(u, tactic.moraleDelta || 0);
+          triggerUnitAnimation(u.id, 'is-healed', 420);
+          spawnFloatingText(u.id, actualHeal > 0 ? `+${actualHeal}` : `士氣+${tactic.moraleDelta}`, actualHeal > 0 ? 'heal' : 'morale-up');
+          updateUnitRowDom(u);
+        });
+        addLog(`${strat.name} 發動【${tactic.name}】！我方全體回復約 ${healVal} 兵力，士氣 +${tactic.moraleDelta}！`, 'heal');
+      } else if (tactic.type === 'debuff_morale_all') {
+        RetroSFX.debuff();
+        triggerCenterFx(tactic.fxLabel, 'debuff');
+        getLiving(state.enemies).forEach((e) => {
+          const drop = Math.round(tactic.moraleDropBase + Math.max(0, strat.int - e.int) * tactic.intDiffWeight);
+          const actual = adjustMorale(e, -drop);
+          triggerUnitAnimation(e.id, 'is-debuffed', 420);
+          spawnFloatingText(e.id, `士氣${actual}`, 'morale-down');
+          updateUnitRowDom(e);
+        });
+        addLog(`${strat.name} 施展【${tactic.name}】！魏軍全體軍心大亂，士氣大幅下降！`, 'debuff');
+      }
+
+      updateHeaderAndHints();
+      await sleep(GAME_CONFIG.stage.actionDelayMs + 100);
+      await completeAllyAction(ally, sessionId);
+    }
+
+    function applyFormation(formationId) {
+      if (state.isResolving || state.phase !== 'player') return;
+      if (formationId === state.formationId) { closeDrawer(); return; }
+      const nextForm = getFormation(formationId);
+      state.formationId = nextForm.id;
+      state.formationChangedThisRound = true;
+
+      RetroSFX.formation();
+      triggerCenterFx(nextForm.name, 'form');
+      addLog(`變換陣型為【${nextForm.name}】（${nextForm.shortEffect}）！`, 'sys');
+      closeDrawer(false);
+      renderAll();
+    }
+
+    async function useItemOnAlly(itemId, allyId) {
+      if (state.isResolving || state.phase !== 'player') return;
+      const item = GAME_CONFIG.items.find((i) => i.id === itemId);
+      const actor = getActiveAlly();
+      const target = state.allies.find((a) => a.id === allyId && a.hp > 0);
+      if (!item || !actor || !target || (state.items[itemId] || 0) <= 0) return;
+
+      const sessionId = state.sessionId;
+      state.isResolving = true;
+      closeDrawer(false);
+      state.items[itemId] -= 1;
+
+      const before = target.hp;
+      target.hp = Math.min(target.maxHp, target.hp + item.healAmount);
+      const healed = target.hp - before;
+      adjustMorale(target, item.moraleBonus || 0);
+
+      RetroSFX.heal();
+      triggerUnitAnimation(target.id, 'is-healed', 420);
+      spawnFloatingText(target.id, `+${healed}`, 'heal');
+      triggerCenterFx(item.name, 'heal');
+      addLog(`${actor.name} 使用【${item.name}】，${target.name} 回復 ${healed} 兵力並提升士氣 +${item.moraleBonus}！`, 'heal');
+
+      updateUnitRowDom(target);
+      updateHeaderAndHints();
+      updateCommandButtons();
+
+      await sleep(GAME_CONFIG.stage.actionDelayMs);
+      await completeAllyAction(actor, sessionId);
+    }
+
+    async function runEnemyPhase(sessionId) {
+      if (sessionId !== state.sessionId) return;
+      state.phase = 'enemy';
+      state.isResolving = true;
+      updateHeaderAndHints();
+      updateCommandButtons();
+      renderUnitsStateOnly();
+
+      const livingEnemies = getLiving(state.enemies);
+      if (livingEnemies.length === 0) { checkBattleOutcome(); return; }
+
+      addLog(`— 魏軍反擊開始 —`, 'enemy');
+      await sleep(240);
+
+      for (const enemy of livingEnemies) {
+        if (sessionId !== state.sessionId) return;
+        const livingAllies = getLiving(state.allies);
+        if (livingAllies.length === 0) break;
+
+        const target = pickEnemyTarget(enemy, livingAllies);
+        await executeNormalAttack(enemy, target);
+        if (checkBattleOutcome()) return;
+        await sleep(GAME_CONFIG.stage.enemyActionDelayMs);
+      }
+
+      if (sessionId !== state.sessionId) return;
+      endOfRoundCleanup();
+    }
+
+    function pickEnemyTarget(enemy, livingAllies) {
+      if (enemy.icon === 'archer' && Math.random() < 0.45) {
+        return [...livingAllies].sort((a, b) => a.hp - b.hp)[0];
+      }
+      return livingAllies[Math.floor(Math.random() * livingAllies.length)];
+    }
+
+    function endOfRoundCleanup() {
+      const strat = GAME_CONFIG.strategist;
+      const prevSp = state.sp;
+      state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound);
+      const spGain = state.sp - prevSp;
+
+      state.round += 1;
+      state.actedAllyIds = [];
+      state.formationChangedThisRound = false;
+      state.phase = 'player';
+      state.isResolving = false;
+      advanceActiveAllyCursor();
+      ensureValidLockedTarget();
+
+      addLog(`第 ${state.round} 回合開始！${strat.name} 回復 ${spGain} SP（目前 ${state.sp}/${state.maxSp}）。`, 'sys');
+      saveProgress(true);
+      renderAll();
+    }
+
+    /* =======================================================================
+       九、底部抽屜面板（戰術／陣型／道具／撤退確認）
+       ======================================================================= */
+    function openDrawer(kind) {
+      if (state.isResolving && kind !== 'restart') return;
+      RetroSFX.click();
+      state.openDrawer = kind;
+      DOM.drawerBody.innerHTML = '';
+
+      if (kind === 'tactics') {
+        const strat = GAME_CONFIG.strategist;
+        const locked = ensureValidLockedTarget();
+        DOM.drawerTitle.textContent = `軍師戰術（${strat.name}・智力 ${strat.int}）`;
+        DOM.drawerSub.textContent = `目前 SP ${state.sp}/${state.maxSp} ｜ 鎖定：${locked ? locked.name : '無'}`;
+
+        GAME_CONFIG.tactics.forEach((t) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'drawer-option';
+          btn.disabled = state.sp < t.spCost;
+          btn.innerHTML = `
+            <div class="opt-left">
+              <span class="opt-name">${t.name}</span>
+              <span class="opt-desc">${t.desc}</span>
+            </div>
+            <span class="opt-cost">${t.spCost} SP</span>
+          `;
+          btn.addEventListener('click', () => executeTactic(t.id));
+          DOM.drawerBody.appendChild(btn);
+        });
+      } else if (kind === 'formation') {
+        const curForm = getFormation();
+        DOM.drawerTitle.textContent = '切換陣型（立即生效・不耗行動）';
+        DOM.drawerSub.textContent = state.formationChangedThisRound
+          ? `目前：${curForm.name}（本回合已變陣，下回合可再次切換）`
+          : `目前：${curForm.name}（每回合可切換一次）`;
+
+        GAME_CONFIG.formations.forEach((f) => {
+          const isCurrent = f.id === state.formationId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `drawer-option ${isCurrent ? 'is-current' : ''}`;
+          btn.disabled = !isCurrent && state.formationChangedThisRound;
+          btn.innerHTML = `
+            <div class="opt-left">
+              <span class="opt-name">${f.name}</span>
+              <span class="opt-desc">${f.desc}</span>
+            </div>
+            <span class="opt-cost ${isCurrent ? 'active-tag' : ''}">${isCurrent ? '使用中' : f.shortEffect}</span>
+          `;
+          btn.addEventListener('click', () => applyFormation(f.id));
+          DOM.drawerBody.appendChild(btn);
+        });
+      } else if (kind === 'items') {
+        const rations = GAME_CONFIG.items[0];
+        const count = state.items[rations.id] || 0;
+        DOM.drawerTitle.textContent = `使用道具：${rations.name}`;
+        DOM.drawerSub.textContent = `剩餘 ${count} 份 ｜ ${rations.desc}`;
+
+        if (count <= 0) {
+          const empty = document.createElement('div');
+          empty.className = 'drawer-confirm-text';
+          empty.textContent = '軍糧已用盡，請善用河了貂的「激勵」回復兵力！';
+          DOM.drawerBody.appendChild(empty);
+        } else {
+          const lowest = [...getLiving(state.allies)].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+          state.allies.forEach((ally) => {
+            const isDead = ally.hp <= 0;
+            const isFull = ally.hp >= ally.maxHp;
+            const isRec = lowest && lowest.id === ally.id && !isFull;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `drawer-option ${isRec ? 'is-recommended' : ''}`;
+            btn.disabled = isDead;
+            btn.innerHTML = `
+              <div class="opt-left">
+                <span class="opt-name">${ally.name}${isRec ? '（建議補給）' : ''}</span>
+                <span class="opt-desc">兵力 ${ally.hp}/${ally.maxHp} ｜ 士氣 ${ally.morale}</span>
+              </div>
+              <span class="opt-cost">${isDead ? '已撤離' : isFull ? '滿兵（+士氣）' : `+${Math.min(rations.healAmount, ally.maxHp - ally.hp)} 兵`}</span>
+            `;
+            btn.addEventListener('click', () => useItemOnAlly(rations.id, ally.id));
+            DOM.drawerBody.appendChild(btn);
+          });
+        }
+      } else if (kind === 'retreat' || kind === 'restart') {
+        const isRetreat = kind === 'retreat';
+        DOM.drawerTitle.textContent = isRetreat ? '確認撤退（重置戰局）' : '重新開局';
+        DOM.drawerSub.textContent = `目前進度：R.${state.round}`;
+
+        const msg = document.createElement('div');
+        msg.className = 'drawer-confirm-text';
+        msg.textContent = isRetreat
+          ? `確定要撤退並重置「${GAME_CONFIG.stage.stageName}」戰局嗎？目前進度與存檔將會清空並從 R.1 重新開始。`
+          : `要重新開始「${GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`;
+
+        const actions = document.createElement('div');
+        actions.className = 'drawer-confirm-actions';
+
+        const btnOk = document.createElement('button');
+        btnOk.type = 'button';
+        btnOk.className = 'confirm-btn danger';
+        btnOk.textContent = isRetreat ? '確定撤退重置' : '重新開局 (R.1)';
+        btnOk.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
+
+        const btnSecond = document.createElement('button');
+        btnSecond.type = 'button';
+        btnSecond.className = 'confirm-btn';
+        btnSecond.textContent = isRetreat ? '取消繼續作戰' : '回到標題畫面';
+        btnSecond.addEventListener('click', () => {
+          RetroSFX.click();
+          if (isRetreat) closeDrawer(false);
+          else returnToTitle();
+        });
+
+        actions.appendChild(btnOk);
+        actions.appendChild(btnSecond);
+        DOM.drawerBody.appendChild(msg);
+        DOM.drawerBody.appendChild(actions);
+      }
+
+      DOM.drawerBackdrop.classList.remove('hidden');
+    }
+
+    function closeDrawer(playSound = true) {
+      if (playSound && state.openDrawer) RetroSFX.click();
+      state.openDrawer = null;
+      DOM.drawerBackdrop.classList.add('hidden');
+    }
+
+    /* =======================================================================
+       十、DOM 差量渲染
+       ======================================================================= */
+    function buildUnitRowsOnce() {
+      DOM.enemyList.innerHTML = '';
+      DOM.allyList.innerHTML = '';
+
+      state.enemies.forEach((unit) => {
+        const unitId = unit.id;
+        const row = createUnitRowElement(unit);
+        row.addEventListener('click', () => {
+          const liveUnit = getUnitById(unitId);
+          if (!liveUnit || liveUnit.hp <= 0) return;
+          state.lockedTargetId = unitId;
+          RetroSFX.target();
+          renderUnitsStateOnly();
+          updateHeaderAndHints();
+          updateCommandButtons();
+        });
+        DOM.enemyList.appendChild(row);
+      });
+
+      state.allies.forEach((unit) => {
+        DOM.allyList.appendChild(createUnitRowElement(unit));
+      });
+    }
+
+    function createUnitRowElement(unit) {
+      const row = document.createElement('div');
+      row.className = `unit-row ${unit.side === 'enemy' ? 'enemy-unit' : 'ally-unit'}`;
+      row.dataset.unitId = unit.id;
+      if (unit.side === 'enemy') {
+        row.setAttribute('role', 'button');
+        row.setAttribute('tabindex', '0');
+        row.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+        });
+      }
+
+      row.innerHTML = `
+        <div class="unit-main">
+          <span class="unit-cursor"></span>
+          ${PIXEL_ICONS[unit.icon] || PIXEL_ICONS.spear}
+          <span class="unit-name">${unit.name}</span>
+        </div>
+        <div class="unit-hp-wrap">
+          <div class="hp-bar-track"><div class="hp-bar-fill"></div></div>
+          <span class="hp-text"></span>
+        </div>
+        <div class="unit-meta">
+          <span class="stat-str">武${unit.str}</span>
+          <span class="morale-badge"></span>
+        </div>
+        <div class="unit-fx-overlay">
+          <div class="unit-flash-veil"></div>
+        </div>
+      `;
+      return row;
+    }
+
+    function updateUnitRowDom(unit) {
+      const row = document.querySelector(`.unit-row[data-unit-id="${unit.id}"]`);
+      if (!row) return;
+
+      const isDead = unit.hp <= 0;
+      const isLocked = unit.side === 'enemy' && !isDead && state.lockedTargetId === unit.id;
+      const activeAlly = state.phase === 'player' ? getActiveAlly() : null;
+      const isActing = unit.side === 'ally' && !isDead && activeAlly && activeAlly.id === unit.id;
+      const isActed = unit.side === 'ally' && !isDead && state.actedAllyIds.includes(unit.id);
+
+      row.classList.toggle('is-dead', isDead);
+      row.classList.toggle('is-locked', isLocked);
+      row.classList.toggle('is-acting', Boolean(isActing));
+      row.classList.toggle('is-acted', isActed);
+
+      const cursorEl = row.querySelector('.unit-cursor');
+      cursorEl.textContent = isDead ? '✕' : isLocked ? '◎' : isActing ? '▶' : isActed ? '✓' : '';
+
+      const hpPct = clamp((unit.hp / unit.maxHp) * 100, 0, 100);
+      const fillEl = row.querySelector('.hp-bar-fill');
+      fillEl.style.width = `${hpPct}%`;
+      fillEl.classList.toggle('mid', hpPct <= 55 && hpPct > 25);
+      fillEl.classList.toggle('low', hpPct <= 25);
+      row.querySelector('.hp-text').textContent = `${unit.hp}/${unit.maxHp}`;
+
+      const moraleEl = row.querySelector('.morale-badge');
+      const isHighM = !isDead && unit.morale >= GAME_CONFIG.combat.chargeMoraleThreshold;
+      const isLowM = !isDead && unit.morale < GAME_CONFIG.combat.lowMoraleThreshold;
+      moraleEl.classList.toggle('high', isHighM);
+      moraleEl.classList.toggle('low', isLowM);
+      moraleEl.textContent = isHighM ? `★${unit.morale}` : isLowM ? `▼${unit.morale}` : `士${unit.morale}`;
+    }
+
+    function renderUnitsStateOnly() {
+      state.enemies.forEach(updateUnitRowDom);
+      state.allies.forEach(updateUnitRowDom);
+    }
+
+    function updateHeaderAndHints() {
+      const form = getFormation();
+      const locked = ensureValidLockedTarget();
+      const activeAlly = getActiveAlly();
+
+      DOM.hudGameTitle.textContent = GAME_CONFIG.stage.gameTitle;
+      DOM.hudStage.textContent = GAME_CONFIG.stage.stageName;
+      DOM.hudRound.textContent = `R.${state.round}`;
+      DOM.hudTerrain.textContent = GAME_CONFIG.stage.terrain;
+      DOM.hudStrategist.textContent = GAME_CONFIG.strategist.shortName;
+      DOM.hudSpVal.textContent = `SP ${state.sp}/${state.maxSp}`;
+
+      DOM.enemyCountTag.textContent = `${getLiving(state.enemies).length}/${state.enemies.length}`;
+      DOM.allyCountTag.textContent = `${getLiving(state.allies).length}/${state.allies.length}`;
+
+      DOM.centerFormationName.textContent = form.name;
+      DOM.centerFormationEffect.textContent = form.shortEffect;
+      DOM.formationMiniGrid.innerHTML = form.dots.map((d) => `<span class="f-dot ${d ? 'on' : ''}"></span>`).join('');
+
+      DOM.centerTurnPill.textContent =
+        state.phase === 'enemy' ? '魏軍進攻中' :
+        state.phase === 'victory' ? '我軍大勝' :
+        state.phase === 'defeat' ? '全軍撤退' :
+        activeAlly ? `輪到：${activeAlly.name}` : '結算中';
+
+      DOM.logTargetHint.textContent = locked ? `鎖定：${locked.name}` : '鎖定：無';
+      DOM.cmdAttackTarget.textContent = locked ? `打 ${locked.name}` : '無目標';
+      DOM.cmdSpHint.textContent = `${GAME_CONFIG.strategist.shortName} SP ${state.sp}`;
+      DOM.cmdFormHint.textContent = form.name;
+
+      const rations = GAME_CONFIG.items[0];
+      DOM.cmdItemHint.textContent = `${rations.name} ×${state.items[rations.id] ?? 0}`;
+    }
+
+    function updateCommandButtons() {
+      const disabled = state.isResolving || state.phase !== 'player';
+      DOM.cmdGrid.querySelectorAll('.cmd-btn').forEach((btn) => { btn.disabled = disabled; });
+    }
+
+    function renderLogs() {
+      DOM.logList.innerHTML = state.logs.map((entry) => `<div class="log-line ${entry.type}">${entry.text}</div>`).join('');
+      DOM.logList.scrollTop = DOM.logList.scrollHeight;
+    }
+
+    function syncSfxButtonUi() {
+      const on = RetroSFX.isEnabled();
+      DOM.btnSfxToggle.textContent = on ? '音' : '靜';
+      DOM.btnSfxToggle.style.opacity = on ? '1' : '0.55';
+    }
+
+    function renderAll() {
+      if (DOM.enemyList.querySelectorAll('.unit-row').length !== state.enemies.length) {
+        buildUnitRowsOnce();
+      }
+      renderUnitsStateOnly();
+      updateHeaderAndHints();
+      updateCommandButtons();
+      renderLogs();
+    }
+
+    /* =======================================================================
+       十一、事件綁定與啟動初始化
+       ======================================================================= */
+    DOM.btnStartNew.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
+    DOM.btnContinue.addEventListener('click', () => { RetroSFX.click(); loadSavedBattle(); });
+    DOM.btnSfxToggle.addEventListener('click', () => {
+      RetroSFX.toggle();
+      syncSfxButtonUi();
+      if (RetroSFX.isEnabled()) RetroSFX.click();
+    });
+    DOM.btnQuickRestart.addEventListener('click', () => openDrawer('restart'));
+    DOM.btnDrawerClose.addEventListener('click', () => closeDrawer(true));
+    DOM.drawerBackdrop.addEventListener('click', (e) => { if (e.target === DOM.drawerBackdrop) closeDrawer(true); });
+
+    DOM.cmdGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cmd-btn');
+      if (!btn || btn.disabled) return;
+      const cmd = btn.dataset.cmd;
+      if (cmd === 'attack') handleSingleAttack();
+      else if (cmd === 'allout') handleAllOutAttack();
+      else if (cmd === 'tactics') openDrawer('tactics');
+      else if (cmd === 'formation') openDrawer('formation');
+      else if (cmd === 'items') openDrawer('items');
+      else if (cmd === 'retreat') openDrawer('retreat');
+    });
+
+    DOM.btnResultRestart.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
+    DOM.btnResultTitle.addEventListener('click', () => { RetroSFX.click(); returnToTitle(); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.openDrawer) closeDrawer(true);
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.screen === 'battle') DOM.logList.scrollTop = DOM.logList.scrollHeight;
+    });
+
+    document.getElementById('title-game-name').textContent = GAME_CONFIG.stage.gameTitle;
+    document.getElementById('title-stage-name').textContent = GAME_CONFIG.stage.stageFullTitle;
+    syncSfxButtonUi();
+    refreshTitleSaveState();
+  </script>
+</body>
+</html>
