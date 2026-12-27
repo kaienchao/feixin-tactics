@@ -4705,10 +4705,129 @@
     .daily-grade-pill.is-A { border-color: #4de3ff; color: #b5f4ff; background: rgba(77, 227, 255, 0.18); }
     .daily-grade-pill.is-B { border-color: #54f078; color: #b7ffca; background: rgba(84, 240, 120, 0.16); }
 
+    /* ======================== 提案 C：戰棋陣位（前/後排）、側翼夾擊與地形光環 ======================== */
+    .unit-row.ally-unit:not(.is-dead) {
+      cursor: pointer;
+    }
+    .unit-row.ally-unit:not(.is-dead):hover {
+      border-color: rgba(77, 227, 255, 0.72);
+    }
+
+    .unit-line-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 0 3px;
+      min-width: 16px;
+      height: 15px;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      border: 1px solid rgba(255, 216, 77, 0.72);
+      background: rgba(255, 196, 48, 0.2);
+      color: #ffe88f;
+      letter-spacing: 0;
+    }
+
+    .unit-line-pill.is-back {
+      border-color: rgba(77, 227, 255, 0.72);
+      background: rgba(77, 227, 255, 0.16);
+      color: #a6f2ff;
+    }
+
+    .unit-flank-pill {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 0 3px;
+      height: 14px;
+      font-size: 8.5px;
+      font-weight: 900;
+      line-height: 1;
+      border: 1px solid rgba(255, 152, 48, 0.85);
+      background: rgba(255, 118, 28, 0.26);
+      color: #ffd38c;
+      white-space: nowrap;
+    }
+    .unit-flank-pill.hidden { display: none; }
+
+    .terrain-aura-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #b8f5dc;
+      background: rgba(16, 46, 38, 0.84);
+      border: 1px solid rgba(84, 240, 168, 0.52);
+      padding: 2px 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    @media (orientation: landscape) {
+      .terrain-aura-pill {
+        white-space: normal;
+        font-size: 9px;
+        padding: 3px 4px;
+        line-height: 1.22;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 440px) {
+      .unit-line-pill { font-size: 8px; height: 13px; min-width: 14px; padding: 0 2px; }
+      .unit-flank-pill { font-size: 7.5px; height: 12px; padding: 0 2px; }
+      .terrain-aura-pill { font-size: 8px; padding: 1px 3px; white-space: normal; line-height: 1.15; }
+    }
+
+    /* ======================== 提案 D：標題頂角四語快速切換列（零新增高度） ======================== */
+    .title-lang-bar {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px;
+      background: rgba(8, 12, 22, 0.84);
+      border: 1px solid rgba(255, 216, 77, 0.48);
+    }
+
+    .title-lang-btn {
+      min-width: 22px;
+      height: 17px;
+      padding: 0 4px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .title-lang-btn:hover { color: #ffffff; background: rgba(255, 255, 255, 0.1); }
+    .title-lang-btn.is-active {
+      background: rgba(255, 216, 77, 0.24);
+      border-color: var(--accent-gold);
+      color: #fff3b0;
+    }
+
+    .hud-sw-update-btn.is-title-pill {
+      top: 26px;
+      right: 6px;
+    }
+
     @media (max-width: 420px) {
       .promo-branch-grid { grid-template-columns: 1fr; }
       .battle-cutin-band { grid-template-columns: 52px minmax(0, 1fr); padding: 5px 10px 5px 6px; }
       .battle-cutin-portrait { width: 50px; height: 50px; }
+      .title-lang-btn { min-width: 19px; height: 15px; padding: 0 3px; font-size: 8.5px; }
     }
 
     /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
@@ -4740,9 +4859,15 @@
         <button type="button" class="hud-sw-update-btn is-title-pill hidden" id="btn-title-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
 
         <!-- 封面 5 人橫向行軍動畫條（沿用既有體素人物，單一 rAF，遵守 reduced-motion） -->
-        <div class="title-march-strip" id="title-march-strip" aria-hidden="true">
-          <canvas id="title-march-canvas"></canvas>
+        <div class="title-march-strip" id="title-march-strip">
+          <canvas id="title-march-canvas" aria-hidden="true"></canvas>
           <span class="title-march-tag" id="title-march-tag">⚔ 飛信五將行軍中</span>
+          <div class="title-lang-bar" id="title-lang-bar" role="group" aria-label="Language / 語言切換">
+            <button type="button" class="title-lang-btn is-active" data-lang="zh" title="繁體中文">中</button>
+            <button type="button" class="title-lang-btn" data-lang="ja" title="日本語">日</button>
+            <button type="button" class="title-lang-btn" data-lang="en" title="English">EN</button>
+            <button type="button" class="title-lang-btn" data-lang="ko" title="한국어">한</button>
+          </div>
         </div>
 
         <div class="title-col-left">
@@ -4770,7 +4895,7 @@
               開始戰役・探索蛇甘平原
             </button>
             <button type="button" class="title-btn" id="btn-continue" disabled>
-              <span>繼續進度</span>
+              <span id="btn-continue-label">繼續進度</span>
               <span class="title-save-meta" id="continue-meta">（尚無存檔）</span>
             </button>
             <div class="title-cta-duo">
@@ -4782,27 +4907,27 @@
           <!-- 三段難度切換（童子兵 / 伍長 / 千人將） -->
           <div class="title-diff-row" id="title-diff-row" role="group" aria-label="選擇遊戲難度">
             <button type="button" class="diff-pill" data-diff="kid">
-              <span>童子兵</span>
+              <span class="diff-pill-name">童子兵</span>
               <span class="diff-pill-sub">提示・輕鬆</span>
             </button>
             <button type="button" class="diff-pill is-active" data-diff="normal">
-              <span>伍長</span>
+              <span class="diff-pill-name">伍長</span>
               <span class="diff-pill-sub">經典平衡</span>
             </button>
             <button type="button" class="diff-pill" data-diff="hard">
-              <span>千人將</span>
+              <span class="diff-pill-name">千人將</span>
               <span class="diff-pill-sub">硬派挑戰</span>
             </button>
           </div>
 
           <div class="title-tool-row">
-            <button type="button" class="title-mini-btn is-daily" id="btn-title-daily" title="每日全球同題戰國試煉：拚最少回合與 S 級評等">📅 今日試煉 <span class="daily-mini-badge" id="title-daily-badge">未戰</span></button>
+            <button type="button" class="title-mini-btn is-daily" id="btn-title-daily" title="每日全球同題戰國試煉：拚最少回合與 S 級評等"><span id="btn-title-daily-label">📅 今日試煉</span> <span class="daily-mini-badge" id="title-daily-badge">未戰</span></button>
             <button type="button" class="title-mini-btn is-codex" id="btn-title-codex">📜 圖鑑勳章</button>
             <button type="button" class="title-mini-btn" id="btn-title-settings">⚙ 設定秘技</button>
           </div>
         </div>
 
-        <div class="title-foot">
+        <div class="title-foot" id="title-foot">
           ▲ 點章節開天下輿圖 ｜ ▸ 支援鍵盤・觸控・手把與離線暢玩
         </div>
       </div>
@@ -4944,6 +5069,7 @@
               <span class="formation-effect" id="center-formation-effect">攻防均衡</span>
             </div>
           </div>
+          <div class="terrain-aura-pill" id="center-terrain-aura" title="戰場地形光環效果">🏔 高地・攻+10%</div>
           <div class="center-fx-stage">
             <span class="center-fx-badge" id="center-fx-badge">斬！</span>
           </div>
@@ -4952,7 +5078,7 @@
 
         <div class="army-panel army-ally retro-box" id="ally-panel">
           <div class="army-header">
-            <span class="army-header-title" title="士氣 ≥ 80（士XX★）觸發 1.4 倍突擊，低於 40（士XX▼）降傷">秦軍・飛信隊（士≥80★突擊）</span>
+            <span class="army-header-title" id="ally-panel-title" title="點擊我方列可切換【前】前排突進(+10%並掩護後排)／【後】後排掩護(-18%傷)，同回合前+後集火觸發側翼夾擊！">秦軍・飛信隊（點切換前/後）</span>
             <span id="ally-count-tag">5/5</span>
           </div>
           <div id="ally-list" style="display:contents;"></div>
@@ -5962,7 +6088,157 @@
         { id: 'speed_blitz',  icon: '🐎', name: '疾風閃擊', desc: '全軍開局士氣 +12・搶攻 4 回合拚 S 級', startMorale: 12 },
         { id: 'no_rations',   icon: '⏳', name: '絕糧背水', desc: '本戰禁用軍糧・全軍武力 +14% 背水一戰', banRations: true, allyStrMult: 1.14 },
         { id: 'tactics_free', icon: '📜', name: '軍師全開', desc: '開局 SP 滿格・每回合額外回復 +6 SP', extraSpRegen: 6 }
-      ]
+      ],
+
+      // 提案 C：戰場地形光環（5 大原型，對應 Ch.1–Ch.8 與每日試煉所有地形）
+      terrainAuras: [
+        {
+          id: 'fort', icon: '🏯', name: '城關險隘', shortTag: '城關・前排-12%・火解破盾+1',
+          desc: '前排【前】受擊減傷 12%，火計與解策計額外破盾 +1 段',
+          keywords: ['關隘', '城牆', '城堡', '城垛', '古城', '大門', '皇城', '城鎮', '前哨', '隘口', '箭樓', '城關'],
+          frontDefMult: 0.88, extraFireBreak: 1
+        },
+        {
+          id: 'forest', icon: '🌲', name: '密林火勢', shortTag: '密林・火+22%・夾擊+8%',
+          desc: '火計威力 +22%，前後排側翼夾擊傷害額外 +8%',
+          keywords: ['草叢', '密林', '山林', '林'],
+          fireMult: 1.22, flankBonus: 0.08
+        },
+        {
+          id: 'canyon', icon: '⛰', name: '狹谷伏擊', shortTag: '峽谷・後排+15%・回SP+3',
+          desc: '後排【後】與弓手攻擊 +15%，每回合軍師額外回 SP +3',
+          keywords: ['峽谷', '棧道', '決戰台', '荒谷', '山道'],
+          backAtkMult: 1.15, spRegen: 3
+        },
+        {
+          id: 'plains', icon: '🐎', name: '馳騁原野', shortTag: '原野・騎陣+12%・突擊+10%',
+          desc: '白馬陣／鋒矢陣威力 +12%，高士氣突擊倍率 +10%',
+          keywords: ['平原', '草原', '原野', '官道', '河岸', '河渡', '中軍', '右翼'],
+          cavFormMult: 1.12, chargeDmgBonus: 0.10
+        },
+        {
+          id: 'hills', icon: '🏔', name: '高地優勢', shortTag: '高地・攻+10%・突率+8%',
+          desc: '我軍居高臨下普攻 +10%、高士氣突擊觸發率 +8%',
+          keywords: ['丘陵', '高坡', '山關', '高地', '旗陣'],
+          allyAtkMult: 1.10, chargeChanceBonus: 0.08
+        }
+      ],
+
+      // 提案 D：四語核心介面字典（繁中 / 日 / 英 / 韓，嚴格控字長防溢出）
+      uiI18n: {
+        zh: {
+          startPrefix: '開始戰役・探索',
+          continueBtn: '繼續進度',
+          pvpBtn: '⚔ 雙人單挑',
+          quickBtn: '▸ 直接開戰',
+          diffNames: { kid: '童子兵', normal: '伍長', hard: '千人將' },
+          diffSubs: { kid: '提示・輕鬆', normal: '經典平衡', hard: '硬派挑戰' },
+          dailyBtn: '📅 今日試煉',
+          dailyTodo: '未戰',
+          codexBtn: '📜 圖鑑勳章',
+          settingsBtn: '⚙ 設定秘技',
+          footHint: '▲ 點章節開天下輿圖 ｜ ▸ 支援鍵盤・觸控・手把與離線暢玩',
+          cmdAttack: '攻擊', cmdAllOut: '總攻擊', cmdTactics: '戰術',
+          cmdForm: '陣型', cmdItems: '道具', cmdRetreat: '撤退',
+          cmdDuel: '⚔ 一騎討', cmdGuard: '🛡固守',
+          hudMap: '地圖', hudExit: '退出', hudHub: '營', hudSfx: '音', hudRestart: '重開',
+          retreatMapSub: '返回地圖', retreatDailySub: '退出試煉',
+          allyHeader: '秦軍・飛信隊（點切換前/後）',
+          lineFront: '前', lineBack: '後', flankPrimed: '⚡待夾擊',
+          dailyCertTitle: '每日戰國試煉證書',
+          dailyDialogPrefix: '📅 每日戰國試煉',
+          dailyLaunchNew: '⚔ 開始今日試煉',
+          dailyLaunchRetry: '⚔ 再戰拚更快回合',
+          dailyCopyDone: '📋 複製戰報＋連結',
+          dailyCopyInvite: '📋 複製約戰連結',
+          dailyCertBtn: '📸 試煉證書圖',
+          langLabel: '介面與戰報語言'
+        },
+        ja: {
+          startPrefix: '戦役出陣・',
+          continueBtn: 'つづきから',
+          pvpBtn: '⚔ 2P 一騎討',
+          quickBtn: '▸ 即座に出撃',
+          diffNames: { kid: '見習い', normal: '伍長', hard: '千人将' },
+          diffSubs: { kid: 'ヒント・易', normal: '標準バランス', hard: '上級者向け' },
+          dailyBtn: '📅 日替試練',
+          dailyTodo: '未挑戦',
+          codexBtn: '📜 図鑑勲章',
+          settingsBtn: '⚙ 設定秘技',
+          footHint: '▲ 章選択で天下輿図 ｜ ▸ キーボード・タッチ・離線対応',
+          cmdAttack: '攻撃', cmdAllOut: '総攻撃', cmdTactics: '戦術',
+          cmdForm: '陣形', cmdItems: '道具', cmdRetreat: '撤退',
+          cmdDuel: '⚔ 一騎討', cmdGuard: '🛡固守',
+          hudMap: '地図', hudExit: '退出', hudHub: '営', hudSfx: '音', hudRestart: '再戦',
+          retreatMapSub: '地図へ戻る', retreatDailySub: '試練終了',
+          allyHeader: '秦軍・飛信隊（タップで前/後）',
+          lineFront: '前', lineBack: '後', flankPrimed: '⚡挟撃可',
+          dailyCertTitle: 'デイリー戦国試練 戦功証',
+          dailyDialogPrefix: '📅 日替戦国試練',
+          dailyLaunchNew: '⚔ 本日の試練へ',
+          dailyLaunchRetry: '⚔ 最短ターン挑戦',
+          dailyCopyDone: '📋 戦報＋URLコピー',
+          dailyCopyInvite: '📋 挑戦URLコピー',
+          dailyCertBtn: '📸 試練証PNG',
+          langLabel: '表示言語 / Language'
+        },
+        en: {
+          startPrefix: 'Campaign · ',
+          continueBtn: 'Continue',
+          pvpBtn: '⚔ 2P Duel',
+          quickBtn: '▸ Quick Fight',
+          diffNames: { kid: 'Cadet', normal: 'Captain', hard: 'General' },
+          diffSubs: { kid: 'Hints · Easy', normal: 'Balanced', hard: 'Hardcore' },
+          dailyBtn: '📅 Daily',
+          dailyTodo: 'NEW',
+          codexBtn: '📜 Codex',
+          settingsBtn: '⚙ Settings',
+          footHint: '▲ Tap chapter for Atlas | ▸ Keys, Touch, Gamepad & Offline',
+          cmdAttack: 'Attack', cmdAllOut: 'All-Out', cmdTactics: 'Tactics',
+          cmdForm: 'Form', cmdItems: 'Items', cmdRetreat: 'Retreat',
+          cmdDuel: '⚔ Duel', cmdGuard: '🛡Guard',
+          hudMap: 'Map', hudExit: 'Exit', hudHub: 'Camp', hudSfx: 'SFX', hudRestart: 'Reset',
+          retreatMapSub: 'To Map', retreatDailySub: 'Exit Trial',
+          allyHeader: 'Hi Shin (Tap Front/Back)',
+          lineFront: 'F', lineBack: 'B', flankPrimed: '⚡FLANK',
+          dailyCertTitle: 'DAILY SENGOKU TRIAL CERT',
+          dailyDialogPrefix: '📅 Daily Trial',
+          dailyLaunchNew: '⚔ Start Daily Trial',
+          dailyLaunchRetry: '⚔ Retry Faster Clear',
+          dailyCopyDone: '📋 Copy Grid & Link',
+          dailyCopyInvite: '📋 Copy Challenge Link',
+          dailyCertBtn: '📸 Trial PNG',
+          langLabel: 'UI & Share Language'
+        },
+        ko: {
+          startPrefix: '전역 출진 · ',
+          continueBtn: '이어하기',
+          pvpBtn: '⚔ 2P 일기토',
+          quickBtn: '▸ 즉시 출진',
+          diffNames: { kid: '초보병', normal: '오장', hard: '천인장' },
+          diffSubs: { kid: '힌트・쉬움', normal: '표준 밸런스', hard: '고수 도전' },
+          dailyBtn: '📅 일일시련',
+          dailyTodo: '미도전',
+          codexBtn: '📜 도감훈장',
+          settingsBtn: '⚙ 설정비기',
+          footHint: '▲ 챕터 클릭 천하도 ｜ ▸ 키보드・터치・패드・오프라인',
+          cmdAttack: '공격', cmdAllOut: '총공격', cmdTactics: '전술',
+          cmdForm: '진형', cmdItems: '도구', cmdRetreat: '철수',
+          cmdDuel: '⚔ 일기토', cmdGuard: '🛡고수',
+          hudMap: '지도', hudExit: '나가기', hudHub: '진영', hudSfx: '음', hudRestart: '재시작',
+          retreatMapSub: '지도로', retreatDailySub: '시련 종료',
+          allyHeader: '진군・비신대 (클릭 전/후열)',
+          lineFront: '전', lineBack: '후', flankPrimed: '⚡협공준비',
+          dailyCertTitle: '일일 전국 시련 전보증서',
+          dailyDialogPrefix: '📅 일일 전국 시련',
+          dailyLaunchNew: '⚔ 오늘 시련 도전',
+          dailyLaunchRetry: '⚔ 최단 턴 재도전',
+          dailyCopyDone: '📋 전보+링크 복사',
+          dailyCopyInvite: '📋 도전 링크 복사',
+          dailyCertBtn: '📸 시련증 PNG',
+          langLabel: '언어 설정 / Language'
+        }
+      }
     };
 
     // Muse-2 多語文案包（繁中 / 日 / 英 / 韓；嚴格遵守 maxChars 與 truncate_ellipsis 防撐高）
@@ -11769,6 +12045,123 @@
       return Math.max(4, Math.round(base * mult));
     }
 
+    function getUiText(lang) {
+      const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+      return (V2_CONFIG.uiI18n && (V2_CONFIG.uiI18n[l] || V2_CONFIG.uiI18n.zh)) || V2_CONFIG.uiI18n.zh;
+    }
+
+    function getActiveTerrainAura(terrainStr = state.currentBattleTerrain) {
+      const auras = V2_CONFIG.terrainAuras || [];
+      const txt = String(terrainStr || GAME_CONFIG.stage.terrain || '丘陵');
+      for (let i = 0; i < auras.length; i += 1) {
+        const a = auras[i];
+        if (Array.isArray(a.keywords) && a.keywords.some((kw) => txt.includes(kw))) {
+          return a;
+        }
+      }
+      return auras[auras.length - 1] || { id: 'hills', icon: '🏔', name: '高地優勢', shortTag: '高地・攻+10%', desc: '我軍普攻 +10%', allyAtkMult: 1.10, chargeChanceBonus: 0.08 };
+    }
+
+    function ensureUnitLinePositions(roster) {
+      if (!Array.isArray(roster)) return;
+      roster.forEach((u, idx) => {
+        if (!u) return;
+        if (u.linePos !== 'front' && u.linePos !== 'back') {
+          u.linePos = idx < 2 ? 'front' : 'back';
+        }
+      });
+    }
+
+    function getUnitLinePos(unit, rosterList = null) {
+      if (!unit) return 'front';
+      if (unit.linePos === 'front' || unit.linePos === 'back') return unit.linePos;
+      const list = rosterList || (unit.side === 'enemy' ? state.enemies : state.allies) || [];
+      const idx = list.findIndex((u) => u && u.id === unit.id);
+      return idx >= 0 && idx < 2 ? 'front' : 'back';
+    }
+
+    function toggleAllyLinePos(unitId) {
+      if (state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) {
+        return { ok: false, msg: '僅可於我方行動階段調整前／後排陣位！' };
+      }
+      ensureUnitLinePositions(state.allies);
+      const unit = state.allies.find((u) => u && u.id === unitId && u.hp > 0);
+      if (!unit) return { ok: false, msg: '找不到可調整的存活我方武將。' };
+      const livingFront = state.allies.filter((u) => u && u.hp > 0 && getUnitLinePos(u, state.allies) === 'front');
+      const nextPos = getUnitLinePos(unit, state.allies) === 'front' ? 'back' : 'front';
+      if (nextPos === 'back' && livingFront.length <= 1) {
+        RetroSFX.debuff();
+        addLog(`🛡 至少須留 1 名將領鎮守【前排】掩護全軍，${unit.name} 不可退至後排！`, 'sys');
+        return { ok: false, msg: '至少須留 1 名將領鎮守前排！' };
+      }
+      if (nextPos === 'front' && livingFront.length >= 3) {
+        RetroSFX.debuff();
+        addLog(`🛡 前排陣位已滿（最多 3 名），請先將其他將領調至【後排】！`, 'sys');
+        return { ok: false, msg: '前排最多 3 名將領！' };
+      }
+      unit.linePos = nextPos;
+      RetroSFX.target();
+      spawnFloatingText(unit.id, nextPos === 'front' ? '⚔前排' : '🛡後排', nextPos === 'front' ? 'morale-up' : 'heal');
+      addLog(
+        nextPos === 'front'
+          ? `⚔ ${unit.name} 前壓至【前排】（近戰 +10%，並挺身掩護後排友軍）！`
+          : `🛡 ${unit.name} 退守【後排】（受前排掩護 -18% 近戰傷，可與前排發動側翼夾擊）！`,
+        'sys'
+      );
+      updateUnitRowDom(unit);
+      renderUnitsStateOnly();
+      return { ok: true, linePos: nextPos };
+    }
+
+    function getFlankStatusForEnemy(enemyId, attackerLinePos, isAllOut = false) {
+      if (!enemyId || isAllOut) {
+        return { isPincer: false, isChain: false, mult: 1, extraBreak: 0, moraleGain: 0, label: '' };
+      }
+      const rec = state.roundHitsByEnemy && state.roundHitsByEnemy[enemyId];
+      if (!rec || !rec.count) {
+        return { isPincer: false, isChain: false, mult: 1, extraBreak: 0, moraleGain: 0, label: '' };
+      }
+      const aura = getActiveTerrainAura();
+      const opposite = attackerLinePos === 'front' ? 'back' : 'front';
+      if (rec.lines && rec.lines[opposite]) {
+        const mult = Number((1.22 + (aura.flankBonus || 0)).toFixed(2));
+        return {
+          isPincer: true,
+          isChain: false,
+          mult,
+          extraBreak: 1,
+          moraleGain: 4,
+          label: `前+後夾擊×${mult}`
+        };
+      }
+      return {
+        isPincer: false,
+        isChain: true,
+        mult: 1.10,
+        extraBreak: 0,
+        moraleGain: 2,
+        label: '連攜集火×1.10'
+      };
+    }
+
+    function recordEnemyRoundHit(enemyId, attackerLinePos, attackerId) {
+      if (!enemyId) return;
+      if (!state.roundHitsByEnemy || typeof state.roundHitsByEnemy !== 'object') {
+        state.roundHitsByEnemy = {};
+      }
+      if (!state.roundHitsByEnemy[enemyId]) {
+        state.roundHitsByEnemy[enemyId] = { count: 0, lines: { front: false, back: false }, attackers: [] };
+      }
+      const rec = state.roundHitsByEnemy[enemyId];
+      rec.count += 1;
+      if (attackerLinePos === 'front' || attackerLinePos === 'back') {
+        rec.lines[attackerLinePos] = true;
+      }
+      if (attackerId && !rec.attackers.includes(attackerId)) {
+        rec.attackers.push(attackerId);
+      }
+    }
+
     function getRelicBonuses() {
       const catalog = getRelicCatalog();
       const setB = getChapterSetBonuses();
@@ -11886,6 +12279,7 @@
       enemyFormationHitsOnCounter: 0,
       enemyFormationRedeployed: false,
       allOutCooldown: 0,
+      roundHitsByEnemy: {},
       lockedTargetId: GAME_CONFIG.enemies[0].id,
       activeAllyIndex: 0,
       actedAllyIds: [],
@@ -12073,8 +12467,12 @@
       btnStartMap: document.getElementById('btn-start-map'),
       btnStartNew: document.getElementById('btn-start-new'),
       btnContinue: document.getElementById('btn-continue'),
+      btnContinueLabel: document.getElementById('btn-continue-label'),
       continueMeta: document.getElementById('continue-meta'),
+      titleLangBar: document.getElementById('title-lang-bar'),
+      titleFoot: document.getElementById('title-foot'),
       btnTitleDaily: document.getElementById('btn-title-daily'),
+      btnTitleDailyLabel: document.getElementById('btn-title-daily-label'),
       titleDailyBadge: document.getElementById('title-daily-badge'),
       btnTitleCodex: document.getElementById('btn-title-codex'),
       btnTitlePvp: document.getElementById('btn-title-pvp'),
@@ -12149,6 +12547,7 @@
 
       enemyPanel: document.getElementById('enemy-panel'),
       enemyPanelTitle: document.getElementById('enemy-panel-title'),
+      allyPanelTitle: document.getElementById('ally-panel-title'),
       enemyFormPill: document.getElementById('enemy-form-pill'),
       enemyList: document.getElementById('enemy-list'),
       allyList: document.getElementById('ally-list'),
@@ -12158,6 +12557,7 @@
       formationMiniGrid: document.getElementById('formation-mini-grid'),
       centerFormationName: document.getElementById('center-formation-name'),
       centerFormationEffect: document.getElementById('center-formation-effect'),
+      centerTerrainAura: document.getElementById('center-terrain-aura'),
       centerFxBadge: document.getElementById('center-fx-badge'),
       centerTurnPill: document.getElementById('center-turn-pill'),
 
@@ -12697,14 +13097,15 @@
       function syncTitleUi(summary = null) {
         const ch = getActiveChapter();
         const meta = getChapterMetaBadge(ch.id, summary);
+        const uiT = getUiText();
         if (DOM.titleStageName) {
           const shortLabel = MuseCopy.truncate(ch.shortTitle || ch.title, 12, 'truncate_ellipsis');
           DOM.titleStageName.textContent = `${shortLabel}｜${meta.levelTag}・${meta.shortStatus} ▼`;
         }
         if (DOM.btnStartMap) {
           DOM.btnStartMap.textContent = isNodeChapter(ch.id)
-            ? `開始戰役・${ch.mapTitle}（${meta.levelTag}）`
-            : '開始戰役・探索蛇甘平原';
+            ? `${uiT.startPrefix}${ch.mapTitle}（${meta.levelTag}）`
+            : `${uiT.startPrefix}${ch.mapTitle}`;
         }
       }
 
@@ -12885,12 +13286,62 @@
     function applyV2VisualPrefs(summary = null) {
       document.body.dataset.crt = v2Prefs.crtMode || 'classic';
       document.body.dataset.bigButtons = v2Prefs.bigButtons ? '1' : '0';
-      document.body.dataset.lang = MuseCopy.getLang();
+      const curLang = MuseCopy.getLang();
+      document.body.dataset.lang = curLang;
+      const uiT = getUiText(curLang);
       if (DOM.museHeaderBadge) {
         DOM.museHeaderBadge.textContent = MuseCopy.getHeaderBadge();
       }
+      if (DOM.titleLangBar) {
+        DOM.titleLangBar.querySelectorAll('.title-lang-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.lang === curLang);
+        });
+      }
       const resolvedSummary = summary || (typeof getTitleSaveSummary === 'function' ? getTitleSaveSummary() : null);
       CampaignEngine.syncTitleUi(resolvedSummary);
+
+      // 提案 D：四語核心介面同步（標題 CTA／難度／工具列／戰鬥指令）
+      if (DOM.btnContinueLabel) DOM.btnContinueLabel.textContent = uiT.continueBtn;
+      if (DOM.btnTitlePvp) DOM.btnTitlePvp.textContent = uiT.pvpBtn;
+      if (DOM.btnStartNew) DOM.btnStartNew.textContent = uiT.quickBtn;
+      if (DOM.btnTitleDailyLabel) DOM.btnTitleDailyLabel.textContent = uiT.dailyBtn;
+      if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
+      if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
+      if (DOM.titleFoot) DOM.titleFoot.textContent = uiT.footHint;
+      if (DOM.titleDiffRow) {
+        DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
+          const dk = btn.dataset.diff;
+          btn.classList.toggle('is-active', dk === v2Prefs.difficulty);
+          const nameEl = btn.querySelector('.diff-pill-name');
+          const subEl = btn.querySelector('.diff-pill-sub');
+          if (nameEl && uiT.diffNames[dk]) nameEl.textContent = uiT.diffNames[dk];
+          if (subEl && uiT.diffSubs[dk]) subEl.textContent = uiT.diffSubs[dk];
+        });
+      }
+      if (DOM.cmdGrid) {
+        const cmdMap = {
+          attack: uiT.cmdAttack, allout: uiT.cmdAllOut, tactics: uiT.cmdTactics,
+          formation: uiT.cmdForm, items: uiT.cmdItems, retreat: uiT.cmdRetreat
+        };
+        DOM.cmdGrid.querySelectorAll('.cmd-btn').forEach((btn) => {
+          const lbl = btn.querySelector('.cmd-btn-label');
+          if (lbl && cmdMap[btn.dataset.cmd]) lbl.textContent = cmdMap[btn.dataset.cmd];
+        });
+      }
+      const duelLbl = DOM.btnDuelEntry && DOM.btnDuelEntry.querySelector('.duel-entry-label');
+      if (duelLbl) duelLbl.textContent = uiT.cmdDuel;
+      if (DOM.btnAllyGuard) DOM.btnAllyGuard.textContent = uiT.cmdGuard;
+      if (DOM.btnBattleHub) DOM.btnBattleHub.textContent = uiT.hudHub;
+      if (DOM.btnQuickRestart) DOM.btnQuickRestart.textContent = uiT.hudRestart;
+      if (DOM.btnSfxToggle && typeof RetroSFX !== 'undefined') {
+        DOM.btnSfxToggle.textContent = RetroSFX.isEnabled() ? uiT.hudSfx : `${uiT.hudSfx}✕`;
+      }
+      if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.syncTitleBadge();
+      if (state.gamePhase === 'battle' && typeof updateHeaderAndHints === 'function') {
+        updateHeaderAndHints();
+        renderUnitsStateOnly();
+      }
+
       if (DOM.resultMuseTagline && v2Progress.lastBattleOutcome) {
         DOM.resultMuseTagline.textContent = MuseCopy.getBattleResult(v2Progress.lastBattleOutcome);
       }
@@ -12904,11 +13355,6 @@
       if (DOM.btnSpeedToggle) {
         DOM.btnSpeedToggle.textContent = v2Prefs.battleSpeed === 2 ? '2×' : '1×';
         DOM.btnSpeedToggle.classList.toggle('is-fast', v2Prefs.battleSpeed === 2);
-      }
-      if (DOM.titleDiffRow) {
-        DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
-          btn.classList.toggle('is-active', btn.dataset.diff === v2Prefs.difficulty);
-        });
       }
       syncEncounterModeUi();
     }
@@ -14329,10 +14775,13 @@
       state.enemyFormationHitsOnCounter = 0;
       state.enemyFormationRedeployed = false;
       state.allOutCooldown = 0;
+      state.roundHitsByEnemy = {};
       state.maxSp = isDaily && Number.isFinite(customMaxSp) ? customMaxSp : getMaxSpLimit();
       state.sp = isDaily && Number.isFinite(customSp) ? clamp(customSp, 0, state.maxSp) : clamp(state.sp, 0, state.maxSp);
       state.allies.forEach((u) => { if (u) u.isGuarding = false; });
+      ensureUnitLinePositions(state.allies);
       state.enemies = enemies;
+      ensureUnitLinePositions(state.enemies);
       initBossShieldOnEnemies(state.enemies);
       state.lockedTargetId = state.enemies[0]?.id || null;
       state.actedAllyIds = [];
@@ -14355,7 +14804,11 @@
       const leadBoss = state.enemies.find((e) => e.bossShieldActive);
       const startEnemyForm = getEnemyFormation();
       const dailyMod = getActiveDailyModifier();
-      addLog(introLog || `遭遇【${title}】（${isDaily ? '公平標準賽 Lv.5' : `${diff.label}難度`}）！點敵軍列可切換鎖定目標。`, isCritIntro ? 'crit' : 'sys');
+      const startAura = getActiveTerrainAura();
+      addLog(introLog || `遭遇【${title}】（${isDaily ? '公平標準賽 Lv.5' : `${diff.label}難度`}）！點敵軍列鎖定目標，點我方列可調前／後排。`, isCritIntro ? 'crit' : 'sys');
+      if (startAura) {
+        addLog(`${startAura.icon} 地形光環【${startAura.name}】：${startAura.desc}！`, 'sys');
+      }
       if (dailyMod) {
         addLog(`📅 今日詞條【${dailyMod.icon} ${dailyMod.name}】：${dailyMod.desc}`, 'crit');
       }
@@ -14460,11 +14913,14 @@
       state.enemyFormationHitsOnCounter = 0;
       state.enemyFormationRedeployed = false;
       state.allOutCooldown = 0;
+      state.roundHitsByEnemy = {};
       state.allies = cloneRoster(getActiveSquadDefs(), 'ally');
       ensureOukiInParty(true);
       state.battleUsedEasterEgg = Boolean(isOukiActiveInParty() || state.allies.some((a) => a.id === 'ouki'));
       state.allies.forEach((u) => { if (u) u.isGuarding = false; });
+      ensureUnitLinePositions(state.allies);
       state.enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+      ensureUnitLinePositions(state.enemies);
       initBossShieldOnEnemies(state.enemies);
       state.lockedTargetId = state.enemies[0].id;
       state.actedAllyIds = [];
@@ -14487,7 +14943,11 @@
       }
       const diff = getDifficultyCfg();
       const leadBoss = state.enemies.find((e) => e.bossShieldActive);
-      addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點敵軍列可切換鎖定目標。`, 'sys');
+      const startAura = getActiveTerrainAura();
+      addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點敵軍列鎖定目標，點我方列可調前／後排。`, 'sys');
+      if (startAura) {
+        addLog(`${startAura.icon} 地形光環【${startAura.name}】：${startAura.desc}！`, 'sys');
+      }
       if (leadBoss) {
         addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 60%，火計／突擊／一騎討可速破盾）！`, 'sys');
       }
@@ -14540,11 +15000,14 @@
         : 0;
       state.enemyFormationRedeployed = Boolean(saved.enemyFormationRedeployed);
       state.allOutCooldown = Number.isFinite(Number(saved.allOutCooldown)) ? Math.max(0, Math.floor(Number(saved.allOutCooldown))) : 0;
+      state.roundHitsByEnemy = {};
       state.allies = saved.allies;
       if (v2Progress.oukiUnlocked) ensureOukiInParty(false);
       applyProgressionBonusesToRoster(state.allies);
+      ensureUnitLinePositions(state.allies);
       state.battleUsedEasterEgg = Boolean(saved.battleUsedEasterEgg || (Array.isArray(state.allies) && state.allies.some((a) => a.id === 'ouki')));
       state.enemies = saved.enemies;
+      ensureUnitLinePositions(state.enemies);
       state.lockedTargetId = saved.lockedTargetId || state.enemies[0]?.id;
       state.actedAllyIds = Array.isArray(saved.actedAllyIds) ? saved.actedAllyIds : [];
       state.activeAllyIndex = saved.activeAllyIndex || 0;
@@ -14854,7 +15317,7 @@
       return checkRoutingMinionsAutoSurrender();
     }
 
-    function calcNormalAttack(attacker) {
+    function calcNormalAttack(attacker, defender = null) {
       const rules = GAME_CONFIG.combat;
       const diff = getDifficultyCfg();
       const effectiveStr = attacker.str * (attacker.hp / attacker.maxHp);
@@ -14862,9 +15325,13 @@
 
       const allyFormation = getFormation();
       const enemyForm = getEnemyFormation();
+      const terrainAura = getActiveTerrainAura();
+      const atkLine = getUnitLinePos(attacker);
+      const defLine = defender ? getUnitLinePos(defender) : 'front';
       let isCounterFormation = false;
       let isBaguaDeflect = false;
       let enemyFormMitigated = '';
+      const tacticNotes = [];
 
       dmg *= attacker.side === 'ally' ? allyFormation.atkMult : allyFormation.defMult;
       if (attacker.side === 'enemy') {
@@ -14885,6 +15352,39 @@
         }
       }
 
+      // 提案 C：前排突進 (+10%) / 後排受前排掩護 (-18% 近戰傷) / 地形光環
+      if (atkLine === 'front') {
+        dmg *= 1.10;
+        tacticNotes.push('前排+10%');
+      }
+      if (attacker.side === 'ally' && terrainAura) {
+        if (terrainAura.allyAtkMult && terrainAura.allyAtkMult > 1) {
+          dmg *= terrainAura.allyAtkMult;
+          tacticNotes.push(`${terrainAura.icon}高地+${Math.round((terrainAura.allyAtkMult - 1) * 100)}%`);
+        }
+        if (terrainAura.cavFormMult && terrainAura.cavFormMult > 1 && (allyFormation.id === 'white_horse' || allyFormation.id === 'spearhead')) {
+          dmg *= terrainAura.cavFormMult;
+          tacticNotes.push(`${terrainAura.icon}原野騎陣+${Math.round((terrainAura.cavFormMult - 1) * 100)}%`);
+        }
+      }
+      if (terrainAura && terrainAura.backAtkMult && terrainAura.backAtkMult > 1 && (atkLine === 'back' || attacker.icon === 'bow' || attacker.icon === 'archer')) {
+        dmg *= terrainAura.backAtkMult;
+        tacticNotes.push(`${terrainAura.icon}峽谷後排+${Math.round((terrainAura.backAtkMult - 1) * 100)}%`);
+      }
+      if (defender) {
+        if (defLine === 'front' && terrainAura && terrainAura.frontDefMult && terrainAura.frontDefMult < 1) {
+          dmg *= terrainAura.frontDefMult;
+          tacticNotes.push(`${terrainAura.icon}城關前排-${Math.round((1 - terrainAura.frontDefMult) * 100)}%`);
+        } else if (defLine === 'back' && attacker.icon !== 'bow' && attacker.icon !== 'archer') {
+          const defTeam = defender.side === 'ally' ? state.allies : state.enemies;
+          const hasLivingFront = Array.isArray(defTeam) && defTeam.some((u) => u && u.hp > 0 && u.id !== defender.id && getUnitLinePos(u, defTeam) === 'front');
+          if (hasLivingFront) {
+            dmg *= 0.82;
+            tacticNotes.push('前排掩護-18%');
+          }
+        }
+      }
+
       let isCharge = false;
       let isLowMorale = false;
       const isAllyAtk = attacker.side === 'ally';
@@ -14897,13 +15397,15 @@
       }
 
       if (attacker.morale >= chargeThreshold) {
+        const terrainChargeChance = (isAllyAtk && terrainAura && terrainAura.chargeChanceBonus) ? terrainAura.chargeChanceBonus : 0;
         const chance = Math.min(
-          0.80,
-          rules.chargeBaseChance + (attacker.morale - chargeThreshold) * rules.chargeBonusPerPoint
+          0.85,
+          rules.chargeBaseChance + terrainChargeChance + (attacker.morale - chargeThreshold) * rules.chargeBonusPerPoint
         );
         if (Math.random() < chance) {
           isCharge = true;
-          dmg *= (rules.chargeMultiplier + (promo && promo.critBonus ? promo.critBonus : 0));
+          const terrainChargeMult = (terrainAura && terrainAura.chargeDmgBonus) ? terrainAura.chargeDmgBonus : 0;
+          dmg *= (rules.chargeMultiplier + (promo && promo.critBonus ? promo.critBonus : 0) + terrainChargeMult);
         }
       } else if (attacker.morale < rules.lowMoraleThreshold) {
         isLowMorale = true;
@@ -14917,7 +15419,9 @@
         isLowMorale,
         isCounterFormation,
         isBaguaDeflect,
-        enemyFormMitigated
+        enemyFormMitigated,
+        tacticNotes,
+        atkLine
       };
     }
 
@@ -15061,9 +15565,14 @@
         isLowMorale,
         isCounterFormation,
         isBaguaDeflect,
-        enemyFormMitigated
-      } = calcNormalAttack(attacker);
-      const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult));
+        enemyFormMitigated,
+        tacticNotes,
+        atkLine
+      } = calcNormalAttack(attacker, defender);
+      const flank = (attacker.side === 'ally' && defender.side === 'enemy' && !isFollowUp)
+        ? getFlankStatusForEnemy(defender.id, atkLine, isAllOut)
+        : { isPincer: false, isChain: false, mult: 1, extraBreak: 0, moraleGain: 0, label: '' };
+      const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1)));
       let damage = rawDamage;
       let shielded = false;
       let allyGuarded = false;
@@ -15071,6 +15580,8 @@
       const modNotes = [];
       if (followUpTag) modNotes.push(followUpTag);
       if (isAllOut) modNotes.push('總攻×0.8');
+      if (flank.label) modNotes.push(flank.label);
+      if (Array.isArray(tacticNotes) && tacticNotes.length > 0) modNotes.push(...tacticNotes);
       if (isCounterFormation) modNotes.push('白馬破沖方');
       else if (enemyFormMitigated) modNotes.push(`敵${enemyFormMitigated}`);
       if (isBaguaDeflect) modNotes.push('八卦偏斜×0.45');
@@ -15080,19 +15591,27 @@
       if (defender.side === 'enemy') {
         const promo = state.battleContext === 'daily' ? null : getPromotionBonus();
         const dailyMod = getActiveDailyModifier();
-        const extraBreak = (promo && promo.extraBreak ? promo.extraBreak : 0) + (isCharge && dailyMod && dailyMod.extraBreak ? dailyMod.extraBreak : 0);
+        const extraBreak = (promo && promo.extraBreak ? promo.extraBreak : 0)
+          + (isCharge && dailyMod && dailyMod.extraBreak ? dailyMod.extraBreak : 0)
+          + (flank.extraBreak || 0);
         const postBreakMult = (!defender.bossShieldActive && defender.isBossUnit && defender.bossShieldBrokenRound > 0 && dailyMod && dailyMod.postBreakMult)
           ? dailyMod.postBreakMult
           : 1;
         const dmgInput = postBreakMult > 1 ? Math.round(rawDamage * postBreakMult) : rawDamage;
         if (postBreakMult > 1) modNotes.push(`鐵壁破防×${postBreakMult}`);
-        appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: (isCharge ? 2 : 1) + extraBreak, isCrit: isCharge });
+        appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: (isCharge ? 2 : 1) + extraBreak, isCrit: isCharge || flank.isPincer });
         damage = appliedEnemy.damage;
         shielded = appliedEnemy.shielded;
-        if (attacker.side === 'ally' && isCharge && !isAllOut && !isFollowUp) {
+        if (attacker.side === 'ally' && !isAllOut && !isFollowUp) {
+          recordEnemyRoundHit(defender.id, atkLine, attacker.id);
+          if (flank.moraleGain > 0) adjustMorale(attacker, flank.moraleGain);
+        }
+        if (attacker.side === 'ally' && (isCharge || flank.isPincer) && !isAllOut && !isFollowUp) {
           BattleCutin.show({
             charId: attacker.id,
-            sub: `高士氣突擊 → ${defender.name}（-${damage}）`,
+            sub: flank.isPincer
+              ? `前後排側翼夾擊 → ${defender.name}（-${damage}・破盾+1）`
+              : `高士氣突擊 → ${defender.name}（-${damage}）`,
             theme: 'gold'
           });
         }
@@ -15115,22 +15634,27 @@
       }
 
       triggerUnitAnimation(attacker.id, attacker.side === 'ally' ? 'is-attacking-ally' : 'is-attacking-enemy', 260);
-      triggerUnitAnimation(defender.id, isCharge ? 'is-crit-hit' : 'is-hit', isCharge ? 440 : 360);
+      triggerUnitAnimation(defender.id, (isCharge || flank.isPincer) ? 'is-crit-hit' : 'is-hit', (isCharge || flank.isPincer) ? 440 : 360);
       const atkRowSprite = allyRowSprites.get(attacker.id) || enemyRowSprites.get(attacker.id);
       const defRowSprite = allyRowSprites.get(defender.id) || enemyRowSprites.get(defender.id);
       if (atkRowSprite && !atkRowSprite.destroyed) atkRowSprite.setAnimState('attack');
       if (defRowSprite && !defRowSprite.destroyed) defRowSprite.setAnimState('hit');
 
       const noteSuffix = modNotes.length > 0 ? `（${modNotes.join('・')}）` : '';
-      const floatPrefix = isBaguaDeflect ? '☯偏斜 ' : ((shielded || allyGuarded) ? '🛡' : (followUpTag ? '🐎' : ''));
-      if (isCharge) {
+      const floatPrefix = isBaguaDeflect ? '☯偏斜 ' : (flank.isPincer ? '⚡夾擊! ' : ((shielded || allyGuarded) ? '🛡' : (followUpTag ? '🐎' : '')));
+      if (isCharge || flank.isPincer) {
         RetroSFX.crit();
         triggerScreenShake();
         triggerHaptic([24, 24, 34]);
-        spawnFloatingText(defender.id, `${floatPrefix}突擊! -${damage}`, 'crit');
-        triggerCenterFx(followUpTag ? '白馬突擊！' : '突擊！', 'crit');
-        adjustMorale(attacker, rules.moraleGainOnCharge);
-        addLog(`【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`, 'crit');
+        spawnFloatingText(defender.id, isCharge ? `${floatPrefix}突擊! -${damage}` : `${floatPrefix}-${damage}`, 'crit');
+        triggerCenterFx(flank.isPincer ? '側翼夾擊！' : (followUpTag ? '白馬突擊！' : '突擊！'), 'crit');
+        if (isCharge) adjustMorale(attacker, rules.moraleGainOnCharge);
+        addLog(
+          flank.isPincer
+            ? `⚡【側翼夾擊】${attacker.name} 配合陣位前後合擊 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`
+            : `【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`,
+          'crit'
+        );
       } else {
         RetroSFX.hit();
         triggerHaptic(12);
@@ -15226,11 +15750,13 @@
           const wave2 = chapterNode.waves[1];
           state.sp = Math.min(state.maxSp, state.sp + 15);
           state.allOutCooldown = 0;
+          state.roundHitsByEnemy = {};
           state.allies.forEach((u) => {
             if (u) u.isGuarding = false;
             if (u && u.hp > 0) adjustMorale(u, 8);
           });
           state.enemies = CampaignEngine.buildChapterEnemies(chapterNode, 1);
+          ensureUnitLinePositions(state.enemies);
           initBossShieldOnEnemies(state.enemies);
           const wave2Form = ownerChapter ? CampaignEngine.getNodeEnemyFormation(ownerChapter.id, chapterNode.id, 1) : null;
           state.enemyFormationId = wave2Form && ENEMY_FORMATIONS[wave2Form] ? wave2Form : null;
@@ -15806,12 +16332,16 @@
           const fireBonus = state.battleContext === 'daily' ? 0 : getRelicBonuses().fire;
           const dailyMod = getActiveDailyModifier();
           const dailyFireMult = (dailyMod && dailyMod.fireMult) ? dailyMod.fireMult : 1;
+          const terrainAura = getActiveTerrainAura();
+          const terrainFireMult = (terrainAura && terrainAura.fireMult) ? terrainAura.fireMult : 1;
+          const terrainExtraBreak = (terrainAura && terrainAura.extraFireBreak) ? terrainAura.extraFireBreak : 0;
           const countersYulin = state.enemyFormationId === 'yulin_e';
           const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus)
             * (countersYulin ? 1.15 : 1)
             * dailyFireMult
+            * terrainFireMult
             * randRange(0.94, 1.08);
-          const applied = applyDamageToEnemy(target, raw, { breakTicks: 2, isFire: true });
+          const applied = applyDamageToEnemy(target, raw, { breakTicks: 2 + terrainExtraBreak, isFire: true });
           const dmg = applied.damage;
           const mDiff = adjustMorale(target, tactic.moraleDelta || 0);
 
@@ -15831,6 +16361,8 @@
           });
           const fireNotes = [];
           if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
+          if (terrainFireMult > 1) fireNotes.push(`${terrainAura.icon}密林火勢+${Math.round((terrainFireMult - 1) * 100)}%`);
+          if (terrainExtraBreak > 0) fireNotes.push(`${terrainAura.icon}城關破盾+${terrainExtraBreak}`);
           if (dailyFireMult > 1) fireNotes.push(`烈火詞條×${dailyFireMult}`);
           if (fireBonus > 0) fireNotes.push(`暗寶火威+${fireBonus}`);
           if (applied.shieldBrokenNow) {
@@ -15889,7 +16421,8 @@
         const brokenForm = getEnemyFormation();
         state.enemyFormationId = null;
         state.enemyFormationHitsOnCounter = 0;
-        const shieldTicks = Math.max(1, Number(tactic.shieldBreakTicks) || 2);
+        const terrainAura = getActiveTerrainAura();
+        const shieldTicks = Math.max(1, Number(tactic.shieldBreakTicks) || 2) + ((terrainAura && terrainAura.extraFireBreak) ? terrainAura.extraFireBreak : 0);
         const moraleUp = Number(tactic.moraleBonus) || 6;
         let shieldsCracked = 0;
         let shieldsBroken = 0;
@@ -16079,15 +16612,21 @@
         return guarding[Math.floor(Math.random() * guarding.length)];
       }
 
-      if (enemy.icon === 'archer' && Math.random() < 0.45) {
+      const isRangedEnemy = enemy.icon === 'archer' || enemy.icon === 'bow';
+      if (isRangedEnemy && Math.random() < 0.45) {
         return [...eligible].sort((a, b) => a.hp - b.hp)[0];
       }
+
+      // 提案 C：近戰敵軍優先撞擊【前排】我軍（85% 攔截掩護後排）
+      const frontEligible = eligible.filter((a) => getUnitLinePos(a, state.allies) === 'front');
+      const pool = (!isRangedEnemy && frontEligible.length > 0 && Math.random() < 0.85) ? frontEligible : eligible;
+
       if (focusCounts) {
-        const minHits = Math.min(...eligible.map((a) => focusCounts.get(a.id) || 0));
-        const leastFocused = eligible.filter((a) => (focusCounts.get(a.id) || 0) === minHits);
+        const minHits = Math.min(...pool.map((a) => focusCounts.get(a.id) || 0));
+        const leastFocused = pool.filter((a) => (focusCounts.get(a.id) || 0) === minHits);
         return leastFocused[Math.floor(Math.random() * leastFocused.length)];
       }
-      return eligible[Math.floor(Math.random() * eligible.length)];
+      return pool[Math.floor(Math.random() * pool.length)];
     }
 
     function endOfRoundCleanup() {
@@ -16096,11 +16635,14 @@
       const promoSpRegen = state.battleContext === 'daily' ? 0 : (getPromotionBonus().spRegen || 0);
       const dailyMod = getActiveDailyModifier();
       const dailySpRegen = (dailyMod && dailyMod.extraSpRegen) ? dailyMod.extraSpRegen : 0;
-      state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound + promoSpRegen + dailySpRegen);
+      const terrainAura = getActiveTerrainAura();
+      const terrainSpRegen = (terrainAura && terrainAura.spRegen) ? terrainAura.spRegen : 0;
+      state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound + promoSpRegen + dailySpRegen + terrainSpRegen);
       const spGain = state.sp - prevSp;
 
       state.enemies.forEach((e) => { if (e) e.isGuarding = false; });
       state.allies.forEach((a) => { if (a) a.isGuarding = false; });
+      state.roundHitsByEnemy = {};
       if (state.allOutCooldown > 0) state.allOutCooldown -= 1;
 
       const curEnemyForm = getEnemyFormation();
@@ -17242,7 +17784,11 @@
       });
 
       state.allies.forEach((unit, idx) => {
+        const unitId = unit.id;
         const row = createUnitRowElement(unit);
+        row.addEventListener('click', () => {
+          toggleAllyLinePos(unitId);
+        });
         DOM.allyList.appendChild(row);
         const preset = allyRosterPresets[unit.id];
         if (preset) {
@@ -17281,13 +17827,11 @@
         row.style.setProperty('--boss-frame', bossSig.frameColor);
         row.dataset.bossKey = bossSig.key;
       }
-      if (unit.side === 'enemy') {
-        row.setAttribute('role', 'button');
-        row.setAttribute('tabindex', '0');
-        row.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
-        });
-      }
+      row.setAttribute('role', 'button');
+      row.setAttribute('tabindex', '0');
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
+      });
 
       const hasVoxelPreset = unit.side === 'ally'
         ? Boolean(allyRosterPresets[unit.id])
@@ -17296,6 +17840,12 @@
         ? `<span class="unit-voxel-slot" data-voxel-slot="${unit.id}-row" aria-hidden="true"></span>`
         : (PIXEL_ICONS[unit.icon] || PIXEL_ICONS.spear);
       const rank = getCurrentRank();
+      const uiT = getUiText();
+      const linePos = getUnitLinePos(unit);
+      const linePillMarkup = `<span class="unit-line-pill ${linePos === 'back' ? 'is-back' : ''}" title="${unit.side === 'ally' ? '點擊切換前／後排：前排+10%攻並掩護後排，後排受掩護-18%傷' : '敵軍陣位（前排／後排）'}">${linePos === 'back' ? uiT.lineBack : uiT.lineFront}</span>`;
+      const flankPillMarkup = unit.side === 'enemy'
+        ? `<span class="unit-flank-pill hidden" title="本回合已遭另一陣位擊中，立即派對側陣位攻擊發動側翼夾擊！">${uiT.flankPrimed}</span>`
+        : '';
       const lvMarkup = unit.side === 'ally' && rank.lv >= 2
         ? `<span class="unit-lv-tag">Lv${rank.lv}</span>`
         : (bossSig
@@ -17306,8 +17856,10 @@
         <div class="unit-main">
           <span class="unit-cursor"></span>
           ${avatarMarkup}
+          ${linePillMarkup}
           <span class="unit-name">${unit.name}</span>
           ${lvMarkup}
+          ${flankPillMarkup}
         </div>
         <div class="unit-hp-wrap">
           <div class="hp-bar-track"><div class="hp-bar-fill"></div></div>
@@ -17336,6 +17888,7 @@
       const isGuardingAlly = unit.side === 'ally' && !isDead && Boolean(unit.isGuarding);
       const isShielded = unit.side === 'enemy' && !isDead && Boolean(unit.bossShieldActive);
       const isRouting = unit.side === 'enemy' && !isDead && Boolean(unit.isRouting);
+      const uiT = getUiText();
 
       row.classList.toggle('is-dead', isDead);
       row.classList.toggle('is-locked', isLocked);
@@ -17343,6 +17896,26 @@
       row.classList.toggle('is-acted', isActed);
       row.classList.toggle('is-guarding', isGuardingAlly);
       row.classList.toggle('is-boss-shielded', isShielded);
+
+      const lineEl = row.querySelector('.unit-line-pill');
+      if (lineEl) {
+        const lp = getUnitLinePos(unit);
+        lineEl.classList.toggle('is-back', lp === 'back');
+        lineEl.textContent = lp === 'back' ? uiT.lineBack : uiT.lineFront;
+      }
+
+      const flankEl = row.querySelector('.unit-flank-pill');
+      if (flankEl && unit.side === 'enemy') {
+        let flankReady = false;
+        if (!isDead && activeAlly && state.phase === 'player') {
+          const activeLine = getUnitLinePos(activeAlly, state.allies);
+          const rec = state.roundHitsByEnemy && state.roundHitsByEnemy[unit.id];
+          const opp = activeLine === 'front' ? 'back' : 'front';
+          flankReady = Boolean(rec && rec.lines && rec.lines[opp]);
+        }
+        flankEl.textContent = uiT.flankPrimed;
+        flankEl.classList.toggle('hidden', !flankReady);
+      }
 
       const bossPill = row.querySelector('.boss-corner-pill');
       if (bossPill && unit.side === 'enemy') {
@@ -17403,6 +17976,8 @@
       const activeAlly = getActiveAlly();
       const activeCh = CampaignEngine.getActiveChapter();
       const isDaily = state.battleContext === 'daily';
+      const uiT = getUiText();
+      const terrainAura = getActiveTerrainAura();
       const enemyFaction = isDaily
         ? '試煉敵軍'
         : (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node' || (state.battleContext === 'random' && CampaignEngine.isNodeChapter()))
@@ -17419,12 +17994,21 @@
           ? CampaignEngine.getMapTheme().hudShort
           : GAME_CONFIG.stage.stageName;
       DOM.hudRound.textContent = `R.${state.round}`;
-      DOM.hudTerrain.textContent = state.currentBattleTerrain || GAME_CONFIG.stage.terrain;
+      DOM.hudTerrain.textContent = `${terrainAura ? terrainAura.icon : ''}${state.currentBattleTerrain || GAME_CONFIG.stage.terrain}`;
+      DOM.hudTerrain.title = terrainAura ? `地形光環【${terrainAura.name}】：${terrainAura.desc}` : '';
       DOM.hudStrategist.textContent = GAME_CONFIG.strategist.shortName;
       DOM.hudSpVal.textContent = `SP ${state.sp}/${state.maxSp}`;
 
+      if (DOM.centerTerrainAura && terrainAura) {
+        DOM.centerTerrainAura.textContent = `${terrainAura.icon} ${terrainAura.shortTag}`;
+        DOM.centerTerrainAura.title = `地形光環【${terrainAura.name}】：${terrainAura.desc}`;
+      }
+
       if (DOM.enemyPanelTitle) {
         DOM.enemyPanelTitle.textContent = `${enemyFaction}（點選鎖定）`;
+      }
+      if (DOM.allyPanelTitle) {
+        DOM.allyPanelTitle.textContent = uiT.allyHeader;
       }
       if (DOM.enemyFormPill) {
         const activeEF = getEnemyFormation();
@@ -17439,7 +18023,7 @@
         }
       }
       if (DOM.btnToMap) {
-        DOM.btnToMap.textContent = isDaily ? '退出' : '地圖';
+        DOM.btnToMap.textContent = isDaily ? uiT.hudExit : uiT.hudMap;
         DOM.btnToMap.title = isDaily
           ? '退出每日試煉並回到試煉大廳（不影響主線存檔）'
           : (activeCh ? `返回${activeCh.mapTitle}地圖` : '返回地圖');
@@ -17471,7 +18055,7 @@
       const rations = GAME_CONFIG.items[0];
       DOM.cmdItemHint.textContent = `${rations.name} ×${state.items[rations.id] ?? 0}`;
       if (DOM.cmdRetreatSub) {
-        DOM.cmdRetreatSub.textContent = isDaily ? '退出試煉' : '返回地圖';
+        DOM.cmdRetreatSub.textContent = isDaily ? uiT.retreatDailySub : uiT.retreatMapSub;
       }
     }
 
@@ -17505,13 +18089,16 @@
       const bgmPct = Math.round(bgmVolume * 100);
       const sfxPct = Math.round(sfxVolume * 100);
 
-      DOM.btnSfxToggle.textContent = on ? '音' : '靜';
+      const uiT = getUiText();
+      const langNow = MuseCopy.getLang();
+      const muteLabel = langNow === 'en' ? 'OFF' : (langNow === 'ko' ? '음✕' : '靜');
+      DOM.btnSfxToggle.textContent = on ? uiT.hudSfx : muteLabel;
       DOM.btnSfxToggle.style.opacity = on ? '1' : '0.55';
       DOM.btnSfxToggle.title = on
         ? (isNight ? '音效啟用中（🌙 深夜耳機模式）— 點擊靜音' : '切換靜音／啟用音效')
         : '已靜音 — 點擊啟用音效';
       if (DOM.btnMapSfx) {
-        DOM.btnMapSfx.textContent = on ? '音' : '靜';
+        DOM.btnMapSfx.textContent = on ? uiT.hudSfx : muteLabel;
         DOM.btnMapSfx.style.opacity = on ? '1' : '0.55';
         DOM.btnMapSfx.title = DOM.btnSfxToggle.title;
       }
@@ -20745,8 +21332,19 @@
           </div>`;
 
         const encModeNow = getEncounterModeCfg();
+        const curLang = MuseCopy.getLang();
+        const uiT = getUiText(curLang);
 
         DOM.hubBody.innerHTML = `
+          <div class="setting-row">
+            <div><div class="setting-label">🌐 ${uiT.langLabel}</div><div class="setting-sub">繁中 / 日本語 / English / 한국어（標題、指令與戰報卡同步切換）</div></div>
+            <div class="seg-group" data-pref="lang" id="seg-ui-lang">
+              <button type="button" class="seg-btn ${curLang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
+              <button type="button" class="seg-btn ${curLang === 'ja' ? 'is-active' : ''}" data-val="ja">日本語</button>
+              <button type="button" class="seg-btn ${curLang === 'en' ? 'is-active' : ''}" data-val="en">EN</button>
+              <button type="button" class="seg-btn ${curLang === 'ko' ? 'is-active' : ''}" data-val="ko">한국어</button>
+            </div>
+          </div>
           <div class="setting-row">
             <div><div class="setting-label">遊戲難度</div><div class="setting-sub">童子兵附單挑發光提示與戰後回血</div></div>
             <div class="seg-group" data-pref="difficulty">
@@ -21474,12 +22072,202 @@
        十之六、16-BIT 戰績分享卡 PNG 生成器（Canvas → 下載／Web Share API）
        ======================================================================= */
     const ShareCard = (() => {
+      let activeMode = 'campaign'; // 'campaign' | 'daily'
+      let activeDailyKey = null;
+
+      function fitCanvasText(ctx2d, raw, maxPx) {
+        if (ctx2d.measureText(raw).width <= maxPx) return raw;
+        const chars = [...String(raw || '')];
+        let out = '';
+        for (let i = 0; i < chars.length; i += 1) {
+          const next = out + chars[i];
+          if (ctx2d.measureText(`${next}…`).width > maxPx) break;
+          out = next;
+        }
+        return `${out}…`;
+      }
+
+      function resolveCardMode(opts = {}) {
+        if (opts && opts.mode === 'daily') {
+          activeMode = 'daily';
+          activeDailyKey = opts.dateKey || (typeof DailyTrialEngine !== 'undefined' ? DailyTrialEngine.getTodayKey() : null);
+          return 'daily';
+        }
+        if (opts && opts.mode === 'campaign') {
+          activeMode = 'campaign';
+          activeDailyKey = null;
+          return 'campaign';
+        }
+        if (state.battleContext === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+          activeMode = 'daily';
+          activeDailyKey = state.dailyTrialDateKey || DailyTrialEngine.getTodayKey();
+          return 'daily';
+        }
+        activeMode = 'campaign';
+        activeDailyKey = null;
+        return 'campaign';
+      }
+
+      function drawDailyCertificate(c, W, H) {
+        const uiT = getUiText();
+        const lang = MuseCopy.getLang();
+        const dateKey = activeDailyKey || (typeof DailyTrialEngine !== 'undefined' ? DailyTrialEngine.getTodayKey() : '20261227');
+        const trial = DailyTrialEngine.buildTrial(dateKey);
+        const dc = v2Progress.dailyChallenge || { bestByDate: {}, streak: 0, totalClears: 0 };
+        const lastRun = DailyTrialEngine.getLastRun();
+        const rec = (lastRun && lastRun.dateKey === dateKey)
+          ? lastRun
+          : (dc.bestByDate && dc.bestByDate[dateKey]) || null;
+
+        // 每日試煉專屬：赤金錦標賽背景＋掃描線＋雙金框
+        const bg = c.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#160b14');
+        bg.addColorStop(0.5, '#1e1530');
+        bg.addColorStop(1, '#091426');
+        c.fillStyle = bg;
+        c.fillRect(0, 0, W, H);
+
+        c.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
+
+        c.strokeStyle = '#ffd84d';
+        c.lineWidth = 4;
+        c.strokeRect(10, 10, W - 20, H - 20);
+        c.strokeStyle = trial.bossSig.frameColor || '#ff6b4a';
+        c.lineWidth = 1.5;
+        c.strokeRect(18, 18, W - 36, H - 36);
+
+        // 左側：今日守關名將體素胸像
+        const bossPreset = getBossVoxelPreset(trial.bossSig);
+        const tempSprite = new ShinVoxelSprite(null, {
+          characterId: bossPreset.id,
+          preset: bossPreset,
+          size: 168,
+          autoSize: false,
+          variant: 'bust',
+          supersample: 1.5,
+          maxScale: 2.0,
+          maxBackingPx: 260
+        });
+        c.fillStyle = '#070a12';
+        c.fillRect(34, 46, 174, 174);
+        c.strokeStyle = trial.bossSig.frameColor || '#ffd84d';
+        c.lineWidth = 2.5;
+        c.strokeRect(34, 46, 174, 174);
+        c.drawImage(tempSprite.canvas, 37, 49, 168, 168);
+        tempSprite.destroy();
+
+        // 名將底標籤
+        c.fillStyle = 'rgba(12, 16, 28, 0.9)';
+        c.fillRect(36, 194, 170, 24);
+        c.fillStyle = '#ffe588';
+        c.font = 'bold 13px "Noto Sans TC", sans-serif';
+        c.textAlign = 'center';
+        c.fillText(`${trial.bossDef.name}・${trial.bossSig.cornerTag}`, 121, 211);
+        c.textAlign = 'left';
+
+        // 標題與日期編號
+        c.fillStyle = '#ffd84d';
+        c.font = 'bold 24px "Noto Sans TC", monospace';
+        c.fillText(fitCanvasText(c, `${uiT.dailyCertTitle}`, 300), 228, 68);
+
+        c.fillStyle = '#4de3ff';
+        c.font = 'bold 14px Consolas, "Noto Sans TC", monospace';
+        c.fillText(fitCanvasText(c, `#${dateKey}｜${trial.title}`, 300), 228, 94);
+
+        // 右上角 S / A / B 巨大評級金印
+        const grade = rec ? rec.grade : 'VS';
+        const sealColor = grade === 'S' ? '#ffd84d' : grade === 'A' ? '#4de3ff' : grade === 'B' ? '#54f078' : '#ff8c42';
+        c.save();
+        c.translate(W - 64, 68);
+        c.fillStyle = 'rgba(10, 14, 26, 0.9)';
+        c.beginPath();
+        c.arc(0, 0, 32, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = sealColor;
+        c.lineWidth = 3;
+        c.stroke();
+        c.beginPath();
+        c.arc(0, 0, 26, 0, Math.PI * 2);
+        c.lineWidth = 1;
+        c.stroke();
+        c.fillStyle = sealColor;
+        c.font = grade === 'VS' ? 'bold 20px Consolas, monospace' : 'bold 34px Consolas, monospace';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(grade, 0, 2);
+        c.restore();
+        c.textAlign = 'left';
+        c.textBaseline = 'alphabetic';
+
+        // 4 格試煉數據卡
+        const statLabels = lang === 'en'
+          ? ['GRADE / STREAK', 'CLEAR ROUNDS', 'SURVIVORS', 'DAILY MODIFIER']
+          : lang === 'ja'
+            ? ['評級 / 連勝', 'クリアターン', '生存将兵', '本日の詞条']
+            : lang === 'ko'
+              ? ['등급 / 연승', '클리어 턴', '생존 장수', '오늘의 규칙']
+              : ['試煉評級 / 連勝', '通關回合數', '存活將士', '今日戰場詞條'];
+
+        const stats = [
+          [statLabels[0], rec ? `${rec.grade} 級・連勝 ${dc.streak || 1} 天` : `待挑戰・累計 ${dc.totalClears || 0} 勝`],
+          [statLabels[1], rec ? `R.${rec.rounds}（公平 Lv.5）` : '目標 ≤ R.4 拚 S 級'],
+          [statLabels[2], rec ? `${rec.survivors} / ${rec.totalAllies || 5} 生存` : '統一 5 人標準編制'],
+          [statLabels[3], `${trial.modifier.icon} ${trial.modifier.name}`]
+        ];
+        stats.forEach(([lbl, val], i) => {
+          const sx = 228 + (i % 2) * 190;
+          const sy = 114 + Math.floor(i / 2) * 54;
+          c.fillStyle = 'rgba(8, 14, 28, 0.88)';
+          c.fillRect(sx, sy, 180, 46);
+          c.strokeStyle = i === 0 ? sealColor : 'rgba(240, 244, 255, 0.34)';
+          c.lineWidth = i === 0 ? 1.5 : 1;
+          c.strokeRect(sx, sy, 180, 46);
+          c.fillStyle = '#9aa7c2';
+          c.font = '11px "Noto Sans TC", monospace';
+          c.fillText(lbl, sx + 9, sy + 16);
+          c.fillStyle = i === 0 ? sealColor : (i === 3 ? '#ffb870' : '#4de3ff');
+          c.font = 'bold 14px Consolas, "Noto Sans TC", monospace';
+          c.fillText(fitCanvasText(c, val, 162), sx + 9, sy + 36);
+        });
+
+        // 底部不劇透 Wordle Emoji 方格區＋約戰網址
+        c.fillStyle = 'rgba(7, 11, 20, 0.9)';
+        c.fillRect(34, 236, W - 68, 70);
+        c.strokeStyle = 'rgba(255, 216, 77, 0.5)';
+        c.lineWidth = 1;
+        c.strokeRect(34, 236, W - 68, 70);
+
+        const gridLines = rec && rec.gridEmoji
+          ? rec.gridEmoji.split('\n')
+          : [`⚔ ${MuseCopy.getHeaderBadge()}｜${trial.modifier.icon} ${trial.modifier.name}`, `Lv.5 Fair Seed #${dateKey} — Can you beat R.4?`];
+        c.fillStyle = '#f4f7ff';
+        c.font = 'bold 18px "Noto Sans TC", "Segoe UI Emoji", monospace';
+        c.fillText(fitCanvasText(c, gridLines[0] || '', W - 96), 50, 265);
+        c.fillStyle = '#c8f0ff';
+        c.font = 'bold 16px "Noto Sans TC", "Segoe UI Emoji", monospace';
+        c.fillText(fitCanvasText(c, gridLines[1] || '', W - 96), 50, 293);
+
+        c.fillStyle = '#ffe588';
+        c.font = 'bold 12px Consolas, monospace';
+        c.fillText(`?daily=${dateKey}`, 34, 332);
+        c.fillStyle = 'rgba(77, 227, 255, 0.85)';
+        c.font = '12px Consolas, monospace';
+        c.fillText(`kaienchao.github.io/feixin-tactics/?daily=${dateKey}`, 195, 332);
+      }
+
       function drawCard() {
         const canvas = DOM.shareCardCanvas;
         if (!canvas) return;
         const c = canvas.getContext('2d');
         const W = canvas.width;
         const H = canvas.height;
+
+        if (activeMode === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+          drawDailyCertificate(c, W, H);
+          return;
+        }
+
         const rank = getCurrentRank();
         const diff = getDifficultyCfg();
         const relics = getRelicBonuses();
@@ -21533,18 +22321,6 @@
         c.fillStyle = '#4de3ff';
         c.font = 'bold 16px "Noto Sans TC", monospace';
         c.fillText(`飛信隊戰功證書・Lv.${rank.lv} ${rank.title}（${diff.label}難度）`, 232, 106);
-
-        function fitCanvasText(ctx2d, raw, maxPx) {
-          if (ctx2d.measureText(raw).width <= maxPx) return raw;
-          const chars = [...String(raw || '')];
-          let out = '';
-          for (let i = 0; i < chars.length; i += 1) {
-            const next = out + chars[i];
-            if (ctx2d.measureText(`${next}…`).width > maxPx) break;
-            out = next;
-          }
-          return `${out}…`;
-        }
 
         // 戰績數據格子（標準進度／王騎彩蛋分標＋25 件暗寶總數）
         const stats = [
@@ -21622,7 +22398,9 @@
           DOM.btnShareVariant.textContent = v2Prefs.shareVariant === 'alt' ? '↻ 副文案' : '↻ 主文案';
         }
         if (DOM.shareCardTagline) {
-          DOM.shareCardTagline.textContent = MuseCopy.getShareCopy();
+          DOM.shareCardTagline.textContent = activeMode === 'daily' && typeof DailyTrialEngine !== 'undefined'
+            ? `${getUiText().dailyCertTitle} #${activeDailyKey || DailyTrialEngine.getTodayKey()}`
+            : MuseCopy.getShareCopy();
         }
       }
 
@@ -21633,6 +22411,13 @@
       }
 
       function buildShareText() {
+        if (activeMode === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+          const dailyLast = DailyTrialEngine.getLastRun();
+          const key = activeDailyKey || state.dailyTrialDateKey || DailyTrialEngine.getTodayKey();
+          return DailyTrialEngine.buildWordleShareText(
+            dailyLast && dailyLast.dateKey === key ? dailyLast : key
+          );
+        }
         if (state.battleContext === 'daily' && typeof DailyTrialEngine !== 'undefined') {
           const dailyLast = DailyTrialEngine.getLastRun();
           if (dailyLast && dailyLast.dateKey === state.dailyTrialDateKey) {
@@ -21679,15 +22464,24 @@
 
       function triggerPngDownload() {
         const link = document.createElement('a');
-        link.download = `feixin-report-lv${v2Progress.level}-${MuseCopy.getLang()}.png`;
+        const lang = MuseCopy.getLang();
+        link.download = activeMode === 'daily'
+          ? `feixin-daily-${activeDailyKey || 'trial'}-${lang}.png`
+          : `feixin-report-lv${v2Progress.level}-${lang}.png`;
         link.href = DOM.shareCardCanvas.toDataURL('image/png');
         link.click();
       }
 
-      function open() {
+      function open(opts = {}) {
+        resolveCardMode(opts);
         syncCopyUi();
         drawCard();
-        setStatus('可切換四語／主副文案，一鍵下載戰報圖或複製貼給好友！', false);
+        setStatus(
+          activeMode === 'daily'
+            ? '每日試煉專屬證書已生成！可切換四語、下載 PNG 或複製不劇透約戰文！'
+            : '可切換四語／主副文案，一鍵下載戰報圖或複製貼給好友！',
+          false
+        );
         if (DOM.shareCardDialog && !DOM.shareCardDialog.open) {
           DOM.shareCardDialog.returnValue = '';
           DOM.shareCardDialog.showModal();
@@ -21728,7 +22522,7 @@
           RetroSFX.click();
           const ok = await copyTextSafe(buildShareText());
           setStatus(ok
-            ? '✅ 已複製多語戰報文與 FC 密碼，可直接貼到 LINE／Discord！'
+            ? '✅ 已複製多語戰報文與約戰連結，可直接貼到 LINE／Discord！'
             : 'ℹ 已準備戰報卡，可直接按「下載圖檔」分享！', ok);
         });
       }
@@ -21739,7 +22533,8 @@
           const shareText = buildShareText();
           try {
             const blob = await new Promise((res) => DOM.shareCardCanvas.toBlob(res, 'image/png'));
-            const file = blob ? new File([blob], 'feixin-report.png', { type: 'image/png' }) : null;
+            const fname = activeMode === 'daily' ? `feixin-daily-${activeDailyKey || 'trial'}.png` : 'feixin-report.png';
+            const file = blob ? new File([blob], fname, { type: 'image/png' }) : null;
             if (navigator.share && file && navigator.canShare && navigator.canShare({ files: [file] })) {
               await navigator.share({ title: '吞食戰國：飛信傳 戰報卡', text: shareText, files: [file] });
               setStatus('✅ 已開啟系統分享！');
@@ -21762,7 +22557,7 @@
         });
       }
 
-      return { open, drawCard, buildShareText, syncCopyUi, copyTextSafe };
+      return { open, drawCard, buildShareText, syncCopyUi, copyTextSafe, getMode: () => activeMode };
     })();
 
     /* =======================================================================
@@ -22038,17 +22833,34 @@
           ? recordOrKey
           : (dc.bestByDate && dc.bestByDate[dateKey]) || null;
         const url = getChallengeUrl(dateKey);
+        const lang = MuseCopy.getLang();
+        const hdr = lang === 'en'
+          ? `⚔ Hi Shin Tactics · Daily Trial #${dateKey}`
+          : lang === 'ja'
+            ? `⚔ 吞食戦国：飛信伝 日替試練 #${dateKey}`
+            : lang === 'ko'
+              ? `⚔ 비신전 일일 전국 시련 #${dateKey}`
+              : `⚔ 吞食戰國：飛信傳 每日試煉 #${dateKey}`;
+        const cta = lang === 'en' ? '👉 Same Seed Challenge: ' : lang === 'ja' ? '👉 同題挑戦: ' : lang === 'ko' ? '👉 동일 시드 도전: ' : '👉 同題約戰：';
         if (rec) {
           const grid = rec.gridEmoji || buildEmojiGrid(rec.grade, rec.rounds, rec.survivors, rec.totalAllies || 5, trial.modifier.icon);
-          return `⚔ 吞食戰國：飛信傳 每日試煉 #${dateKey}\n` +
-            `🏆 評級 ${rec.grade}｜R.${rec.rounds} 破陣｜存活 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}\n` +
-            `${grid}\n` +
-            `👉 同題約戰：${url}`;
+          const statLine = lang === 'en'
+            ? `🏆 Grade ${rec.grade} | R.${rec.rounds} Clear | ${rec.survivors}/${rec.totalAllies || 5} Alive | ${trial.modifier.icon} ${trial.modifier.name}`
+            : lang === 'ja'
+              ? `🏆 評級 ${rec.grade}｜R.${rec.rounds} 撃破｜生存 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`
+              : lang === 'ko'
+                ? `🏆 등급 ${rec.grade}｜R.${rec.rounds} 클리어｜생존 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`
+                : `🏆 評級 ${rec.grade}｜R.${rec.rounds} 破陣｜存活 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`;
+          return `${hdr}\n${statLine}\n${grid}\n${cta}${url}`;
         }
-        return `⚔ 吞食戰國：飛信傳 每日試煉 #${dateKey}\n` +
-          `📅 今日題目：${trial.title}｜${trial.modifier.icon} ${trial.modifier.name}\n` +
-          `公平 Lv.5 統編對決，敢來拚 4 回合 S 級嗎？\n` +
-          `👉 同題約戰：${url}`;
+        const inviteLine = lang === 'en'
+          ? `Lv.5 Fair Seed — Can you score S-Rank in ≤4 turns?`
+          : lang === 'ja'
+            ? `公平 Lv.5 統編対決、4 ターン以内 S 級に挑もう！`
+            : lang === 'ko'
+              ? `공정 Lv.5 표준편성 — 4턴 이내 S등급 도전!`
+              : `公平 Lv.5 統編對決，敢來拚 4 回合 S 級嗎？`;
+        return `${hdr}\n📅 ${trial.title}｜${trial.modifier.icon} ${trial.modifier.name}\n${inviteLine}\n${cta}${url}`;
       }
 
       function snapshotCampaignState() {
@@ -22104,7 +22916,7 @@
           DOM.titleDailyBadge.textContent = `★${rec.grade}`;
           DOM.titleDailyBadge.classList.add('is-done');
         } else {
-          DOM.titleDailyBadge.textContent = '未戰';
+          DOM.titleDailyBadge.textContent = getUiText().dailyTodo;
           DOM.titleDailyBadge.classList.remove('is-done');
         }
       }
@@ -22198,13 +23010,14 @@
         const dateKey = normalizeDateKey(dateKeyInput || activeDateKey);
         activeDateKey = dateKey;
         const todayKey = getTodayKey();
+        const uiT = getUiText();
         const trial = buildTrial(dateKey);
         const dc = v2Progress.dailyChallenge || normalizeDailyChallenge(null);
         const bestRec = dc.bestByDate && dc.bestByDate[dateKey];
         const sharePreview = buildWordleShareText(bestRec ? { ...bestRec, dateKey } : dateKey);
 
         if (DOM.dailyDialogTitle) {
-          DOM.dailyDialogTitle.textContent = `📅 每日戰國試煉 #${dateKey}`;
+          DOM.dailyDialogTitle.textContent = `${uiT.dailyDialogPrefix} #${dateKey}`;
         }
 
         DOM.dailyDialogBody.innerHTML = `
@@ -22214,7 +23027,7 @@
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                 <strong style="font-size:13px;color:var(--accent-gold);">${trial.title}</strong>
                 <span class="hud-tag">${trial.bossSig.cornerTag}</span>
-                ${bestRec ? `<span class="daily-grade-pill is-${bestRec.grade}">★ 評級 ${bestRec.grade}（R.${bestRec.rounds}）</span>` : '<span class="hud-tag">今日未通關</span>'}
+                ${bestRec ? `<span class="daily-grade-pill is-${bestRec.grade}">★ ${bestRec.grade}（R.${bestRec.rounds}）</span>` : `<span class="hud-tag">${uiT.dailyTodo}</span>`}
               </div>
               <div style="font-size:10.5px;color:var(--text-dim);">
                 主將：${trial.bossDef.name}（兵 ${trial.enemies[0].maxHp}・武 ${trial.enemies[0].str}）｜地形：${trial.terrain}｜敵陣：${trial.enemyFormation ? trial.enemyFormation.name : '無'}
@@ -22238,17 +23051,18 @@
 
           <div class="daily-emoji-preview" id="daily-emoji-preview">${sharePreview}</div>
 
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="title-btn is-start" id="btn-daily-launch" style="flex:1.25;min-height:38px;">
-              ⚔ ${bestRec ? '再戰拚更快回合' : '開始今日試煉'}
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="title-btn is-start" id="btn-daily-launch" style="flex:1.25;min-height:36px;">
+              ${bestRec ? uiT.dailyLaunchRetry : uiT.dailyLaunchNew}
             </button>
-            <button type="button" class="title-btn is-pvp" id="btn-daily-copy-link" style="flex:1;min-height:38px;">
-              📋 ${bestRec ? '複製戰報＋約戰連結' : '複製約戰連結'}
+            <button type="button" class="title-btn is-pvp" id="btn-daily-copy-link" style="flex:1;min-height:36px;">
+              ${bestRec ? uiT.dailyCopyDone : uiT.dailyCopyInvite}
             </button>
-            ${dateKey !== todayKey ? '<button type="button" class="title-mini-btn" id="btn-daily-today" style="min-height:38px;padding:0 10px;">↻ 回今日</button>' : ''}
+            <button type="button" class="title-mini-btn is-codex" id="btn-daily-cert" style="min-height:36px;padding:0 9px;" title="開啟每日試煉專屬 PNG 戰績證書">${uiT.dailyCertBtn}</button>
+            ${dateKey !== todayKey ? '<button type="button" class="title-mini-btn" id="btn-daily-today" style="min-height:36px;padding:0 9px;">↻ 今日</button>' : ''}
           </div>
           <div id="daily-dialog-status" style="font-size:10.5px;color:var(--text-dim);text-align:center;">
-            全球玩家同一天抽到相同主將、陣型與詞條，複製連結即可與好友同題拚 S 級！
+            全球玩家同一天抽到相同主將、陣型與詞條，複製連結或下載專屬證書圖即可約戰！
           </div>
         `;
 
@@ -22291,6 +23105,15 @@
                 ? '✅ 已複製不劇透 Emoji 戰報與 ?daily= 約戰連結，快貼到群組開戰！'
                 : 'ℹ 可直接選取上方虛線框內文字複製分享給好友！';
             }
+          });
+        }
+
+        const btnCert = document.getElementById('btn-daily-cert');
+        if (btnCert) {
+          btnCert.addEventListener('click', () => {
+            RetroSFX.click();
+            close();
+            ShareCard.open({ mode: 'daily', dateKey });
           });
         }
 
@@ -22375,6 +23198,10 @@
     window[GAME_CONFIG.namespace].setPromotionBranch = setPromotionBranch;
     window[GAME_CONFIG.namespace].getPromotionBonus = getPromotionBonus;
     window[GAME_CONFIG.namespace].getChapterSetBonuses = getChapterSetBonuses;
+    window[GAME_CONFIG.namespace].getActiveTerrainAura = getActiveTerrainAura;
+    window[GAME_CONFIG.namespace].toggleAllyLinePos = toggleAllyLinePos;
+    window[GAME_CONFIG.namespace].getUnitLinePos = getUnitLinePos;
+    window[GAME_CONFIG.namespace].getUiText = getUiText;
     window[GAME_CONFIG.namespace].activateSecretCheat = activateSecretCheat;
     window[GAME_CONFIG.namespace].encodeRetroPassword = encodeRetroPassword;
     window[GAME_CONFIG.namespace].decodeRetroPassword = decodeRetroPassword;
@@ -22391,7 +23218,16 @@
     /* =======================================================================
        十一、事件綁定與啟動初始化
        ======================================================================= */
-    // 1. 標題難度三段選擇與 7 連點徽章彩蛋
+    // 1. 標題難度三段選擇、四語快速切換列與 7 連點徽章彩蛋
+    if (DOM.titleLangBar) {
+      DOM.titleLangBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.title-lang-btn');
+        if (!btn || !btn.dataset.lang) return;
+        RetroSFX.click();
+        MuseCopy.setLang(btn.dataset.lang);
+        syncSfxButtonUi();
+      });
+    }
     if (DOM.titleDiffRow) {
       DOM.titleDiffRow.addEventListener('click', (e) => {
         const btn = e.target.closest('.diff-pill');
