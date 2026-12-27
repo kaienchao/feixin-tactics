@@ -39,8 +39,8 @@
       --hp-mid: #f7b731;
       --hp-low: #ff4757;
       --hp-bg: #1e2538;
-      --font-retro: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Consolas", "Courier New", monospace;
-      --font-mono: "Consolas", "SFMono-Regular", "Menlo", "Monaco", "Segoe UI Emoji", "Noto Color Emoji", "Courier New", monospace;
+      --font-retro: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Liberation Sans", "DejaVu Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+      --font-mono: "Consolas", "SFMono-Regular", "Menlo", "Monaco", "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
     }
 
     *, *::before, *::after {
@@ -224,9 +224,10 @@
     }
 
     .title-btn::before {
-      content: "▶";
+      content: "▸";
       color: var(--accent-gold);
-      font-size: 12px;
+      font-size: 15px;
+      line-height: 1;
       animation: blinkCursor 1s steps(2, start) infinite;
     }
 
@@ -1271,15 +1272,16 @@
 
     .duel-score-pill {
       font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 6px;
+      font-size: 11.5px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.4px;
+      padding: 2px 7px;
       border: 1px solid var(--accent-gold);
-      background: rgba(255, 216, 77, 0.12);
-      color: var(--accent-gold);
+      background: rgba(255, 216, 77, 0.16);
+      color: #ffe885;
       white-space: nowrap;
       flex-shrink: 0;
-      white-space: nowrap;
     }
 
     .duel-arena {
@@ -1454,15 +1456,18 @@
     }
 
     .duel-role-tag {
-      font-size: 10px;
-      font-weight: 800;
-      padding: 1px 4px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      padding: 1px 5px;
       border: 1px solid currentColor;
       flex-shrink: 0;
+      line-height: 1.25;
     }
 
-    .duel-role-tag.enemy { color: #ff8585; background: rgba(255, 84, 84, 0.14); }
-    .duel-role-tag.ally { color: var(--accent-cyan); background: rgba(77, 227, 255, 0.14); }
+    .duel-role-tag.enemy { color: #ff9c9c; background: rgba(255, 84, 84, 0.22); }
+    .duel-role-tag.ally { color: #7ef2ff; background: rgba(77, 227, 255, 0.22); }
 
     .duel-name {
       font-size: 14px;
@@ -4009,9 +4014,9 @@
         </div>
         <div class="map-dpad" id="map-dpad" role="group" aria-label="方向鍵移動">
           <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="向上移動">▲</button>
-          <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="向左移動">◀</button>
+          <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="向左移動">◂</button>
           <span class="dpad-mid" aria-hidden="true">行</span>
-          <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="向右移動">▶</button>
+          <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="向右移動">▸</button>
           <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="向下移動">▼</button>
         </div>
       </section>
@@ -4108,7 +4113,7 @@
             <span class="tut-steps" id="battle-tut-steps">
               <span class="tut-pill" data-tut-step="1">①選敵</span>
               <span class="tut-pill" data-tut-step="2">②攻擊</span>
-              <span class="tut-pill" data-tut-step="3">③戰報</span>
+              <span class="tut-pill" data-tut-step="3">③結束回合</span>
             </span>
             <span class="tut-prompt" id="battle-tut-prompt">點敵軍列切換鎖定目標</span>
           </div>
@@ -4536,7 +4541,7 @@
           moraleDropBase: 26,
           intDiffWeight: 0.22,
           fxLabel: '疑兵！',
-          desc: '佈下疑兵擾亂魏軍軍心，使敵方全體士氣大幅下降（低於 30 將降傷）。'
+          desc: '佈下疑兵擾亂敵軍軍心，使敵方全體士氣大幅下降（低於 40 將降傷）。'
         }
       ],
 
@@ -10342,6 +10347,23 @@
         const bossName = wave ? wave.bossName : (node?.bossName || node?.label || '關卡守將');
         const bossTitle = wave ? wave.title : (node?.bossTitle || '戰役守將');
         const bossKey = (wave && wave.bossKey) || node?.bossKey || 'bakukoshin';
+        const chId = campaignState.activeChapterId;
+        const escortPrefix = ({
+          ch1: '魏',
+          ch2: '趙',
+          ch3: '魏',
+          ch4: '聯軍',
+          ch5: '趙',
+          ch6: '趙',
+          ch7: '趙',
+          ch8: '洛陽'
+        })[chId] || '敵';
+        const escortNameMap = {
+          wei_inf_a: `${escortPrefix}重步兵甲`,
+          wei_inf_b: `${escortPrefix}重步兵乙`,
+          wei_arc_a: `${escortPrefix}弓手甲`,
+          wei_arc_b: `${escortPrefix}弓手乙`
+        };
         const enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
         enemies.forEach((e, idx) => {
           e.maxHp = Math.max(240, Math.round((e.maxHp * hpScale) / 10) * 10);
@@ -10352,6 +10374,8 @@
             e.name = bossName;
             e.title = bossTitle;
             e.bossKey = bossKey;
+          } else if (escortNameMap[e.id]) {
+            e.name = escortNameMap[e.id];
           }
         });
         return enemies;
@@ -11220,7 +11244,7 @@
       const PROMPTS = {
         1: '① 點敵軍列切換鎖定目標',
         2: '② 點「攻擊」或「總攻擊」下令進攻',
-        3: '③ 看戰報進度，打完本回合敵我結算'
+        3: '③ 派完剩餘將領或點「總攻擊」結束回合，看戰報結算'
       };
 
       function clearFocus() {
@@ -11263,8 +11287,12 @@
           const allBtn = DOM.cmdGrid.querySelector('.cmd-btn[data-cmd="allout"]');
           if (atkBtn) atkBtn.classList.add('is-tut-focus');
           if (allBtn) allBtn.classList.add('is-tut-focus');
-        } else if (step === 3 && DOM.logPanel) {
-          DOM.logPanel.classList.add('is-tut-focus');
+        } else if (step === 3) {
+          if (DOM.logPanel) DOM.logPanel.classList.add('is-tut-focus');
+          if (DOM.cmdGrid) {
+            const allBtn = DOM.cmdGrid.querySelector('.cmd-btn[data-cmd="allout"]');
+            if (allBtn) allBtn.classList.add('is-tut-focus');
+          }
         }
       }
 
@@ -11508,6 +11536,8 @@
     }
 
     function initNewBattle(clearOldSave = true) {
+      campaignState.activeChapterId = 'ch1';
+      saveV2Meta();
       if (clearOldSave) {
         clearSaveData();
         applyMapState(createDefaultMapState());
@@ -12482,7 +12512,10 @@
       const focusHitsThisRound = new Map();
       let overflowGuards = 0;
 
-      addLog(`— 敵軍反擊開始 —`, 'enemy');
+      const enemyPhaseFaction = (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
+        ? CampaignEngine.getEnemyFactionLabel()
+        : '魏軍';
+      addLog(`— ${enemyPhaseFaction}反擊開始 —`, 'enemy');
       await sleep(getBattleDelay(240));
 
       for (const enemy of livingEnemies) {
@@ -13226,7 +13259,7 @@
               duelState._passArmTimer = null;
               if (duelState.active && duelState.mode === 'pvp' && duelState.pvpStage === 'pass' && DOM.btnDuelPassReady) {
                 DOM.btnDuelPassReady.disabled = false;
-                DOM.btnDuelPassReady.textContent = `▶ 我是 2P（${target.name}）・開始選招`;
+                DOM.btnDuelPassReady.textContent = `▸ 我是 2P（${target.name}）・開始選招`;
               }
             }, 450);
           }
@@ -13688,7 +13721,7 @@
       }
 
       const cursorEl = row.querySelector('.unit-cursor');
-      cursorEl.textContent = isDead ? '✕' : isLocked ? '◎' : isActing ? '▶' : isActed ? '✓' : '';
+      cursorEl.textContent = isDead ? '✕' : isLocked ? '◎' : isActing ? '▸' : isActed ? '✓' : '';
 
       const hpPct = clamp((unit.hp / unit.maxHp) * 100, 0, 100);
       const fillEl = row.querySelector('.hp-bar-fill');
@@ -15474,6 +15507,12 @@
         if (DOM.mapHudTitle) {
           DOM.mapHudTitle.textContent = isNodeCh ? theme.hudShort : '蛇甘平原';
         }
+        if (DOM.mapScreen && activeCh) {
+          DOM.mapScreen.setAttribute('aria-label', `${activeCh.mapTitle}地圖探索`);
+        }
+        if (DOM.mapCanvas && activeCh) {
+          DOM.mapCanvas.setAttribute('aria-label', `${activeCh.mapTitle}探索地圖，可使用方向鍵、WASD 或點擊移動`);
+        }
 
         const zoneMeta = isNodeCh
           ? ({
@@ -16558,9 +16597,9 @@
             ${pg.html}
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <button type="button" class="seg-btn" id="btn-man-prev" ${manualPage === 0 ? 'disabled' : ''}>◀ 上一頁</button>
+            <button type="button" class="seg-btn" id="btn-man-prev" ${manualPage === 0 ? 'disabled' : ''}>◂ 上一頁</button>
             <span style="font-size:11px;font-family:var(--font-mono);color:var(--accent-gold);">第 ${manualPage + 1} / ${MANUAL_PAGES.length} 頁</span>
-            <button type="button" class="seg-btn" id="btn-man-next" ${manualPage === MANUAL_PAGES.length - 1 ? 'disabled' : ''}>下一頁 ▶</button>
+            <button type="button" class="seg-btn" id="btn-man-next" ${manualPage === MANUAL_PAGES.length - 1 ? 'disabled' : ''}>下一頁 ▸</button>
           </div>
         `;
         const prev = document.getElementById('btn-man-prev');
@@ -16827,7 +16866,7 @@
               const meta = CampaignEngine.getChapterMetaBadge(ch.id);
               const curLv = getCurrentRank().lv;
               const lvWarn = !prog.cleared && curLv < meta.recLevel;
-              const btnLabel = isActive ? '▶ 進地圖' : '▶ 切換章節';
+              const btnLabel = isActive ? '▸ 進地圖' : '▸ 切換章節';
               return `
                 <div class="campaign-card ${isActive ? 'is-active' : ''} ${isPlayable ? '' : 'is-roadmap'}" style="border-left:3px solid ${bossSig.frameColor};">
                   <div class="campaign-card-head">
@@ -16875,7 +16914,7 @@
                 <div class="world-atlas-callout-title">📍 ${ch.shortTitle}・${ap.region}（${meta.levelTag}・${meta.shortStatus}）</div>
                 <div class="world-atlas-callout-sub">${bossSig.classIcon} ${bossSig.unitClass}【${bossSig.cornerTag}】｜目前 Lv.${curLv}｜節點 ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}</div>
               </div>
-              <button type="button" class="seg-btn is-active" id="btn-atlas-launch" data-atlas-ch="${ch.id}">${isCur ? '▶ 進地圖' : '▶ 出陣'}</button>
+              <button type="button" class="seg-btn is-active" id="btn-atlas-launch" data-atlas-ch="${ch.id}">${isCur ? '▸ 進地圖' : '▸ 出陣'}</button>
             `;
             const launchBtn = document.getElementById('btn-atlas-launch');
             if (launchBtn) {
