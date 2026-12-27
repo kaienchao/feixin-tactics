@@ -39,8 +39,8 @@
       --hp-mid: #f7b731;
       --hp-low: #ff4757;
       --hp-bg: #1e2538;
-      --font-retro: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Consolas", "Courier New", monospace;
-      --font-mono: "Consolas", "SFMono-Regular", "Menlo", "Monaco", "Courier New", monospace;
+      --font-retro: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Consolas", "Courier New", monospace;
+      --font-mono: "Consolas", "SFMono-Regular", "Menlo", "Monaco", "Segoe UI Emoji", "Noto Color Emoji", "Courier New", monospace;
     }
 
     *, *::before, *::after {
@@ -117,7 +117,7 @@
       position: relative;
       width: 100%;
       height: 100%;
-      max-width: 1200px;
+      max-width: 1360px;
       margin: 0 auto;
       padding:
         env(safe-area-inset-top, 0px)
@@ -126,6 +126,22 @@
         env(safe-area-inset-left, 0px);
       overflow: hidden;
       background: var(--bg-void);
+    }
+
+    @media (min-width: 1100px) and (min-height: 740px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(circle at 50% 45%, #111b30 0%, #05070b 72%);
+      }
+      #app {
+        width: min(1360px, 95vw);
+        height: min(680px, 92dvh);
+        border: 1px solid rgba(240, 244, 255, 0.2);
+        box-shadow: 0 18px 54px rgba(0, 0, 0, 0.72);
+      }
     }
 
     .hidden { display: none !important; }
@@ -1473,20 +1489,52 @@
     .duel-win-dots {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
+    }
+
+    .duel-win-label {
+      font-size: 9.5px;
+      color: var(--text-dim);
+      margin-right: 1px;
     }
 
     .duel-win-dot {
-      width: 9px;
-      height: 9px;
-      border: 1px solid rgba(240, 244, 255, 0.55);
-      background: #090d17;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 216, 77, 0.55);
+      background: rgba(9, 13, 23, 0.85);
     }
 
     .duel-win-dot.on {
       background: var(--accent-gold);
-      border-color: var(--accent-gold);
-      box-shadow: 0 0 5px rgba(255, 216, 77, 0.7);
+      border-color: #fff3b8;
+      box-shadow: 0 0 6px rgba(255, 216, 77, 0.78);
+    }
+
+    .duel-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .duel-cancel-btn {
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text-dim);
+      background: #141c2e;
+      border: 1px solid rgba(240, 244, 255, 0.42);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .duel-cancel-btn:hover {
+      color: #ff9c9c;
+      border-color: var(--accent-red);
+      background: #24141d;
     }
 
     .duel-hp-row {
@@ -1752,7 +1800,7 @@
     /* ======================== 橫式佈局 (Landscape 1.35fr : 1fr) ======================== */
     @media (orientation: landscape) {
       #battle-screen {
-        grid-template-columns: 1.35fr 1fr;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr) auto;
         grid-template-areas:
           "hud   log"
@@ -2323,7 +2371,7 @@
 
     @media (orientation: landscape) {
       #map-screen {
-        grid-template-columns: minmax(0, 1fr) 172px;
+        grid-template-columns: minmax(0, 1fr) clamp(188px, 24vw, 276px);
         grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas:
           "mhud mhud"
@@ -2336,7 +2384,26 @@
         grid-template-columns: 1fr;
         grid-template-rows: minmax(0, 1fr) auto;
         align-content: space-between;
-        padding: 6px;
+        padding: 8px;
+      }
+
+      .map-leader-row {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+      }
+
+      .map-hint-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+
+      .map-hint-text {
+        white-space: normal;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
       }
 
       .map-dpad {
@@ -2345,6 +2412,22 @@
       }
 
       .dpad-btn { width: 44px; height: 34px; }
+    }
+
+    @media (min-width: 1024px) and (orientation: landscape) {
+      .unit-row { align-content: center; row-gap: 7px; padding: 6px 10px; }
+      .unit-voxel-slot { width: 40px; height: 40px; }
+      .army-panel:has(.unit-row:nth-child(6)) .unit-voxel-slot { width: 34px; height: 34px; }
+      .unit-name { font-size: 14px; }
+      .hp-bar-track { height: 12px; }
+      .hp-text { font-size: 11.5px; min-width: 64px; }
+      .morale-badge { font-size: 10.5px; min-width: 46px; padding: 1px 4px; }
+      .map-controls { align-items: stretch; padding: 12px 10px; }
+      .map-party-info { align-self: start; gap: 8px; }
+      .map-dpad { align-self: end; justify-self: center; }
+      .map-leader-row { font-size: 12.5px; }
+      .map-pip { font-size: 11px; padding: 2px 5px; }
+      .map-hint-row { font-size: 11px; }
     }
 
     /* ======================== V2 旗艦版視覺、親子友善與懷舊演出 ======================== */
@@ -3331,6 +3414,181 @@
       }
     }
 
+    /* P0 首頁降噪、章節建議等級與 3 步互動戰鬥教學條（零溢出／不撐爆頂列） */
+    .title-crest {
+      opacity: 0.86;
+      font-size: clamp(10.5px, 2.4vmin, 12px);
+    }
+
+    .title-sub.is-chapter-trigger {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      letter-spacing: 0.8px;
+    }
+
+    .title-hero-progress {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .title-foot {
+      opacity: 0.72;
+      font-size: 10px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .ch-lv-pill {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      padding: 1px 4px;
+      border: 1px solid rgba(77, 227, 255, 0.55);
+      background: rgba(77, 227, 255, 0.12);
+      color: var(--accent-cyan);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ch-lv-pill.is-warn {
+      border-color: rgba(255, 180, 77, 0.72);
+      background: rgba(255, 168, 54, 0.16);
+      color: #ffd080;
+    }
+
+    .battle-tut-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 2px 6px;
+      margin-bottom: 3px;
+      background: linear-gradient(90deg, rgba(20, 32, 58, 0.96), rgba(14, 22, 40, 0.96));
+      border: 1px solid var(--accent-gold);
+      font-size: 10px;
+      line-height: 1.25;
+      flex-shrink: 0;
+      min-width: 0;
+    }
+
+    .battle-tut-main {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tut-steps {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .tut-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      padding: 0 4px;
+      border: 1px solid rgba(240, 244, 255, 0.28);
+      color: var(--text-dim);
+      background: #0c1220;
+      white-space: nowrap;
+    }
+
+    .tut-pill.is-now {
+      border-color: var(--accent-gold);
+      color: #0b101d;
+      background: var(--accent-gold);
+    }
+
+    .tut-pill.is-done {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+      background: rgba(84, 240, 120, 0.14);
+    }
+
+    .tut-prompt {
+      color: #ffe999;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .tut-skip-btn {
+      padding: 1px 6px;
+      font-size: 9.5px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text-dim);
+      background: #141d33;
+      border: 1px solid rgba(240, 244, 255, 0.35);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tut-skip-btn:hover { color: var(--text-main); border-color: var(--accent-cyan); }
+
+    .is-tut-focus {
+      box-shadow: 0 0 0 2px var(--accent-gold), inset 0 0 10px rgba(255, 216, 77, 0.26) !important;
+    }
+
+    /* P1 Boss 階段護盾與殘兵潰散精簡標示（絕不撐高 25.5px .unit-row） */
+    .unit-row.is-boss-shielded .hp-bar-track {
+      border-color: #6ceeff;
+      box-shadow: inset 0 0 4px rgba(108, 238, 255, 0.55);
+    }
+
+    .boss-corner-pill.is-shield-on {
+      border-color: #6ceeff;
+      color: #baf6ff;
+      background: rgba(34, 146, 178, 0.34);
+    }
+
+    .morale-badge.is-routing {
+      border-color: #ff7b9c;
+      color: #ffb8ca;
+      background: rgba(255, 84, 128, 0.18);
+    }
+
+    @media (orientation: landscape) and (max-height: 440px) {
+      .battle-tut-bar {
+        padding: 1px 5px;
+        font-size: 9.5px;
+      }
+      .tut-pill {
+        font-size: 8.5px;
+        padding: 0 3px;
+      }
+      .unit-main {
+        gap: 2px;
+        overflow: hidden;
+      }
+      .unit-row.is-boss-sig .unit-cursor {
+        width: 9px;
+        font-size: 9.5px;
+      }
+      .unit-row.is-boss-sig .unit-voxel-slot {
+        width: 19px;
+        height: 19px;
+      }
+      .unit-row.is-boss-sig .unit-name {
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+    }
+
     /* 五丈原機關解謎原生 Modal（嚴格 <=92dvh，直橫式零溢出） */
     .puzzle-slots {
       display: grid;
@@ -3653,15 +3911,15 @@
         <div class="title-col-left">
           <div class="title-crest" id="title-crest" title="連點 7 下可觸發秘技彩蛋">⚔ <span class="muse-header-badge" id="muse-header-badge">飛信改寫戰國</span> ⚔</div>
           <h1 class="title-logo" id="title-game-name">吞食戰國：飛信傳</h1>
-          <p class="title-sub is-chapter-trigger" id="title-stage-name" role="button" tabindex="0" title="點擊切換 Ch.1–Ch.8 戰役與查看提示卡">蛇甘平原初陣 ▾</p>
+          <p class="title-sub is-chapter-trigger" id="title-stage-name" role="button" tabindex="0" title="點擊切換 Ch.1–Ch.8 戰役與查看建議等級">Ch.1 蛇甘平原｜建議 Lv.1・已解鎖 ▾</p>
 
           <!-- 動態體素主視覺對峙台 -->
           <div class="title-hero-stage" aria-hidden="true">
             <div class="title-hero-slot is-ally" id="title-hero-ally"></div>
             <div class="title-hero-mid">
               <span class="title-vs-badge">VS</span>
-              <span class="title-hero-caption" id="title-hero-caption">飛信隊・初陣出擊</span>
-              <span class="title-hero-progress" id="title-hero-progress">勳章 0/8・寶箱 0/4</span>
+              <span class="title-hero-caption" id="title-hero-caption">飛信隊・Lv.1 伍長</span>
+              <span class="title-hero-progress" id="title-hero-progress">貼紙 0/8・勝 0</span>
             </div>
             <div class="title-hero-slot is-enemy" id="title-hero-enemy"></div>
           </div>
@@ -3670,7 +3928,7 @@
           <div class="title-diff-row" id="title-diff-row" role="group" aria-label="選擇遊戲難度">
             <button type="button" class="diff-pill" data-diff="kid">
               <span>童子兵</span>
-              <span class="diff-pill-sub">兒童提示・輕鬆</span>
+              <span class="diff-pill-sub">提示・輕鬆</span>
             </button>
             <button type="button" class="diff-pill is-active" data-diff="normal">
               <span>伍長</span>
@@ -3678,7 +3936,7 @@
             </button>
             <button type="button" class="diff-pill" data-diff="hard">
               <span>千人將</span>
-              <span class="diff-pill-sub">老手硬派</span>
+              <span class="diff-pill-sub">硬派挑戰</span>
             </button>
           </div>
         </div>
@@ -3689,7 +3947,7 @@
               探索蛇甘平原（地圖行軍）
             </button>
             <button type="button" class="title-btn" id="btn-start-new">
-              直接開戰（蛇甘平原初陣）
+              直接開戰（快速初陣）
             </button>
             <button type="button" class="title-btn" id="btn-continue" disabled>
               <span>繼續進度</span>
@@ -3705,7 +3963,7 @@
         </div>
 
         <div class="title-foot">
-          支援寶箱探索、升級轉職、雙人熱座單挑、手把與離線暢玩・輸入 ↑↑↓↓←→←→BA 有驚喜
+          點上方章節可切換八章與建議等級・支援離線／手把／直橫屏
         </div>
       </div>
     </section>
@@ -3811,7 +4069,7 @@
       <section class="battlefield" aria-label="戰場對陣">
         <div class="army-panel army-enemy retro-box" id="enemy-panel">
           <div class="army-header">
-            <span class="army-header-title">魏軍（點擊切換鎖定）</span>
+            <span class="army-header-title" id="enemy-panel-title">魏軍（點選鎖定）</span>
             <span id="enemy-count-tag">5/5</span>
           </div>
           <div id="enemy-list" style="display:contents;"></div>
@@ -3833,17 +4091,28 @@
 
         <div class="army-panel army-ally retro-box" id="ally-panel">
           <div class="army-header">
-            <span class="army-header-title">秦軍・飛信隊</span>
+            <span class="army-header-title" title="士氣 ≥ 80（士XX★）觸發 1.4 倍突擊，低於 40（士XX▼）降傷">秦軍・飛信隊（士≥80★突擊）</span>
             <span id="ally-count-tag">5/5</span>
           </div>
           <div id="ally-list" style="display:contents;"></div>
         </div>
       </section>
 
-      <section class="log-panel retro-box" aria-label="戰報紀錄">
+      <section class="log-panel retro-box" id="log-panel" aria-label="戰報紀錄">
         <div class="log-header">
           <span>戰報紀錄</span>
           <span id="log-target-hint">鎖定：縛虎申</span>
+        </div>
+        <div class="battle-tut-bar hidden" id="battle-tut-bar" role="status" aria-live="polite">
+          <div class="battle-tut-main">
+            <span class="tut-steps" id="battle-tut-steps">
+              <span class="tut-pill" data-tut-step="1">①選敵</span>
+              <span class="tut-pill" data-tut-step="2">②攻擊</span>
+              <span class="tut-pill" data-tut-step="3">③戰報</span>
+            </span>
+            <span class="tut-prompt" id="battle-tut-prompt">點敵軍列切換鎖定目標</span>
+          </div>
+          <button type="button" class="tut-skip-btn" id="btn-tut-skip">跳過</button>
         </div>
         <div class="log-list" id="log-list" role="log" aria-live="polite"></div>
       </section>
@@ -3926,7 +4195,10 @@
             <h1 class="duel-title" id="duel-title">⚔ 一騎討</h1>
             <span class="duel-round-tag" id="duel-round-tag">第 1 / 3 合</span>
           </div>
-          <div class="duel-score-pill" id="duel-score-pill">我 0 : 0 敵</div>
+          <div class="duel-header-right">
+            <div class="duel-score-pill" id="duel-score-pill">我 0 : 0 敵</div>
+            <button type="button" class="duel-cancel-btn hidden" id="btn-duel-cancel" title="取消單挑並返回">✕ 取消</button>
+          </div>
         </header>
 
         <section class="duel-arena" aria-label="單挑武將狀態">
@@ -4603,7 +4875,7 @@
         en:         { role: '飛信隊副長（鐵盾）', quote: '「別怕！有老夫頂在最前面！」', bio: '值得信賴的秦軍老將，持巨盾穩住陣腳，兵力厚實是全隊最堅實防線。' },
         bihei:      { role: '飛信隊步兵', quote: '「雖然有點抖，但我絕不丟下同伴！」', bio: '與信同鄉的活寶長槍兵，關鍵時刻總能咬牙撐住、帶動士氣。' },
         suugen:     { role: '飛信隊步兵長', quote: '「劍舉高！跟著隊長殺出血路！」', bio: '戴著黑皮眼罩的精銳步兵長，劍術扎實、統率步兵陣列有條不紊。' },
-        ouki:       { role: '秦國六大將軍（隱藏）', quote: '「ンフフ…來見識天下大將軍的風景吧！」', bio: '「秦之怪鳥」傳奇大將軍！透過隘口秘寶或懷舊秘技 ↑↑↓↓←→←→BA 即可解鎖助陣！' },
+        ouki:       { role: '秦國六大將軍（隱藏）', quote: '「ンフフ…來見識天下大將軍的風景吧！」', bio: '「秦之怪鳥」傳奇大將軍！透過隘口秘寶或懷舊秘技 上上下下左右左右BA（▲▲▼▼◀▶◀▶BA）即可解鎖助陣！' },
         bakukoshin: { role: '魏軍隘口守將', quote: '「休想越過蛇甘平原隘口一步！」', bio: '頭戴猩紅雙角戰盔的豪勇猛將，揮舞巨型鋸齒重戟鎮守蛇甘平原東北隘口。' },
         wei_inf_a:  { role: '魏軍精銳重步兵', quote: '「盾牆前進，碾碎秦軍！」', bio: '身披厚重青鐵盔甲、持鋼塔盾的魏軍前衛主力。' },
         wei_inf_b:  { role: '魏軍青銅盾衛', quote: '「陣型不亂，絕不後退！」', bio: '配備古銅雙翼盔與重盾的魏軍副隊盾衛。' },
@@ -9270,6 +9542,8 @@
       haptics: true,
       battleSpeed: 1,       // 1 | 2
       autoBattle: false,
+      battleTutorialDone: false,
+      oukiEnabled: true,
       showFps: /[?&]debug=1\b/.test(window.location.search)
     };
 
@@ -9287,6 +9561,8 @@
           if (typeof p.haptics === 'boolean') v2Prefs.haptics = p.haptics;
           if (p.battleSpeed === 2) v2Prefs.battleSpeed = 2;
           if (typeof p.autoBattle === 'boolean') v2Prefs.autoBattle = p.autoBattle;
+          if (typeof p.battleTutorialDone === 'boolean') v2Prefs.battleTutorialDone = p.battleTutorialDone;
+          if (typeof p.oukiEnabled === 'boolean') v2Prefs.oukiEnabled = p.oukiEnabled;
           if (typeof p.showFps === 'boolean' && !/[?&]debug=1\b/.test(window.location.search)) {
             v2Prefs.showFps = p.showFps;
           }
@@ -9532,10 +9808,13 @@
 
     function createDefaultTrail(x, y, facing = 1) {
       const pts = [];
+      const dir = facing === -1 ? 1 : -1;
       for (let i = 0; i < 16; i += 1) {
+        const arcX = clamp(x + dir * Math.min(i * 7.5, 58) + ((i % 3) - 1) * 4, 46, MAP_CONFIG.width - 46);
+        const arcY = clamp(y + (i === 0 ? 0 : (i % 2 === 0 ? 1 : -1) * Math.min(26, 6 + i * 2.2)), 42, MAP_CONFIG.height - 42);
         pts.push({
-          x: Math.max(24, x - i * MAP_CONFIG.trailSpacingPx),
-          y,
+          x: Math.round(arcX * 10) / 10,
+          y: Math.round(arcY * 10) / 10,
           facing
         });
       }
@@ -9752,6 +10031,8 @@
       btnQuickRestart: document.getElementById('btn-quick-restart'),
       saveToast: document.getElementById('save-toast'),
 
+      enemyPanel: document.getElementById('enemy-panel'),
+      enemyPanelTitle: document.getElementById('enemy-panel-title'),
       enemyList: document.getElementById('enemy-list'),
       allyList: document.getElementById('ally-list'),
       enemyCountTag: document.getElementById('enemy-count-tag'),
@@ -9763,6 +10044,11 @@
       centerFxBadge: document.getElementById('center-fx-badge'),
       centerTurnPill: document.getElementById('center-turn-pill'),
 
+      logPanel: document.getElementById('log-panel'),
+      battleTutBar: document.getElementById('battle-tut-bar'),
+      battleTutSteps: document.getElementById('battle-tut-steps'),
+      battleTutPrompt: document.getElementById('battle-tut-prompt'),
+      btnTutSkip: document.getElementById('btn-tut-skip'),
       logList: document.getElementById('log-list'),
       logTargetHint: document.getElementById('log-target-hint'),
 
@@ -9786,6 +10072,7 @@
       duelTitle: document.getElementById('duel-title'),
       duelRoundTag: document.getElementById('duel-round-tag'),
       duelScorePill: document.getElementById('duel-score-pill'),
+      btnDuelCancel: document.getElementById('btn-duel-cancel'),
       duelEnemyCard: document.getElementById('duel-enemy-card'),
       duelEnemyIcon: document.getElementById('duel-enemy-icon'),
       duelEnemyRoleTag: document.getElementById('duel-enemy-role-tag'),
@@ -9873,7 +10160,7 @@
        五、工具函式與 localStorage 存檔管理 (tstd_feixin_v1_save)
        ======================================================================= */
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+    function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
     const randRange = (min, max) => min + Math.random() * (max - min);
     const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -10070,14 +10357,46 @@
         return enemies;
       }
 
-      function syncTitleUi() {
+      function getChapterMetaBadge(chId = campaignState.activeChapterId, summary = null) {
+        const ch = getChapter(chId);
+        const prog = getProgress(ch.id);
+        const recLevel = Math.max(1, Number(ch.order) || 1);
+        const isPlayable = ch.status === 'playable';
+        const isActive = ch.id === campaignState.activeChapterId;
+        const isSavedActive = Boolean(summary && summary.canContinue && summary.savedChapterId === ch.id);
+        const statusTag = prog.cleared
+          ? '★ 已通關'
+          : (isSavedActive || (isActive && summary && summary.canContinue))
+            ? '● 進行中'
+            : isPlayable
+              ? '✓ 已解鎖'
+              : '🔒 未解鎖';
+        const shortStatus = prog.cleared
+          ? '已通關'
+          : isSavedActive
+            ? '進行中'
+            : isPlayable
+              ? '已解鎖'
+              : '未解鎖';
+        return {
+          recLevel,
+          levelTag: `建議 Lv.${recLevel}`,
+          statusTag,
+          shortStatus,
+          unlocked: isPlayable
+        };
+      }
+
+      function syncTitleUi(summary = null) {
         const ch = getActiveChapter();
+        const meta = getChapterMetaBadge(ch.id, summary);
         if (DOM.titleStageName) {
-          DOM.titleStageName.textContent = `${ch.title} ▾`;
+          const shortLabel = MuseCopy.truncate(ch.shortTitle || ch.title, 12, 'truncate_ellipsis');
+          DOM.titleStageName.textContent = `${shortLabel}｜${meta.levelTag}・${meta.shortStatus} ▾`;
         }
         if (DOM.btnStartMap) {
           DOM.btnStartMap.textContent = isNodeChapter(ch.id)
-            ? `探索${ch.mapTitle}（${ch.shortTitle} 四節點）`
+            ? `探索${ch.mapTitle}（${ch.shortTitle}・${meta.levelTag}）`
             : '探索蛇甘平原（地圖行軍）';
         }
       }
@@ -10102,7 +10421,6 @@
           mapRuntime.followerPos.clear();
         }
         mapRuntime.staticLayerDirty = true;
-        syncTitleUi();
         saveV2Meta();
         if (enterMap) {
           ensurePartyInitialized();
@@ -10112,10 +10430,30 @@
             ? `切入【${ch.title}】！下一目標：${nextNode ? nextNode.label : `${theme.clearTag}（可重戰）`}`
             : `切入【${ch.title}】！搜尋金寶箱並突破東北隘口！`;
           enterMapPhase({ grantSafe: true, saveNow: true, announce });
-        } else if (state.gamePhase === 'map' && typeof MapExplorer !== 'undefined') {
-          MapExplorer.syncMapUi(true);
+        } else {
+          if (state.gamePhase === 'map' && typeof MapExplorer !== 'undefined') {
+            MapExplorer.syncMapUi(true);
+          } else if (typeof refreshTitleSaveState === 'function') {
+            refreshTitleSaveState();
+          } else {
+            syncTitleUi();
+          }
         }
         return true;
+      }
+
+      function getEnemyFactionLabel(chId = campaignState.activeChapterId) {
+        const map = {
+          ch1: '魏軍',
+          ch2: '趙軍・馬陽',
+          ch3: '魏軍・山陽',
+          ch4: '合縱聯軍',
+          ch5: '趙軍・鄴城',
+          ch6: '趙軍・黑羊',
+          ch7: '趙軍・宜安',
+          ch8: '天下聯軍'
+        };
+        return map[chId] || '敵軍';
       }
 
       return {
@@ -10129,6 +10467,8 @@
         getMapSpawn,
         getMapCampZone,
         getChapterFlagshipVisual,
+        getChapterMetaBadge,
+        getEnemyFactionLabel,
         getProgress,
         getNode,
         getFinalNode,
@@ -10177,14 +10517,15 @@
       screenShakeTimer = setTimeout(() => DOM.app.classList.remove('is-screen-shake'), 260);
     }
 
-    function applyV2VisualPrefs() {
+    function applyV2VisualPrefs(summary = null) {
       document.body.dataset.crt = v2Prefs.crtMode || 'classic';
       document.body.dataset.bigButtons = v2Prefs.bigButtons ? '1' : '0';
       document.body.dataset.lang = MuseCopy.getLang();
       if (DOM.museHeaderBadge) {
         DOM.museHeaderBadge.textContent = MuseCopy.getHeaderBadge();
       }
-      CampaignEngine.syncTitleUi();
+      const resolvedSummary = summary || (typeof getTitleSaveSummary === 'function' ? getTitleSaveSummary() : null);
+      CampaignEngine.syncTitleUi(resolvedSummary);
       if (DOM.resultMuseTagline && v2Progress.lastBattleOutcome) {
         DOM.resultMuseTagline.textContent = MuseCopy.getBattleResult(v2Progress.lastBattleOutcome);
       }
@@ -10255,8 +10596,19 @@
       return { leveledUp, rank: afterRank, gained };
     }
 
+    function isOukiActiveInParty() {
+      return Boolean(v2Progress.oukiUnlocked && v2Prefs.oukiEnabled !== false);
+    }
+
     function ensureOukiInParty(healFull = true) {
-      if (!v2Progress.oukiUnlocked) return false;
+      if (!isOukiActiveInParty()) {
+        if (Array.isArray(state.allies) && state.allies.some((a) => a.id === 'ouki')) {
+          state.allies = state.allies.filter((a) => a.id !== 'ouki');
+          state.actedAllyIds = state.actedAllyIds.filter((id) => id !== 'ouki');
+          if (state.activeAllyIndex >= state.allies.length) state.activeAllyIndex = 0;
+        }
+        return false;
+      }
       const hasOuki = state.allies.some((a) => a.id === 'ouki');
       if (!hasOuki) {
         const rank = getCurrentRank();
@@ -10278,6 +10630,24 @@
         if (ouki) ouki.hp = ouki.maxHp;
       }
       return false;
+    }
+
+    function syncOukiPartyToggle(enabled) {
+      v2Prefs.oukiEnabled = Boolean(enabled);
+      saveV2Prefs();
+      if (state.allies.length > 0) {
+        ensureOukiInParty(true);
+      }
+      if (state.gamePhase === 'battle') {
+        buildUnitRowsOnce();
+        renderAll();
+        saveProgress(false, state.phase === 'victory' ? 'map' : 'battle');
+      } else if (state.gamePhase === 'map') {
+        MapExplorer.syncMapUi(true);
+        saveProgress(false, 'map');
+      } else {
+        refreshTitleSaveState();
+      }
     }
 
     function cloneRoster(roster, side) {
@@ -10429,9 +10799,11 @@
       if (titleSprites.enemy) { titleSprites.enemy.destroy(); titleSprites.enemy = null; }
     }
 
-    function ensureTitleHeroSprites() {
+    function ensureTitleHeroSprites(summary = null) {
       if (!DOM.titleHeroAlly || !DOM.titleHeroEnemy) return;
-      const allyPreset = v2Progress.oukiUnlocked ? allyRosterPresets.ouki : allyRosterPresets.shin;
+      const s = summary || (typeof getTitleSaveSummary === 'function' ? getTitleSaveSummary() : null);
+      const oukiOn = s ? s.oukiActive : isOukiActiveInParty();
+      const allyPreset = oukiOn ? allyRosterPresets.ouki : allyRosterPresets.shin;
       if (!titleSprites.ally || titleSprites.ally.destroyed || titleSprites.ally.characterId !== allyPreset.id) {
         if (titleSprites.ally) titleSprites.ally.destroy();
         titleSprites.ally = new ShinVoxelSprite(DOM.titleHeroAlly, {
@@ -10459,15 +10831,11 @@
           fpsLimit: 24
         });
       }
-      const rank = getCurrentRank();
-      if (DOM.titleHeroCaption) {
-        DOM.titleHeroCaption.textContent = v2Progress.oukiUnlocked
-          ? `大將軍王騎降臨・Lv.${rank.lv} ${rank.title}`
-          : `飛信隊・Lv.${rank.lv} ${rank.title}`;
+      if (DOM.titleHeroCaption && s) {
+        DOM.titleHeroCaption.textContent = s.heroCaption;
       }
-      if (DOM.titleHeroProgress) {
-        const chestCount = Array.isArray(mapState.openedChests) ? mapState.openedChests.length : 0;
-        DOM.titleHeroProgress.textContent = `貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}・勝 ${v2Progress.totalWins}`;
+      if (DOM.titleHeroProgress && s) {
+        DOM.titleHeroProgress.textContent = s.heroProgressText;
       }
     }
 
@@ -10568,8 +10936,12 @@
         pendingSaveTimer = null;
         pendingSaveArgs = null;
       }
+      if (!phaseOverride && state.phase === 'defeat') {
+        saveV2Meta();
+        return;
+      }
       try {
-        const savedPhase = phaseOverride || (state.gamePhase === 'map' ? 'map' : 'battle');
+        const savedPhase = phaseOverride || (state.gamePhase === 'map' || state.phase === 'victory' ? 'map' : 'battle');
         const payload = {
           namespace: GAME_CONFIG.namespace,
           savedAt: Date.now(),
@@ -10591,7 +10963,7 @@
           battleContext: state.battleContext,
           activeNodeId: state.activeNodeId || null,
           dualWaveIndex: state.dualWaveIndex || 0,
-          hasActiveBattle: state.hasActiveBattle,
+          hasActiveBattle: savedPhase === 'battle' ? state.hasActiveBattle : false,
           currentBattleTitle: state.currentBattleTitle,
           currentBattleTerrain: state.currentBattleTerrain,
           mapState: serializeMapState(),
@@ -10623,9 +10995,13 @@
         clearTimeout(pendingSaveTimer);
         pendingSaveTimer = null;
         pendingSaveArgs = null;
-        saveProgress(args.showToast, args.phaseOverride);
-      } else if (state.gamePhase === 'map' || state.gamePhase === 'battle') {
-        saveProgress(false);
+        if (state.phase === 'defeat' && !args.phaseOverride) {
+          saveV2Meta();
+        } else {
+          saveProgress(args.showToast, args.phaseOverride || (state.phase === 'victory' ? 'map' : null));
+        }
+      } else if (state.gamePhase === 'map' || (state.gamePhase === 'battle' && state.phase !== 'defeat')) {
+        saveProgress(false, state.phase === 'victory' ? 'map' : null);
       }
     }
 
@@ -10640,19 +11016,53 @@
       saveToastTimer = setTimeout(() => DOM.saveToast.classList.remove('show'), 1500);
     }
 
-    function refreshTitleSaveState() {
+    // 單一標題存檔摘要同源函式：等級、貼紙、勝場、Konami 狀態與「繼續進度」完全一致
+    function getTitleSaveSummary() {
       const saved = readSaveData();
-      const hasAliveAllies = Boolean(saved && saved.allies.some((a) => a.hp > 0));
-      const hasAliveEnemies = Boolean(saved && saved.enemies.some((e) => e.hp > 0));
-      const isMapSave = Boolean(saved && saved.gamePhase === 'map');
+      if (saved && saved.progression && typeof saved.progression === 'object') {
+        const norm = normalizeProgression(saved.progression);
+        v2Progress.xp = Math.max(v2Progress.xp, norm.xp);
+        v2Progress.duelWinsTotal = Math.max(v2Progress.duelWinsTotal, norm.duelWinsTotal);
+        v2Progress.totalWins = Math.max(v2Progress.totalWins, norm.totalWins);
+        v2Progress.winStreak = Math.max(v2Progress.winStreak || 0, norm.winStreak || 0);
+        if (!v2Progress.lastBattleOutcome && norm.lastBattleOutcome) {
+          v2Progress.lastBattleOutcome = norm.lastBattleOutcome;
+        }
+        v2Progress.oukiUnlocked = Boolean(v2Progress.oukiUnlocked || norm.oukiUnlocked);
+        v2Progress.speedBoots = Boolean(v2Progress.speedBoots || norm.speedBoots);
+        v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, norm.strBonusChest || 0);
+        v2Progress.pvpPlayed = Boolean(v2Progress.pvpPlayed || norm.pvpPlayed);
+        v2Progress.eliteCleared = Boolean(v2Progress.eliteCleared || norm.eliteCleared);
+        v2Progress.stickers = [...new Set([...v2Progress.stickers, ...norm.stickers])];
+      }
+      if (saved && (saved.campaign || saved.mapState)) {
+        const savedCampSync = normalizeCampaignState(saved.campaign, saved.mapState);
+        mergeCampaignState(campaignState, savedCampSync, false);
+      }
 
-      if (hasAliveAllies && (isMapSave || hasAliveEnemies)) {
-        DOM.btnContinue.disabled = false;
+      const rank = getCurrentRank();
+      const hasSave = Boolean(saved);
+      const hasAliveAllies = Boolean(saved && Array.isArray(saved.allies) && saved.allies.some((a) => a.hp > 0));
+      const hasAliveEnemies = Boolean(saved && Array.isArray(saved.enemies) && saved.enemies.some((e) => e.hp > 0));
+      const isMapSave = Boolean(saved && saved.gamePhase === 'map');
+      const canContinue = Boolean(hasAliveAllies && (isMapSave || hasAliveEnemies));
+
+      const savedCamp = saved ? normalizeCampaignState(saved.campaign, saved.mapState) : serializeCampaignState();
+      const savedChapterId = savedCamp.activeChapterId || campaignState.activeChapterId;
+      const savedCh = CampaignEngine.getChapter(savedChapterId);
+      const activeCh = CampaignEngine.getActiveChapter();
+      const konamiActive = Boolean(v2Progress.oukiUnlocked || v2Progress.stickers.includes('secret_code'));
+      const oukiActive = isOukiActiveInParty();
+      const stickersCount = v2Progress.stickers.length;
+      const stickersTotal = V2_CONFIG.stickers.length;
+      const clearedChaptersCount = CAMPAIGN_CHAPTERS.filter((c) => CampaignEngine.getProgress(c.id).cleared).length;
+
+      let continueMetaText = '（尚無存檔）';
+      if (canContinue) {
         const aliveAllies = saved.allies.filter((a) => a.hp > 0).length;
-        const savedCamp = normalizeCampaignState(saved.campaign, saved.mapState);
-        const savedCh = CampaignEngine.getChapter(savedCamp.activeChapterId);
         const isNodeCh = CampaignEngine.isNodeChapter(savedCh.id);
-        const chTag = isNodeCh ? `Ch.${savedCh.order}・` : '';
+        const chTag = `Ch.${savedCh.order}・`;
+        const konamiTag = oukiActive ? '・彩蛋王騎' : '';
         if (isMapSave) {
           const chProg = savedCamp.chapters[savedCh.id] || { cleared: false, clearedNodes: [] };
           const totalNodes = (savedCh.nodes || []).length;
@@ -10660,18 +11070,54 @@
           const bossNote = isNodeCh
             ? (chProg.cleared ? `・${theme.clearTag}` : `・${chProg.clearedNodes.length}/${totalNodes}節點`)
             : (saved.mapState && saved.mapState.bossCleared ? '・已克隘口' : '');
-          DOM.continueMeta.textContent = `（${chTag}地圖・我${aliveAllies}/${saved.allies.length}${bossNote}）`;
+          continueMetaText = `（${chTag}地圖・Lv.${rank.lv}・我${aliveAllies}/${saved.allies.length}${bossNote}${konamiTag}）`;
         } else {
           const aliveEnemies = saved.enemies.filter((e) => e.hp > 0).length;
-          DOM.continueMeta.textContent = `（${chTag}R.${saved.round}・我${aliveAllies} vs 敵${aliveEnemies}）`;
+          continueMetaText = `（${chTag}R.${saved.round}・Lv.${rank.lv}・我${aliveAllies} vs 敵${aliveEnemies}${konamiTag}）`;
         }
-      } else {
-        DOM.btnContinue.disabled = true;
-        DOM.continueMeta.textContent = '（尚無存檔）';
       }
-      applyV2VisualPrefs();
+
+      const heroCaption = oukiActive
+        ? `彩蛋王騎・Lv.${rank.lv} ${rank.title}`
+        : `飛信隊・Lv.${rank.lv} ${rank.title}`;
+      const heroProgressText = `貼紙 ${stickersCount}/${stickersTotal}・勝 ${v2Progress.totalWins}${konamiActive ? (oukiActive ? '・★彩蛋' : '・彩蛋關') : ''}`;
+
+      return {
+        hasSave,
+        canContinue,
+        isMapSave,
+        savedPhase: canContinue ? (isMapSave ? 'map' : 'battle') : null,
+        activeChapterId: activeCh.id,
+        savedChapterId: canContinue ? savedCh.id : null,
+        recLevel: Math.max(1, Number(activeCh.order) || 1),
+        level: rank.lv,
+        rankTitle: rank.title,
+        xp: v2Progress.xp,
+        totalWins: v2Progress.totalWins,
+        stickersCount,
+        stickersTotal,
+        konamiActive,
+        oukiUnlocked: Boolean(v2Progress.oukiUnlocked),
+        oukiActive,
+        speedBoots: Boolean(v2Progress.speedBoots),
+        clearedChaptersCount,
+        totalChapters: CAMPAIGN_CHAPTERS.length,
+        continueMetaText,
+        heroCaption,
+        heroProgressText
+      };
+    }
+    window[GAME_CONFIG.namespace].getTitleSaveSummary = getTitleSaveSummary;
+
+    function refreshTitleSaveState() {
+      const summary = getTitleSaveSummary();
+      DOM.btnContinue.disabled = !summary.canContinue;
+      DOM.continueMeta.textContent = summary.continueMetaText;
+      if (DOM.titleHeroCaption) DOM.titleHeroCaption.textContent = summary.heroCaption;
+      if (DOM.titleHeroProgress) DOM.titleHeroProgress.textContent = summary.heroProgressText;
+      applyV2VisualPrefs(summary);
       if (state.gamePhase === 'title') {
-        ensureTitleHeroSprites();
+        ensureTitleHeroSprites(summary);
       }
     }
 
@@ -10766,6 +11212,156 @@
       }
     }
 
+    /* =======================================================================
+       六之二、3 步互動戰鬥教學（選敵 → 攻擊 → 戰報/結束回合，持久化於 tstd_feixin_v1_prefs）
+       ======================================================================= */
+    const BattleTutorial = (() => {
+      let step = 0; // 0 = inactive/done, 1 = select enemy, 2 = attack, 3 = check log & finish round
+      const PROMPTS = {
+        1: '① 點敵軍列切換鎖定目標',
+        2: '② 點「攻擊」或「總攻擊」下令進攻',
+        3: '③ 看戰報進度，打完本回合敵我結算'
+      };
+
+      function clearFocus() {
+        if (DOM.enemyPanel) DOM.enemyPanel.classList.remove('is-tut-focus');
+        if (DOM.logPanel) DOM.logPanel.classList.remove('is-tut-focus');
+        if (DOM.cmdGrid) {
+          DOM.cmdGrid.querySelectorAll('.cmd-btn.is-tut-focus').forEach((el) => el.classList.remove('is-tut-focus'));
+        }
+      }
+
+      function sync() {
+        clearFocus();
+        const active = state.gamePhase === 'battle'
+          && !v2Prefs.battleTutorialDone
+          && step >= 1
+          && step <= 3
+          && state.phase !== 'victory'
+          && state.phase !== 'defeat';
+        if (!DOM.battleTutBar) return;
+        DOM.battleTutBar.classList.toggle('hidden', !active);
+        if (!active) return;
+
+        if (DOM.battleTutSteps) {
+          DOM.battleTutSteps.querySelectorAll('.tut-pill').forEach((pill) => {
+            const n = Number(pill.dataset.tutStep || 0);
+            pill.classList.toggle('is-done', n < step);
+            pill.classList.toggle('is-now', n === step);
+          });
+        }
+        if (DOM.battleTutPrompt) {
+          DOM.battleTutPrompt.textContent = PROMPTS[step] || '';
+        }
+        if (DOM.btnTutSkip) {
+          DOM.btnTutSkip.textContent = step === 3 ? '完成' : '跳過';
+        }
+        if (step === 1 && DOM.enemyPanel) {
+          DOM.enemyPanel.classList.add('is-tut-focus');
+        } else if (step === 2 && DOM.cmdGrid) {
+          const atkBtn = DOM.cmdGrid.querySelector('.cmd-btn[data-cmd="attack"]');
+          const allBtn = DOM.cmdGrid.querySelector('.cmd-btn[data-cmd="allout"]');
+          if (atkBtn) atkBtn.classList.add('is-tut-focus');
+          if (allBtn) allBtn.classList.add('is-tut-focus');
+        } else if (step === 3 && DOM.logPanel) {
+          DOM.logPanel.classList.add('is-tut-focus');
+        }
+      }
+
+      function startIfNeeded() {
+        if (v2Prefs.battleTutorialDone) {
+          step = 0;
+          sync();
+          return;
+        }
+        if (step === 0) step = 1;
+        sync();
+      }
+
+      function complete(announce = true) {
+        if (v2Prefs.battleTutorialDone && step === 0) return;
+        step = 0;
+        v2Prefs.battleTutorialDone = true;
+        saveV2Prefs();
+        sync();
+        if (announce && state.gamePhase === 'battle') {
+          addLog('✅ 新手三步操演完成！善用「一騎討」「戰術」與「AUTO/2×」克敵制勝！', 'sys');
+        }
+      }
+
+      function onTargetSelected() {
+        if (v2Prefs.battleTutorialDone || state.gamePhase !== 'battle') return;
+        if (step <= 1) {
+          step = 2;
+          sync();
+        }
+      }
+
+      function onAttackExecuted() {
+        if (v2Prefs.battleTutorialDone || state.gamePhase !== 'battle') return;
+        if (step <= 2) {
+          step = 3;
+          sync();
+        }
+      }
+
+      function onRoundCompleted() {
+        if (v2Prefs.battleTutorialDone || state.gamePhase !== 'battle') return;
+        if (step >= 2) {
+          complete(true);
+        }
+      }
+
+      function onBattleEnded() {
+        if (v2Prefs.battleTutorialDone) {
+          step = 0;
+          sync();
+          return;
+        }
+        if (step >= 2) {
+          complete(false);
+        } else {
+          clearFocus();
+          if (DOM.battleTutBar) DOM.battleTutBar.classList.add('hidden');
+        }
+      }
+
+      function skip() {
+        RetroSFX.click();
+        complete(false);
+      }
+
+      function reset() {
+        v2Prefs.battleTutorialDone = false;
+        saveV2Prefs();
+        step = state.gamePhase === 'battle' ? 1 : 0;
+        sync();
+      }
+
+      function hide() {
+        clearFocus();
+        if (DOM.battleTutBar) DOM.battleTutBar.classList.add('hidden');
+      }
+
+      if (DOM.btnTutSkip) {
+        DOM.btnTutSkip.addEventListener('click', skip);
+      }
+
+      return {
+        startIfNeeded,
+        onTargetSelected,
+        onAttackExecuted,
+        onRoundCompleted,
+        onBattleEnded,
+        skip,
+        reset,
+        hide,
+        sync,
+        getState: () => ({ step, done: Boolean(v2Prefs.battleTutorialDone) })
+      };
+    })();
+    window[GAME_CONFIG.namespace].BattleTutorial = BattleTutorial;
+
     function enterMapPhase(options = {}) {
       const { grantSafe = false, saveNow = true, announce = '' } = options;
       state.sessionId += 1;
@@ -10774,6 +11370,7 @@
       state.isResolving = false;
       resetDuelState(false);
       closeDrawer(false);
+      BattleTutorial.hide();
       destroyShinRowSprite();
       destroyTitleHeroSprites();
       RetroSFX.setBgmMode('map');
@@ -10824,6 +11421,7 @@
       state.round = 1;
       state.formationChangedThisRound = false;
       state.enemies = enemies;
+      initBossShieldOnEnemies(state.enemies);
       state.lockedTargetId = state.enemies[0]?.id || null;
       state.actedAllyIds = [];
       state.activeAllyIndex = Math.max(0, state.allies.findIndex((u) => u.hp > 0));
@@ -10833,10 +11431,24 @@
       state.openDrawer = null;
       resetDuelState(false); // 保留 duelState.usedCount
 
+      const wasAutoOn = Boolean(v2Prefs.autoBattle);
+      if (wasAutoOn) {
+        v2Prefs.autoBattle = false;
+        saveV2Prefs();
+        applyV2VisualPrefs();
+      }
       const diff = getDifficultyCfg();
+      const faction = CampaignEngine.getEnemyFactionLabel();
       const isCritIntro = context === 'boss' || context === 'elite' || context === 'chapter_node' || context === 'ch8_node';
-      addLog(introLog || `遭遇【${title}】（${diff.label}難度）！點擊敵軍列可切換鎖定目標。`, isCritIntro ? 'crit' : 'sys');
-      addLog(`第 1 回合開始，請指揮飛信隊迎戰敵軍！`, 'sys');
+      const leadBoss = state.enemies.find((e) => e.bossShieldActive);
+      addLog(introLog || `遭遇【${title}】（${diff.label}難度）！點敵軍列可切換鎖定目標。`, isCritIntro ? 'crit' : 'sys');
+      if (leadBoss) {
+        addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 45%，火計／突擊／一騎討可速破盾）！`, 'sys');
+      }
+      if (wasAutoOn) {
+        addLog('⏸ 新戰開打已暫停 AUTO 供手動指揮（可隨時點右上「AUTO」續開）。', 'sys');
+      }
+      addLog(`第 1 回合開始，請指揮飛信隊迎戰${faction}！`, 'sys');
 
       DOM.titleScreen.classList.add('hidden');
       DOM.mapScreen.classList.add('hidden');
@@ -10845,9 +11457,9 @@
       closeDrawer(false);
       buildUnitRowsOnce();
       renderAll();
+      BattleTutorial.startIfNeeded();
       saveProgress(false);
       RetroSFX.setBgmMode('battle');
-      if (v2Prefs.autoBattle) scheduleAutoTurn();
     }
 
     function resumeActiveBattleFromMap() {
@@ -10889,6 +11501,7 @@
       closeDrawer(false);
       buildUnitRowsOnce();
       renderAll();
+      BattleTutorial.startIfNeeded();
       saveProgress(false);
       RetroSFX.setBgmMode('battle');
       if (v2Prefs.autoBattle) scheduleAutoTurn();
@@ -10918,8 +11531,9 @@
       state.formationId = GAME_CONFIG.stage.defaultFormationId;
       state.formationChangedThisRound = false;
       state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
-      if (v2Progress.oukiUnlocked) ensureOukiInParty(true);
+      ensureOukiInParty(true);
       state.enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+      initBossShieldOnEnemies(state.enemies);
       state.lockedTargetId = state.enemies[0].id;
       state.actedAllyIds = [];
       state.activeAllyIndex = 0;
@@ -10931,8 +11545,21 @@
       state.openDrawer = null;
       resetDuelState(true);
 
+      const wasAutoOn = Boolean(v2Prefs.autoBattle);
+      if (wasAutoOn) {
+        v2Prefs.autoBattle = false;
+        saveV2Prefs();
+        applyV2VisualPrefs();
+      }
       const diff = getDifficultyCfg();
-      addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點擊敵軍列可切換鎖定目標。`, 'sys');
+      const leadBoss = state.enemies.find((e) => e.bossShieldActive);
+      addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點敵軍列可切換鎖定目標。`, 'sys');
+      if (leadBoss) {
+        addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 45%，火計／突擊／一騎討可速破盾）！`, 'sys');
+      }
+      if (wasAutoOn) {
+        addLog('⏸ 新戰開打已暫停 AUTO 供手動指揮（可隨時點右上「AUTO」續開）。', 'sys');
+      }
       addLog(`第 1 回合開始，請指揮飛信隊迎戰魏軍！`, 'sys');
 
       DOM.titleScreen.classList.add('hidden');
@@ -10942,8 +11569,8 @@
       closeDrawer(false);
       buildUnitRowsOnce();
       renderAll();
+      BattleTutorial.startIfNeeded();
       RetroSFX.setBgmMode('battle');
-      if (v2Prefs.autoBattle) scheduleAutoTurn();
     }
 
     function loadSavedBattle() {
@@ -10952,13 +11579,16 @@
 
       if (saved.difficulty && V2_CONFIG.difficulties[saved.difficulty]) {
         v2Prefs.difficulty = saved.difficulty;
-        applyV2VisualPrefs();
       }
       if (saved.progression && typeof saved.progression === 'object') {
         const norm = normalizeProgression(saved.progression);
         v2Progress.xp = Math.max(v2Progress.xp, norm.xp);
         v2Progress.duelWinsTotal = Math.max(v2Progress.duelWinsTotal, norm.duelWinsTotal);
         v2Progress.totalWins = Math.max(v2Progress.totalWins, norm.totalWins);
+        v2Progress.winStreak = Math.max(v2Progress.winStreak || 0, norm.winStreak || 0);
+        if (!v2Progress.lastBattleOutcome && norm.lastBattleOutcome) {
+          v2Progress.lastBattleOutcome = norm.lastBattleOutcome;
+        }
         v2Progress.oukiUnlocked = v2Progress.oukiUnlocked || norm.oukiUnlocked;
         v2Progress.speedBoots = v2Progress.speedBoots || norm.speedBoots;
         v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest, norm.strBonusChest);
@@ -10972,7 +11602,7 @@
       const migratedCamp = normalizeCampaignState(saved.campaign, saved.mapState);
       mergeCampaignState(campaignState, migratedCamp, true);
       saveV2Meta();
-      CampaignEngine.syncTitleUi();
+      applyV2VisualPrefs();
 
       state.sessionId += 1;
       state.round = saved.round || 1;
@@ -10981,6 +11611,8 @@
       state.formationId = saved.formationId || GAME_CONFIG.stage.defaultFormationId;
       state.formationChangedThisRound = Boolean(saved.formationChangedThisRound);
       state.allies = saved.allies;
+      if (v2Progress.oukiUnlocked) ensureOukiInParty(false);
+      applyProgressionBonusesToRoster(state.allies);
       state.enemies = saved.enemies;
       state.lockedTargetId = saved.lockedTargetId || state.enemies[0]?.id;
       state.actedAllyIds = Array.isArray(saved.actedAllyIds) ? saved.actedAllyIds : [];
@@ -11037,6 +11669,7 @@
       closeDrawer(false);
       buildUnitRowsOnce();
       renderAll();
+      BattleTutorial.startIfNeeded();
       RetroSFX.setBgmMode('battle');
     }
 
@@ -11048,6 +11681,7 @@
       state.screen = 'title';
       state.isResolving = false;
       resetDuelState(false);
+      BattleTutorial.hide();
       destroyShinRowSprite();
       closeDrawer(false);
       RetroSFX.setBgmMode('none');
@@ -11073,6 +11707,136 @@
       return unit.morale - before;
     }
 
+    function initBossShieldOnEnemies(enemies) {
+      if (!Array.isArray(enemies)) return;
+      enemies.forEach((e) => {
+        if (!e) return;
+        e.isRouting = false;
+        e.isGuarding = false;
+        const isBoss = Boolean(resolveBossVisual(e));
+        e.isBossUnit = isBoss;
+        if (isBoss) {
+          e.bossShieldActive = true;
+          e.bossShieldMitigation = 0.45;
+          e.bossShieldHitsLeft = 4;
+          e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.55);
+          e.bossRound1HpFloor = Math.ceil(e.maxHp * 0.42);
+          e.bossShieldBrokenRound = 0;
+        } else {
+          e.bossShieldActive = false;
+          e.bossShieldHitsLeft = 0;
+        }
+      });
+    }
+
+    function applyDamageToEnemy(target, rawDmg, opts = {}) {
+      const minDmg = GAME_CONFIG.combat.minDamage;
+      const breakTicks = Math.max(1, Number(opts.breakTicks) || 1);
+      let dmg = Math.max(minDmg, Math.round(rawDmg));
+      let shielded = false;
+      let shieldBrokenNow = false;
+
+      if (target.isGuarding) {
+        dmg = Math.max(minDmg, Math.round(dmg * 0.8));
+        target.isGuarding = false;
+      }
+      if (target.isRouting) {
+        dmg = Math.round(dmg * 1.5);
+      }
+
+      if (target.bossShieldActive) {
+        shielded = true;
+        const mit = typeof target.bossShieldMitigation === 'number' ? target.bossShieldMitigation : 0.45;
+        dmg = Math.max(minDmg, Math.round(dmg * (1 - mit)));
+        const floor = target.bossShieldHpFloor || Math.ceil(target.maxHp * 0.55);
+        const hitsAfter = Math.max(0, (target.bossShieldHitsLeft || 1) - breakTicks);
+        target.bossShieldHitsLeft = hitsAfter;
+
+        if (target.hp > floor && target.hp - dmg <= floor) {
+          dmg = Math.max(minDmg, target.hp - floor);
+          target.hp = floor;
+          shieldBrokenNow = true;
+        } else {
+          target.hp = Math.max(floor, target.hp - dmg);
+          if (hitsAfter <= 0 || target.hp <= floor) {
+            shieldBrokenNow = true;
+          }
+        }
+
+        if (shieldBrokenNow) {
+          target.bossShieldActive = false;
+          target.bossShieldHitsLeft = 0;
+          target.bossShieldBrokenRound = state.round;
+          RetroSFX.debuff();
+          triggerScreenShake();
+          spawnFloatingText(target.id, '🛡 護盾破裂!', 'crit');
+          triggerCenterFx('破盾！', 'crit');
+          addLog(`💥 【${target.name}】鐵壁護盾碎裂！下回合起全額受擊！`, 'crit');
+        }
+      } else if ((target.isBossUnit || resolveBossVisual(target)) && state.round === 1) {
+        // 首回合破盾後短暫霸體緩衝，防止單回合直接蒸發 96% 血量
+        dmg = Math.max(minDmg, Math.round(dmg * 0.75));
+        const r1Floor = target.bossRound1HpFloor || Math.ceil(target.maxHp * 0.42);
+        if (target.hp > r1Floor) {
+          const nextHp = Math.max(r1Floor, target.hp - dmg);
+          dmg = Math.max(1, target.hp - nextHp);
+          target.hp = nextHp;
+        } else {
+          dmg = Math.min(dmg, Math.max(1, Math.round(target.maxHp * 0.04)));
+          target.hp = Math.max(Math.ceil(target.maxHp * 0.36), target.hp - dmg);
+        }
+      } else {
+        target.hp = Math.max(0, target.hp - dmg);
+      }
+
+      return { damage: dmg, shielded, shieldBrokenNow };
+    }
+
+    function checkRoutingMinionsAutoSurrender() {
+      const hasLivingBoss = state.enemies.some((e) => e.hp > 0 && (e.isBossUnit || resolveBossVisual(e)));
+      if (hasLivingBoss) return false;
+      const livingMinions = state.enemies.filter((e) => e.hp > 0 && e.isRouting);
+      if (livingMinions.length === 0) return false;
+
+      const totalHp = livingMinions.reduce((sum, m) => sum + m.hp, 0);
+      const totalMax = Math.max(1, livingMinions.reduce((sum, m) => sum + m.maxHp, 0));
+      const shouldRout = livingMinions.length <= 2
+        || (totalHp / totalMax) <= 0.48
+        || livingMinions.every((m) => m.morale <= 45);
+      if (!shouldRout) return false;
+
+      livingMinions.forEach((m) => {
+        m.hp = 0;
+        spawnFloatingText(m.id, '望風潰逃!', 'morale-down');
+        updateUnitRowDom(m);
+      });
+      triggerCenterFx('全線潰逃！', 'crit');
+      addLog('🏳 敵軍群龍無首、殘兵望風潰逃！加速收尾大勝！', 'crit');
+      ensureValidLockedTarget();
+      return true;
+    }
+
+    function handleBossFallCollapse(fallenUnit) {
+      if (!fallenUnit || fallenUnit.side !== 'enemy') return false;
+      const wasBoss = Boolean(fallenUnit.isBossUnit || resolveBossVisual(fallenUnit));
+      if (!wasBoss) {
+        return checkRoutingMinionsAutoSurrender();
+      }
+      const livingMinions = state.enemies.filter((e) => e.hp > 0 && e.id !== fallenUnit.id && !(e.isBossUnit || resolveBossVisual(e)));
+      if (livingMinions.length === 0) return false;
+
+      livingMinions.forEach((m) => {
+        adjustMorale(m, -35);
+        m.isRouting = true;
+        triggerUnitAnimation(m.id, 'is-debuffed', 400);
+        spawnFloatingText(m.id, '士氣潰散!', 'morale-down');
+        updateUnitRowDom(m);
+      });
+      RetroSFX.debuff();
+      addLog(`⚡ 主將【${fallenUnit.name}】陣亡！敵軍士氣大崩（-35），殘兵陷入潰散狀態（受擊 +50%）！`, 'crit');
+      return checkRoutingMinionsAutoSurrender();
+    }
+
     function calcNormalAttack(attacker) {
       const rules = GAME_CONFIG.combat;
       const diff = getDifficultyCfg();
@@ -11083,6 +11847,7 @@
       dmg *= attacker.side === 'ally' ? allyFormation.atkMult : allyFormation.defMult;
       if (attacker.side === 'enemy') {
         dmg *= diff.enemyDmgMult;
+        if (attacker.isRouting) dmg *= 0.7;
       }
 
       let isCharge = false;
@@ -11115,12 +11880,30 @@
       setTimeout(() => el.classList.remove(className), duration);
     }
 
+    const floatingTextTracker = new Map();
+    const FLOAT_TEXT_SLOTS = [
+      { left: '50%', top: '58%' },
+      { left: '28%', top: '34%' },
+      { left: '74%', top: '36%' },
+      { left: '50%', top: '16%' }
+    ];
+
     function spawnFloatingText(unitId, text, variant = 'dmg') {
       const el = document.querySelector(`.unit-row[data-unit-id="${unitId}"] .unit-fx-overlay`);
       if (!el) return;
+      const now = performance.now();
+      const prev = floatingTextTracker.get(unitId);
+      const slotIdx = (prev && now - prev.lastMs < 750)
+        ? (prev.idx + 1) % FLOAT_TEXT_SLOTS.length
+        : 0;
+      floatingTextTracker.set(unitId, { idx: slotIdx, lastMs: now });
+      const slot = FLOAT_TEXT_SLOTS[slotIdx];
+
       const badge = document.createElement('span');
       badge.className = `float-num ${variant}`;
       badge.textContent = text;
+      badge.style.left = slot.left;
+      badge.style.top = slot.top;
       el.appendChild(badge);
       setTimeout(() => badge.remove(), 900);
     }
@@ -11151,8 +11934,17 @@
       if (!attacker || attacker.hp <= 0 || !defender || defender.hp <= 0) return;
 
       const rules = GAME_CONFIG.combat;
-      const { damage, isCharge, isLowMorale } = calcNormalAttack(attacker);
-      defender.hp = Math.max(0, defender.hp - damage);
+      const { damage: rawDamage, isCharge, isLowMorale } = calcNormalAttack(attacker);
+      let damage = rawDamage;
+      let shielded = false;
+
+      if (defender.side === 'enemy') {
+        const applied = applyDamageToEnemy(defender, rawDamage, { breakTicks: isCharge ? 2 : 1, isCrit: isCharge });
+        damage = applied.damage;
+        shielded = applied.shielded;
+      } else {
+        defender.hp = Math.max(0, defender.hp - damage);
+      }
 
       triggerUnitAnimation(attacker.id, attacker.side === 'ally' ? 'is-attacking-ally' : 'is-attacking-enemy', 260);
       triggerUnitAnimation(defender.id, isCharge ? 'is-crit-hit' : 'is-hit', isCharge ? 440 : 360);
@@ -11161,23 +11953,24 @@
       if (atkRowSprite && !atkRowSprite.destroyed) atkRowSprite.setAnimState('attack');
       if (defRowSprite && !defRowSprite.destroyed) defRowSprite.setAnimState('hit');
 
+      const shieldSuffix = shielded ? '（護盾減傷）' : '';
       if (isCharge) {
         RetroSFX.crit();
         triggerScreenShake();
         triggerHaptic([24, 24, 34]);
-        spawnFloatingText(defender.id, `突擊! -${damage}`, 'crit');
+        spawnFloatingText(defender.id, shielded ? `🛡突擊 -${damage}` : `突擊! -${damage}`, 'crit');
         triggerCenterFx('突擊！', 'crit');
         adjustMorale(attacker, rules.moraleGainOnCharge);
-        addLog(`【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害！`, 'crit');
+        addLog(`【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害${shieldSuffix}！`, 'crit');
       } else {
         RetroSFX.hit();
         triggerHaptic(12);
-        spawnFloatingText(defender.id, `-${damage}`, 'dmg');
+        spawnFloatingText(defender.id, shielded ? `🛡-${damage}` : `-${damage}`, 'dmg');
         triggerCenterFx(attacker.side === 'ally' ? '斬！' : '敵襲！', 'slash');
         if (isLowMorale) {
-          addLog(`${attacker.name} 士氣低落，攻擊 ${defender.name} 僅造成 ${damage} 傷害。`, attacker.side === 'enemy' ? 'enemy' : '');
+          addLog(`${attacker.name} 士氣低落，攻擊 ${defender.name} 僅造成 ${damage} 傷害${shieldSuffix}。`, attacker.side === 'enemy' ? 'enemy' : '');
         } else {
-          addLog(`${attacker.name} 攻擊 ${defender.name}，造成 ${damage} 傷害！`, attacker.side === 'enemy' ? 'enemy' : '');
+          addLog(`${attacker.name} 攻擊 ${defender.name}，造成 ${damage} 傷害${shieldSuffix}！`, attacker.side === 'enemy' ? 'enemy' : '');
         }
       }
 
@@ -11186,6 +11979,9 @@
         const teammates = defender.side === 'ally' ? state.allies : state.enemies;
         teammates.forEach((m) => { if (m.hp > 0) adjustMorale(m, -rules.moraleLossOnAllyFall); });
         addLog(`${defender.name} 兵力潰散，退出戰線！`, defender.side === 'enemy' ? 'crit' : 'enemy');
+        if (defender.side === 'enemy') {
+          handleBossFallCollapse(defender);
+        }
         ensureValidLockedTarget();
       } else if (damage / defender.maxHp >= rules.moraleLossOnHitRatio) {
         adjustMorale(defender, -rules.moraleLossOnHeavyHit);
@@ -11217,6 +12013,7 @@
           state.sp = Math.min(state.maxSp, state.sp + 15);
           state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 8); });
           state.enemies = CampaignEngine.buildChapterEnemies(chapterNode, 1);
+          initBossShieldOnEnemies(state.enemies);
           state.currentBattleTitle = wave2.title;
           state.lockedTargetId = state.enemies[0]?.id || null;
           state.actedAllyIds = [];
@@ -11229,7 +12026,7 @@
           RetroSFX.siege();
           triggerScreenShake();
           buildUnitRowsOnce();
-          addLog(`🔥 ${chapterNode.label} 1/2 突破！強敵【${wave2.bossName}】親率本陣壓境（2/2 終戰開打・全軍 SP +15、士氣 +8）！`, 'crit');
+          addLog(`🔥 ${chapterNode.label} 1/2 突破！強敵【${wave2.bossName}】開啟鐵壁護盾親率本陣壓境（2/2 終戰開打・全軍 SP +15、士氣 +8）！`, 'crit');
           renderAll();
           saveProgress(false, 'battle');
           if (v2Prefs.autoBattle) scheduleAutoTurn();
@@ -11239,6 +12036,7 @@
         state.phase = 'victory';
         state.isResolving = false;
         state.hasActiveBattle = false;
+        BattleTutorial.onBattleEnded();
 
         const finalNode = ownerChapter ? CampaignEngine.getFinalNode(ownerChapter.id) : null;
         const isFinalChapterNode = Boolean(chapterNode && finalNode && chapterNode.id === finalNode.id);
@@ -11345,6 +12143,7 @@
         state.activeNodeId = null;
         state.dualWaveIndex = 0;
         lastClearedChapterNode = null;
+        BattleTutorial.onBattleEnded();
         v2Progress.winStreak = 0;
         v2Progress.lastBattleOutcome = 'defeat_retry';
         saveV2Meta();
@@ -11491,6 +12290,7 @@
       const target = ensureValidLockedTarget();
       if (!ally || !target) return;
 
+      BattleTutorial.onAttackExecuted();
       const sessionId = state.sessionId;
       state.isResolving = true;
       closeDrawer(false);
@@ -11506,6 +12306,7 @@
       const remaining = state.allies.filter((u) => u.hp > 0 && !state.actedAllyIds.includes(u.id));
       if (remaining.length === 0) return;
 
+      BattleTutorial.onAttackExecuted();
       const sessionId = state.sessionId;
       state.isResolving = true;
       closeDrawer(false);
@@ -11540,6 +12341,7 @@
       const diff = getDifficultyCfg();
       if (!tactic || !ally || state.sp < tactic.spCost) return;
 
+      BattleTutorial.onAttackExecuted();
       const sessionId = state.sessionId;
       state.isResolving = true;
       closeDrawer(false);
@@ -11555,8 +12357,8 @@
         if (target) {
           const intDiff = Math.max(0, strat.int - target.int);
           const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight) * randRange(0.94, 1.08);
-          const dmg = Math.max(1, Math.round(raw));
-          target.hp = Math.max(0, target.hp - dmg);
+          const applied = applyDamageToEnemy(target, raw, { breakTicks: 2, isFire: true });
+          const dmg = applied.damage;
           const mDiff = adjustMorale(target, tactic.moraleDelta || 0);
 
           RetroSFX.fire();
@@ -11565,16 +12367,17 @@
           triggerUnitAnimation(target.id, 'is-crit-hit', 440);
           const fireRowSprite = enemyRowSprites.get(target.id);
           if (fireRowSprite && !fireRowSprite.destroyed) fireRowSprite.setAnimState('hit');
-          spawnFloatingText(target.id, `火計 -${dmg}`, 'fire');
+          spawnFloatingText(target.id, applied.shielded ? `🛡火計 -${dmg}` : `火計 -${dmg}`, 'fire');
           triggerCenterFx(tactic.fxLabel, 'fire');
           addLog(
-            `${strat.name} 施放【${tactic.name}】焚燒 ${target.name}，造成 ${dmg} 傷害${mDiff < 0 ? `（士氣${mDiff}）` : ''}！`,
+            `${strat.name} 施放【${tactic.name}】焚燒 ${target.name}，造成 ${dmg} 傷害${applied.shielded ? '（破盾+2）' : ''}${mDiff < 0 ? `（士氣${mDiff}）` : ''}！`,
             'fire'
           );
 
           if (target.hp === 0) {
             state.enemies.forEach((e) => { if (e.hp > 0) adjustMorale(e, -GAME_CONFIG.combat.moraleLossOnAllyFall); });
             addLog(`${target.name} 在火勢中全滅！`, 'crit');
+            handleBossFallCollapse(target);
             ensureValidLockedTarget();
           }
           updateUnitRowDom(target);
@@ -11605,7 +12408,10 @@
           spawnFloatingText(e.id, `士氣${actual}`, 'morale-down');
           updateUnitRowDom(e);
         });
-        addLog(`${strat.name} 施展【${tactic.name}】！魏軍全體軍心大亂，士氣大幅下降！`, 'debuff');
+        const debuffFaction = (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
+          ? CampaignEngine.getEnemyFactionLabel()
+          : '魏軍';
+        addLog(`${strat.name} 施展【${tactic.name}】！${debuffFaction}全體軍心大亂，士氣大幅下降！`, 'debuff');
       }
 
       updateHeaderAndHints();
@@ -11671,7 +12477,12 @@
       const livingEnemies = getLiving(state.enemies);
       if (livingEnemies.length === 0) { checkBattleOutcome(); return; }
 
-      addLog(`— 魏軍反擊開始 —`, 'enemy');
+      // P1：單回合敵方對同一我方目標集火上限（童子兵 1 次，伍長／千人將 2 次；溢出改打次優目標或防禦整陣）
+      const maxFocusPerAlly = v2Prefs.difficulty === 'kid' ? 1 : 2;
+      const focusHitsThisRound = new Map();
+      let overflowGuards = 0;
+
+      addLog(`— 敵軍反擊開始 —`, 'enemy');
       await sleep(getBattleDelay(240));
 
       for (const enemy of livingEnemies) {
@@ -11679,21 +12490,47 @@
         const livingAllies = getLiving(state.allies);
         if (livingAllies.length === 0) break;
 
-        const target = pickEnemyTarget(enemy, livingAllies);
-        await executeNormalAttack(enemy, target);
-        if (checkBattleOutcome()) return;
+        const target = pickEnemyTarget(enemy, livingAllies, focusHitsThisRound, maxFocusPerAlly);
+        if (target) {
+          focusHitsThisRound.set(target.id, (focusHitsThisRound.get(target.id) || 0) + 1);
+          await executeNormalAttack(enemy, target);
+          if (checkBattleOutcome()) return;
+        } else {
+          overflowGuards += 1;
+          enemy.isGuarding = true;
+          adjustMorale(enemy, 5);
+          triggerUnitAnimation(enemy.id, 'is-healed', 320);
+          spawnFloatingText(enemy.id, '守備整陣', 'morale-up');
+          RetroSFX.formation();
+          addLog(`${enemy.name} 見陣前已滿，改採【守備整陣】（防禦姿態、士氣 +5）！`, 'enemy');
+          updateUnitRowDom(enemy);
+        }
         await sleep(getBattleDelay(GAME_CONFIG.stage.enemyActionDelayMs));
       }
+
+      state.lastRoundEnemyFocusCap = maxFocusPerAlly;
+      state.lastRoundEnemyFocusCounts = Object.fromEntries(focusHitsThisRound);
+      state.lastRoundEnemyOverflowGuards = overflowGuards;
 
       if (sessionId !== state.sessionId) return;
       endOfRoundCleanup();
     }
 
-    function pickEnemyTarget(enemy, livingAllies) {
+    function pickEnemyTarget(enemy, livingAllies, focusCounts = null, maxFocus = 2) {
+      const eligible = focusCounts
+        ? livingAllies.filter((a) => (focusCounts.get(a.id) || 0) < maxFocus)
+        : livingAllies;
+      if (eligible.length === 0) return null;
+
       if (enemy.icon === 'archer' && Math.random() < 0.45) {
-        return [...livingAllies].sort((a, b) => a.hp - b.hp)[0];
+        return [...eligible].sort((a, b) => a.hp - b.hp)[0];
       }
-      return livingAllies[Math.floor(Math.random() * livingAllies.length)];
+      if (focusCounts) {
+        const minHits = Math.min(...eligible.map((a) => focusCounts.get(a.id) || 0));
+        const leastFocused = eligible.filter((a) => (focusCounts.get(a.id) || 0) === minHits);
+        return leastFocused[Math.floor(Math.random() * leastFocused.length)];
+      }
+      return eligible[Math.floor(Math.random() * eligible.length)];
     }
 
     function endOfRoundCleanup() {
@@ -11702,6 +12539,7 @@
       state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound);
       const spGain = state.sp - prevSp;
 
+      state.enemies.forEach((e) => { if (e) e.isGuarding = false; });
       state.round += 1;
       state.actedAllyIds = [];
       state.formationChangedThisRound = false;
@@ -11711,6 +12549,7 @@
       ensureValidLockedTarget();
 
       addLog(`第 ${state.round} 回合開始！${strat.name} 回復 ${spGain} SP（目前 ${state.sp}/${state.maxSp}）。`, 'sys');
+      BattleTutorial.onRoundCompleted();
       saveProgress(true);
       renderAll();
       if (v2Prefs.autoBattle) scheduleAutoTurn();
@@ -11730,7 +12569,7 @@
         const strat = GAME_CONFIG.strategist;
         const locked = ensureValidLockedTarget();
         DOM.drawerTitle.textContent = `軍師戰術（${strat.name}・智力 ${strat.int}）`;
-        DOM.drawerSub.textContent = `目前 SP ${state.sp}/${state.maxSp} ｜ 鎖定：${locked ? locked.name : '無'}`;
+        DOM.drawerSub.textContent = `目前 SP ${state.sp}/${state.maxSp} ｜ 鎖定：${locked ? locked.name : '無'} ・消耗當前將領行動`;
 
         const stratCard = document.createElement('div');
         stratCard.className = 'drawer-strategist-card';
@@ -11738,7 +12577,7 @@
           <div class="drawer-strategist-portrait" id="drawer-karyoten-portrait" aria-hidden="true"></div>
           <div class="drawer-strategist-info">
             <span class="drawer-strategist-name">${strat.name}・飛信隊軍師</span>
-            <span class="drawer-strategist-quote">「交給我河了貂！看清魏軍破綻，一舉逆轉戰局！」</span>
+            <span class="drawer-strategist-quote">「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」</span>
           </div>
         `;
         DOM.drawerBody.appendChild(stratCard);
@@ -11797,7 +12636,7 @@
         const rations = GAME_CONFIG.items[0];
         const count = state.items[rations.id] || 0;
         DOM.drawerTitle.textContent = `使用道具：${rations.name}`;
-        DOM.drawerSub.textContent = `剩餘 ${count} 份 ｜ ${rations.desc}`;
+        DOM.drawerSub.textContent = `剩餘 ${count} 份 ｜ ${rations.desc} ・消耗當前將領行動`;
 
         if (count <= 0) {
           const empty = document.createElement('div');
@@ -11827,14 +12666,16 @@
         }
       } else if (kind === 'retreat' || kind === 'restart') {
         const isRetreat = kind === 'retreat';
-        DOM.drawerTitle.textContent = isRetreat ? '撤退回地圖' : '重新開局';
+        const activeCh = CampaignEngine.getActiveChapter();
+        const mapLabel = activeCh ? activeCh.mapTitle : GAME_CONFIG.stage.stageName;
+        DOM.drawerTitle.textContent = isRetreat ? `撤退回${mapLabel}` : '重新開局';
         DOM.drawerSub.textContent = `目前進度：R.${state.round}`;
 
         const msg = document.createElement('div');
         msg.className = 'drawer-confirm-text';
         msg.textContent = isRetreat
-          ? '確定要撤離這場戰鬥並返回蛇甘平原地圖嗎？將保留目前兵力、士氣與進度，並提供 5 秒／8 步安全緩衝。'
-          : `要重新開始「${GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`;
+          ? `確定要撤離這場戰鬥並返回【${mapLabel}】地圖嗎？將保留目前兵力、士氣與進度，並提供 5 秒／8 步安全緩衝。`
+          : `要重新開始「${activeCh ? activeCh.title : GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`;
 
         const actions = document.createElement('div');
         actions.className = 'drawer-confirm-actions';
@@ -11847,7 +12688,12 @@
           RetroSFX.click();
           if (isRetreat) {
             state.hasActiveBattle = false;
-            if (!mapState.bossCleared && Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 14) {
+            if (CampaignEngine.isNodeChapter() && state.activeNodeId) {
+              const nd = CampaignEngine.getNode(activeCh.id, state.activeNodeId);
+              if (nd && Math.hypot(mapState.x - nd.x, mapState.y - nd.y) <= 48) {
+                MapExplorer.stepBackFromNode(nd);
+              }
+            } else if (!CampaignEngine.isNodeChapter() && !mapState.bossCleared && Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 14) {
               mapState.x = MAP_CONFIG.bossGate.retreatX;
               mapState.y = MAP_CONFIG.bossGate.retreatY;
               mapState.facing = -1;
@@ -11855,7 +12701,7 @@
             enterMapPhase({
               grantSafe: true,
               saveNow: true,
-              announce: '成功撤回蛇甘平原！獲得 5 秒／8 步安全緩衝。'
+              announce: `成功撤回【${mapLabel}】！獲得 5 秒／8 步安全緩衝。`
             });
           } else {
             initNewBattle(true);
@@ -12001,7 +12847,7 @@
 
     function renderDuelDots(container, wins) {
       const needed = DUEL_CONFIG.winsNeeded;
-      let html = '';
+      let html = '<span class="duel-win-label">勝</span>';
       for (let i = 0; i < needed; i += 1) {
         html += `<span class="duel-win-dot ${i < wins ? 'on' : ''}"></span>`;
       }
@@ -12129,6 +12975,29 @@
       }
     }
 
+    function canCancelDuel() {
+      if (!duelState.active || duelState.locked || duelState.finished) return false;
+      if (duelState.mode === 'pvp') return true;
+      return duelState.round === 1 && !duelState.lastResult && duelState.playerWins === 0 && duelState.enemyWins === 0;
+    }
+
+    function cancelDuelModal() {
+      if (!canCancelDuel()) return false;
+      const wasBattle = duelState.mode === 'battle';
+      RetroSFX.click();
+      if (wasBattle) {
+        duelState.usedCount = Math.max(0, duelState.usedCount - 1);
+      }
+      if (DOM.duelDialog && DOM.duelDialog.open) DOM.duelDialog.close();
+      resetDuelState(false);
+      RetroSFX.setBgmMode(state.gamePhase === 'map' ? 'map' : state.gamePhase === 'battle' ? 'battle' : 'none');
+      if (wasBattle) {
+        updateCommandButtons();
+        addLog('已取消一騎討，保留本場單挑次數。', 'sys');
+      }
+      return true;
+    }
+
     function renderDuelModal() {
       if (!duelState.active) return;
       const { challenger, target } = getDuelFighters();
@@ -12136,6 +13005,8 @@
 
       const isPvp = duelState.mode === 'pvp';
       const enemyBossSig = !isPvp ? resolveBossVisual(target) : null;
+      const allyStrVal = Number.isFinite(duelState.challengerStr) ? duelState.challengerStr : challenger.str;
+      const enemyStrVal = Number.isFinite(duelState.targetStr) ? duelState.targetStr : target.str;
       if (DOM.duelTitle) DOM.duelTitle.textContent = isPvp ? '⚔ 雙人一騎討' : '⚔ 一騎討';
       if (DOM.duelAllyRoleTag) DOM.duelAllyRoleTag.textContent = isPvp ? '1P' : '我將';
       if (DOM.duelEnemyRoleTag) {
@@ -12147,45 +13018,55 @@
       }
 
       DOM.duelRoundTag.textContent = duelState.finished
-        ? '勝負已分'
+        ? (duelState.koWin ? 'KO 決勝' : '勝負已分')
         : `第 ${duelState.round} / ${duelState.maxRounds} 合`;
-      DOM.duelScorePill.textContent = isPvp
+      const baseScore = isPvp
         ? `1P ${duelState.playerWins} : ${duelState.enemyWins} 2P`
         : `我 ${duelState.playerWins} : ${duelState.enemyWins} 敵`;
+      DOM.duelScorePill.textContent = duelState.finished && duelState.koWin
+        ? `KO決勝｜${baseScore}`
+        : baseScore;
+      if (DOM.btnDuelCancel) {
+        const allowCancel = canCancelDuel();
+        DOM.btnDuelCancel.classList.toggle('hidden', !allowCancel);
+        DOM.btnDuelCancel.textContent = isPvp ? '✕ 結束' : '✕ 取消';
+        DOM.btnDuelCancel.title = isPvp ? '結束雙人單挑並返回' : '出招前可取消一騎討（不扣次數）';
+      }
 
       syncDuelEnemyAvatar(target);
       DOM.duelEnemyName.textContent = target.name;
-      DOM.duelEnemyStr.textContent = `武 ${target.str}`;
+      DOM.duelEnemyStr.textContent = `武 ${enemyStrVal}`;
       renderDuelDots(DOM.duelEnemyDots, duelState.enemyWins);
       renderDuelHpBar(DOM.duelEnemyHpFill, DOM.duelEnemyHpText, duelState.enemyHp, duelState.enemyMaxHp);
 
       syncDuelAllyAvatar(challenger);
       DOM.duelAllyName.textContent = challenger.name;
-      DOM.duelAllyStr.textContent = `武 ${challenger.str}`;
+      DOM.duelAllyStr.textContent = `武 ${allyStrVal}`;
       renderDuelDots(DOM.duelAllyDots, duelState.playerWins);
       renderDuelHpBar(DOM.duelAllyHpFill, DOM.duelAllyHpText, duelState.playerHp, duelState.playerMaxHp);
 
       const enemyMoveObj = duelState.lastEnemyMove ? getDuelMove(duelState.lastEnemyMove) : null;
       const allyMoveObj = duelState.lastPlayerMove ? getDuelMove(duelState.lastPlayerMove) : null;
 
-      DOM.duelEnemyMove.textContent = enemyMoveObj ? enemyMoveObj.name : '待命';
+      DOM.duelEnemyMove.textContent = enemyMoveObj ? `上一合：${enemyMoveObj.name}` : '待命';
       DOM.duelEnemyMove.className = `duel-move-badge ${enemyMoveObj ? enemyMoveObj.id : ''}`;
-      DOM.duelAllyMove.textContent = allyMoveObj ? allyMoveObj.name : '待命';
+      DOM.duelAllyMove.textContent = allyMoveObj ? `上一合：${allyMoveObj.name}` : '待命';
       DOM.duelAllyMove.className = `duel-move-badge ${allyMoveObj ? allyMoveObj.id : ''}`;
 
       DOM.duelEnemyQuote.textContent = duelState.enemyQuote;
       DOM.duelAllyQuote.textContent = duelState.allyQuote;
 
       if (duelState.finished) {
+        const koNote = duelState.koWin ? '（兵力歸零 KO）' : '';
         if (duelState.winner === 'player') {
           DOM.duelClashBadge.textContent = isPvp
-            ? `★ 1P ${challenger.name} 獲勝！`
-            : `★ 一騎討勝利！${challenger.name} 技壓 ${target.name}！`;
+            ? `★ 1P ${challenger.name} 獲勝${koNote}！`
+            : `★ 一騎討勝利${koNote}！${challenger.name} 擊潰 ${target.name}！`;
           DOM.duelClashBadge.className = 'duel-clash-badge win';
         } else if (duelState.winner === 'enemy') {
           DOM.duelClashBadge.textContent = isPvp
-            ? `★ 2P ${target.name} 獲勝！`
-            : `✕ 一騎討敗陣！${challenger.name} 不敵 ${target.name}…`;
+            ? `★ 2P ${target.name} 獲勝${koNote}！`
+            : `✕ 一騎討敗陣${koNote}！${challenger.name} 不敵 ${target.name}…`;
           DOM.duelClashBadge.className = 'duel-clash-badge lose';
         } else {
           DOM.duelClashBadge.textContent = `＝ 旗鼓相當！雙方各退一步，平手收場`;
@@ -12207,7 +13088,7 @@
         DOM.duelClashBadge.textContent = `兵刃相交！【${allyMoveObj.name}】對撞，雙方互損！`;
         DOM.duelClashBadge.className = 'duel-clash-badge draw';
       } else {
-        DOM.duelClashBadge.textContent = '請擇一招式・先勝兩合或兵力歸零決勝';
+        DOM.duelClashBadge.textContent = '請擇一招式（出招前可按右上取消）・先勝兩合或歸零決勝';
         DOM.duelClashBadge.className = 'duel-clash-badge';
       }
 
@@ -12238,6 +13119,9 @@
       duelState.pvpP2Unit = null;
       duelState.challengerId = challenger.id;
       duelState.targetId = target.id;
+      duelState.challengerStr = challenger.str;
+      duelState.targetStr = target.str;
+      duelState.koWin = false;
       duelState.round = 1;
       duelState.maxRounds = DUEL_CONFIG.maxRounds;
       duelState.playerWins = 0;
@@ -12258,7 +13142,7 @@
       duelState.enemyQuote = DUEL_CONFIG.lines.open.enemy[target.id] || DUEL_CONFIG.lines.open.enemy.default;
       prepareDuelTelegraph();
 
-      pushDuelLog(`一騎討開戰！${challenger.name}（武${challenger.str}）單挑 ${target.name}（武${target.str}）！`, 'sys');
+      pushDuelLog(`一騎討開戰！${challenger.name}（武${duelState.challengerStr}）單挑 ${target.name}（武${duelState.targetStr}）！出招前可按右上取消。`, 'sys');
       RetroSFX.setBgmMode('duel', { triggerGong: true });
 
       updateCommandButtons();
@@ -12279,6 +13163,9 @@
       duelState.pvpP1Move = null;
       duelState.pvpP1Unit = { ...base1, hp: 600, maxHp: 600 };
       duelState.pvpP2Unit = { ...base2, hp: 600, maxHp: 600 };
+      duelState.challengerStr = base1.str;
+      duelState.targetStr = base2.str;
+      duelState.koWin = false;
       duelState.telegraphMove = null;
       duelState.challengerId = base1.id;
       duelState.targetId = base2.id;
@@ -12300,7 +13187,7 @@
       duelState.allyQuote = V2_CONFIG.codexBios[base1.id]?.quote || '「1P 參戰！」';
       duelState.enemyQuote = V2_CONFIG.codexBios[base2.id]?.quote || '「2P 接招！」';
 
-      pushDuelLog(`雙人熱座單挑開始！1P【${base1.name}】vs 2P【${base2.name}】！`, 'sys');
+      pushDuelLog(`雙人熱座單挑開始！[1P]${base1.name}（武${base1.str}）vs [2P]${base2.name}（武${base2.str}）！`, 'sys');
       RetroSFX.setBgmMode('duel', { triggerGong: true });
       renderDuelModal();
       if (!DOM.duelDialog.open) DOM.duelDialog.showModal();
@@ -12313,9 +13200,14 @@
 
       const { challenger, target } = getDuelFighters();
       if (!challenger || !target) return;
+      const isPvp = duelState.mode === 'pvp';
+      const allyTag = isPvp ? `[1P]${challenger.name}` : challenger.name;
+      const enemyTag = isPvp ? `[2P]${target.name}` : target.name;
+      const allyStr = Number.isFinite(duelState.challengerStr) ? duelState.challengerStr : challenger.str;
+      const enemyStr = Number.isFinite(duelState.targetStr) ? duelState.targetStr : target.str;
 
       // 雙人熱座模式：1P 選完後先切交接遮罩，並設 450ms 防連點保護，等 2P 接手選完再同時開牌！
-      if (duelState.mode === 'pvp') {
+      if (isPvp) {
         if (duelState.pvpStage === 'p1') {
           RetroSFX.click();
           duelState.pvpP1Move = moveId;
@@ -12325,11 +13217,11 @@
             duelState._passArmTimer = null;
           }
           if (DOM.duelPassBadge) DOM.duelPassBadge.textContent = `🤝 第 ${duelState.round} 合・親子／好友交接`;
-          if (DOM.duelPassTitle) DOM.duelPassTitle.textContent = `🔒 1P ${challenger.name} 已密選招式！`;
+          if (DOM.duelPassTitle) DOM.duelPassTitle.textContent = `[密] 1P ${challenger.name} 已密選招式！`;
           if (DOM.duelPassDesc) DOM.duelPassDesc.textContent = `請把畫面交給 2P（${target.name}），別偷看喔！準備好後按下按鈕出招！`;
           if (DOM.btnDuelPassReady) {
             DOM.btnDuelPassReady.disabled = true;
-            DOM.btnDuelPassReady.textContent = `🔒 交接中・請遞給 2P（${target.name}）…`;
+            DOM.btnDuelPassReady.textContent = `請遞給 2P（${target.name}）…`;
             duelState._passArmTimer = setTimeout(() => {
               duelState._passArmTimer = null;
               if (duelState.active && duelState.mode === 'pvp' && duelState.pvpStage === 'pass' && DOM.btnDuelPassReady) {
@@ -12348,8 +13240,8 @@
       duelState.locked = true;
       renderDuelControls();
 
-      const playerMove = getDuelMove(duelState.mode === 'pvp' ? duelState.pvpP1Move : moveId);
-      const enemyMove = duelState.mode === 'pvp'
+      const playerMove = getDuelMove(isPvp ? duelState.pvpP1Move : moveId);
+      const enemyMove = isPvp
         ? getDuelMove(moveId)
         : (duelState.telegraphMove || pickDuelEnemyMove());
       const mult = DUEL_CONFIG.multipliers;
@@ -12358,8 +13250,8 @@
       if (playerMove.beats === enemyMove.id) outcome = 'player';
       else if (enemyMove.beats === playerMove.id) outcome = 'enemy';
 
-      const allyMod = 1 + clamp((challenger.str - target.str) * mult.strDiffWeight, -mult.strDiffClamp, mult.strDiffClamp);
-      const enemyMod = 1 + clamp((target.str - challenger.str) * mult.strDiffWeight, -mult.strDiffClamp, mult.strDiffClamp);
+      const allyMod = 1 + clamp((allyStr - enemyStr) * mult.strDiffWeight, -mult.strDiffClamp, mult.strDiffClamp);
+      const enemyMod = 1 + clamp((enemyStr - allyStr) * mult.strDiffWeight, -mult.strDiffClamp, mult.strDiffClamp);
       const variance = randRange(mult.varianceMin, mult.varianceMax);
       const diff = getDifficultyCfg();
 
@@ -12367,7 +13259,7 @@
       let playerDmg = 0;
 
       if (outcome === 'player') {
-        enemyDmg = Math.max(mult.minWinDamage, Math.round(challenger.str * mult.baseDamageScale * allyMod * mult.win * variance));
+        enemyDmg = Math.max(mult.minWinDamage, Math.round(allyStr * mult.baseDamageScale * allyMod * mult.win * variance));
         duelState.enemyHp = Math.max(0, duelState.enemyHp - enemyDmg);
         duelState.playerWins += 1;
         RetroSFX.playDuelStrike(playerMove.id, 'player');
@@ -12379,12 +13271,12 @@
         if (duelSprites.ally && !duelSprites.ally.destroyed) duelSprites.ally.setAnimState('attack');
         if (duelSprites.enemy && !duelSprites.enemy.destroyed) duelSprites.enemy.setAnimState('hit');
         pushDuelLog(
-          `第${duelState.round}合：${challenger.name}【${playerMove.name}】破【${enemyMove.name}】，${target.name} -${enemyDmg} 兵力！`,
+          `第${duelState.round}合：${allyTag}【${playerMove.name}】破【${enemyMove.name}】，${enemyTag} -${enemyDmg} 兵力！`,
           'win'
         );
       } else if (outcome === 'enemy') {
         const dmgScale = duelState.mode === 'battle' ? diff.enemyDmgMult : 1;
-        playerDmg = Math.max(mult.minWinDamage, Math.round(target.str * mult.baseDamageScale * enemyMod * mult.win * variance * dmgScale));
+        playerDmg = Math.max(mult.minWinDamage, Math.round(enemyStr * mult.baseDamageScale * enemyMod * mult.win * variance * dmgScale));
         duelState.playerHp = Math.max(0, duelState.playerHp - playerDmg);
         duelState.enemyWins += 1;
         RetroSFX.playDuelStrike(enemyMove.id, 'enemy');
@@ -12395,12 +13287,12 @@
         if (duelSprites.ally && !duelSprites.ally.destroyed) duelSprites.ally.setAnimState('hit');
         if (duelSprites.enemy && !duelSprites.enemy.destroyed) duelSprites.enemy.setAnimState('attack');
         pushDuelLog(
-          `第${duelState.round}合：${target.name}【${enemyMove.name}】壓制【${playerMove.name}】，${challenger.name} -${playerDmg} 兵力！`,
+          `第${duelState.round}合：${enemyTag}【${enemyMove.name}】壓制【${playerMove.name}】，${allyTag} -${playerDmg} 兵力！`,
           'lose'
         );
       } else {
-        enemyDmg = Math.max(mult.minDrawDamage, Math.round(challenger.str * mult.baseDamageScale * mult.draw * variance));
-        playerDmg = Math.max(mult.minDrawDamage, Math.round(target.str * mult.baseDamageScale * mult.draw * variance));
+        enemyDmg = Math.max(mult.minDrawDamage, Math.round(allyStr * mult.baseDamageScale * mult.draw * variance));
+        playerDmg = Math.max(mult.minDrawDamage, Math.round(enemyStr * mult.baseDamageScale * mult.draw * variance));
         duelState.enemyHp = Math.max(0, duelState.enemyHp - enemyDmg);
         duelState.playerHp = Math.max(0, duelState.playerHp - playerDmg);
         RetroSFX.playDuelStrike(playerMove.id, 'draw');
@@ -12419,7 +13311,7 @@
           }
         }, 210);
         pushDuelLog(
-          `第${duelState.round}合：雙方皆使【${playerMove.name}】硬碰！${target.name} -${enemyDmg}／${challenger.name} -${playerDmg}`,
+          `第${duelState.round}合：雙方皆使【${playerMove.name}】硬碰！${enemyTag} -${enemyDmg}／${allyTag} -${playerDmg}`,
           'draw'
         );
       }
@@ -12441,28 +13333,31 @@
 
       if (enemyKo || playerKo || reachedWinCap || reachedMaxRound) {
         let winner = 'draw';
-        if (enemyKo && !playerKo) winner = 'player';
-        else if (playerKo && !enemyKo) winner = 'enemy';
+        let koWin = false;
+        if (enemyKo && !playerKo) { winner = 'player'; koWin = true; }
+        else if (playerKo && !enemyKo) { winner = 'enemy'; koWin = true; }
         else if (enemyKo && playerKo) winner = 'draw';
         else if (duelState.playerWins > duelState.enemyWins) winner = 'player';
         else if (duelState.enemyWins > duelState.playerWins) winner = 'enemy';
 
         duelState.finished = true;
         duelState.winner = winner;
+        duelState.koWin = koWin;
         duelState.locked = false;
 
         // 單挑結算觸發收尾鑼，再依勝負銜接短樂句
         RetroSFX.playDuelStrike('finish', winner);
 
+        const koText = koWin ? '（兵力歸零 KO）' : '';
         if (winner === 'player') {
           duelState.allyQuote = DUEL_CONFIG.lines.finish.playerWin.ally;
           duelState.enemyQuote = DUEL_CONFIG.lines.finish.playerWin.enemy;
-          pushDuelLog(`【結算】${challenger.name} 勝出！氣勢如虹！`, 'win');
+          pushDuelLog(`【結算】${allyTag} 勝出${koText}！氣勢如虹！`, 'win');
           RetroSFX.victory(0.28);
         } else if (winner === 'enemy') {
           duelState.allyQuote = DUEL_CONFIG.lines.finish.enemyWin.ally;
           duelState.enemyQuote = DUEL_CONFIG.lines.finish.enemyWin.enemy;
-          pushDuelLog(`【結算】${target.name} 佔得上風！`, 'lose');
+          pushDuelLog(`【結算】${enemyTag} 佔得上風${koText}！`, 'lose');
           RetroSFX.defeat(0.28);
         } else {
           duelState.allyQuote = DUEL_CONFIG.lines.finish.draw.ally;
@@ -12524,6 +13419,12 @@
         if (winner === 'player') {
           challenger.hp = clamp(duelEndAllyHp + reward.challengerHpDelta, 1, challenger.maxHp);
           target.hp = clamp(duelEndEnemyHp + reward.targetHpDelta, 0, target.maxHp);
+          if (target.bossShieldActive) {
+            target.bossShieldActive = false;
+            target.bossShieldHitsLeft = 0;
+            target.bossShieldBrokenRound = state.round;
+            addLog(`💥 【一騎討破盾】${challenger.name} 單挑勝出，直接擊碎 ${target.name} 的鐵壁護盾！`, 'crit');
+          }
         } else if (winner === 'enemy') {
           challenger.hp = clamp(duelEndAllyHp + reward.challengerHpDelta, 0, challenger.maxHp);
           target.hp = clamp(duelEndEnemyHp + reward.targetHpDelta, 1, target.maxHp);
@@ -12546,6 +13447,7 @@
           state.enemies.forEach((e) => {
             if (e.hp > 0) adjustMorale(e, -GAME_CONFIG.combat.moraleLossOnAllyFall);
           });
+          handleBossFallCollapse(target);
           ensureValidLockedTarget();
         }
         if (challenger.hp === 0) {
@@ -12639,6 +13541,7 @@
           if (!liveUnit || liveUnit.hp <= 0) return;
           state.lockedTargetId = unitId;
           RetroSFX.target();
+          BattleTutorial.onTargetSelected();
           renderUnitsStateOnly();
           updateHeaderAndHints();
           updateCommandButtons();
@@ -12764,11 +13667,25 @@
       const activeAlly = state.phase === 'player' ? getActiveAlly() : null;
       const isActing = unit.side === 'ally' && !isDead && activeAlly && activeAlly.id === unit.id;
       const isActed = unit.side === 'ally' && !isDead && state.actedAllyIds.includes(unit.id);
+      const isShielded = unit.side === 'enemy' && !isDead && Boolean(unit.bossShieldActive);
+      const isRouting = unit.side === 'enemy' && !isDead && Boolean(unit.isRouting);
 
       row.classList.toggle('is-dead', isDead);
       row.classList.toggle('is-locked', isLocked);
       row.classList.toggle('is-acting', Boolean(isActing));
       row.classList.toggle('is-acted', isActed);
+      row.classList.toggle('is-boss-shielded', isShielded);
+
+      const bossPill = row.querySelector('.boss-corner-pill');
+      if (bossPill && unit.side === 'enemy') {
+        const bossSig = resolveBossVisual(unit);
+        const baseTag = bossSig ? bossSig.cornerTag : '守將';
+        bossPill.classList.toggle('is-shield-on', isShielded);
+        bossPill.textContent = isShielded ? '🛡盾' : baseTag;
+        bossPill.title = isShielded
+          ? `${baseTag}・鐵壁護盾啟動中（剩 ${unit.bossShieldHitsLeft || 1} 擊破盾・減傷 45%）`
+          : (bossSig ? bossSig.unitClass : '守將');
+      }
 
       const cursorEl = row.querySelector('.unit-cursor');
       cursorEl.textContent = isDead ? '✕' : isLocked ? '◎' : isActing ? '▶' : isActed ? '✓' : '';
@@ -12781,11 +13698,19 @@
       row.querySelector('.hp-text').textContent = `${unit.hp}/${unit.maxHp}`;
 
       const moraleEl = row.querySelector('.morale-badge');
-      const isHighM = !isDead && unit.morale >= GAME_CONFIG.combat.chargeMoraleThreshold;
-      const isLowM = !isDead && unit.morale < GAME_CONFIG.combat.lowMoraleThreshold;
+      const isHighM = !isDead && !isRouting && unit.morale >= GAME_CONFIG.combat.chargeMoraleThreshold;
+      const isLowM = !isDead && (isRouting || unit.morale < GAME_CONFIG.combat.lowMoraleThreshold);
       moraleEl.classList.toggle('high', isHighM);
       moraleEl.classList.toggle('low', isLowM);
-      moraleEl.textContent = isHighM ? `★${unit.morale}` : isLowM ? `▼${unit.morale}` : `士${unit.morale}`;
+      moraleEl.classList.toggle('is-routing', isRouting);
+      moraleEl.textContent = isRouting ? `士${unit.morale}潰` : isHighM ? `士${unit.morale}★` : isLowM ? `士${unit.morale}▼` : `士${unit.morale}`;
+      moraleEl.title = isRouting
+        ? '敵將陣亡、軍心潰散！即將投降'
+        : isHighM
+          ? '高昂士氣（≥80）：普攻機率觸發 1.4 倍突擊！'
+          : isLowM
+            ? '士氣低落（<40）：普攻傷害下降'
+            : '士氣值：達 80（★）觸發突擊，低於 40（▼）降傷';
     }
 
     function renderUnitsStateOnly() {
@@ -12797,6 +13722,10 @@
       const form = getFormation();
       const locked = ensureValidLockedTarget();
       const activeAlly = getActiveAlly();
+      const activeCh = CampaignEngine.getActiveChapter();
+      const enemyFaction = (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
+        ? CampaignEngine.getEnemyFactionLabel()
+        : '魏軍';
 
       DOM.hudGameTitle.textContent = GAME_CONFIG.stage.gameTitle;
       DOM.hudStage.textContent =
@@ -12811,6 +13740,16 @@
       DOM.hudStrategist.textContent = GAME_CONFIG.strategist.shortName;
       DOM.hudSpVal.textContent = `SP ${state.sp}/${state.maxSp}`;
 
+      if (DOM.enemyPanelTitle) {
+        DOM.enemyPanelTitle.textContent = `${enemyFaction}（點選鎖定）`;
+      }
+      if (DOM.btnToMap && activeCh) {
+        DOM.btnToMap.title = `返回${activeCh.mapTitle}地圖`;
+      }
+      if (DOM.btnResultRestart && activeCh) {
+        DOM.btnResultRestart.textContent = `再戰${activeCh.mapTitle}`;
+      }
+
       DOM.enemyCountTag.textContent = `${getLiving(state.enemies).length}/${state.enemies.length}`;
       DOM.allyCountTag.textContent = `${getLiving(state.allies).length}/${state.allies.length}`;
 
@@ -12819,7 +13758,7 @@
       DOM.formationMiniGrid.innerHTML = form.dots.map((d) => `<span class="f-dot ${d ? 'on' : ''}"></span>`).join('');
 
       DOM.centerTurnPill.textContent =
-        state.phase === 'enemy' ? '魏軍進攻中' :
+        state.phase === 'enemy' ? `${enemyFaction}進攻中` :
         state.phase === 'victory' ? '我軍大勝' :
         state.phase === 'defeat' ? '全軍撤退' :
         activeAlly ? `輪到：${activeAlly.name}` : '結算中';
@@ -13654,7 +14593,30 @@
         }
       }
 
-      function openBossConfirm() {
+      function getDistanceToTargetGate(explicitNode = null) {
+        if (CampaignEngine.isNodeChapter()) {
+          const activeCh = CampaignEngine.getActiveChapter();
+          const nd = explicitNode || CampaignEngine.getNextNode(activeCh.id) || CampaignEngine.getFinalNode(activeCh.id);
+          if (!nd) return { dist: 0, steps: 0, isRemote: false, targetLabel: activeCh.shortTitle };
+          const dist = Math.hypot(mapState.x - nd.x, mapState.y - nd.y);
+          return {
+            dist,
+            steps: Math.max(1, Math.round(dist / MAP_CONFIG.trailSpacingPx)),
+            isRemote: dist > 130,
+            targetLabel: nd.label
+          };
+        }
+        const bg = MAP_CONFIG.bossGate;
+        const dist = Math.hypot(mapState.x - bg.bossX, mapState.y - bg.bossY);
+        return {
+          dist,
+          steps: Math.max(1, Math.round(dist / MAP_CONFIG.trailSpacingPx)),
+          isRemote: dist > 130,
+          targetLabel: '東北隘口'
+        };
+      }
+
+      function openBossConfirm(options = {}) {
         if (!DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
         bossDialogMode = 'boss';
         pendingChapterNode = null;
@@ -13665,12 +14627,24 @@
 
         const aliveCount = getLiving(state.allies).length;
         const leader = getMapLeaderUnit();
-        DOM.bossConfirmTitle.textContent = '終點隘口守將・縛虎申';
-        DOM.bossConfirmQuote.textContent = DUEL_CONFIG.lines.open.enemy.bakukoshin;
-        DOM.bossConfirmDesc.textContent =
-          `領隊「${leader.name}」率領 ${aliveCount}/${state.allies.length} 名將士抵達隘口！前方為縛虎申＋魏軍主力（4 護衛），擊敗後即打通蛇甘平原並開啟後方「王騎令旗金箱」！是否立即開戰？`;
+        const chestCount = Array.isArray(mapState.openedChests) ? mapState.openedChests.length : 0;
+        const totalChests = (MAP_CONFIG.chests || []).length;
+        const gateInfo = getDistanceToTargetGate();
+        const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
 
-        applyBossConfirmVisual(BOSS_VISUAL_SIGNATURES.bakukoshin, '迎戰縛虎申！', false);
+        DOM.bossConfirmTitle.textContent = isRemote
+          ? '快速決戰・終點隘口守將縛虎申'
+          : '終點隘口守將・縛虎申';
+        DOM.bossConfirmQuote.textContent = DUEL_CONFIG.lines.open.enemy.bakukoshin;
+        DOM.bossConfirmDesc.textContent = isRemote
+          ? `⚠ 快速決戰提醒：目前距東北隘口約 ${gateInfo.steps} 步，立即開戰將跳過沿途探索與未開寶箱（已開 ${chestCount}/${totalChests}）！亦可按「暫緩」自行行軍尋寶後迎戰。🛡 守將首回合持有鐵壁護盾！`
+          : `隘口條件：擊敗縛虎申打通蛇甘平原並開啟後方「王騎令旗金箱」（建議 Lv.1・已開寶箱 ${chestCount}/${totalChests}｜領隊「${leader.name}」${aliveCount}/${state.allies.length} 人）。🛡 守將首回合持有鐵壁護盾，善用火計／一騎討破盾！`;
+
+        applyBossConfirmVisual(
+          BOSS_VISUAL_SIGNATURES.bakukoshin,
+          isRemote ? '快速開戰（跳過探索）' : '迎戰縛虎申！',
+          false
+        );
         DOM.bossConfirmDialog.returnValue = '';
         DOM.bossConfirmDialog.showModal();
       }
@@ -13687,7 +14661,7 @@
         DOM.bossConfirmTitle.textContent = '二番戰・魏軍精銳本陣突襲';
         DOM.bossConfirmQuote.textContent = '「縛虎申敗了？哼，讓魏軍精銳旗本領教飛信隊的斤兩！」';
         DOM.bossConfirmDesc.textContent =
-          '高難度追加戰役：縛虎申精銳再臨（兵力 +25%、武力 +6）！獲勝可獲得大量軍功並解鎖「🐉 天下大將軍」勳章！是否出戰？';
+          '高難度追加戰役（建議 Lv.2+）：縛虎申精銳再臨（兵力 +25%、武力 +6、鐵壁護盾）！獲勝可獲得大量軍功並解鎖「🐉 天下大將軍」勳章！是否出戰？';
 
         applyBossConfirmVisual(BOSS_VISUAL_SIGNATURES.bakukoshin_elite, '迎戰精銳旗本！', false);
         DOM.bossConfirmDialog.returnValue = '';
@@ -13708,9 +14682,14 @@
         if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) mapState.trail.length = MAP_CONFIG.maxTrailPoints;
       }
 
-      function openChapterNodeConfirm(node) {
+      function openChapterNodeConfirm(node, options = {}) {
         if (!node || !DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
         const activeCh = CampaignEngine.getActiveChapter();
+        const rank = getCurrentRank();
+        const totalNodes = (activeCh.nodes || []).length;
+        const nodeIdx = Math.max(1, (activeCh.nodes || []).findIndex((n) => n.id === node.id) + 1);
+        const gateInfo = getDistanceToTargetGate(node);
+        const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
         bossDialogMode = 'chapter_node';
         pendingChapterNode = node;
         mapRuntime.moveTarget = null;
@@ -13718,18 +14697,25 @@
         mapRuntime.dpadDirs.clear();
         mapRuntime.isMoving = false;
 
-        DOM.bossConfirmTitle.textContent = node.bossTitle || `${activeCh.shortTitle}・${node.label}`;
+        const baseTitle = node.bossTitle || `${activeCh.shortTitle}・${node.label}`;
+        DOM.bossConfirmTitle.textContent = isRemote ? `快速攻關・${baseTitle}` : baseTitle;
         DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
-        DOM.bossConfirmDesc.textContent = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
+        const baseDesc = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
+        DOM.bossConfirmDesc.textContent = isRemote
+          ? `⚠ 快速決戰提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍探索！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）🛡 守將首回合持有鐵壁護盾！`
+          : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc} 🛡 守將首回合持有鐵壁護盾！`;
 
         const isDual = node.type === 'dual_battle' && Array.isArray(node.waves) && node.waves.length > 1;
         const flagshipSig = isDual
           ? (resolveBossVisual(node, 1) || resolveBossVisual(node, 0))
           : resolveBossVisual(node, 0);
         const leadName = isDual ? node.waves[1].bossName : (node.bossName || node.label);
+        const fightLabel = isRemote
+          ? (isDual ? '快速開戰（雙連戰）' : '快速開戰（跳過探索）')
+          : (isDual ? `迎戰雙連戰・${leadName}！` : `迎戰${leadName}！`);
         applyBossConfirmVisual(
           flagshipSig,
-          isDual ? `迎戰雙連戰・${leadName}！` : `迎戰${leadName}！`,
+          fightLabel,
           isDual,
           isDual ? node.waves[0].bossName : '',
           isDual ? node.waves[1].bossName : ''
@@ -13937,7 +14923,14 @@
         if (nextZone !== prevZone) {
           if (nextZone === 'camp') showBanner('進入前進營地（安全區，可點擊休整）', 1700);
           else if (nextZone === 'tallgrass') showBanner('進入草叢地帶（魏軍伏兵出沒頻繁，留心寶箱！）', 1600);
-          else if (!CampaignEngine.isNodeChapter() && nextZone === 'boss_gate' && mapState.bossCleared) showBanner('東北隘口已由飛信隊攻克！別忘了後方金寶箱！', 1800);
+          else if (!CampaignEngine.isNodeChapter() && nextZone === 'boss_gate') {
+            showBanner(
+              mapState.bossCleared
+                ? '東北隘口已由飛信隊攻克！別忘了後方王騎令旗金箱！'
+                : '⚔ 抵達東北隘口！擊敗守將【縛虎申】即可打通隘口並開後方金箱！',
+              1900
+            );
+          }
           syncMapUi(true);
           scheduleSaveProgress(false, 'map', 250);
           mapRuntime.lastAutoSaveMs = nowMs;
@@ -13972,8 +14965,11 @@
             if (CampaignEngine.isNodeCleared(activeCh.id, nd.id)) continue;
             if (Math.hypot(mapState.x - nd.x, mapState.y - nd.y) <= 34) {
               if (!CampaignEngine.isNodeUnlocked(activeCh.id, nd.id)) {
-                const reqNode = CampaignEngine.getNode(activeCh.id, nd.requires[0]);
-                showBanner(`🔒 須先完成【${reqNode ? reqNode.label : '前置節點'}】才能挑戰【${nd.label}】！`, 2100);
+                const reqLabels = (nd.requires || [])
+                  .filter((rid) => !CampaignEngine.isNodeCleared(activeCh.id, rid))
+                  .map((rid) => CampaignEngine.getNode(activeCh.id, rid)?.label || rid)
+                  .join('、');
+                showBanner(`🔒 隘口條件：須先突破【${reqLabels || '前置節點'}】才可挑戰【${nd.label}】！`, 2300);
                 stepBackFromNode(nd);
                 return;
               }
@@ -14529,34 +15525,48 @@
 
         if (DOM.btnMapToBattle) {
           const canResume = state.hasActiveBattle && getLiving(state.enemies).length > 0 && getLiving(state.allies).length > 0;
+          const gateInfo = getDistanceToTargetGate();
           if (isNodeCh) {
+            const isRemoteBattle = Boolean(nextNode && nextNode.type !== 'puzzle' && gateInfo.isRemote);
             DOM.btnMapToBattle.textContent = canResume
               ? '續戰'
               : nextNode
-                ? (nextNode.type === 'puzzle' ? '機關' : '攻關')
+                ? (nextNode.type === 'puzzle' ? '機關' : (isRemoteBattle ? '速戰' : '攻關'))
                 : '重戰';
             DOM.btnMapToBattle.title = canResume
               ? '切回未完戰局'
               : nextNode
-                ? `立即前往【${nextNode.label}】`
+                ? (isRemoteBattle
+                    ? `快速決戰【${nextNode.label}】（跳過探索，距目標約 ${gateInfo.steps} 步）`
+                    : `立即前往【${nextNode.label}】`)
                 : `重戰【${activeCh.shortTitle}】最終決戰`;
           } else {
-            DOM.btnMapToBattle.textContent = canResume ? '續戰' : mapState.bossCleared ? '精銳' : '決戰';
-            DOM.btnMapToBattle.title = canResume ? '切回未完戰局' : mapState.bossCleared ? '挑戰二番戰：魏軍精銳本陣' : '開啟主戰場決戰';
+            const isRemoteBoss = !mapState.bossCleared && gateInfo.isRemote;
+            DOM.btnMapToBattle.textContent = canResume ? '續戰' : mapState.bossCleared ? '精銳' : (isRemoteBoss ? '速戰' : '迎戰');
+            DOM.btnMapToBattle.title = canResume
+              ? '切回未完戰局'
+              : mapState.bossCleared
+                ? '挑戰二番戰：魏軍精銳本陣'
+                : isRemoteBoss
+                  ? `快速決戰縛虎申（跳過探索，距東北隘口約 ${gateInfo.steps} 步）`
+                  : '迎戰東北隘口守將縛虎申';
           }
         }
 
         const chestCount = Array.isArray(mapState.openedChests) ? mapState.openedChests.length : 0;
         const totalChests = (MAP_CONFIG.chests || []).length;
+        const leader = getMapLeaderUnit();
+        const livingCount = getLiving(state.allies).length;
+        const rank = getCurrentRank();
         if (DOM.mapObjectiveChip) {
           if (isNodeCh) {
             DOM.mapObjectiveChip.textContent = nextNode
-              ? `目標：${nextNode.label}（${chProg.clearedNodes.length}/${totalNodes}）`
+              ? `目標：${nextNode.label}（${chProg.clearedNodes.length}/${totalNodes}・Lv.${activeCh.order}）`
               : `★ ${theme.clearTag}・暗寶 ${chProg.foundItems.length}/${totalItems}`;
           } else {
             DOM.mapObjectiveChip.textContent = mapState.bossCleared
               ? `★ 隘口已克・寶箱 ${chestCount}/${totalChests}（可挑戰精銳）`
-              : `目標：縛虎申・寶箱 ${chestCount}/${totalChests}`;
+              : `隘口：縛虎申（建議Lv.1・寶箱 ${chestCount}/${totalChests}）`;
           }
         }
 
@@ -14570,9 +15580,6 @@
           }
         }
 
-        const leader = getMapLeaderUnit();
-        const livingCount = getLiving(state.allies).length;
-        const rank = getCurrentRank();
         if (DOM.mapLeaderLabel && leader) DOM.mapLeaderLabel.textContent = `領隊：${leader.name}（Lv.${rank.lv} ${rank.title}）`;
         if (DOM.mapPartyCount) DOM.mapPartyCount.textContent = `隊 ${livingCount}/${state.allies.length}`;
 
@@ -14592,9 +15599,15 @@
           DOM.btnMapCampHeal.classList.toggle('hidden', !(zone === 'camp' && needsHeal));
         }
         if (DOM.mapHintText) {
-          DOM.mapHintText.textContent = isNodeCh
-            ? `點擊地圖／WASD 行軍・突破${activeCh.shortTitle} ${totalNodes} 節點`
-            : '點擊地圖／WASD 行軍・尋找金寶箱';
+          if (isNodeCh) {
+            DOM.mapHintText.textContent = nextNode
+              ? `隘口條件：依序破 1→${totalNodes} 節點（下關：${nextNode.label}・建議 Lv.${activeCh.order}）`
+              : `★ ${activeCh.shortTitle}已制霸・點左上標題可開「天下輿圖」切章`;
+          } else {
+            DOM.mapHintText.textContent = mapState.bossCleared
+              ? '隘口已通・點「精銳」挑戰二番戰或點左上標題切章'
+              : `隘口條件：擊敗東北縛虎申開啟後方金箱（寶箱 ${chestCount}/${totalChests}）`;
+          }
         }
       }
 
@@ -14724,21 +15737,26 @@
               }
             } else if (state.gamePhase === 'map' && bossDialogMode === 'chapter_node' && nodeTarget) {
               RetroSFX.click();
-              stepBackFromNode(nodeTarget);
+              if (Math.hypot(mapState.x - nodeTarget.x, mapState.y - nodeTarget.y) <= 56) {
+                stepBackFromNode(nodeTarget);
+              }
               syncMapUi(true);
               saveProgress(false);
               showBanner('暫緩攻關，可回營地休整或先查看戰役提示！', 1800);
             } else if (state.gamePhase === 'map' && bossDialogMode === 'boss') {
               RetroSFX.click();
-              mapState.x = MAP_CONFIG.bossGate.retreatX;
-              mapState.y = MAP_CONFIG.bossGate.retreatY;
-              mapState.facing = -1;
-              mapState.zone = getZoneAt(mapState.x, mapState.y);
-              mapState.trail.unshift({ x: mapState.x, y: mapState.y, facing: -1 });
-              if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+              const nearGate = Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 24;
+              if (nearGate) {
+                mapState.x = MAP_CONFIG.bossGate.retreatX;
+                mapState.y = MAP_CONFIG.bossGate.retreatY;
+                mapState.facing = -1;
+                mapState.zone = getZoneAt(mapState.x, mapState.y);
+                mapState.trail.unshift({ x: mapState.x, y: mapState.y, facing: -1 });
+                if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+              }
               syncMapUi(true);
               saveProgress(false);
-              showBanner('暫緩攻關，可回營地休整後再戰！', 1800);
+              showBanner('暫緩攻關，可繼續探索寶箱或回營地休整後再戰！', 1800);
             }
           });
         }
@@ -14773,6 +15791,7 @@
         resize,
         syncMapUi,
         campRest,
+        getDistanceToTargetGate,
         openBossConfirm,
         openEliteConfirm,
         openChapterNodeConfirm,
@@ -15167,6 +16186,8 @@
     function activateSecretCheat(source = 'konami') {
       const already = v2Progress.oukiUnlocked;
       v2Progress.oukiUnlocked = true;
+      v2Prefs.oukiEnabled = true;
+      saveV2Prefs();
       unlockSticker('secret_code', false);
       if (state.allies.length > 0) {
         ensureOukiInParty(true);
@@ -15175,6 +16196,9 @@
         state.items.rations = Math.max(state.items.rations || 0, 8);
       }
       saveV2Meta();
+      if (state.gamePhase === 'map' || (state.gamePhase === 'battle' && state.phase !== 'defeat')) {
+        saveProgress(false, state.phase === 'victory' ? 'map' : null);
+      }
       RetroSFX.secret();
       triggerHaptic([30, 30, 60]);
       if (state.gamePhase === 'battle') {
@@ -15222,10 +16246,10 @@
           title: '⚔ 貳、戰鬥、陣型與一騎討秘訣',
           html: `
             <ul style="margin:0;padding-left:18px;">
-              <li><strong>兵力即戰力</strong>：致敬《吞食天地 II》，兵力越高普攻越痛；士氣 ≥ 80 會觸發 1.4 倍<strong>突擊</strong>！</li>
+              <li><strong>兵力即戰力</strong>：致敬《吞食天地 II》，兵力越高普攻越痛；士氣 ≥ 80（士80★）會觸發 1.4 倍<strong>突擊</strong>！</li>
               <li><strong>一騎討猜拳</strong>：<strong>猛攻破守勢 ＞ 守勢剋突刺 ＞ 突刺剋猛攻</strong>（三戰兩勝）。</li>
               <li><strong>童子兵難度</strong>：開啟後敵傷減輕、戰後自動回血，單挑還會發光提示破招！</li>
-              <li><strong>AUTO / 2×</strong>：戰鬥畫面右上快捷鍵可隨時切換智慧自動戰與 2 倍速。</li>
+              <li><strong>AUTO / 2×</strong>：戰鬥畫面右上快捷鍵可隨時切換智慧自動戰與 2 倍速（每場新戰自動暫停 AUTO 防誤觸）。</li>
             </ul>`
         },
         {
@@ -15234,7 +16258,7 @@
             <ul style="margin:0;padding-left:18px;">
               <li><strong>雙人熱座單挑</strong>：標題點「⚔ 雙人單挑」，爸爸與孩子輪流密選招式，同機一決勝負！</li>
               <li><strong>CRT 映像管濾鏡</strong>：設定頁可在「經典 CRT / 濃彩 CRT / 純淨」三種畫面間切換。</li>
-              <li><strong>傳說秘技</strong>：鍵盤輸入 <code>↑↑↓↓←→←→BA</code>，或連點標題上方徽章 <strong>7 下</strong>，或在設定輸入 <code>OUKI</code>，即可召喚隱藏六大將軍【王騎】！</li>
+              <li><strong>傳說秘技</strong>：鍵盤輸入 <code>上 上 下 下 左 右 左 右 B A（▲▲▼▼◀▶◀▶BA）</code>，或連點標題上方徽章 <strong>7 下</strong>，或在設定輸入 <code>OUKI</code>，即可召喚隱藏六大將軍【王騎】（可在設定頁自由開關彩蛋模式）！</li>
             </ul>`
         }
       ];
@@ -15343,6 +16367,38 @@
       function renderSettings() {
         destroyCodexSprite();
         const pwCode = encodeRetroPassword();
+        const rank = getCurrentRank();
+        const oukiActive = isOukiActiveInParty();
+        const openedCh1 = Array.isArray(mapState.openedChests) ? mapState.openedChests.length : 0;
+        const foundHiddenNames = [];
+        CAMPAIGN_CHAPTERS.forEach((ch) => {
+          const prog = CampaignEngine.getProgress(ch.id);
+          (ch.hiddenItems || []).forEach((it) => {
+            if (prog.foundItems.includes(it.id)) foundHiddenNames.push(it.name);
+          });
+        });
+        const gearChips = [
+          `軍階 Lv.${rank.lv} ${rank.title}（全員武+${rank.strBonus}／兵+${rank.hpBonus}）`,
+          v2Progress.strBonusChest > 0
+            ? `⚔ 古秦鍛鋼劍匣（全員武+${v2Progress.strBonusChest}・生效中）`
+            : '⚔ 古秦鍛鋼劍匣（未取得・Ch.1 寶箱）',
+          v2Progress.speedBoots
+            ? '🐎 名馬赤兔駒鞍具（行軍移速 +18%・生效中）'
+            : '🐎 名馬赤兔駒鞍具（未取得・Ch.1 寶箱）',
+          `🎁 Ch.1 寶箱 ${openedCh1}/4 ｜ 全戰役暗寶 ${foundHiddenNames.length} 件${foundHiddenNames.length > 0 ? `（${MuseCopy.truncate(foundHiddenNames.join('、'), 32, 'truncate_ellipsis')}）` : ''}`
+        ];
+        const oukiToggleHtml = v2Progress.oukiUnlocked ? `
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" style="color:var(--accent-gold);">👑 彩蛋模式：王騎參戰</div>
+              <div class="setting-sub">關閉可恢復標準 5 人平衡編制（隨時可再開啟）</div>
+            </div>
+            <div class="seg-group" id="seg-ouki-toggle">
+              <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true">開（6人）</button>
+              <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false">關（5人）</button>
+            </div>
+          </div>` : '';
+
         DOM.hubBody.innerHTML = `
           <div class="setting-row">
             <div><div class="setting-label">遊戲難度</div><div class="setting-sub">童子兵附單挑發光提示與戰後回血</div></div>
@@ -15351,6 +16407,11 @@
               <button type="button" class="seg-btn ${v2Prefs.difficulty === 'normal' ? 'is-active' : ''}" data-val="normal">伍長</button>
               <button type="button" class="seg-btn ${v2Prefs.difficulty === 'hard' ? 'is-active' : ''}" data-val="hard">千人將</button>
             </div>
+          </div>
+          ${oukiToggleHtml}
+          <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+            <div class="setting-label" style="color:var(--accent-cyan);">🎒 裝備與軍功加成（已自動套用至全隊）</div>
+            <div class="setting-sub" style="line-height:1.45;color:var(--text-main);" id="hub-gear-summary">${gearChips.join('<br>')}</div>
           </div>
           <div class="setting-row">
             <div><div class="setting-label">懷舊 CRT 濾鏡</div><div class="setting-sub">紅白機掃描線與暗角層次</div></div>
@@ -15391,10 +16452,11 @@
             </div>
           </div>
           <div class="setting-row">
-            <div><div class="setting-label">打擊震動回饋／效能計</div><div class="setting-sub">震動回饋與即時 FPS＋快取監測</div></div>
+            <div><div class="setting-label">震動／效能計／戰鬥教學</div><div class="setting-sub">回饋、FPS 監測與 3 步新手戰鬥導引</div></div>
             <div class="seg-group">
               <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">震動 ${v2Prefs.haptics ? '開' : '關'}</button>
               <button type="button" class="seg-btn ${v2Prefs.showFps ? 'is-active' : ''}" id="btn-tog-fps">FPS ${v2Prefs.showFps ? '開' : '關'}</button>
+              <button type="button" class="seg-btn ${!v2Prefs.battleTutorialDone ? 'is-active' : ''}" id="btn-reset-tut">${v2Prefs.battleTutorialDone ? '重看教學' : '教學開'}</button>
             </div>
           </div>
           <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -15427,6 +16489,17 @@
           });
         });
 
+        const segOuki = document.getElementById('seg-ouki-toggle');
+        if (segOuki) {
+          segOuki.addEventListener('click', (e) => {
+            const btn = e.target.closest('.seg-btn');
+            if (!btn) return;
+            RetroSFX.click();
+            syncOukiPartyToggle(btn.dataset.ouki === 'true');
+            renderSettings();
+          });
+        }
+
         const segAudioProf = document.getElementById('seg-audio-profile');
         if (segAudioProf) {
           segAudioProf.addEventListener('click', (e) => {
@@ -15442,6 +16515,8 @@
         if (btnH) btnH.addEventListener('click', () => { RetroSFX.click(); v2Prefs.haptics = !v2Prefs.haptics; saveV2Prefs(); renderSettings(); });
         const btnF = document.getElementById('btn-tog-fps');
         if (btnF) btnF.addEventListener('click', () => { RetroSFX.click(); v2Prefs.showFps = !v2Prefs.showFps; saveV2Prefs(); applyV2VisualPrefs(); renderSettings(); });
+        const btnTut = document.getElementById('btn-reset-tut');
+        if (btnTut) btnTut.addEventListener('click', () => { RetroSFX.click(); BattleTutorial.reset(); renderSettings(); });
 
         const inputPw = document.getElementById('input-pw-code');
         const msgEl = document.getElementById('pw-status-msg');
@@ -15749,27 +16824,24 @@
               const totalNodes = (ch.nodes || []).length;
               const clearedCount = prog.clearedNodes.length;
               const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
-              const statusTag = prog.cleared
-                ? '★ 已通關'
-                : isActive
-                  ? '● 進行中'
-                  : isPlayable
-                    ? '可出陣'
-                    : '骨架待開';
+              const meta = CampaignEngine.getChapterMetaBadge(ch.id);
+              const curLv = getCurrentRank().lv;
+              const lvWarn = !prog.cleared && curLv < meta.recLevel;
               const btnLabel = isActive ? '▶ 進地圖' : '▶ 切換章節';
               return `
                 <div class="campaign-card ${isActive ? 'is-active' : ''} ${isPlayable ? '' : 'is-roadmap'}" style="border-left:3px solid ${bossSig.frameColor};">
                   <div class="campaign-card-head">
-                    <span class="campaign-card-title">${MuseCopy.truncate(ch.title, 18, 'truncate_ellipsis')}</span>
-                    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                    <span class="campaign-card-title">${MuseCopy.truncate(ch.title, 16, 'truncate_ellipsis')}</span>
+                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      <span class="ch-lv-pill ${lvWarn ? 'is-warn' : ''}">${meta.levelTag}</span>
                       <span class="boss-corner-pill" style="--boss-frame:${bossSig.frameColor};">${bossSig.classIcon}${bossSig.cornerTag}</span>
-                      <span class="hud-tag">${statusTag}</span>
+                      <span class="hud-tag">${meta.statusTag}</span>
                       ${isPlayable
                         ? `<button type="button" class="seg-btn ${isActive ? 'is-active' : ''}" data-switch-ch="${ch.id}">${btnLabel}</button>`
                         : ''}
                     </div>
                   </div>
-                  <div class="campaign-card-meta">BOSS：${MuseCopy.truncate(ch.bossSummary, 34, 'truncate_ellipsis')}｜暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}｜節點 ${clearedCount}/${totalNodes}</div>
+                  <div class="campaign-card-meta">BOSS：${MuseCopy.truncate(ch.bossSummary, 32, 'truncate_ellipsis')}｜暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}｜節點 ${clearedCount}/${totalNodes}</div>
                   ${isPlayable && ch.id !== 'ch1' && (ch.nodes || []).length > 0 ? `
                     <div class="campaign-node-pills">
                       ${ch.nodes.map((nd) => {
@@ -15792,14 +16864,16 @@
           const ch = CampaignEngine.getChapter(selectedAtlasChId);
           const prog = CampaignEngine.getProgress(ch.id);
           const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
+          const meta = CampaignEngine.getChapterMetaBadge(ch.id);
           const ap = ch.atlasPos || { region: ch.terrain, lvTag: `Lv.${ch.order}` };
           const isCur = ch.id === campaignState.activeChapterId;
+          const curLv = getCurrentRank().lv;
           if (calloutEl) {
             calloutEl.style.setProperty('--atlas-accent', bossSig.frameColor);
             calloutEl.innerHTML = `
               <div class="world-atlas-callout-info">
-                <div class="world-atlas-callout-title">📍 ${ch.shortTitle}・${ap.region}（${ap.lvTag}）</div>
-                <div class="world-atlas-callout-sub">${bossSig.classIcon} ${bossSig.unitClass}【${bossSig.cornerTag}】｜節點 ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}</div>
+                <div class="world-atlas-callout-title">📍 ${ch.shortTitle}・${ap.region}（${meta.levelTag}・${meta.shortStatus}）</div>
+                <div class="world-atlas-callout-sub">${bossSig.classIcon} ${bossSig.unitClass}【${bossSig.cornerTag}】｜目前 Lv.${curLv}｜節點 ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}</div>
               </div>
               <button type="button" class="seg-btn is-active" id="btn-atlas-launch" data-atlas-ch="${ch.id}">${isCur ? '▶ 進地圖' : '▶ 出陣'}</button>
             `;
@@ -16459,6 +17533,9 @@
       if (!btn || btn.disabled) return;
       handleDuelMove(btn.dataset.move);
     });
+    if (DOM.btnDuelCancel) {
+      DOM.btnDuelCancel.addEventListener('click', () => cancelDuelModal());
+    }
     DOM.btnDuelFinish.addEventListener('click', () => {
       RetroSFX.click();
       settleAndCloseDuel();
@@ -16468,8 +17545,10 @@
       if (!duelState.active) return;
       if (duelState.finished) {
         settleAndCloseDuel();
+      } else if (canCancelDuel()) {
+        cancelDuelModal();
       } else {
-        DOM.duelClashBadge.textContent = '單挑進行中，請分出勝負！';
+        DOM.duelClashBadge.textContent = '交鋒已開，請分出勝負！';
         DOM.duelClashBadge.className = 'duel-clash-badge';
       }
     });
@@ -16586,9 +17665,9 @@
       function applyUpdate() {
         if (!updateReady) return;
         if (RetroSFX.isEnabled()) RetroSFX.click();
-        // 更新重載前強制落盤，避免地圖或戰局進度遺失
-        if (state.gamePhase === 'map' || state.gamePhase === 'battle') {
-          saveProgress(false, state.gamePhase);
+        // 更新重載前強制落盤，避免地圖或戰局進度遺失（勝利畫面強制以 map 落盤）
+        if (state.gamePhase === 'map' || (state.gamePhase === 'battle' && state.phase !== 'defeat')) {
+          saveProgress(false, state.phase === 'victory' ? 'map' : state.gamePhase);
         } else {
           flushPendingSave();
         }
