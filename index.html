@@ -2907,6 +2907,57 @@
       color: var(--accent-gold);
     }
 
+    .map-tut-overlay {
+      position: absolute;
+      inset: 6px;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 10, 22, 0.72);
+      padding: 6px;
+      pointer-events: auto;
+    }
+    .map-tut-overlay.hidden { display: none; }
+    .map-tut-card {
+      width: min(100%, 420px);
+      max-height: 100%;
+      overflow-y: auto;
+      padding: 10px 12px;
+      background: rgba(11, 18, 36, 0.96);
+      border: 2px solid var(--accent-gold);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .map-tut-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--accent-gold);
+    }
+    .map-tut-steps {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .map-tut-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
     .reset-confirm-box {
       margin-top: 6px;
       padding: 7px 8px;
@@ -4275,6 +4326,23 @@
         </div>
         <div class="map-encounter-flash" id="map-encounter-flash" aria-hidden="true"></div>
         <div class="map-banner-toast" id="map-banner-toast" role="status" aria-live="polite"></div>
+        <div class="map-tut-overlay hidden" id="map-tutorial-overlay" role="region" aria-label="新手操作導引">
+          <div class="map-tut-card">
+            <div class="map-tut-head">
+              <span>🧭 新手快速操作導引</span>
+              <span class="hud-tag">可隨時於設定重看</span>
+            </div>
+            <ol class="map-tut-steps">
+              <li><strong>行軍移動</strong>：直接點擊地圖自動尋路，或使用鍵盤 WASD／方向鍵、右下虛擬方向鍵。</li>
+              <li><strong>尋寶強化</strong>：走到閃光<strong>金色寶箱／破關信物點</strong>自動領取 25 件永久強化暗寶；回起點營地可免費休整。</li>
+              <li><strong>攻克隘口</strong>：前往紅旗目標開戰，首場戰鬥將自動開啟「①選敵 → ②攻擊 → ③結束回合」三步教學！</li>
+            </ol>
+            <div class="map-tut-actions">
+              <button type="button" class="seg-btn" id="btn-map-tut-manual">📖 完整說明</button>
+              <button type="button" class="seg-btn is-active" id="btn-map-tut-close">開始行軍探索 ▸</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <section class="map-controls retro-box" aria-label="隊列狀態與移動控制">
@@ -4696,10 +4764,13 @@
       <div class="v2-dlg-body">
         <div class="campaign-hint-card">
           <div class="campaign-hint-head">
-            <span>📜 軍師河了貂口訣提示</span>
-            <span id="puzzle-step-tag">0 / 4</span>
+            <span>📜 機關石碑銘文</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="seg-btn" id="btn-puzzle-reveal">💡 軍師線索</button>
+              <span id="puzzle-step-tag">0 / 4</span>
+            </div>
           </div>
-          <div class="campaign-hint-line" id="puzzle-hint-text">依序輸入口訣方向破解落雷石陣，開啟前往長安城門的通道！</div>
+          <div class="campaign-hint-line" id="puzzle-hint-text">查勘石碑銘文，以「上北・下南・左西・右東」推敲 4 道方位！</div>
         </div>
         <div class="puzzle-slots" id="puzzle-slots" aria-label="已輸入破陣方向"></div>
         <div class="puzzle-pad" id="puzzle-pad" role="group" aria-label="方向機關按鈕">
@@ -4736,7 +4807,7 @@
         actionDelayMs: 360,
         allOutDelayMs: 250,
         enemyActionDelayMs: 380,
-        maxLogEntries: 40
+        maxLogEntries: 80
       },
 
       combat: {
@@ -5227,7 +5298,7 @@
           hp: 590,
           morale: 82,
           recruitChapter: 'ch4',
-          roleTag: 'Ch.4入隊・黑飛羊',
+          roleTag: 'Ch.4入隊・飛麃重騎',
           unlockHint: '通關第四章・函谷關守衛戰入隊'
         },
         {
@@ -5256,24 +5327,25 @@
       ],
 
       codexBios: {
-        shin:       { role: '秦軍・飛信隊隊長', quote: '「我要成為天下大將軍！」', bio: '憑著一腔熱血與無匹突破力衝鋒陷陣的少年隊長，高士氣突擊威力驚人。' },
-        kyokai:     { role: '秦軍・副長（巫舞）', quote: '「呼吸放慢……接下來就是我的節奏。」', bio: '身懷傳說刺客流派「蚩尤」巫舞的少女劍士，全隊最高武力與冷靜智謀兼備。' },
-        karyoten:   { role: '飛信隊軍師', quote: '「大家聽我號令，火攻與陣型交給我！」', bio: '頭戴招牌草編貓頭鷹兜帽的鬼才軍師，掌管 SP 施放火攻、激勵與疑兵。' },
-        en:         { role: '飛信隊副長（鐵盾）', quote: '「別怕！有老夫頂在最前面！」', bio: '值得信賴的秦軍老將，持巨盾穩住陣腳，兵力厚實是全隊最堅實防線。' },
-        bihei:      { role: '飛信隊步兵', quote: '「雖然有點抖，但我絕不丟下同伴！」', bio: '與信同鄉的活寶長槍兵，關鍵時刻總能咬牙撐住、帶動士氣。' },
-        suugen:     { role: '飛信隊步兵長', quote: '「劍舉高！跟著隊長殺出血路！」', bio: '戴著黑皮眼罩的精銳步兵長，劍術扎實、統率步兵陣列有條不紊。' },
-        sosui:      { role: '飛信隊副長（騎兵隊）', quote: '「騎兵翼交給我楚水，絕不讓陣線動搖！」', bio: '通關第二章馬陽後入隊的沉穩騎兵副長，攻守兼備且擅長穩定全軍陣腳。' },
-        gakurai:    { role: '黑飛羊重騎隊長', quote: '「為了麃公大人的意志，重騎碾過去！」', bio: '通關第四章函谷關後歸隊的原麃公軍重裝悍將，血量雄厚、正面衝鋒無堅不摧。' },
-        naki:       { role: '飛信隊游擊精銳隊長', quote: '「別看我懶散，真砍起來可是比誰都快。」', bio: '通關第六章朱海平原後正式加入的奇襲名將，高武力高士氣擅長繞背收割強敵。' },
-        ouki:       { role: '秦國六大將軍（彩蛋）', quote: '「ンフフ…來見識天下大將軍的風景吧！」', bio: '「秦之怪鳥」傳奇大將軍！透過隘口秘寶或懷舊秘技解鎖；參戰時戰績獨立標記為【彩蛋戰績】。' },
-        bakukoshin: { role: '魏軍隘口守將', quote: '「休想越過蛇甘平原隘口一步！」', bio: '頭戴猩紅雙角戰盔的豪勇猛將，揮舞巨型鋸齒重戟鎮守蛇甘平原東北隘口。' },
-        wei_inf_a:  { role: '魏軍精銳重步兵', quote: '「盾牆前進，碾碎秦軍！」', bio: '身披厚重青鐵盔甲、持鋼塔盾的魏軍前衛主力。' },
-        wei_inf_b:  { role: '魏軍青銅盾衛', quote: '「陣型不亂，絕不後退！」', bio: '配備古銅雙翼盔與重盾的魏軍副隊盾衛。' },
-        wei_arc_a:    { role: '魏軍反曲弓手', quote: '「瞄準傷兵，放箭！」', bio: '擅長狙擊低兵力目標的遠程斥候弓兵，務必優先鎖定壓制。' },
-        wei_arc_b:    { role: '魏軍草叢伏兵', quote: '「草叢裡早已佈好埋伏！」', bio: '披著暗綠兜帽潛伏於深草區的游擊弓手。' },
-        rinko_dual:   { role: '廉頗四天王・雙刃猛將', quote: '「雙刃交錯之間，便定勝負！」', bio: '頭繫額帶、身披飛揚紅圍巾的輕敏雙刀名將，雙手曲刃出招凌厲如風。' },
-        kanmei_mace:  { role: '楚國第一巨將・狼牙重錘', quote: '「在老夫巨錘面前，一切皆為齏粉！」', bio: '頭戴楚王金冠、肩披厚重帝王戰披的魁梧巨漢，揮舞撼地巨錘震懾全軍。' },
-        riboku_strat: { role: '趙國三大天・天下總帥', quote: '「這場天下棋局，早已算定十步之後。」', bio: '身披白貂毛領錦袍、手持指揮羽扇的智謀總帥，擅布八卦奇陣統御天下群雄。' }
+        shin:           { role: '秦軍・飛信隊隊長', quote: '「我要成為天下大將軍！」', bio: '憑著一腔熱血與無匹突破力衝鋒陷陣的少年隊長，高士氣突擊威力驚人。' },
+        kyokai:         { role: '秦軍・副長（巫舞）', quote: '「呼吸放慢……接下來就是我的節奏。」', bio: '身懷傳說刺客流派「蚩尤」巫舞的少女劍士，全隊最高武力與冷靜智謀兼備。' },
+        karyoten:       { role: '飛信隊軍師', quote: '「大家聽我號令，火攻與陣型交給我！」', bio: '頭戴招牌草編貓頭鷹兜帽的鬼才軍師，掌管 SP 施放火攻、激勵與解策計。' },
+        en:             { role: '飛信隊副長（鐵盾）', quote: '「別怕！有老夫頂在最前面！」', bio: '值得信賴的秦軍老將，持巨盾穩住陣腳，兵力厚實是全隊最堅實防線。' },
+        bihei:          { role: '飛信隊步兵', quote: '「雖然有點抖，但我絕不丟下同伴！」', bio: '與信同鄉的活寶長槍兵，關鍵時刻總能咬牙撐住、帶動士氣。' },
+        suugen:         { role: '飛信隊步兵長', quote: '「劍舉高！跟著隊長殺出血路！」', bio: '戴著黑皮眼罩的精銳步兵長，劍術扎實、統率步兵陣列有條不紊。' },
+        sosui:          { role: '飛信隊副長（騎兵隊）', quote: '「騎兵翼交給我楚水，絕不讓陣線動搖！」', bio: '通關第二章馬陽後入隊的沉穩騎兵副長，攻守兼備且擅長穩定全軍陣腳。' },
+        gakurai:        { role: '秦軍・飛麃重騎隊長', quote: '「為了麃公大人的意志，重騎碾過去！」', bio: '通關第四章函谷關後歸隊的原麃公軍飛麃重騎悍將，血量雄厚、正面衝鋒無堅不摧。' },
+        naki:           { role: '飛信隊游擊精銳隊長', quote: '「別看我懶散，真砍起來可是比誰都快。」', bio: '通關第六章朱海平原後正式加入的奇襲名將，高武力高士氣擅長繞背收割強敵。' },
+        ouki:           { role: '秦國六大將軍（彩蛋）', quote: '「ンフフ…來見識天下大將軍的風景吧！」', bio: '「秦之怪鳥」傳奇大將軍！透過 Ch.1 王騎令旗金箱或秘技解鎖；參戰時戰績獨立標記為【彩蛋戰績】。' },
+        bakukoshin:     { role: 'Ch.1 蛇甘隘口守將', quote: '「休想越過蛇甘平原隘口一步！」', bio: '頭戴猩紅雙角戰盔的豪勇猛將，揮舞巨型鋸齒重戟鎮守蛇甘平原東北隘口。' },
+        ch2_zhaozhuang: { role: 'Ch.2 趙軍・馬陽總將', quote: '「竟能連破三關殺到馬陽古城？來接下本陣之勢！」', bio: '坐鎮馬陽古城的趙軍總帥，統率前鋒輕騎與萬極重騎嚴守山谷防線。' },
+        ch3_rinko:      { role: 'Ch.3 廉頗四天王・雙刃輪虎', quote: '「雙刃交錯之間，便定勝負！」', bio: '頭繫額帶、身披飛揚紅圍巾的輕敏雙刀名將，雙手曲刃出招凌厲如風。' },
+        ch4_kanmei:     { role: 'Ch.4 合縱聯軍・楚巨將汗明', quote: '「在老夫巨錘面前，一切皆為齏粉！」', bio: '頭戴楚王金冠、肩披厚重帝王戰披的魁梧巨漢，揮舞撼地巨錘震懾函谷關。' },
+        ch7_houken:     { role: 'Ch.7 趙軍・三大天武神龐煖', quote: '「凡人，憑你也敢站在武的頂點之前？」', bio: '自稱求道武神的絕世猛將，揮舞破天長矛於東進決戰阻攔飛信隊去路。' },
+        ch8_riboku:     { role: 'Ch.8 天下聯軍・總帥李牧', quote: '「這場天下棋局，早已算定十步之後。」', bio: '身披白貂毛領錦袍、手持指揮羽扇的智謀總帥，擅布八卦奇陣鎮守洛陽終戰。' },
+        rinko_dual:     { role: 'Ch.3 廉頗四天王・雙刃輪虎', quote: '「雙刃交錯之間，便定勝負！」', bio: '頭繫額帶、身披飛揚紅圍巾的輕敏雙刀名將，雙手曲刃出招凌厲如風。' },
+        kanmei_mace:    { role: 'Ch.4 合縱聯軍・楚巨將汗明', quote: '「在老夫巨錘面前，一切皆為齏粉！」', bio: '頭戴楚王金冠、肩披厚重帝王戰披的魁梧巨漢，揮舞撼地巨錘震懾函谷關。' },
+        riboku_strat:   { role: 'Ch.8 天下聯軍・總帥李牧', quote: '「這場天下棋局，早已算定十步之後。」', bio: '身披白貂毛領錦袍、手持指揮羽扇的智謀總帥，擅布八卦奇陣鎮守洛陽終戰。' }
       }
     };
 
@@ -6335,9 +6407,11 @@
           { id: 'ch8_fulong', kind: 'token', x: 676, y: 108, requiresNode: 'changan_gate', name: '伏龍玄盾信物', desc: '全員武力 +6・兵力上限 +45', speaker: 'shin', line: '長安城破後打開北郭秘庫，伏龍玄盾到手——直搗洛陽吧！', instantType: 'str_boost' }
         ],
         puzzleHint: {
-          title: '五丈原・破陣兵符口訣',
-          shortHint: '口訣：「北渡渭水 → 再北登原 → 南避雷陣 → 東指洛陽」（兩步北行、一退一東）',
-          kidHint: '💡 小軍師提示：往北走兩步，再退回南方、最後向東指洛陽：上→上→下→右！'
+          title: '五丈原・破陣兵符石碑',
+          clueHint: '五丈原古石碑刻著四道方位殘文，突破前哨【渭水古關】後親臨石碑查勘即可推敲破解。',
+          riddleHint: '古碑銘文：「兩度望北斗，一退避雷鳴，終朝旭日升」（以「上北・下南・左西・右東」推敲）',
+          shortHint: '古碑線索：兩度望北渡渭登原，再退南避雷陣，終向旭日東指洛陽。',
+          kidHint: '💡 軍師線索：依序對照「北＝上、南＝下、西＝左、東＝右」，先兩步向北，再一退一東！'
         }
       }
     ];
@@ -6876,7 +6950,7 @@
         id: 'gakurai',
         name: '岳雷',
         shortName: '岳雷',
-        title: '黑飛羊重騎隊長',
+        title: '秦軍・飛麃重騎隊長',
         archetype: 'gakurai_hi_hyou',
         facing: -1,
         hairStyle: 'enVeteranHelm',
@@ -10445,6 +10519,7 @@
       battleSpeed: 1,       // 1 | 2
       autoBattle: false,
       battleTutorialDone: false,
+      mapTutorialDone: false,
       oukiEnabled: true,
       showFps: /[?&]debug=1\b/.test(window.location.search)
     };
@@ -10464,6 +10539,7 @@
           if (p.battleSpeed === 2) v2Prefs.battleSpeed = 2;
           if (typeof p.autoBattle === 'boolean') v2Prefs.autoBattle = p.autoBattle;
           if (typeof p.battleTutorialDone === 'boolean') v2Prefs.battleTutorialDone = p.battleTutorialDone;
+          if (typeof p.mapTutorialDone === 'boolean') v2Prefs.mapTutorialDone = p.mapTutorialDone;
           if (typeof p.oukiEnabled === 'boolean') v2Prefs.oukiEnabled = p.oukiEnabled;
           if (typeof p.showFps === 'boolean' && !/[?&]debug=1\b/.test(window.location.search)) {
             v2Prefs.showFps = p.showFps;
@@ -10650,7 +10726,16 @@
 
     const LEGACY_RELIC_ID_MAP = {
       chest_blade: 'chest_bronze_blade',
-      chest_ouki_gold: 'chest_ouki_scroll'
+      chest_sword: 'chest_bronze_blade',
+      chest_bronze_sword: 'chest_bronze_blade',
+      chest_ouki_gold: 'chest_ouki_scroll',
+      chest_ouki: 'chest_ouki_scroll',
+      chest_flag: 'chest_ouki_scroll',
+      chest_ouki_flag: 'chest_ouki_scroll',
+      chest_horse: 'chest_steed',
+      chest_saddle: 'chest_steed',
+      chest_food: 'chest_rations',
+      chest_grain: 'chest_rations'
     };
 
     function mapRelicId(id) {
@@ -10741,6 +10826,75 @@
       });
     }
 
+    // 單一通關章節真相來源（與章節選單／存檔完全同源，並同步至編隊破章進度）
+    function getClearedChapterIds(campTarget = campaignState) {
+      const chMap = campTarget && campTarget.chapters ? campTarget.chapters : {};
+      return CAMPAIGN_CHAPTERS
+        .filter((ch) => Boolean(chMap[ch.id] && chMap[ch.id].cleared))
+        .map((ch) => ch.id);
+    }
+
+    function syncClearedChaptersToStats(campTarget = campaignState, progTarget = v2Progress) {
+      if (!progTarget) return [];
+      const clearedIds = getClearedChapterIds(campTarget);
+      if (!progTarget.standardStats) progTarget.standardStats = { wins: 0, duelWins: 0, chaptersCleared: [] };
+      if (!progTarget.bonusStats) progTarget.bonusStats = { wins: 0, duelWins: 0, chaptersCleared: [] };
+      const bonusSet = new Set(progTarget.bonusStats.chaptersCleared || []);
+      const stdSet = new Set(progTarget.standardStats.chaptersCleared || []);
+      clearedIds.forEach((chId) => {
+        if (!bonusSet.has(chId)) stdSet.add(chId);
+      });
+      progTarget.standardStats.chaptersCleared = [...stdSet];
+      return clearedIds;
+    }
+
+    // 單一暗寶登錄與王騎解鎖條件同步（補登舊檔遺漏的鞍具／劍匣／王騎令旗，防重複疊加屬性）
+    function getOukiUnlockStatus(campTarget = campaignState, progTarget = v2Progress) {
+      const ch1Items = (campTarget && campTarget.chapters && campTarget.chapters.ch1 && campTarget.chapters.ch1.foundItems) || [];
+      const stickers = (progTarget && Array.isArray(progTarget.stickers)) ? progTarget.stickers : [];
+      const hasFlagRelic = ch1Items.includes('chest_ouki_scroll');
+      const hasSecretCode = stickers.includes('secret_code');
+      const unlocked = Boolean(hasFlagRelic || hasSecretCode);
+      const source = hasFlagRelic ? 'relic' : (hasSecretCode ? 'secret_code' : 'locked');
+      const reason = hasFlagRelic
+        ? '已由 Ch.1【王騎令旗金箱】解鎖'
+        : hasSecretCode
+          ? '已由懷舊秘技（OUKI／Konami）解鎖'
+          : '須先開啟 Ch.1【王騎令旗金箱】或輸入秘技 OUKI 才可開啟';
+      return { unlocked, hasFlagRelic, hasSecretCode, source, reason };
+    }
+
+    function reconcileLegacyRelicsAndUnlocks(campTarget = campaignState, progTarget = v2Progress) {
+      if (!campTarget || !campTarget.chapters || !campTarget.chapters.ch1 || !progTarget) return;
+      const ch1 = campTarget.chapters.ch1;
+      const validCh1Items = new Set((CAMPAIGN_CHAPTER_MAP.ch1.hiddenItems || []).map((it) => it.id));
+      const addCh1Relic = (id) => {
+        const canon = mapRelicId(id);
+        if (validCh1Items.has(canon) && !ch1.foundItems.includes(canon)) {
+          ch1.foundItems.push(canon);
+        }
+      };
+
+      // 1. 補齊舊版遺漏的 Ch.1 暗寶紀錄（單一去重清單，屬性由 getRelicBonuses 單次計算絕不重疊）
+      if (progTarget.speedBoots) addCh1Relic('chest_steed');
+      if ((progTarget.strBonusChest || 0) > 0) addCh1Relic('chest_bronze_blade');
+      if (progTarget.oukiUnlocked && ch1.cleared) addCh1Relic('chest_ouki_scroll');
+
+      // 2. 反向同步解鎖旗標與開關合法性（未滿足令旗或秘技條件時不可強制啟用王騎）
+      if (ch1.foundItems.includes('chest_steed')) progTarget.speedBoots = true;
+      if (ch1.foundItems.includes('chest_bronze_blade')) {
+        progTarget.strBonusChest = Math.max(progTarget.strBonusChest || 0, 6);
+      }
+      const oukiStatus = getOukiUnlockStatus(campTarget, progTarget);
+      progTarget.oukiUnlocked = oukiStatus.unlocked;
+      if (!oukiStatus.unlocked && typeof v2Prefs !== 'undefined') {
+        v2Prefs.oukiEnabled = false;
+      }
+
+      // 3. 同步通關章節紀錄至標準／彩蛋戰績
+      syncClearedChaptersToStats(campTarget, progTarget);
+    }
+
     const campaignState = (() => {
       let metaCampaign = null;
       let saveCampaign = null;
@@ -10766,15 +10920,24 @@
       if (metaCampaign && saveCampaign) {
         mergeCampaignState(base, normalizeCampaignState(saveCampaign, saveMap), false);
       }
-      // 補齊舊版遺失的 Ch.1 鞍具紀錄（若舊 meta 已有 speedBoots）
-      if (v2Progress.speedBoots && !base.chapters.ch1.foundItems.includes('chest_steed')) {
-        base.chapters.ch1.foundItems.push('chest_steed');
-      }
+      reconcileLegacyRelicsAndUnlocks(base, v2Progress);
       return base;
     })();
 
+    // 若舊存檔已有勝場或通關紀錄且未設定 mapTutorialDone，避免對老玩家強跳初次地圖教學
+    if ((v2Progress.totalWins > 0 || getClearedChapterIds(campaignState).length > 0) && !v2Prefs.mapTutorialDone) {
+      try {
+        const rawP = localStorage.getItem(PREFS_KEY);
+        const parsedP = rawP ? JSON.parse(rawP) : null;
+        if (!parsedP || typeof parsedP.mapTutorialDone !== 'boolean') {
+          v2Prefs.mapTutorialDone = true;
+        }
+      } catch (_) {}
+    }
+
     // 章節通關自動招募飛信隊新戰友（含舊檔無縫回填）
     function syncRecruitedAlliesFromCampaign() {
+      reconcileLegacyRelicsAndUnlocks(campaignState, v2Progress);
       const newlyRecruited = [];
       (V2_CONFIG.chapterRecruits || []).forEach((ally) => {
         const chProg = campaignState.chapters[ally.recruitChapter];
@@ -11278,9 +11441,14 @@
       btnShareNative: document.getElementById('btn-share-native'),
       shareCardStatus: document.getElementById('share-card-status'),
 
+      mapTutOverlay: document.getElementById('map-tutorial-overlay'),
+      btnMapTutClose: document.getElementById('btn-map-tut-close'),
+      btnMapTutManual: document.getElementById('btn-map-tut-manual'),
+
       puzzleDialog: document.getElementById('puzzle-dialog'),
       puzzleDialogTitle: document.getElementById('puzzle-dialog-title'),
       puzzleStepTag: document.getElementById('puzzle-step-tag'),
+      btnPuzzleReveal: document.getElementById('btn-puzzle-reveal'),
       puzzleHintText: document.getElementById('puzzle-hint-text'),
       puzzleSlots: document.getElementById('puzzle-slots'),
       puzzlePad: document.getElementById('puzzle-pad'),
@@ -11999,7 +12167,9 @@
     }
 
     function isOukiActiveInParty() {
-      return Boolean(v2Progress.oukiUnlocked && v2Prefs.oukiEnabled !== false);
+      const status = getOukiUnlockStatus();
+      v2Progress.oukiUnlocked = status.unlocked;
+      return Boolean(status.unlocked && v2Prefs.oukiEnabled !== false);
     }
 
     function ensureOukiInParty(healFull = true) {
@@ -12036,6 +12206,13 @@
     }
 
     function syncOukiPartyToggle(enabled) {
+      const status = getOukiUnlockStatus();
+      v2Progress.oukiUnlocked = status.unlocked;
+      if (enabled && !status.unlocked) {
+        v2Prefs.oukiEnabled = false;
+        saveV2Prefs();
+        return { ok: false, msg: status.reason };
+      }
       v2Prefs.oukiEnabled = Boolean(enabled);
       saveV2Prefs();
       if (state.allies.length > 0) {
@@ -12052,6 +12229,7 @@
       } else {
         refreshTitleSaveState();
       }
+      return { ok: true, msg: v2Prefs.oukiEnabled ? '已開啟王騎彩蛋助陣（6人編制）' : '已關閉王騎，恢復標準 5 人平衡編制' };
     }
 
     function cloneRoster(roster, side) {
@@ -12629,17 +12807,22 @@
         grantSafe: false,
         saveNow: true,
         announce: isNodeCh
-          ? `進軍【${activeCh.title}】！${activeCh.puzzleHint.shortHint}`
+          ? `進軍【${activeCh.title}】！${activeCh.puzzleHint.clueHint || '推進關鍵節點並搜尋實地金箱！'}`
           : '抵達蛇甘平原起點營地！搜尋金寶箱並突破東北隘口！'
       });
 
       if (typeof FCDialogue !== 'undefined') {
-        FCDialogue.enqueue(isNodeCh && Array.isArray(activeCh.introDialogue) && activeCh.introDialogue.length > 0
-          ? activeCh.introDialogue
-          : [
-              { speaker: 'shin', text: '這裡就是蛇甘平原！大夥兒跟緊我，我們要一路殺穿東北隘口，成為天下大將軍！' },
-              { speaker: 'karyoten', text: '信，別衝太快啦！草叢裡藏著魏軍伏兵，但也藏有補血軍糧與神兵金寶箱，小心搜索再迎戰縛虎申！' }
-            ]);
+        FCDialogue.enqueue(
+          isNodeCh && Array.isArray(activeCh.introDialogue) && activeCh.introDialogue.length > 0
+            ? activeCh.introDialogue
+            : [
+                { speaker: 'shin', text: '這裡就是蛇甘平原！大夥兒跟緊我，我們要一路殺穿東北隘口，成為天下大將軍！' },
+                { speaker: 'karyoten', text: '信，別衝太快啦！草叢裡藏著魏軍伏兵，但也藏有補血軍糧與神兵金寶箱，小心搜索再迎戰縛虎申！' }
+              ],
+          { onFinish: () => { if (typeof MapTutorial !== 'undefined') MapTutorial.openIfNeeded(); } }
+        );
+      } else if (typeof MapTutorial !== 'undefined') {
+        MapTutorial.openIfNeeded();
       }
     }
 
@@ -12768,9 +12951,13 @@
 
       function reset() {
         v2Prefs.battleTutorialDone = false;
+        v2Prefs.mapTutorialDone = false;
         saveV2Prefs();
         step = state.gamePhase === 'battle' ? 1 : 0;
         sync();
+        if (state.gamePhase === 'map' && typeof MapTutorial !== 'undefined') {
+          MapTutorial.open(true);
+        }
       }
 
       function hide() {
@@ -12796,6 +12983,60 @@
       };
     })();
     window[GAME_CONFIG.namespace].BattleTutorial = BattleTutorial;
+
+    // 首次地圖操作導引覆蓋層（清檔後「跳過開場對話」或看完對話即自動顯示，不讓新手裸進戰場）
+    const MapTutorial = (() => {
+      function isOpen() {
+        return Boolean(DOM.mapTutOverlay && !DOM.mapTutOverlay.classList.contains('hidden'));
+      }
+
+      function open(force = false) {
+        if (!DOM.mapTutOverlay) return false;
+        if (!force && (v2Prefs.mapTutorialDone || state.gamePhase !== 'map')) return false;
+        DOM.mapTutOverlay.classList.remove('hidden');
+        return true;
+      }
+
+      function openIfNeeded() {
+        return open(false);
+      }
+
+      function dismiss(markDone = true) {
+        if (DOM.mapTutOverlay) DOM.mapTutOverlay.classList.add('hidden');
+        if (markDone && !v2Prefs.mapTutorialDone) {
+          v2Prefs.mapTutorialDone = true;
+          saveV2Prefs();
+        }
+      }
+
+      function hide() {
+        if (DOM.mapTutOverlay) DOM.mapTutOverlay.classList.add('hidden');
+      }
+
+      if (DOM.btnMapTutClose) {
+        DOM.btnMapTutClose.addEventListener('click', () => {
+          RetroSFX.click();
+          dismiss(true);
+        });
+      }
+      if (DOM.btnMapTutManual) {
+        DOM.btnMapTutManual.addEventListener('click', () => {
+          RetroSFX.click();
+          dismiss(true);
+          if (typeof CampHub !== 'undefined') CampHub.open('manual');
+        });
+      }
+
+      return {
+        open,
+        openIfNeeded,
+        dismiss,
+        hide,
+        isOpen,
+        getState: () => ({ open: isOpen(), done: Boolean(v2Prefs.mapTutorialDone) })
+      };
+    })();
+    window[GAME_CONFIG.namespace].MapTutorial = MapTutorial;
 
     function enterMapPhase(options = {}) {
       const { grantSafe = false, saveNow = true, announce = '' } = options;
@@ -13170,6 +13411,8 @@
       return unit.morale - before;
     }
 
+    const BOSS_PHASE2_HP_RATIO = 0.50;
+
     function initBossShieldOnEnemies(enemies) {
       if (!Array.isArray(enemies)) return;
       const activeCh = CampaignEngine.getActiveChapter();
@@ -13187,17 +13430,26 @@
           e.bossShieldActive = true;
           e.bossShieldMitigation = 0.60;
           e.bossShieldHitsLeft = 4;
-          e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.65);
-          e.bossRound1HpFloor = Math.ceil(e.maxHp * 0.62);
+          e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.66);
           e.bossShieldBrokenRound = 0;
           e.bossPhase2Ready = Boolean(isLateFinale || state.battleContext === 'elite');
           e.bossPhase2Triggered = false;
+          e.bossPhase2ThresholdRatio = BOSS_PHASE2_HP_RATIO;
+          e.bossPhase2Reason = '';
         } else {
           e.bossShieldActive = false;
           e.bossShieldHitsLeft = 0;
           e.bossPhase2Ready = false;
           e.bossPhase2Triggered = false;
+          e.bossPhase2Reason = '';
         }
+      });
+    }
+
+    function flushEnemyDamagePostLogs(applied) {
+      if (!applied || !Array.isArray(applied.postLogs) || applied.postLogs.length === 0) return;
+      applied.postLogs.forEach((entry) => {
+        if (entry && entry.text) addLog(entry.text, entry.type || 'crit');
       });
     }
 
@@ -13207,11 +13459,11 @@
       let dmg = Math.max(minDmg, Math.round(rawDmg));
       let shielded = false;
       let shieldBrokenNow = false;
-      let r1Guard = false;
       let enemyGuarded = false;
       let routingBonus = false;
       let phase2Triggered = false;
       let mitigation = 0;
+      const postLogs = [];
 
       if (target.isGuarding) {
         dmg = Math.max(minDmg, Math.round(dmg * 0.8));
@@ -13224,14 +13476,15 @@
       }
 
       const hpBefore = target.hp;
-      const phase2Threshold = Math.ceil(target.maxHp * 0.45);
-      const phase2Floor = Math.ceil(target.maxHp * 0.42);
+      const phase2Ratio = typeof target.bossPhase2ThresholdRatio === 'number' ? target.bossPhase2ThresholdRatio : BOSS_PHASE2_HP_RATIO;
+      const phase2Threshold = Math.floor(target.maxHp * phase2Ratio); // 嚴格 <= 50% HP 才觸發二階
+      const phase2Floor = Math.floor(target.maxHp * 0.40);
 
       if (target.bossShieldActive) {
         shielded = true;
         mitigation = typeof target.bossShieldMitigation === 'number' ? target.bossShieldMitigation : 0.60;
         dmg = Math.max(minDmg, Math.round(dmg * (1 - mitigation)));
-        const floor = target.bossShieldHpFloor || Math.ceil(target.maxHp * 0.65);
+        const floor = target.bossShieldHpFloor || Math.ceil(target.maxHp * 0.66);
         const hitsAfter = Math.max(0, (target.bossShieldHitsLeft || 1) - breakTicks);
         target.bossShieldHitsLeft = hitsAfter;
 
@@ -13250,54 +13503,64 @@
         }
 
         if (shieldBrokenNow) {
+          const brokenShieldName = target.bossPhase2Triggered ? '激昂護盾' : '鐵壁護盾';
           target.bossShieldActive = false;
+          target.bossShieldMitigation = 0;
           target.bossShieldHitsLeft = 0;
           target.bossShieldBrokenRound = state.round;
           RetroSFX.debuff();
           triggerScreenShake();
-          spawnFloatingText(target.id, '🛡 護盾破裂!', 'crit');
+          spawnFloatingText(target.id, '🛡 破防!', 'crit');
           triggerCenterFx('破盾！', 'crit');
-          addLog(`💥 【${target.name}】${target.bossPhase2Triggered ? '激昂護盾' : '鐵壁護盾'}碎裂！接續攻擊全額生效！`, 'crit');
+          postLogs.push({
+            text: `💥 【${target.name}】${brokenShieldName}碎裂（破防生效）！接續攻擊全額命中、不再套用護盾減傷！`,
+            type: 'crit'
+          });
         }
-      } else if ((target.isBossUnit || resolveBossVisual(target)) && state.round === 1 && target.hp > Math.ceil(target.maxHp * 0.54)) {
-        // 首回合破盾後短暫霸體緩衝，將首回合爆發壓在約 35%–45% 內（絕不倒扣回血，亦不阻擋單挑重創後的斬殺）
-        r1Guard = true;
-        dmg = Math.max(minDmg, Math.round(dmg * 0.65));
-        const r1Floor = target.bossRound1HpFloor || Math.ceil(target.maxHp * 0.62);
-        const hardFloor = Math.ceil(target.maxHp * 0.56);
-        if (target.hp > r1Floor) {
-          const nextHp = Math.max(r1Floor, target.hp - dmg);
-          dmg = Math.max(1, target.hp - nextHp);
-          target.hp = nextHp;
-        } else {
-          dmg = Math.min(dmg, Math.max(1, Math.round(target.maxHp * 0.02)));
-          const nextHp = Math.max(hardFloor, target.hp - dmg);
-          dmg = Math.max(0, target.hp - nextHp);
-          target.hp = nextHp;
-        }
-      } else if (target.bossPhase2Ready && !target.bossPhase2Triggered && hpBefore > phase2Floor && (hpBefore - dmg) <= phase2Threshold) {
-        // Ch.4–Ch.8 終局 BOSS／精銳旗本：血量跌破 45% 觸發二階「激昂護盾」
+      } else if (
+        target.bossPhase2Ready &&
+        !target.bossPhase2Triggered &&
+        hpBefore > phase2Threshold &&
+        (hpBefore - dmg) <= phase2Threshold
+      ) {
+        // 嚴格依宣告閾值（<= 50% HP）觸發二階血戰狂怒，絕不於 >50%（如 56.6%）提前觸發
         const nextHp = Math.max(phase2Floor, hpBefore - dmg);
         dmg = Math.max(minDmg, hpBefore - nextHp);
         target.hp = nextHp;
+        const hpPctNow = Math.round((target.hp / Math.max(1, target.maxHp)) * 100);
         target.bossPhase2Ready = false;
         target.bossPhase2Triggered = true;
+        target.bossPhase2Reason = `HP≤50%（${target.hp}/${target.maxHp}・${hpPctNow}%）`;
         target.bossShieldActive = true;
         target.bossShieldMitigation = 0.50;
         target.bossShieldHitsLeft = 2;
-        target.bossShieldHpFloor = Math.ceil(target.maxHp * 0.22);
+        target.bossShieldHpFloor = Math.ceil(target.maxHp * 0.20);
         phase2Triggered = true;
         adjustMorale(target, 15);
         RetroSFX.alarm();
         triggerScreenShake();
-        spawnFloatingText(target.id, '🔥 激昂護盾!', 'crit');
+        spawnFloatingText(target.id, '🔥 二階狂怒!', 'crit');
         triggerCenterFx('二階狂怒！', 'fire');
-        addLog(`🔥 【${target.name}】血戰狂怒，展開二階「激昂護盾」（2 擊減傷 50%、士氣 +15）！`, 'crit');
+        postLogs.push({
+          text: `🔥 【${target.name}】HP 跌破 50%（${target.hp}/${target.maxHp}・${hpPctNow}%），觸發二階「血戰狂怒」（激昂護盾 2 擊減傷 50%・士氣 +15）！`,
+          type: 'crit'
+        });
       } else {
+        // 破防狀態（無護盾）：100% 全額受擊，無任何殘留護盾減傷
         target.hp = Math.max(0, target.hp - dmg);
       }
 
-      return { damage: dmg, shielded, shieldBrokenNow, r1Guard, enemyGuarded, routingBonus, phase2Triggered, mitigation };
+      return {
+        damage: dmg,
+        shielded,
+        shieldBrokenNow,
+        r1Guard: false,
+        enemyGuarded,
+        routingBonus,
+        phase2Triggered,
+        mitigation,
+        postLogs
+      };
     }
 
     function checkRoutingMinionsAutoSurrender() {
@@ -13488,6 +13751,7 @@
       let damage = rawDamage;
       let shielded = false;
       let allyGuarded = false;
+      let appliedEnemy = null;
       const modNotes = [];
       if (followUpTag) modNotes.push(followUpTag);
       if (isAllOut) modNotes.push('總攻×0.8');
@@ -13498,13 +13762,18 @@
       if (isLowMorale) modNotes.push('低士氣×0.75');
 
       if (defender.side === 'enemy') {
-        const applied = applyDamageToEnemy(defender, rawDamage, { breakTicks: isCharge ? 2 : 1, isCrit: isCharge });
-        damage = applied.damage;
-        shielded = applied.shielded;
-        if (applied.enemyGuarded) modNotes.push('敵守備-20%');
-        if (applied.routingBonus) modNotes.push('潰散×1.5');
-        if (applied.shielded) modNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%`);
-        else if (applied.r1Guard) modNotes.push('首回霸體緩衝');
+        appliedEnemy = applyDamageToEnemy(defender, rawDamage, { breakTicks: isCharge ? 2 : 1, isCrit: isCharge });
+        damage = appliedEnemy.damage;
+        shielded = appliedEnemy.shielded;
+        if (appliedEnemy.enemyGuarded) modNotes.push('敵守備-20%');
+        if (appliedEnemy.routingBonus) modNotes.push('潰散×1.5');
+        if (appliedEnemy.shieldBrokenNow) {
+          modNotes.push(`破盾一擊・護盾-${Math.round((appliedEnemy.mitigation || 0.6) * 100)}%→碎裂`);
+        } else if (appliedEnemy.shielded) {
+          modNotes.push(`護盾-${Math.round((appliedEnemy.mitigation || 0.6) * 100)}%`);
+        } else if (defender.isBossUnit && defender.bossShieldBrokenRound > 0 && !appliedEnemy.phase2Triggered) {
+          modNotes.push('破防全額');
+        }
       } else {
         if (defender.isGuarding) {
           damage = Math.max(rules.minDamage, Math.round(rawDamage * 0.45));
@@ -13561,6 +13830,7 @@
 
       updateUnitRowDom(attacker);
       updateUnitRowDom(defender);
+      if (appliedEnemy && defender.hp > 0) flushEnemyDamagePostLogs(appliedEnemy);
       updateHeaderAndHints();
 
       // 白馬陣特技：剋【沖方陣】必發疾騎二連擊，累積 2 次強破敵方沖方陣；平時 22% 機率追擊
@@ -13930,7 +14200,7 @@
         if (sessionId !== state.sessionId) return;
         if (!v2Prefs.autoBattle || state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) return;
 
-        // 智慧 AUTO：有人瀕危優先激勵／補軍糧／固守，敵布八卦／沖方陣時施放解策計，SP 充裕施放火攻
+        // 智慧 AUTO：有人瀕危優先激勵／補軍糧／固守；滿編且總攻擊就緒時直接發動全員總攻（確保主角「信」必定參戰），冷卻回合再由信策應火攻／單點
         const livingAllies = getLiving(state.allies);
         const wounded = livingAllies.filter((u) => u.hp / u.maxHp <= 0.48);
         const rally = GAME_CONFIG.tactics.find((t) => t.id === 'rally');
@@ -13953,21 +14223,21 @@
           executeTactic('dispel');
           return;
         }
+        if (state.allOutCooldown === 0 && state.actedAllyIds.length === 0) {
+          handleAllOutAttack();
+          return;
+        }
         const target = ensureValidLockedTarget();
         if (fire && target && target.hp >= 260 && state.sp >= fire.spCost + 16 && state.actedAllyIds.length === 0) {
           executeTactic('fire_attack');
           return;
         }
-        if (state.allOutCooldown > 0) {
-          const curAlly = getActiveAlly();
-          if (curAlly && curAlly.hp / curAlly.maxHp <= 0.45) {
-            handleAllyGuard();
-          } else {
-            handleSingleAttack();
-          }
-          return;
+        const curAlly = getActiveAlly();
+        if (curAlly && curAlly.hp / curAlly.maxHp <= 0.45) {
+          handleAllyGuard();
+        } else {
+          handleSingleAttack();
         }
-        handleAllOutAttack();
       }, getBattleDelay(260));
     }
 
@@ -14053,7 +14323,10 @@
       state.allOutCooldown = 2; // 本回合結算後減 1，下回合冷卻中，隔回合重新就緒
       closeDrawer(false);
       updateCommandButtons();
-      addLog(`⚔ 飛信隊發動「總攻擊」（80% 威力・出戰士氣 -5・下回合整軍冷卻）！`, 'sys');
+      const alreadyActed = state.allies.filter((u) => u.hp > 0 && state.actedAllyIds.includes(u.id));
+      const rosterTag = remaining.map((u) => u.name).join('・');
+      const actedNote = alreadyActed.length > 0 ? `；${alreadyActed.map((u) => u.name).join('、')} 本回合已先行出招` : '';
+      addLog(`⚔ 飛信隊發動「總攻擊」（出陣：${rosterTag}｜80% 威力・士氣 -5・下回合整軍冷卻${actedNote}）！`, 'sys');
 
       for (const ally of remaining) {
         if (sessionId !== state.sessionId) return;
@@ -14122,8 +14395,13 @@
           const fireNotes = [];
           if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
           if (fireBonus > 0) fireNotes.push(`暗寶火威+${fireBonus}`);
-          if (applied.shielded) fireNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%・破盾+2`);
-          else if (applied.r1Guard) fireNotes.push('首回霸體緩衝');
+          if (applied.shieldBrokenNow) {
+            fireNotes.push(`破盾一擊・護盾-${Math.round((applied.mitigation || 0.6) * 100)}%→碎裂`);
+          } else if (applied.shielded) {
+            fireNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%・破盾+2`);
+          } else if (target.isBossUnit && target.bossShieldBrokenRound > 0 && !applied.phase2Triggered) {
+            fireNotes.push('破防全額');
+          }
           if (mDiff < 0) fireNotes.push(`士氣${mDiff}`);
           addLog(
             `${ally.name} 策應軍師 ${strat.name} 施放【${tactic.name}】焚燒 ${target.name}，造成 ${dmg} 傷害${fireNotes.length ? `（${fireNotes.join('・')}）` : ''}！`,
@@ -14137,6 +14415,7 @@
             ensureValidLockedTarget();
           }
           updateUnitRowDom(target);
+          if (target.hp > 0) flushEnemyDamagePostLogs(applied);
         }
       } else if (tactic.type === 'heal_all') {
         const healVal = Math.round(strat.int * tactic.healScale * diff.allyHealMult);
@@ -15585,11 +15864,18 @@
         const baseTag = bossSig ? bossSig.cornerTag : '守將';
         const mitPct = Math.round((typeof unit.bossShieldMitigation === 'number' ? unit.bossShieldMitigation : 0.6) * 100);
         const shieldTitle = unit.bossPhase2Triggered ? '激昂護盾' : '鐵壁護盾';
+        const isBroken = !isDead && !isShielded && Number(unit.bossShieldBrokenRound) > 0;
         bossPill.classList.toggle('is-shield-on', isShielded);
-        bossPill.textContent = isShielded ? (unit.bossPhase2Triggered ? '🔥盾' : '🛡盾') : baseTag;
+        bossPill.textContent = isShielded
+          ? (unit.bossPhase2Triggered ? '🔥盾' : '🛡盾')
+          : isBroken
+            ? (unit.bossPhase2Triggered ? '🔥破防' : '⚡破防')
+            : baseTag;
         bossPill.title = isShielded
-          ? `${baseTag}・${shieldTitle}啟動中（剩 ${unit.bossShieldHitsLeft || 1} 擊破盾・減傷 ${mitPct}%）`
-          : (bossSig ? bossSig.unitClass : '守將');
+          ? `${baseTag}・${shieldTitle}啟動中（剩 ${unit.bossShieldHitsLeft || 1} 擊破盾・減傷 ${mitPct}%${unit.bossPhase2Reason ? `・${unit.bossPhase2Reason}` : ''}）`
+          : isBroken
+            ? `${baseTag}・破防生效中（全額受擊，無護盾減傷${unit.bossPhase2Ready ? '；HP ≤ 50% 觸發二階狂怒' : (unit.bossPhase2Reason ? `；二階由 ${unit.bossPhase2Reason} 觸發` : '')}）`
+            : `${bossSig ? bossSig.unitClass : '守將'}${unit.bossPhase2Ready ? '（HP ≤ 50% 觸發二階狂怒）' : ''}`;
       }
 
       const cursorEl = row.querySelector('.unit-cursor');
@@ -16957,8 +17243,20 @@
           const activeCh = CampaignEngine.getActiveChapter();
           for (let i = 0; i < activeCh.nodes.length; i += 1) {
             const nd = activeCh.nodes[i];
-            if (CampaignEngine.isNodeCleared(activeCh.id, nd.id)) continue;
-            if (Math.hypot(mapState.x - nd.x, mapState.y - nd.y) <= 34) {
+            const distToNode = Math.hypot(mapState.x - nd.x, mapState.y - nd.y);
+            if (CampaignEngine.isNodeCleared(activeCh.id, nd.id)) {
+              if (nd.type === 'puzzle' && distToNode <= 30 && nowMs - (mapRuntime.lastPuzzleEchoMs || 0) > 3500) {
+                mapRuntime.lastPuzzleEchoMs = nowMs;
+                const linkedC = (activeCh.mapChests || []).find((mc) => mc.id === nd.rewardItemId);
+                const picked = Boolean(linkedC && CampaignEngine.getProgress(activeCh.id).foundItems.includes(linkedC.id));
+                const echoMsg = linkedC && !picked
+                  ? `⚡ 【${nd.label}】已破解！破關信物點【${linkedC.name}】正在附近閃光待領取！`
+                  : `⚡ 【${nd.label}】石碑已啟動完畢，前方通道暢通無阻！`;
+                showBanner(echoMsg, 2200);
+              }
+              continue;
+            }
+            if (distToNode <= 34) {
               if (!CampaignEngine.isNodeUnlocked(activeCh.id, nd.id)) {
                 const reqLabels = (nd.requires || [])
                   .filter((rid) => !CampaignEngine.isNodeCleared(activeCh.id, rid))
@@ -17706,6 +18004,7 @@
           cancelAnimationFrame(mapRuntime.rafId);
           mapRuntime.rafId = null;
         }
+        if (typeof MapTutorial !== 'undefined') MapTutorial.hide();
         mapRuntime.keysDown.clear();
         mapRuntime.dpadDirs.clear();
         mapRuntime.moveTarget = null;
@@ -17873,6 +18172,7 @@
       let activeNode = null;
       let inputs = [];
       let wrongCount = 0;
+      let hintLevel = 0; // 0 = 僅顯示石碑殘文/謎題線索（不爆雷）, 1 = 顯示軍師推演線索, 2 = 顯示當前單步方位提示
       let solvedNow = false;
       let closeTimer = null;
 
@@ -17885,14 +18185,35 @@
       function render() {
         const seq = getSequence();
         const ch = activeChapter || CampaignEngine.getActiveChapter();
-        const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
+        const isKid = v2Prefs.difficulty === 'kid';
+        const nextExpected = !solvedNow ? seq[inputs.length] : null;
         if (DOM.puzzleDialogTitle) {
           DOM.puzzleDialogTitle.textContent = (activeNode && activeNode.puzzleTitle)
             || `⚡ ${ch.shortTitle}・${activeNode ? activeNode.label : '破陣機關'}`;
         }
         if (DOM.puzzleStepTag) DOM.puzzleStepTag.textContent = `${inputs.length} / ${seq.length}`;
         if (DOM.puzzleHintText) {
-          DOM.puzzleHintText.textContent = isKid ? ch.puzzleHint.kidHint : ch.puzzleHint.shortHint;
+          const riddle = ch.puzzleHint.riddleHint
+            || ch.puzzleHint.clueHint
+            || `石碑刻著四道古陣銘文（上北・下南・左西・右東），請推敲並輸入 ${seq.length} 步方位。`;
+          if (solvedNow) {
+            DOM.puzzleHintText.textContent = `✓ 已破解：${ch.puzzleHint.shortHint || riddle}`;
+          } else if (hintLevel === 0) {
+            DOM.puzzleHintText.textContent = `${riddle}（需要提示可按右上方「💡 軍師線索」）`;
+          } else if (hintLevel === 1) {
+            DOM.puzzleHintText.textContent = `💡 軍師線索：${ch.puzzleHint.shortHint || riddle}`;
+          } else {
+            const stepWord = nextExpected ? DIR_WORDS[nextExpected] : '—';
+            DOM.puzzleHintText.textContent = `🔓 單步提示：第 ${inputs.length + 1} 步朝「${stepWord}」方向（上北・下南・左西・右東）！`;
+          }
+        }
+        if (DOM.btnPuzzleReveal) {
+          DOM.btnPuzzleReveal.disabled = solvedNow;
+          DOM.btnPuzzleReveal.textContent = hintLevel === 0
+            ? '💡 軍師線索'
+            : hintLevel === 1
+              ? '🔓 揭示下一步'
+              : `🔓 第${Math.min(seq.length, inputs.length + 1)}步提示`;
         }
         if (DOM.puzzleSlots) {
           DOM.puzzleSlots.innerHTML = seq.map((_, idx) => {
@@ -17901,12 +18222,24 @@
           }).join('');
         }
         if (DOM.puzzlePad) {
-          const nextExpected = !solvedNow ? seq[inputs.length] : null;
+          const allowGlow = Boolean(!solvedNow && nextExpected && (hintLevel >= 2 || (isKid && wrongCount >= 1)));
           DOM.puzzlePad.querySelectorAll('.puzzle-dir-btn').forEach((btn) => {
-            btn.classList.toggle('is-hint-glow', Boolean(isKid && nextExpected && btn.dataset.pdir === nextExpected));
+            btn.classList.toggle('is-hint-glow', Boolean(allowGlow && btn.dataset.pdir === nextExpected));
             btn.disabled = solvedNow;
           });
         }
+      }
+
+      function revealNextHint() {
+        if (solvedNow || !activeNode) return hintLevel;
+        RetroSFX.click();
+        hintLevel = Math.min(2, hintLevel + 1);
+        render();
+        return hintLevel;
+      }
+
+      if (DOM.btnPuzzleReveal) {
+        DOM.btnPuzzleReveal.addEventListener('click', revealNextHint);
       }
 
       function open(node = null) {
@@ -17919,6 +18252,7 @@
           : (CAMPAIGN_CHAPTERS.find((c) => (c.nodes || []).some((n) => activeNode && n.id === activeNode.id)) || ch);
         inputs = [];
         wrongCount = 0;
+        hintLevel = 0;
         solvedNow = false;
         clearTimeout(closeTimer);
         mapRuntime.moveTarget = null;
@@ -17926,7 +18260,7 @@
         mapRuntime.dpadDirs.clear();
         mapRuntime.isMoving = false;
         if (DOM.puzzleStatus) {
-          DOM.puzzleStatus.textContent = `請依上方口訣（上北・下南・左西・右東）推敲 ${getSequence().length} 步啟動【${activeNode ? activeNode.label : '機關'}】！`;
+          DOM.puzzleStatus.textContent = `請查勘石碑銘文（上北・下南・左西・右東），推敲 ${getSequence().length} 步啟動【${activeNode ? activeNode.label : '機關'}】！`;
           DOM.puzzleStatus.style.color = 'var(--accent-green)';
         }
         render();
@@ -18072,6 +18406,7 @@
       let charIdx = 0;
       let timer = null;
       let portraitSprite = null;
+      let onFinishCallback = null;
 
       function destroyPortrait() {
         if (portraitSprite) { portraitSprite.destroy(); portraitSprite = null; }
@@ -18087,7 +18422,7 @@
       }
 
       function showCurrent() {
-        if (!current || !DOM.fcDialogueBar) { close(); return; }
+        if (!current || !DOM.fcDialogueBar) { close(false); return; }
         const preset = allyRosterPresets[current.speaker] || enemyRosterPresets[current.speaker] || allyRosterPresets.shin;
         DOM.fcDlgSpeaker.textContent = `${preset.name}（${preset.title}）`;
         const hint = computeFurigana(current.text);
@@ -18141,8 +18476,11 @@
         }, 32);
       }
 
-      function enqueue(lines) {
+      function enqueue(lines, options = {}) {
         if (!Array.isArray(lines) || lines.length === 0) return;
+        if (options && typeof options.onFinish === 'function') {
+          onFinishCallback = options.onFinish;
+        }
         queue = queue.concat(lines);
         if (!current) {
           current = queue.shift();
@@ -18165,17 +18503,20 @@
           current = queue.shift();
           showCurrent();
         } else {
-          close();
+          close(true);
         }
       }
 
-      function close() {
+      function close(runCallback = false) {
         clearInterval(timer);
         timer = null;
         queue = [];
         current = null;
         destroyPortrait();
         if (DOM.fcDialogueBar) DOM.fcDialogueBar.classList.add('hidden');
+        const cb = onFinishCallback;
+        onFinishCallback = null;
+        if (runCallback && typeof cb === 'function') cb();
       }
 
       if (DOM.fcDialogueBar) {
@@ -18188,7 +18529,7 @@
         DOM.btnFcDlgSkip.addEventListener('click', (e) => {
           e.stopPropagation();
           RetroSFX.click();
-          close();
+          close(true);
         });
       }
 
@@ -18299,6 +18640,7 @@
       let manualPage = 0;
       let codexSprite = null;
       let relicFilter = 'all';
+      let squadRelicFilter = 'all';
       let squadStatusMsg = '';
 
       function destroyCodexSprite() {
@@ -18312,7 +18654,7 @@
             <p style="margin:0 0 6px;">戰國亂世，秦軍與魏軍於<strong>蛇甘平原</strong>正面決戰！你將率領少年隊長「信」與飛信隊夥伴，一步步突破重圍。</p>
             <ul style="margin:0;padding-left:18px;">
               <li><strong>地圖探索</strong>：支援 WASD／方向鍵、點擊拖曳、手機方向鍵與 <strong>Switch/Xbox 手把</strong>！</li>
-              <li><strong>全 25 件暗寶（實地金箱＋破關信物點）</strong>：Ch.1 草叢藏有 4 座金箱，Ch.2–Ch.8 側道金箱與破關信物點踩點開啟即可永久強化（詳見「設定」暗寶驗收表）！</li>
+              <li><strong>全 25 件暗寶（實地金箱＋破關信物點）</strong>：Ch.1 草叢藏有 4 座金箱，Ch.2–Ch.8 側道金箱與破關信物點踩點開啟即可永久強化（詳見「⚔ 編隊」裝備欄與「⚙ 設定」驗收表）！</li>
               <li><strong>章節入隊與編隊</strong>：通關 Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）將迎來新戰友，可於「⚔ 編隊」自由調度先發！</li>
               <li><strong>起點營地</strong>：回營地可休整回復兵力、士氣、SP 與軍糧上限。</li>
             </ul>`
@@ -18339,11 +18681,48 @@
         }
       ];
 
+      function resolveCodexEntry(charId) {
+        if (allyRosterPresets[charId]) {
+          return { id: charId, name: allyRosterPresets[charId].name, preset: allyRosterPresets[charId] };
+        }
+        const pvpNamed = (typeof PVP_NAMED_GENERALS !== 'undefined' ? PVP_NAMED_GENERALS : []).find((g) => g.id === charId);
+        const bossSig = BOSS_VISUAL_SIGNATURES[charId];
+        if (charId === 'bakukoshin') {
+          return { id: 'bakukoshin', name: enemyRosterPresets.bakukoshin.name, preset: enemyRosterPresets.bakukoshin };
+        }
+        if (bossSig || pvpNamed) {
+          const bossPreset = typeof getBossVoxelPreset === 'function'
+            ? getBossVoxelPreset(charId)
+            : (enemyRosterPresets[bossSig?.basePreset] || enemyRosterPresets.bakukoshin);
+          const displayName = pvpNamed
+            ? pvpNamed.name
+            : (charId === 'ch2_zhaozhuang' ? '趙莊' : (bossSig?.cornerTag || bossPreset.name));
+          return {
+            id: charId,
+            name: displayName,
+            preset: { ...bossPreset, id: charId, name: displayName }
+          };
+        }
+        const fallback = enemyRosterPresets[charId] || allyRosterPresets.shin;
+        return { id: fallback.id, name: fallback.name, preset: fallback };
+      }
+
       function renderCodex() {
-        const allIds = [...Object.keys(allyRosterPresets), ...Object.keys(enemyRosterPresets)];
-        if (!allIds.includes(selectedCharId)) selectedCharId = 'shin';
-        const preset = allyRosterPresets[selectedCharId] || enemyRosterPresets[selectedCharId];
-        const locked = selectedCharId === 'ouki' && !v2Progress.oukiUnlocked;
+        // 統一圖鑑陣容與章節名將／雙人單挑一致，移除殘留的通用魏軍小兵卡片
+        const codexIds = [
+          ...Object.keys(allyRosterPresets),
+          'bakukoshin',
+          'ch2_zhaozhuang',
+          'ch3_rinko',
+          'ch4_kanmei',
+          'ch7_houken',
+          'ch8_riboku'
+        ];
+        if (!codexIds.includes(selectedCharId)) selectedCharId = 'shin';
+        const oukiStatus = getOukiUnlockStatus();
+        const entry = resolveCodexEntry(selectedCharId);
+        const preset = entry.preset;
+        const locked = selectedCharId === 'ouki' && !oukiStatus.unlocked;
         const bio = V2_CONFIG.codexBios[selectedCharId] || { role: preset.title, quote: '', bio: '' };
 
         DOM.hubBody.innerHTML = `
@@ -18351,19 +18730,19 @@
             <div class="codex-bust-slot" id="codex-bust-slot" title="點擊觸發武將揮擊與語音！"></div>
             <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:15px;font-weight:900;color:var(--accent-gold);">${locked ? '？？？' : preset.name}</span>
+                <span style="font-size:15px;font-weight:900;color:var(--accent-gold);">${locked ? '？？？' : entry.name}</span>
                 <span class="hud-tag">${bio.role}</span>
               </div>
-              <div style="font-size:11.5px;color:var(--accent-cyan);font-style:italic;">${locked ? '「通關隘口寶箱或輸入懷舊秘技解鎖…」' : bio.quote}</div>
+              <div style="font-size:11.5px;color:var(--accent-cyan);font-style:italic;">${locked ? '「開啟 Ch.1 王騎令旗金箱或輸入懷舊秘技 OUKI 解鎖…」' : bio.quote}</div>
               <div style="font-size:11px;color:var(--text-main);line-height:1.4;">${bio.bio}</div>
               <div style="font-size:10px;color:var(--text-dim);">💡 點擊左側體素頭像可試看揮擊動作與音色！</div>
             </div>
           </div>
           <div class="codex-grid" id="codex-grid">
-            ${allIds.map((id) => {
-              const p = allyRosterPresets[id] || enemyRosterPresets[id];
-              const isLocked = id === 'ouki' && !v2Progress.oukiUnlocked;
-              return `<button type="button" class="codex-chip ${id === selectedCharId ? 'is-active' : ''} ${isLocked ? 'is-locked' : ''}" data-char-id="${id}">${isLocked ? '🔒 ???' : p.name}</button>`;
+            ${codexIds.map((id) => {
+              const item = resolveCodexEntry(id);
+              const isLocked = id === 'ouki' && !oukiStatus.unlocked;
+              return `<button type="button" class="codex-chip ${id === selectedCharId ? 'is-active' : ''} ${isLocked ? 'is-locked' : ''}" data-char-id="${id}">${isLocked ? '🔒 ???' : item.name}</button>`;
             }).join('')}
           </div>
         `;
@@ -18404,17 +18783,36 @@
 
       function renderSquad() {
         destroyCodexSprite();
+        syncCh1ChestsToMapState();
         syncRecruitedAlliesFromCampaign();
         const rank = getCurrentRank();
+        const catalog = getRelicCatalog();
         const relics = getRelicBonuses();
         const activeIds = getActiveSquadDefs().map((a) => a.id);
         const allAllies = getAllStandardAllyDefs();
+        const oukiStatus = getOukiUnlockStatus();
         const oukiActive = isOukiActiveInParty();
-        const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal, chaptersCleared: [] };
+        const clearedAll = getClearedChapterIds();
+        const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal, chaptersCleared: clearedAll };
         const bonusStats = v2Progress.bonusStats || { wins: 0, duelWins: 0, chaptersCleared: [] };
         const eggMarked = Boolean(v2Progress.usedEasterEgg || bonusStats.wins > 0 || bonusStats.duelWins > 0);
         const recruitedCount = (v2Progress.recruitedAllies || []).length;
         const totalRecruitable = (V2_CONFIG.chapterRecruits || []).length;
+
+        const shinBase = GAME_CONFIG.allies[0];
+        const shinStrNow = shinBase.str + rank.strBonus + relics.str;
+        const shinHpNow = shinBase.maxHp + rank.hpBonus + relics.hp;
+        const maxSpBase = GAME_CONFIG.strategist.maxSp;
+        const maxSpNow = getMaxSpLimit();
+        const rationsBase = GAME_CONFIG.items[0] ? GAME_CONFIG.items[0].initialCount : 5;
+        const rationsNow = getBaseRationsLimit();
+        const speedNow = 100 + relics.speedPct;
+
+        const squadRelicsFiltered = squadRelicFilter === 'owned'
+          ? catalog.filter((it) => it.found)
+          : squadRelicFilter === 'missing'
+            ? catalog.filter((it) => !it.found)
+            : catalog;
 
         DOM.hubBody.innerHTML = `
           <div class="stats-split-grid" id="hub-stats-split">
@@ -18423,33 +18821,32 @@
                 <span>🏅 標準進度（純飛信隊）</span>
                 <span class="hud-tag">${oukiActive ? '待切換' : '進行中'}</span>
               </div>
-              <div class="stats-split-nums">勝場 <strong>${stdStats.wins}</strong>・單挑 <strong>${stdStats.duelWins}</strong>・破章 <strong>${(stdStats.chaptersCleared || []).length}/8</strong></div>
+              <div class="stats-split-nums">勝場 <strong>${stdStats.wins}</strong>・單挑 <strong>${stdStats.duelWins}</strong>・破章 <strong>${clearedAll.length}/${CAMPAIGN_CHAPTERS.length}</strong></div>
             </div>
             <div class="stats-split-card is-egg">
               <div class="stats-split-head">
                 <span>👑 彩蛋戰績（王騎模式）</span>
                 <span class="hud-tag">${eggMarked ? '已留紀錄' : '純淨零彩蛋'}</span>
               </div>
-              <div class="stats-split-nums">彩蛋勝 <strong>${bonusStats.wins}</strong>・單挑 <strong>${bonusStats.duelWins}</strong>・破章 <strong>${(bonusStats.chaptersCleared || []).length}/8</strong></div>
+              <div class="stats-split-nums">彩蛋勝 <strong>${bonusStats.wins}</strong>・單挑 <strong>${bonusStats.duelWins}</strong>・彩蛋破章 <strong>${(bonusStats.chaptersCleared || []).length}/${CAMPAIGN_CHAPTERS.length}</strong></div>
             </div>
           </div>
           <div class="setting-row">
             <div>
               <div class="setting-label" style="color:var(--accent-gold);">👑 王騎彩蛋助陣（第 6 席）</div>
-              <div class="setting-sub">${v2Progress.oukiUnlocked
-                ? (oukiActive ? '目前為【彩蛋模式 6 人編制】，戰績計入彩蛋戰績欄' : '目前已關閉王騎，為【標準 5 人平衡編制】，戰績計入標準進度')
-                : '尚未解鎖（攻克 Ch.1 隘口王騎金箱或於設定輸入 OUKI 解鎖）'}</div>
+              <div class="setting-sub">${oukiStatus.unlocked
+                ? `${oukiStatus.reason}｜${oukiActive ? '目前【彩蛋 6 人】計入彩蛋戰績' : '目前【標準 5 人】計入標準進度'}`
+                : `🔒 ${oukiStatus.reason}`}</div>
             </div>
-            ${v2Progress.oukiUnlocked ? `
-              <div class="seg-group" id="seg-squad-ouki">
-                <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true">開（彩蛋）</button>
-                <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false">關（標準）</button>
-              </div>` : '<span class="hud-tag">🔒 未解鎖</span>'}
+            <div class="seg-group" id="seg-squad-ouki">
+              <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true" ${oukiStatus.unlocked ? '' : 'disabled'}>開（彩蛋）</button>
+              <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false" ${oukiStatus.unlocked ? '' : 'disabled'}>關（標準）</button>
+            </div>
           </div>
           <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="setting-label" style="color:var(--accent-cyan);">⚔ 飛信隊先發編隊（${activeIds.length}/5 席・章節入隊 ${recruitedCount}/${totalRecruitable}）</span>
-              <button type="button" class="seg-btn" id="btn-squad-goto-relics">🎒 暗寶驗收 ${relics.foundCount}/${relics.totalCount}</button>
+              <span class="hud-tag">Lv.${rank.lv} ${rank.title}</span>
             </div>
             ${squadStatusMsg ? `<div id="squad-status-msg" class="setting-sub" style="color:var(--accent-gold);">${squadStatusMsg}</div>` : '<div id="squad-status-msg" class="setting-sub">通關 Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）自動入隊，可隨時與先發輪換！</div>'}
             <div class="squad-grid" id="hub-squad-grid">
@@ -18459,9 +18856,8 @@
                 const isActive = activeIds.includes(ally.id);
                 const isCaptain = ally.id === 'shin';
                 const bio = V2_CONFIG.codexBios[ally.id] || {};
-                const effStr = ally.str + rank.strBonus + (isCaptain ? relics.str : Math.floor(relics.str * 0.5));
+                const effStr = ally.str + rank.strBonus + relics.str;
                 const effHp = ally.maxHp + rank.hpBonus + relics.hp;
-                const recruitTag = ally.recruitLabel ? `・${ally.recruitLabel}` : '';
                 const actionBtn = isCaptain
                   ? '<span class="hud-tag" style="color:var(--accent-gold);">隊長固定</span>'
                   : !isUnlocked
@@ -18471,12 +18867,45 @@
                   <div class="squad-card ${isActive ? 'is-active' : ''} ${!isUnlocked ? 'is-locked' : ''}" data-ally-id="${ally.id}">
                     <div class="squad-card-top">
                       <span class="squad-card-name">${isActive ? '★ ' : ''}${ally.name}</span>
-                      <span class="squad-card-role">${bio.role || '飛信隊'}${recruitTag}</span>
+                      <span class="squad-card-role">${bio.role || ally.roleTag || '飛信隊'}</span>
                     </div>
-                    <div class="squad-card-stats">武 ${effStr}｜兵 ${effHp}｜士 ${ally.morale}</div>
+                    <div class="squad-card-stats">武 ${ally.str}→${effStr}｜兵 ${ally.maxHp}→${effHp}｜士 ${ally.morale}</div>
                     <div style="display:flex;justify-content:flex-end;margin-top:2px;">${actionBtn}</div>
                   </div>`;
               }).join('')}
+            </div>
+          </div>
+          <div class="setting-row" id="squad-gear-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="setting-label" style="color:var(--accent-gold);">🎒 全 25 件暗寶裝備欄（已裝備 ${relics.foundCount} / ${relics.totalCount} 件）</span>
+              <button type="button" class="seg-btn" id="btn-squad-goto-relics">📋 設定詳表</button>
+            </div>
+            <div class="setting-sub">基礎值 → 裝備＋階級加成後實值（暗寶永久生效，全隊共享加成、重載不疊加）：</div>
+            <div class="gear-stat-grid" id="squad-gear-compare">
+              <div class="gear-stat-chip"><span>信武力（暗寶+${relics.str}）</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
+              <div class="gear-stat-chip"><span>信兵力（暗寶+${relics.hp}）</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+              <div class="gear-stat-chip"><span>SP 上限（+${relics.sp}）</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
+              <div class="gear-stat-chip"><span>軍糧上限（+${relics.rations}）</span><strong>${rationsBase}→${rationsNow}</strong></div>
+              <div class="gear-stat-chip"><span>火計威力</span><strong>0→+${relics.fire}</strong></div>
+              <div class="gear-stat-chip"><span>行軍移速</span><strong>100%→${speedNow}%</strong></div>
+            </div>
+            <div class="relic-ch-strip" id="squad-relic-filters">
+              <button type="button" class="relic-ch-pill ${squadRelicFilter === 'all' ? 'is-active' : ''}" data-sq-filter="all">全部 ${relics.totalCount}</button>
+              <button type="button" class="relic-ch-pill is-done ${squadRelicFilter === 'owned' ? 'is-active' : ''}" data-sq-filter="owned">已裝備 ${relics.foundCount}</button>
+              <button type="button" class="relic-ch-pill ${squadRelicFilter === 'missing' ? 'is-active' : ''}" data-sq-filter="missing">未取得 ${relics.totalCount - relics.foundCount}</button>
+            </div>
+            <div class="relic-list" id="squad-relic-list">
+              ${squadRelicsFiltered.length > 0 ? squadRelicsFiltered.map((it) => `
+                <div class="relic-item ${it.found ? 'is-owned' : ''}" data-relic-id="${it.id}">
+                  <div class="relic-item-head">
+                    <span class="relic-item-name">${it.found ? '◆' : '◇'} [${it.chapterShort}] ${it.name}</span>
+                    <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                      <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${it.sourceLabel}</span>
+                      <span class="relic-item-tag">${it.found ? '裝備生效' : '未取得'}</span>
+                    </div>
+                  </div>
+                  <div class="relic-item-sub">${it.effect}｜來源：${it.hint}</div>
+                </div>`).join('') : '<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">🎉 此分類已全數收齊！</div>'}
             </div>
           </div>
         `;
@@ -18485,13 +18914,15 @@
         if (segOuki) {
           segOuki.addEventListener('click', (e) => {
             const btn = e.target.closest('.seg-btn');
-            if (!btn) return;
+            if (!btn || btn.disabled) return;
             RetroSFX.click();
             const enable = btn.dataset.ouki === 'true';
-            syncOukiPartyToggle(enable);
-            squadStatusMsg = enable
-              ? '👑 已開啟王騎彩蛋編制（6人），之後勝場將計入「彩蛋戰績」。'
-              : '🏅 已關閉王騎回到標準 5 人飛信隊，之後勝場計入「標準進度」。';
+            const res = syncOukiPartyToggle(enable);
+            squadStatusMsg = res && res.ok
+              ? (enable
+                  ? '👑 已開啟王騎彩蛋編制（6人），之後勝場將計入「彩蛋戰績」。'
+                  : '🏅 已關閉王騎回到標準 5 人飛信隊，之後勝場計入「標準進度」。')
+              : `🔒 ${(res && res.msg) || oukiStatus.reason}`;
             renderSquad();
           });
         }
@@ -18504,6 +18935,17 @@
             renderTab();
             const auditEl = document.getElementById('hub-relic-audit');
             if (auditEl) auditEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+
+        const sqFilters = document.getElementById('squad-relic-filters');
+        if (sqFilters) {
+          sqFilters.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-sq-filter]');
+            if (!btn) return;
+            RetroSFX.click();
+            squadRelicFilter = btn.dataset.sqFilter;
+            renderSquad();
           });
         }
 
@@ -18565,8 +19007,10 @@
       function renderSettings() {
         destroyCodexSprite();
         syncCh1ChestsToMapState();
+        reconcileLegacyRelicsAndUnlocks(campaignState, v2Progress);
         const pwCode = encodeRetroPassword();
         const rank = getCurrentRank();
+        const oukiStatus = getOukiUnlockStatus();
         const oukiActive = isOukiActiveInParty();
         const catalog = getRelicCatalog();
         const relics = getRelicBonuses();
@@ -18594,17 +19038,19 @@
             return `<button type="button" class="relic-ch-pill ${found >= total && total > 0 ? 'is-done' : ''} ${relicFilter === ch.id ? 'is-active' : ''}" data-relic-filter="${ch.id}">Ch.${ch.order} ${found}/${total}</button>`;
           })
         ].join('');
-        const oukiToggleHtml = v2Progress.oukiUnlocked ? `
+        const oukiToggleHtml = `
           <div class="setting-row">
             <div>
               <div class="setting-label" style="color:var(--accent-gold);">👑 彩蛋模式：王騎參戰</div>
-              <div class="setting-sub">標準勝 ${stdStats.wins}｜彩蛋勝 ${bonusStats.wins}（關閉恢復標準 5 人平衡編制）</div>
+              <div class="setting-sub">${oukiStatus.unlocked
+                ? `${oukiStatus.reason}｜標準勝 ${stdStats.wins}・彩蛋勝 ${bonusStats.wins}`
+                : `🔒 ${oukiStatus.reason}`}</div>
             </div>
             <div class="seg-group" id="seg-ouki-toggle">
-              <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true">開（6人）</button>
-              <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false">關（5人）</button>
+              <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true" ${oukiStatus.unlocked ? '' : 'disabled'}>開（6人）</button>
+              <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false" ${oukiStatus.unlocked ? '' : 'disabled'}>關（5人）</button>
             </div>
-          </div>` : '';
+          </div>`;
 
         DOM.hubBody.innerHTML = `
           <div class="setting-row">
@@ -18622,11 +19068,11 @@
               <span class="hud-tag">Lv.${rank.lv} ${rank.title}</span>
             </div>
             <div class="gear-stat-grid" id="hub-gear-summary">
-              <div class="gear-stat-chip"><span>信武力</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
-              <div class="gear-stat-chip"><span>信兵力</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+              <div class="gear-stat-chip"><span>信武力（基礎→實值）</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
+              <div class="gear-stat-chip"><span>信兵力（基礎→實值）</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
               <div class="gear-stat-chip"><span>SP 上限</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
               <div class="gear-stat-chip"><span>軍糧上限</span><strong>${rationsBase}→${rationsNow}</strong></div>
-              <div class="gear-stat-chip"><span>火計加成</span><strong>+${relics.fire}</strong></div>
+              <div class="gear-stat-chip"><span>火計加成</span><strong>0→+${relics.fire}</strong></div>
               <div class="gear-stat-chip"><span>行軍移速</span><strong>100%→${speedNow}%</strong></div>
             </div>
             <div class="relic-ch-strip" id="hub-relic-filters">${chapterPillsHtml}</div>
@@ -18683,11 +19129,11 @@
             </div>
           </div>
           <div class="setting-row">
-            <div><div class="setting-label">震動／效能計／戰鬥教學</div><div class="setting-sub">回饋、FPS 監測與 3 步新手戰鬥導引</div></div>
+            <div><div class="setting-label">震動／效能計／新手教學</div><div class="setting-sub">回饋、FPS 監測與地圖／戰鬥操作導引</div></div>
             <div class="seg-group">
               <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">震動 ${v2Prefs.haptics ? '開' : '關'}</button>
               <button type="button" class="seg-btn ${v2Prefs.showFps ? 'is-active' : ''}" id="btn-tog-fps">FPS ${v2Prefs.showFps ? '開' : '關'}</button>
-              <button type="button" class="seg-btn ${!v2Prefs.battleTutorialDone ? 'is-active' : ''}" id="btn-reset-tut">${v2Prefs.battleTutorialDone ? '重看教學' : '教學開'}</button>
+              <button type="button" class="seg-btn ${(!v2Prefs.battleTutorialDone || !v2Prefs.mapTutorialDone) ? 'is-active' : ''}" id="btn-reset-tut">${(v2Prefs.battleTutorialDone && v2Prefs.mapTutorialDone) ? '重看教學' : '教學開'}</button>
             </div>
           </div>
           <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -18751,7 +19197,7 @@
         if (segOuki) {
           segOuki.addEventListener('click', (e) => {
             const btn = e.target.closest('.seg-btn');
-            if (!btn) return;
+            if (!btn || btn.disabled) return;
             RetroSFX.click();
             syncOukiPartyToggle(btn.dataset.ouki === 'true');
             renderSettings();
@@ -19157,8 +19603,15 @@
             }
           }
           if (hintCardEl) {
-            const rawHint = isKid ? ch.puzzleHint.kidHint : ch.puzzleHint.shortHint;
-            const hintLine = MuseCopy.truncate(rawHint, 58, 'truncate_ellipsis');
+            const puzzleNode = (ch.nodes || []).find((n) => n.type === 'puzzle');
+            const puzzleSolved = Boolean(puzzleNode && (prog.solvedPuzzles.includes(puzzleNode.id) || prog.clearedNodes.includes(puzzleNode.id)));
+            const rawHint = puzzleNode
+              ? (puzzleSolved
+                  ? `✓ 已破解【${puzzleNode.label}】：${ch.puzzleHint.shortHint}`
+                  : (ch.puzzleHint.clueHint || `機關【${puzzleNode.label}】藏於【${ch.mapTitle}】，實地抵達即可互動推敲（防爆雷：答案預設隱藏）。`))
+              : (isKid ? ch.puzzleHint.kidHint : ch.puzzleHint.shortHint);
+            const hintLine = MuseCopy.truncate(rawHint, 62, 'truncate_ellipsis');
+            const puzzleTag = puzzleNode ? (puzzleSolved ? '✓ 機關已破' : '🔒 實地解謎') : badgeText;
             const hiddenSummary = (ch.hiddenItems || []).map((it) => {
               const found = prog.foundItems.includes(it.id);
               return `${found ? '✓' : '◇'}${it.name}`;
@@ -19166,7 +19619,7 @@
             hintCardEl.innerHTML = `
               <div class="campaign-hint-head">
                 <span>📜 ${ch.puzzleHint.title}（${ch.shortTitle}）</span>
-                <span class="hud-tag">${badgeText}</span>
+                <span class="hud-tag">${puzzleTag}</span>
               </div>
               <div class="campaign-hint-line">${hintLine}</div>
               <div class="campaign-hint-line" style="color:var(--text-dim);">本章暗寶 ${prog.foundItems.length}/${(ch.hiddenItems || []).length}：${MuseCopy.truncate(hiddenSummary, 52, 'truncate_ellipsis')}</div>
@@ -19616,6 +20069,10 @@
     window[GAME_CONFIG.namespace].getActiveSquadDefs = getActiveSquadDefs;
     window[GAME_CONFIG.namespace].syncRecruitedAlliesFromCampaign = syncRecruitedAlliesFromCampaign;
     window[GAME_CONFIG.namespace].syncOukiPartyToggle = syncOukiPartyToggle;
+    window[GAME_CONFIG.namespace].getOukiUnlockStatus = getOukiUnlockStatus;
+    window[GAME_CONFIG.namespace].getClearedChapterIds = getClearedChapterIds;
+    window[GAME_CONFIG.namespace].reconcileLegacyRelicsAndUnlocks = reconcileLegacyRelicsAndUnlocks;
+    window[GAME_CONFIG.namespace].applyDamageToEnemy = applyDamageToEnemy;
     window[GAME_CONFIG.namespace].getProgression = () => v2Progress;
 
     /* =======================================================================
