@@ -2085,6 +2085,14 @@
       z-index: 5;
     }
 
+    .map-overlay-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      max-width: 56%;
+    }
+
     .map-chip {
       font-size: 10px;
       font-family: var(--font-mono);
@@ -2098,14 +2106,59 @@
       max-width: 62%;
     }
 
+    .map-overlay-right .map-chip {
+      max-width: 100%;
+    }
+
     .map-chip.is-alert {
       border-color: var(--accent-orange);
       color: #ffd49c;
     }
 
+    .map-chip.is-imminent {
+      border-color: #ff5454;
+      background: rgba(96, 16, 22, 0.92);
+      color: #ffe08a;
+      box-shadow: 0 0 8px rgba(255, 84, 84, 0.55);
+      animation: mapChipPulse 0.75s ease-in-out infinite;
+    }
+
+    @keyframes mapChipPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
     .map-chip.is-safe {
       border-color: var(--accent-green);
       color: #9effb3;
+    }
+
+    .map-enc-mode-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-weight: 700;
+      line-height: 1.25;
+      border-color: rgba(124, 185, 255, 0.65);
+      color: #d9eeff;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .map-enc-mode-btn:active {
+      transform: scale(0.95);
+    }
+
+    .map-enc-mode-btn.is-lure {
+      border-color: #ff8e42;
+      background: rgba(112, 34, 14, 0.92);
+      color: #ffe08a;
+      box-shadow: 0 0 6px rgba(255, 142, 66, 0.45);
+    }
+
+    .map-enc-mode-btn.is-avoid {
+      border-color: #54e8d2;
+      background: rgba(14, 62, 68, 0.92);
+      color: #b4fff2;
     }
 
     .map-encounter-flash {
@@ -4322,7 +4375,10 @@
         <canvas id="map-canvas" tabindex="0" aria-label="蛇甘平原探索地圖，可使用方向鍵、WASD 或點擊移動"></canvas>
         <div class="map-overlay-pills">
           <span class="map-chip" id="map-objective-chip">目標：東北隘口・縛虎申</span>
-          <span class="map-chip is-safe" id="map-encounter-chip">安全區</span>
+          <div class="map-overlay-right">
+            <span class="map-chip is-safe" id="map-encounter-chip">安全區</span>
+            <button type="button" class="map-chip map-enc-mode-btn" id="btn-map-enc-mode" title="點擊切換野地遇敵策略：一般／引敵（刷等+30%軍功）／避敵（趕路免騷擾）">⚔ 一般</button>
+          </div>
         </div>
         <div class="map-encounter-flash" id="map-encounter-flash" aria-hidden="true"></div>
         <div class="map-banner-toast" id="map-banner-toast" role="status" aria-live="polite"></div>
@@ -5090,8 +5146,8 @@
       maxTrailPoints: 120,
       followerMoveGapPx: 28,
       followerIdleGapPx: 19,
-      safeBufferMs: 5000,
-      safeBufferSteps: 8,
+      safeBufferMs: 1800,
+      safeBufferSteps: 6,
 
       spawn: { x: 118, y: 454, facing: 1 },
       campZone: { x: 24, y: 368, w: 204, h: 168, label: '起點營地' },
@@ -5129,8 +5185,29 @@
       ],
 
       encounter: {
-        hills:     { minSteps: 12, chancePerStep: 0.048, pitySteps: 30, label: '丘陵地帶' },
-        tallgrass: { minSteps: 6,  chancePerStep: 0.115, pitySteps: 16, label: '草叢遇敵區' }
+        hills:     { minSteps: 8, chancePerStep: 0.09,  pitySteps: 20, label: '丘陵大道' },
+        tallgrass: { minSteps: 4, chancePerStep: 0.145, pitySteps: 12, label: '高危伏兵帶' }
+      },
+
+      encounterModes: {
+        normal: {
+          id: 'normal', label: '一般', icon: '⚔',
+          rateMul: 1.0, pityMul: 1.0, minMul: 1.0, hillsZero: false,
+          xpMul: 1.0, rationBonus: 0,
+          desc: '標準行軍：大道 9%（保底 20 步）／伏兵帶 14.5%（保底 12 步）'
+        },
+        lure: {
+          id: 'lure', label: '引敵', icon: '🥁',
+          rateMul: 1.75, pityMul: 0.65, minMul: 0.6, hillsZero: false,
+          xpMul: 1.30, rationBonus: 1,
+          desc: '鳴鼓刷等：遇敵顯著加快，伏兵戰勝軍功 +30% 並繳獲軍糧 +1'
+        },
+        avoid: {
+          id: 'avoid', label: '避敵', icon: '🥷',
+          rateMul: 0.25, pityMul: 2.2, minMul: 1.8, hillsZero: true,
+          xpMul: 1.0, rationBonus: 0,
+          desc: '隱行趕路：大道免遇伏兵、高危伏兵帶大幅降低遇敵率'
+        }
       },
 
       randomEncounters: [
@@ -5488,6 +5565,11 @@
           ],
           forests: [
             { x: 88, y: 166, r: 34 }, { x: 274, y: 298, r: 28 }, { x: 564, y: 234, r: 30 }, { x: 716, y: 472, r: 30 }
+          ],
+          ambushZones: [
+            { id: 'ch2_amb_west',  x: 256, y: 120, w: 170, h: 108, label: '北嶺伏兵林', kind: 'forest' },
+            { id: 'ch2_amb_east',  x: 544, y: 178, w: 136, h: 112, label: '趙軍峽谷伏', kind: 'canyon' },
+            { id: 'ch2_amb_south', x: 642, y: 306, w: 128, h: 106, label: '古道埋伏區', kind: 'brush' }
           ]
         },
         introDialogue: [
@@ -5628,6 +5710,11 @@
           ],
           forests: [
             { x: 482, y: 128, r: 34 }, { x: 642, y: 222, r: 34 }, { x: 288, y: 356, r: 28 }, { x: 642, y: 452, r: 30 }
+          ],
+          ambushZones: [
+            { id: 'ch3_amb_river', x: 248, y: 348, w: 162, h: 112, label: '河灣長草伏', kind: 'brush' },
+            { id: 'ch3_amb_slope', x: 452, y: 232, w: 142, h: 116, label: '密林斥候帶', kind: 'forest' },
+            { id: 'ch3_amb_night', x: 626, y: 98,  w: 152, h: 110, label: '夜襲伏兵林', kind: 'forest' }
           ]
         },
         introDialogue: [
@@ -5764,6 +5851,11 @@
           ],
           mountains: [
             { x: 112, y: 82, r: 44 }, { x: 116, y: 482, r: 44 }, { x: 874, y: 110, r: 46 }
+          ],
+          ambushZones: [
+            { id: 'ch4_amb_west',  x: 312, y: 204, w: 154, h: 132, label: '甕城混戰帶', kind: 'siege' },
+            { id: 'ch4_amb_mid',   x: 584, y: 242, w: 156, h: 114, label: '城垛突擊區', kind: 'siege' },
+            { id: 'ch4_amb_south', x: 576, y: 382, w: 156, h: 100, label: '楚軍伏兵壕', kind: 'canyon' }
           ]
         },
         introDialogue: [
@@ -5901,7 +5993,12 @@
             { x: 722, y: 162, r: 44 }, { x: 812, y: 230, r: 40 }, { x: 676, y: 296, r: 34 },
             { x: 468, y: 312, r: 36 }, { x: 156, y: 426, r: 44 }, { x: 266, y: 464, r: 36 }, { x: 304, y: 108, r: 34 }
           ],
-          mountains: [{ x: 862, y: 92, r: 42 }]
+          mountains: [{ x: 862, y: 92, r: 42 }],
+          ambushZones: [
+            { id: 'ch5_amb_east', x: 562, y: 232, w: 150, h: 120, label: '東林劫糧帶', kind: 'forest' },
+            { id: 'ch5_amb_mid',  x: 342, y: 166, w: 140, h: 118, label: '渡橋伏擊叢', kind: 'brush' },
+            { id: 'ch5_amb_west', x: 146, y: 196, w: 122, h: 114, label: '堯雲巡騎帶', kind: 'canyon' }
+          ]
         },
         introDialogue: [
           { speaker: 'shin', text: '第五章・鄴城糧道戰！由東南營地西進奇襲，連克列尾與閼與糧道，把趙軍補給線一口氣斬斷！' },
@@ -6034,6 +6131,11 @@
           ],
           forests: [
             { x: 312, y: 348, r: 30 }, { x: 654, y: 316, r: 28 }, { x: 636, y: 112, r: 26 }
+          ],
+          ambushZones: [
+            { id: 'ch6_amb_right',  x: 678, y: 214, w: 158, h: 122, label: '右翼伏騎原', kind: 'brush' },
+            { id: 'ch6_amb_center', x: 386, y: 206, w: 192, h: 116, label: '朱海中軍混戰', kind: 'siege' },
+            { id: 'ch6_amb_left',   x: 256, y: 102, w: 152, h: 104, label: '左翼草伏帶', kind: 'brush' }
           ]
         },
         introDialogue: [
@@ -6172,6 +6274,11 @@
           bridges: [{ x: 446, y: 448, w: 46, h: 24, angle: 0.12 }],
           mountains: [
             { x: 76, y: 448, r: 48 }, { x: 164, y: 486, r: 42 }, { x: 82, y: 290, r: 36 }
+          ],
+          ambushZones: [
+            { id: 'ch7_amb_east',   x: 530, y: 222, w: 144, h: 132, label: '棧道斷崖伏', kind: 'canyon' },
+            { id: 'ch7_amb_bridge', x: 372, y: 368, w: 156, h: 104, label: '峽底伏兵叢', kind: 'brush' },
+            { id: 'ch7_amb_gorge',  x: 176, y: 216, w: 138, h: 112, label: '武神巡獵帶', kind: 'canyon' }
           ]
         },
         introDialogue: [
@@ -6314,6 +6421,11 @@
           ],
           forests: [
             { x: 248, y: 476, r: 32 }, { x: 610, y: 468, r: 34 }
+          ],
+          ambushZones: [
+            { id: 'ch8_amb_wei',   x: 152, y: 268, w: 114, h: 104, label: '渭南伏兵澤', kind: 'brush' },
+            { id: 'ch8_amb_plain', x: 356, y: 244, w: 160, h: 118, label: '五丈原迷霧帶', kind: 'forest' },
+            { id: 'ch8_amb_gate',  x: 556, y: 246, w: 148, h: 126, label: '洛陽外郭伏陣', kind: 'siege' }
           ]
         },
         introDialogue: [
@@ -10521,6 +10633,7 @@
       battleTutorialDone: false,
       mapTutorialDone: false,
       oukiEnabled: true,
+      encounterMode: 'normal', // 'normal' | 'lure' | 'avoid'
       showFps: /[?&]debug=1\b/.test(window.location.search)
     };
 
@@ -10541,6 +10654,9 @@
           if (typeof p.battleTutorialDone === 'boolean') v2Prefs.battleTutorialDone = p.battleTutorialDone;
           if (typeof p.mapTutorialDone === 'boolean') v2Prefs.mapTutorialDone = p.mapTutorialDone;
           if (typeof p.oukiEnabled === 'boolean') v2Prefs.oukiEnabled = p.oukiEnabled;
+          if (MAP_CONFIG.encounterModes && MAP_CONFIG.encounterModes[p.encounterMode]) {
+            v2Prefs.encounterMode = p.encounterMode;
+          }
           if (typeof p.showFps === 'boolean' && !/[?&]debug=1\b/.test(window.location.search)) {
             v2Prefs.showFps = p.showFps;
           }
@@ -11280,6 +11396,7 @@
       btnMapTitle: document.getElementById('btn-map-title'),
       mapObjectiveChip: document.getElementById('map-objective-chip'),
       mapEncounterChip: document.getElementById('map-encounter-chip'),
+      btnMapEncMode: document.getElementById('btn-map-enc-mode'),
       mapEncounterFlash: document.getElementById('map-encounter-flash'),
       mapBannerToast: document.getElementById('map-banner-toast'),
       mapLeaderLabel: document.getElementById('map-leader-label'),
@@ -11545,6 +11662,13 @@
       function getMapCampZone(chId = campaignState.activeChapterId) {
         const layout = getMapLayout(chId);
         return (layout && layout.campZone) || MAP_CONFIG.campZone;
+      }
+
+      function getMapAmbushZones(chId = campaignState.activeChapterId) {
+        const ch = getChapter(chId);
+        if (!ch || ch.id === 'ch1') return MAP_CONFIG.grassZones || [];
+        const layout = ch.mapLayout || null;
+        return (layout && Array.isArray(layout.ambushZones)) ? layout.ambushZones : [];
       }
 
       function getChapterFlagshipVisual(chId = campaignState.activeChapterId) {
@@ -11943,6 +12067,7 @@
         getMapLayout,
         getMapSpawn,
         getMapCampZone,
+        getMapAmbushZones,
         getChapterFlagshipVisual,
         getChapterMetaBadge,
         getEnemyFactionLabel,
@@ -11965,6 +12090,58 @@
     window[GAME_CONFIG.namespace].getRelicCatalog = getRelicCatalog;
     window[GAME_CONFIG.namespace].getRelicBonuses = getRelicBonuses;
     window[GAME_CONFIG.namespace].hardResetAllSaves = hardResetAllSaves;
+
+    function getEncounterModeCfg(mode = v2Prefs.encounterMode) {
+      const modes = MAP_CONFIG.encounterModes || {};
+      return modes[mode] || modes.normal || {
+        id: 'normal', label: '一般', icon: '⚔',
+        rateMul: 1, pityMul: 1, minMul: 1, hillsZero: false, xpMul: 1, rationBonus: 0, desc: ''
+      };
+    }
+
+    function getEffectiveEncounterParams(zone, mode = v2Prefs.encounterMode) {
+      const base = MAP_CONFIG.encounter[zone];
+      if (!base) return { enabled: false, minSteps: 999, chancePerStep: 0, pitySteps: 999, modeCfg: getEncounterModeCfg(mode) };
+      const mCfg = getEncounterModeCfg(mode);
+      if (zone === 'hills' && mCfg.hillsZero) {
+        return { enabled: false, minSteps: 999, chancePerStep: 0, pitySteps: 999, modeCfg: mCfg };
+      }
+      const minSteps = Math.max(2, Math.round(base.minSteps * mCfg.minMul));
+      const pitySteps = Math.max(minSteps + 2, Math.round(base.pitySteps * mCfg.pityMul));
+      const chancePerStep = Math.min(0.42, Number((base.chancePerStep * mCfg.rateMul).toFixed(4)));
+      return { enabled: true, minSteps, chancePerStep, pitySteps, modeCfg: mCfg };
+    }
+
+    function syncEncounterModeUi() {
+      const mCfg = getEncounterModeCfg();
+      if (DOM.btnMapEncMode) {
+        DOM.btnMapEncMode.textContent = `${mCfg.icon} ${mCfg.label}`;
+        DOM.btnMapEncMode.classList.toggle('is-lure', mCfg.id === 'lure');
+        DOM.btnMapEncMode.classList.toggle('is-avoid', mCfg.id === 'avoid');
+        DOM.btnMapEncMode.title = `野地遇敵策略：${mCfg.label}（${mCfg.desc}）｜點擊切換`;
+        DOM.btnMapEncMode.setAttribute('aria-label', `野地遇敵策略：${mCfg.label}，點擊切換`);
+      }
+      if (typeof MapExplorer !== 'undefined' && state.gamePhase === 'map') {
+        MapExplorer.syncMapUi(false);
+      }
+    }
+
+    function setEncounterMode(nextMode, announce = true) {
+      const modes = MAP_CONFIG.encounterModes || {};
+      const resolved = modes[nextMode] ? nextMode : 'normal';
+      v2Prefs.encounterMode = resolved;
+      saveV2Prefs();
+      syncEncounterModeUi();
+      const mCfg = getEncounterModeCfg(resolved);
+      if (announce && typeof MapExplorer !== 'undefined' && state.gamePhase === 'map') {
+        MapExplorer.showBanner(`${mCfg.icon} 遇敵策略【${mCfg.label}】：${mCfg.desc}`, 2000);
+      }
+      return mCfg;
+    }
+
+    window[GAME_CONFIG.namespace].getEncounterModeCfg = getEncounterModeCfg;
+    window[GAME_CONFIG.namespace].getEffectiveEncounterParams = getEffectiveEncounterParams;
+    window[GAME_CONFIG.namespace].setEncounterMode = setEncounterMode;
 
     function getDifficultyCfg() {
       return V2_CONFIG.difficulties[v2Prefs.difficulty] || V2_CONFIG.difficulties.normal;
@@ -12026,6 +12203,7 @@
           btn.classList.toggle('is-active', btn.dataset.diff === v2Prefs.difficulty);
         });
       }
+      syncEncounterModeUi();
     }
 
     function unlockSticker(stickerId, announce = true) {
@@ -13075,7 +13253,8 @@
         introLog = '',
         activeNodeId = null,
         dualWaveIndex = 0,
-        enemyFormationId = undefined
+        enemyFormationId = undefined,
+        lureBonus = false
       } = options;
 
       if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
@@ -13090,6 +13269,7 @@
       state.gamePhase = 'battle';
       state.screen = 'battle';
       state.battleContext = context;
+      state.battleLureBonus = Boolean(context === 'random' && lureBonus);
       state.battleUsedEasterEgg = Boolean(isOukiActiveInParty() || state.allies.some((a) => a.id === 'ouki'));
       state.activeNodeId = activeNodeId;
       state.dualWaveIndex = dualWaveIndex;
@@ -14034,7 +14214,10 @@
           const sp = allyRowSprites.get(u.id);
           if (sp && !sp.destroyed) sp.setAnimState('attack');
         });
-        const chOrder = ownerChapter ? ownerChapter.order : 1;
+        const activeChForXp = ownerChapter || CampaignEngine.getActiveChapter();
+        const chOrder = activeChForXp ? activeChForXp.order : 1;
+        const lureModeCfg = state.battleLureBonus ? getEncounterModeCfg('lure') : null;
+        const baseRandomXp = 65 + Math.max(0, chOrder - 1) * 10;
         const xpGain = isDualFinale
           ? 180 + chOrder * 15
           : isFinalChapterNode
@@ -14045,7 +14228,19 @@
                 ? 180
                 : beatBoss
                   ? 140
-                  : 65;
+                  : Math.round(baseRandomXp * (lureModeCfg ? lureModeCfg.xpMul : 1));
+        let lureLootNote = '';
+        if (state.battleContext === 'random' && lureModeCfg && lureModeCfg.rationBonus > 0) {
+          const maxRations = getBaseRationsLimit();
+          const prevRations = state.items.rations || 0;
+          if (prevRations < maxRations) {
+            state.items.rations = Math.min(maxRations, prevRations + lureModeCfg.rationBonus);
+            lureLootNote = ` 🥁 引敵加成：軍功 +30%・繳獲軍糧 +${state.items.rations - prevRations}！`;
+          } else {
+            lureLootNote = ` 🥁 引敵加成：軍功 +30%（軍糧已滿）！`;
+          }
+        }
+        state.battleLureBonus = false;
         lastBattleXpResult = grantPartyXp(xpGain);
         unlockSticker('first_win', true);
         if (getLiving(state.allies).length === state.allies.length) {
@@ -14070,7 +14265,7 @@
                 ? `魏軍增援精銳崩潰！飛信隊威震中原（軍功 +${lastBattleXpResult.gained}）！`
                 : beatBoss
                   ? `縛虎申主力崩潰！飛信隊打通蛇甘平原隘口（軍功 +${lastBattleXpResult.gained}）！`
-                  : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}）！返回地圖享安全緩衝。`,
+                  : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}）！${lureLootNote}返回地圖享安全緩衝。`,
           'crit'
         );
         if (lastNewlyRecruitedAllies.length > 0) {
@@ -15916,7 +16111,7 @@
       const locked = ensureValidLockedTarget();
       const activeAlly = getActiveAlly();
       const activeCh = CampaignEngine.getActiveChapter();
-      const enemyFaction = (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
+      const enemyFaction = (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node' || (state.battleContext === 'random' && CampaignEngine.isNodeChapter()))
         ? CampaignEngine.getEnemyFactionLabel()
         : '魏軍';
 
@@ -16071,6 +16266,14 @@
         return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
       }
 
+      function getAmbushZoneAt(x, y) {
+        const zones = CampaignEngine.getMapAmbushZones();
+        for (let i = 0; i < zones.length; i += 1) {
+          if (inRect(x, y, zones[i])) return zones[i];
+        }
+        return null;
+      }
+
       function getZoneAt(x, y) {
         if (inRect(x, y, CampaignEngine.getMapCampZone())) return 'camp';
         if (CampaignEngine.isNodeChapter()) {
@@ -16079,15 +16282,14 @@
             const nd = ch.nodes[i];
             if (Math.hypot(x - nd.x, y - nd.y) <= 46) return 'boss_gate';
           }
+          if (getAmbushZoneAt(x, y)) return 'tallgrass';
           return 'hills';
         }
         const bg = MAP_CONFIG.bossGate;
         if (inRect(x, y, bg) || Math.hypot(x - bg.bossX, y - bg.bossY) <= bg.triggerRadius + 8) {
           return 'boss_gate';
         }
-        for (let i = 0; i < MAP_CONFIG.grassZones.length; i += 1) {
-          if (inRect(x, y, MAP_CONFIG.grassZones[i])) return 'tallgrass';
-        }
+        if (getAmbushZoneAt(x, y)) return 'tallgrass';
         return 'hills';
       }
 
@@ -16327,6 +16529,26 @@
           sctx.font = 'bold 11px "Noto Sans TC", monospace';
           sctx.fillStyle = '#a4ffbb';
           sctx.fillText(theme.campLabel, cz.x + 8, cz.y + cz.h - 8);
+
+          // 3b. Ch.2–Ch.8 高遇敵伏兵帶靜態底框（林／峽／戰壕／草叢差異化色調）
+          CampaignEngine.getMapAmbushZones(activeCh.id).forEach((az) => {
+            const palette = az.kind === 'siege'
+              ? { fill: 'rgba(104, 34, 28, 0.42)', stroke: 'rgba(255, 134, 86, 0.62)', text: 'rgba(255, 206, 152, 0.92)' }
+              : az.kind === 'canyon'
+                ? { fill: 'rgba(86, 54, 26, 0.44)', stroke: 'rgba(247, 183, 49, 0.58)', text: 'rgba(255, 224, 148, 0.92)' }
+                : { fill: 'rgba(24, 72, 38, 0.52)', stroke: 'rgba(138, 222, 118, 0.52)', text: 'rgba(255, 222, 150, 0.92)' };
+            sctx.fillStyle = palette.fill;
+            sctx.fillRect(az.x, az.y, az.w, az.h);
+            sctx.save();
+            sctx.strokeStyle = palette.stroke;
+            sctx.lineWidth = 1.5;
+            sctx.setLineDash([5, 4]);
+            sctx.strokeRect(az.x, az.y, az.w, az.h);
+            sctx.restore();
+            sctx.font = 'bold 10px "Noto Sans TC", monospace';
+            sctx.fillStyle = palette.text;
+            sctx.fillText(`⚠ ${az.label}（高遇敵）`, az.x + 6, az.y + 13);
+          });
 
           // 4. 章節四大關鍵節點石台底座（套用守將專屬色框識別）
           activeCh.nodes.forEach((nd) => {
@@ -16785,19 +17007,35 @@
         const preferred = zone === 'tallgrass'
           ? [pool[0], pool[2], pool[1]]
           : [pool[1], pool[0], pool[2]];
-        const tpl = preferred[Math.floor(Math.random() * preferred.length)];
+        const baseTpl = preferred[Math.floor(Math.random() * preferred.length)];
+        const activeCh = CampaignEngine.getActiveChapter();
+        const chOrder = activeCh ? activeCh.order : 1;
+        const isNodeCh = CampaignEngine.isNodeChapter();
+        const faction = isNodeCh ? CampaignEngine.getEnemyFactionLabel(activeCh.id) : '魏軍';
+        const ambushZone = zone === 'tallgrass' ? getAmbushZoneAt(mapState.x, mapState.y) : null;
+        const hpMul = isNodeCh ? (1 + (chOrder - 1) * 0.14) : 1;
+        const strAdd = isNodeCh ? (chOrder - 1) * 3 : 0;
+        const factionCore = faction.split('・')[0];
+        const factionPrefix = factionCore === '天下聯軍' ? '聯軍' : factionCore === '合縱聯軍' ? '合縱' : factionCore.replace(/軍$/, '');
+        const tpl = {
+          ...baseTpl,
+          title: isNodeCh ? baseTpl.title.replace(/^魏軍/, factionCore).replace(/^魏/, factionPrefix) : baseTpl.title,
+          terrain: ambushZone ? ambushZone.label : (isNodeCh ? CampaignEngine.getMapTheme(activeCh.id).zoneRoad : baseTpl.terrain)
+        };
         const enemies = tpl.unitIds.map((uid) => {
           const base = GAME_CONFIG.enemies.find((e) => e.id === uid) || GAME_CONFIG.enemies[1];
-          const scaledMaxHp = Math.max(220, Math.round((base.maxHp * tpl.hpScale) / 10) * 10);
+          const scaledMaxHp = Math.max(220, Math.round((base.maxHp * tpl.hpScale * hpMul) / 10) * 10);
           return {
             ...base,
+            name: isNodeCh ? base.name.replace(/^魏/, factionPrefix) : base.name,
             side: 'enemy',
             maxHp: scaledMaxHp,
             hp: scaledMaxHp,
+            str: (base.str || 50) + strAdd,
             morale: clamp(base.morale, GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax)
           };
         });
-        return { tpl, enemies };
+        return { tpl, enemies, ambushZone };
       }
 
       function triggerRandomEncounter(zone, manual = false) {
@@ -16809,23 +17047,26 @@
         mapState.stepsInDanger = 0;
         mapState.encounterCount += 1;
 
-        const { tpl, enemies } = buildRandomEnemySquad(zone);
+        const { tpl, enemies, ambushZone } = buildRandomEnemySquad(zone);
+        const isLure = v2Prefs.encounterMode === 'lure';
         RetroSFX.alarm();
         if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
-        showBanner(`遭遇 ${tpl.title}！`, 800);
+        showBanner(isLure ? `🥁 鳴鼓引敵！遭遇 ${tpl.title}（軍功 +30%）` : `遭遇 ${tpl.title}！`, 820);
 
         setTimeout(() => {
           if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
           mapRuntime.encounterLocked = false;
           if (state.gamePhase !== 'map') return;
+          const placeLabel = ambushZone ? `【${ambushZone.label}】` : (zone === 'tallgrass' ? '伏兵草叢深處' : '行軍大道');
           startEncounterBattle({
             context: 'random',
             title: tpl.title,
             terrain: tpl.terrain,
             enemies,
+            lureBonus: isLure,
             introLog: manual
               ? `飛信隊主動截擊【${tpl.title}】！擊退伏兵即可重返地圖。`
-              : `在${zone === 'tallgrass' ? '草叢深處' : '行軍大道'}遭遇【${tpl.title}】伏擊！`
+              : `${isLure ? '🥁 鳴鼓誘敵成功！' : ''}在${placeLabel}遭遇【${tpl.title}】伏擊！${isLure ? '（勝出享軍功 +30%・繳獲軍糧 +1）' : ''}`
           });
         }, 240);
       }
@@ -17203,8 +17444,16 @@
         // 進入新區域提示與自動存檔
         if (nextZone !== prevZone) {
           if (nextZone === 'camp') showBanner('進入前進營地（安全區，可點擊休整）', 1700);
-          else if (nextZone === 'tallgrass') showBanner('進入草叢地帶（魏軍伏兵出沒頻繁，留心寶箱！）', 1600);
-          else if (!CampaignEngine.isNodeChapter() && nextZone === 'boss_gate') {
+          else if (nextZone === 'tallgrass') {
+            const az = getAmbushZoneAt(mapState.x, mapState.y);
+            const azLabel = az ? az.label : '草叢地帶';
+            const modeNote = v2Prefs.encounterMode === 'lure'
+              ? '鳴鼓引敵中・伏兵將速現！'
+              : v2Prefs.encounterMode === 'avoid'
+                ? '隱行避敵中・遇敵率大幅降低'
+                : '高危伏兵帶・留心敵軍埋伏！';
+            showBanner(`⚠ 進入【${azLabel}】（${modeNote}）`, 1650);
+          } else if (!CampaignEngine.isNodeChapter() && nextZone === 'boss_gate') {
             showBanner(
               mapState.bossCleared
                 ? '東北隘口已由飛信隊攻克！別忘了後方王騎令旗金箱！'
@@ -17217,7 +17466,7 @@
           mapRuntime.lastAutoSaveMs = nowMs;
         }
 
-        // 累積步數、安全緩衝倒數與隨機遇敵檢定
+        // 累積步數、安全緩衝倒數與隨機遇敵檢定（依一般／引敵／避敵策略動態調整）
         if (mapRuntime.stepAccumPx >= MAP_CONFIG.trailSpacingPx) {
           const steps = Math.floor(mapRuntime.stepAccumPx / MAP_CONFIG.trailSpacingPx);
           mapRuntime.stepAccumPx -= steps * MAP_CONFIG.trailSpacingPx;
@@ -17225,14 +17474,16 @@
             if (mapState.safeSteps > 0) {
               mapState.safeSteps -= 1;
             } else if (!isInSafeBuffer(nowMs) && (nextZone === 'hills' || nextZone === 'tallgrass')) {
-              mapState.stepsInDanger += 1;
-              const eCfg = MAP_CONFIG.encounter[nextZone];
-              if (
-                mapState.stepsInDanger >= eCfg.pitySteps ||
-                (mapState.stepsInDanger >= eCfg.minSteps && Math.random() < eCfg.chancePerStep)
-              ) {
-                triggerRandomEncounter(nextZone, false);
-                return;
+              const eCfg = getEffectiveEncounterParams(nextZone);
+              if (eCfg.enabled) {
+                mapState.stepsInDanger += 1;
+                if (
+                  mapState.stepsInDanger >= eCfg.pitySteps ||
+                  (mapState.stepsInDanger >= eCfg.minSteps && Math.random() < eCfg.chancePerStep)
+                ) {
+                  triggerRandomEncounter(nextZone, false);
+                  return;
+                }
               }
             }
           }
@@ -17541,6 +17792,27 @@
             const isLocked = Boolean(mc.requiresNode && !CampaignEngine.isNodeCleared(activeCh.id, mc.requiresNode));
             drawTreasureChest(mc, t, isOpened, isLocked);
           });
+
+          // 5c. Ch.2–Ch.8 伏兵帶動態搖曳草葉／戰場沙塵警示紋
+          CampaignEngine.getMapAmbushZones(activeCh.id).forEach((az) => {
+            if (az.x + az.w < mapRuntime.camX - 20 || az.x > mapRuntime.camX + vw + 20) return;
+            ctx.strokeStyle = az.kind === 'siege'
+              ? 'rgba(255, 138, 92, 0.72)'
+              : az.kind === 'canyon'
+                ? 'rgba(247, 196, 86, 0.72)'
+                : 'rgba(104, 208, 118, 0.78)';
+            ctx.lineWidth = 1.5;
+            for (let bx = az.x + 16; bx < az.x + az.w - 12; bx += 26) {
+              for (let by = az.y + 22; by < az.y + az.h - 12; by += 26) {
+                const sway = Math.sin(t * 3.4 + bx * 0.08 + by * 0.06) * 2.4;
+                ctx.beginPath();
+                ctx.moveTo(bx - 3, by); ctx.lineTo(bx - 4 + sway, by - 8);
+                ctx.moveTo(bx, by);     ctx.lineTo(bx + sway, by - 10);
+                ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 4 + sway, by - 7);
+                ctx.stroke();
+              }
+            }
+          });
         } else {
           // 3. 動態搖曳深草（僅繪製視窗內可見草叢區）
           ctx.strokeStyle = '#52b862';
@@ -17730,6 +18002,27 @@
         drawables.sort((a, b) => a.y - b.y);
         drawables.forEach((d) => d.draw());
 
+        // 9b. 臨敵感應警示氣泡（步數逼近保底伏擊時於領隊頭頂微閃，增添懷舊 RPG 臨場感）
+        if ((mapState.zone === 'hills' || mapState.zone === 'tallgrass') && !isInSafeBuffer(Date.now())) {
+          const senseCfg = getEffectiveEncounterParams(mapState.zone);
+          if (senseCfg.enabled && mapState.stepsInDanger >= Math.ceil(senseCfg.pitySteps * 0.68)) {
+            const bob = Math.sin(t * 10) * 2.5;
+            ctx.save();
+            ctx.fillStyle = v2Prefs.encounterMode === 'lure' ? '#ff7d2c' : '#ff4d4d';
+            ctx.strokeStyle = '#fff1b8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(mapState.x, mapState.y - 36 + bob, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff7d6';
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('!', mapState.x, mapState.y - 32 + bob);
+            ctx.restore();
+          }
+        }
+
         // 10. 戰場暖金微風飛塵粒子（增加立體空氣感）
         ctx.fillStyle = theme ? theme.dustColor : '#ffe9a6';
         for (let i = 0; i < mapRuntime.ambientMotes.length; i += 1) {
@@ -17767,6 +18060,11 @@
           (lay.walls || []).forEach((w) => {
             ctx.fillStyle = 'rgba(180, 152, 138, 0.65)';
             ctx.fillRect(mmX + w.x * sx, mmY + w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+          });
+          // 迷你圖 Ch.2–Ch.8 高遇敵伏兵帶
+          ctx.fillStyle = 'rgba(255, 148, 54, 0.44)';
+          CampaignEngine.getMapAmbushZones(activeCh.id).forEach((az) => {
+            ctx.fillRect(mmX + az.x * sx, mmY + az.y * sy, az.w * sx, az.h * sy);
           });
         }
         ctx.fillStyle = 'rgba(84, 240, 120, 0.55)';
@@ -17817,6 +18115,9 @@
         const totalNodes = (activeCh.nodes || []).length;
         const totalItems = (activeCh.hiddenItems || []).length;
         const zone = mapState.zone;
+        const activeAmbush = zone === 'tallgrass' ? getAmbushZoneAt(mapState.x, mapState.y) : null;
+        const encModeCfg = getEncounterModeCfg();
+        const effEnc = (zone === 'hills' || zone === 'tallgrass') ? getEffectiveEncounterParams(zone) : null;
 
         if (DOM.mapHudTitle) {
           DOM.mapHudTitle.textContent = isNodeCh ? theme.hudShort : '蛇甘平原';
@@ -17828,16 +18129,30 @@
           DOM.mapCanvas.setAttribute('aria-label', `${activeCh.mapTitle}探索地圖，可使用方向鍵、WASD 或點擊移動`);
         }
 
+        const roadEncText = encModeCfg.id === 'avoid'
+          ? '大道免遇'
+          : encModeCfg.id === 'lure'
+            ? '大道・引敵中'
+            : '遇敵：中(9%)';
+        const roadEncCls = encModeCfg.id === 'avoid' ? 'is-safe' : encModeCfg.id === 'lure' ? 'is-alert' : '';
+        const ambushEncText = encModeCfg.id === 'avoid'
+          ? '伏兵帶・避敵'
+          : encModeCfg.id === 'lure'
+            ? '伏兵帶・速刷'
+            : '遇敵：高';
+        const ambushEncCls = encModeCfg.id === 'avoid' ? '' : 'is-alert';
+
         const zoneMeta = isNodeCh
           ? ({
               camp:      { text: theme.zoneCamp, cls: 'zone-camp',  enc: '安全區（可休整）', encCls: 'is-safe' },
-              hills:     { text: theme.zoneRoad, cls: 'zone-hills', enc: '遇敵：低', encCls: '' },
+              hills:     { text: theme.zoneRoad, cls: 'zone-hills', enc: roadEncText, encCls: roadEncCls },
+              tallgrass: { text: activeAmbush ? activeAmbush.label : '伏兵高危帶', cls: 'zone-grass', enc: ambushEncText, encCls: ambushEncCls },
               boss_gate: { text: '戰役節點', cls: 'zone-boss',  enc: nextNode ? `下一關：${nextNode.label}` : theme.clearTag, encCls: nextNode ? 'is-alert' : 'is-safe' }
             }[zone] || { text: activeCh.mapTitle, cls: 'zone-hills', enc: '探索中', encCls: '' })
           : ({
               camp:      { text: '起點營地', cls: 'zone-camp',  enc: '安全區（可休整）', encCls: 'is-safe' },
-              hills:     { text: '丘陵大道', cls: 'zone-hills', enc: '遇敵：低',       encCls: '' },
-              tallgrass: { text: '草叢地帶', cls: 'zone-grass', enc: '遇敵：高',       encCls: 'is-alert' },
+              hills:     { text: '丘陵大道', cls: 'zone-hills', enc: roadEncText,       encCls: roadEncCls },
+              tallgrass: { text: activeAmbush ? activeAmbush.label : '草叢地帶', cls: 'zone-grass', enc: ambushEncText, encCls: ambushEncCls },
               boss_gate: { text: '終點隘口', cls: 'zone-boss',  enc: mapState.bossCleared ? '隘口已通關' : '守將縛虎申', encCls: mapState.bossCleared ? 'is-safe' : 'is-alert' }
             }[zone] || { text: '蛇甘平原', cls: 'zone-hills', enc: '探索中', encCls: '' });
 
@@ -17924,13 +18239,26 @@
         }
 
         if (DOM.mapEncounterChip) {
+          const isImminent = Boolean(
+            !(safeSec > 0 || mapState.safeSteps > 0) &&
+            effEnc && effEnc.enabled &&
+            mapState.stepsInDanger >= Math.ceil(effEnc.pitySteps * 0.68)
+          );
           if (safeSec > 0 || mapState.safeSteps > 0) {
-            DOM.mapEncounterChip.textContent = `安全緩衝 ${safeText}`;
+            DOM.mapEncounterChip.textContent = `緩衝 ${safeText}`;
             DOM.mapEncounterChip.className = 'map-chip is-safe';
+          } else if (isImminent) {
+            DOM.mapEncounterChip.textContent = '⚠ 伏兵逼近！';
+            DOM.mapEncounterChip.className = 'map-chip is-imminent';
           } else {
             DOM.mapEncounterChip.textContent = zoneMeta.enc;
             DOM.mapEncounterChip.className = `map-chip ${zoneMeta.encCls}`;
           }
+        }
+        if (DOM.btnMapEncMode) {
+          DOM.btnMapEncMode.textContent = `${encModeCfg.icon} ${encModeCfg.label}`;
+          DOM.btnMapEncMode.classList.toggle('is-lure', encModeCfg.id === 'lure');
+          DOM.btnMapEncMode.classList.toggle('is-avoid', encModeCfg.id === 'avoid');
         }
 
         if (DOM.mapLeaderLabel && leader) DOM.mapLeaderLabel.textContent = `領隊：${leader.name}（Lv.${rank.lv} ${rank.title}）`;
@@ -18051,6 +18379,17 @@
           const endPointer = () => { mapRuntime.pointerDown = false; };
           DOM.mapCanvas.addEventListener('pointerup', endPointer);
           DOM.mapCanvas.addEventListener('pointercancel', endPointer);
+        }
+
+        if (DOM.btnMapEncMode) {
+          DOM.btnMapEncMode.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const order = ['normal', 'lure', 'avoid'];
+            const idx = order.indexOf(v2Prefs.encounterMode);
+            const next = order[(idx + 1) % order.length];
+            RetroSFX.click();
+            setEncounterMode(next, true);
+          });
         }
 
         if (DOM.mapDpad) {
@@ -19052,6 +19391,8 @@
             </div>
           </div>`;
 
+        const encModeNow = getEncounterModeCfg();
+
         DOM.hubBody.innerHTML = `
           <div class="setting-row">
             <div><div class="setting-label">遊戲難度</div><div class="setting-sub">童子兵附單挑發光提示與戰後回血</div></div>
@@ -19059,6 +19400,14 @@
               <button type="button" class="seg-btn ${v2Prefs.difficulty === 'kid' ? 'is-active' : ''}" data-val="kid">童子兵</button>
               <button type="button" class="seg-btn ${v2Prefs.difficulty === 'normal' ? 'is-active' : ''}" data-val="normal">伍長</button>
               <button type="button" class="seg-btn ${v2Prefs.difficulty === 'hard' ? 'is-active' : ''}" data-val="hard">千人將</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <div><div class="setting-label">野地遇敵策略</div><div class="setting-sub" id="setting-enc-mode-desc">${encModeNow.desc}</div></div>
+            <div class="seg-group" data-pref="encounterMode" id="seg-encounter-mode">
+              <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'normal' ? 'is-active' : ''}" data-val="normal">⚔ 一般</button>
+              <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'lure' ? 'is-active' : ''}" data-val="lure">🥁 引敵</button>
+              <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'avoid' ? 'is-active' : ''}" data-val="avoid">🥷 避敵</button>
             </div>
           </div>
           ${oukiToggleHtml}
