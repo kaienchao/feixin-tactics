@@ -639,11 +639,26 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 4px;
       font-size: 10px;
       padding: 0 4px 2px;
       border-bottom: 1px solid rgba(240, 244, 255, 0.22);
       color: var(--text-dim);
-      letter-spacing: 1px;
+      letter-spacing: 0.6px;
+      min-width: 0;
+    }
+
+    .army-header-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #enemy-count-tag,
+    #ally-count-tag {
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .army-enemy .army-header-title { color: #ff8080; font-weight: 700; }
@@ -1857,9 +1872,9 @@
       .log-header { display: flex; }
       .log-list { font-size: clamp(11px, 1.55vw, 13px); line-height: 1.45; }
 
-      /* 橫式抽屜僅覆蓋右欄，保留左欄戰場可視 */
-      #drawer-backdrop { justify-content: flex-end; align-items: stretch; padding: 6px; }
-      #drawer-sheet { width: calc(100% / 2.35); min-width: 260px; max-height: 100%; }
+      /* 橫式抽屜僅覆蓋右欄，保留左欄戰場可視並嚴守 <= 92dvh */
+      #drawer-backdrop { justify-content: flex-end; align-items: center; padding: 6px; }
+      #drawer-sheet { width: calc(100% / 2.35); min-width: 260px; max-height: 92vh; max-height: 92dvh; }
 
       /* 橫式一騎討：左右雙欄，104px 胸像槽且鎖在 92dvh 內無捲軸 */
       .duel-dialog { width: min(95vw, 880px); }
@@ -3672,6 +3687,35 @@
       background: rgba(255, 84, 128, 0.18);
     }
 
+    /* 敵軍陣型標示（沖方／魚鱗／八卦陣）與有名副將角標（零溢出、不撐高列高） */
+    .enemy-form-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.15;
+      padding: 1px 4px;
+      border: 1px solid var(--ef-color, #ff8a54);
+      background: color-mix(in srgb, var(--ef-color, #ff8a54) 18%, #0b0e18);
+      color: var(--ef-color, #ffd28a);
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: 0.2px;
+      margin-left: auto;
+    }
+
+    .lt-corner-pill {
+      font-size: 8px;
+      font-weight: 800;
+      line-height: 1.15;
+      padding: 1px 3px;
+      border: 1px solid rgba(154, 198, 255, 0.65);
+      background: rgba(54, 92, 152, 0.26);
+      color: #c8e4ff;
+      white-space: nowrap;
+      flex-shrink: 0;
+      letter-spacing: 0.15px;
+    }
+
     @media (orientation: landscape) and (max-height: 440px) {
       .battle-tut-bar {
         padding: 1px 5px;
@@ -3681,19 +3725,30 @@
         font-size: 8.5px;
         padding: 0 3px;
       }
+      .enemy-form-pill {
+        font-size: 8px;
+        padding: 0 3px;
+      }
+      .lt-corner-pill {
+        font-size: 7.5px;
+        padding: 0 2px;
+      }
       .unit-main {
         gap: 2px;
         overflow: hidden;
       }
-      .unit-row.is-boss-sig .unit-cursor {
+      .unit-row.is-boss-sig .unit-cursor,
+      .unit-row.is-lt-unit .unit-cursor {
         width: 9px;
         font-size: 9.5px;
       }
-      .unit-row.is-boss-sig .unit-voxel-slot {
+      .unit-row.is-boss-sig .unit-voxel-slot,
+      .unit-row.is-lt-unit .unit-voxel-slot {
         width: 19px;
         height: 19px;
       }
-      .unit-row.is-boss-sig .unit-name {
+      .unit-row.is-boss-sig .unit-name,
+      .unit-row.is-lt-unit .unit-name {
         min-width: 0;
         flex: 1 1 auto;
       }
@@ -4180,6 +4235,7 @@
         <div class="army-panel army-enemy retro-box" id="enemy-panel">
           <div class="army-header">
             <span class="army-header-title" id="enemy-panel-title">魏軍（點選鎖定）</span>
+            <span class="enemy-form-pill hidden" id="enemy-form-pill" title="敵軍當前陣型"></span>
             <span id="enemy-count-tag">5/5</span>
           </div>
           <div id="enemy-list" style="display:contents;"></div>
@@ -4648,6 +4704,16 @@
           intDiffWeight: 0.22,
           fxLabel: '疑兵！',
           desc: '佈下疑兵擾亂敵軍軍心，使敵方全體士氣大幅下降（低於 40 將降傷）。'
+        },
+        {
+          id: 'dispel',
+          name: '解策計',
+          spCost: 14,
+          type: 'dispel_enemy',
+          moraleBonus: 6,
+          shieldBreakTicks: 2,
+          fxLabel: '破陣解策！',
+          desc: '破解敵軍陣型（沖方／魚鱗／八卦陣）、削弱敵將護盾 2 層並提振我軍士氣 +6。'
         }
       ],
 
@@ -4678,6 +4744,15 @@
           defMult: 1.15,
           dots: [1, 0, 1, 1, 0, 1, 0, 1, 0],
           desc: '兩翼包抄猛攻，顯著強化我方輸出（攻擊 +25%／受損 +15%）。'
+        },
+        {
+          id: 'white_horse',
+          name: '白馬陣',
+          shortEffect: '破沖方二連',
+          atkMult: 1.05,
+          defMult: 1.08,
+          dots: [0, 1, 0, 1, 1, 1, 1, 0, 1],
+          desc: '疾馳騎射！剋敵【沖方陣】必發二連擊並速破陣（攻 +5%／受損 +8%，平時 22% 追擊）。'
         }
       ],
 
@@ -4691,6 +4766,42 @@
           desc: '回復指定友軍 230 兵力並小幅提振士氣 +6。'
         }
       ]
+    };
+
+    const ENEMY_FORMATIONS = {
+      chongfang: {
+        id: 'chongfang',
+        name: '沖方陣',
+        shortTag: '敵・沖方陣',
+        atkMult: 1.15,
+        defMult: 0.85,
+        deflectChance: 0,
+        moraleRegen: 0,
+        color: '#ff8247',
+        counterHint: '切【白馬陣】必發二連擊破陣，或用【解策計】破除！'
+      },
+      yulin_e: {
+        id: 'yulin_e',
+        name: '魚鱗陣',
+        shortTag: '敵・魚鱗陣',
+        atkMult: 0.95,
+        defMult: 0.78,
+        deflectChance: 0,
+        moraleRegen: 0,
+        color: '#5ea8ff',
+        counterHint: '以【火攻】無視防陣焚燒，或用【解策計】瓦解！'
+      },
+      bagua: {
+        id: 'bagua',
+        name: '八卦陣',
+        shortTag: '敵・八卦陣',
+        atkMult: 1.05,
+        defMult: 0.72,
+        deflectChance: 0.20,
+        moraleRegen: 5,
+        color: '#c87dff',
+        counterHint: '高減傷＋偏斜奇陣！速用【解策計】破陣或【疑兵】降士氣！'
+      }
     };
 
     const DUEL_CONFIG = {
@@ -4995,8 +5106,11 @@
         bakukoshin: { role: '魏軍隘口守將', quote: '「休想越過蛇甘平原隘口一步！」', bio: '頭戴猩紅雙角戰盔的豪勇猛將，揮舞巨型鋸齒重戟鎮守蛇甘平原東北隘口。' },
         wei_inf_a:  { role: '魏軍精銳重步兵', quote: '「盾牆前進，碾碎秦軍！」', bio: '身披厚重青鐵盔甲、持鋼塔盾的魏軍前衛主力。' },
         wei_inf_b:  { role: '魏軍青銅盾衛', quote: '「陣型不亂，絕不後退！」', bio: '配備古銅雙翼盔與重盾的魏軍副隊盾衛。' },
-        wei_arc_a:  { role: '魏軍反曲弓手', quote: '「瞄準傷兵，放箭！」', bio: '擅長狙擊低兵力目標的遠程斥候弓兵，務必優先鎖定壓制。' },
-        wei_arc_b:  { role: '魏軍草叢伏兵', quote: '「草叢裡早已佈好埋伏！」', bio: '披著暗綠兜帽潛伏於深草區的游擊弓手。' }
+        wei_arc_a:    { role: '魏軍反曲弓手', quote: '「瞄準傷兵，放箭！」', bio: '擅長狙擊低兵力目標的遠程斥候弓兵，務必優先鎖定壓制。' },
+        wei_arc_b:    { role: '魏軍草叢伏兵', quote: '「草叢裡早已佈好埋伏！」', bio: '披著暗綠兜帽潛伏於深草區的游擊弓手。' },
+        rinko_dual:   { role: '廉頗四天王・雙刃猛將', quote: '「雙刃交錯之間，便定勝負！」', bio: '頭繫額帶、身披飛揚紅圍巾的輕敏雙刀名將，雙手曲刃出招凌厲如風。' },
+        kanmei_mace:  { role: '楚國第一巨將・狼牙重錘', quote: '「在老夫巨錘面前，一切皆為齏粉！」', bio: '頭戴楚王金冠、肩披厚重帝王戰披的魁梧巨漢，揮舞撼地巨錘震懾全軍。' },
+        riboku_strat: { role: '趙國三大天・天下總帥', quote: '「這場天下棋局，早已算定十步之後。」', bio: '身披白貂毛領錦袍、手持指揮羽扇的智謀總帥，擅布八卦奇陣統御天下群雄。' }
       }
     };
 
@@ -6060,7 +6174,7 @@
       // Ch.3 山陽合圍戰（廉頗軍藍銀／血紅系）
       ch3_genpou: {
         key: 'ch3_genpou', frameColor: '#66c2ff', slotBg: 'radial-gradient(circle at 50% 60%, #15354f 0%, #070d14 84%)',
-        classIcon: '🛡', unitClass: '智謀斥候', cornerTag: '玄峰營', basePreset: 'wei_inf_b',
+        classIcon: '📜', unitClass: '智謀老將', cornerTag: '玄峰營', basePreset: 'riboku_strat',
         cloak: ['#2a6fa8', '#19456b', '#0b2236'], armor: ['#385f85', '#213a54', '#101d2b'], trim: ['#c8f0ff', '#6cc8ff', '#2c78ad']
       },
       ch3_kyouen: {
@@ -6070,13 +6184,13 @@
       },
       ch3_rinko: {
         key: 'ch3_rinko', frameColor: '#ff4d6d', slotBg: 'radial-gradient(circle at 50% 60%, #4d1222 0%, #0d0508 84%)',
-        classIcon: '⚔', unitClass: '雙刃猛將', cornerTag: '四天王', basePreset: 'bakukoshin',
+        classIcon: '⚔', unitClass: '雙刃猛將', cornerTag: '四天王', basePreset: 'rinko_dual',
         cloak: ['#c41d3c', '#7a0e24', '#3d0511'], armor: ['#422230', '#26121b', '#12080c'], trim: ['#ffd2dc', '#ff5978', '#a31736']
       },
       // Ch.4 函谷關守衛戰（合縱魏青／楚焰金系）
       ch4_gohoumei: {
         key: 'ch4_gohoumei', frameColor: '#4de3ff', slotBg: 'radial-gradient(circle at 50% 60%, #123c47 0%, #060f14 84%)',
-        classIcon: '🛡', unitClass: '攻城工兵', cornerTag: '魏火龍', basePreset: 'wei_inf_a',
+        classIcon: '📜', unitClass: '攻城軍師', cornerTag: '魏火龍', basePreset: 'riboku_strat',
         cloak: ['#1f8ba6', '#125769', '#082c36'], armor: ['#285c75', '#17384a', '#0a1c26'], trim: ['#c2f8ff', '#4de3ff', '#1e8aa3']
       },
       ch4_chuvanguard: {
@@ -6086,12 +6200,12 @@
       },
       ch4_rinbukun: {
         key: 'ch4_rinbukun', frameColor: '#ff6640', slotBg: 'radial-gradient(circle at 50% 60%, #541d10 0%, #0e0605 84%)',
-        classIcon: '🪓', unitClass: '巨錘悍將', cornerTag: '終戰1/2', basePreset: 'bakukoshin',
+        classIcon: '🪓', unitClass: '巨錘悍將', cornerTag: '終戰1/2', basePreset: 'kanmei_mace',
         cloak: ['#cf3b1c', '#82200d', '#420e05'], armor: ['#7a2b1c', '#4a180f', '#240b07'], trim: ['#ffe4a6', '#ff8238', '#a33d0c']
       },
       ch4_kanmei: {
         key: 'ch4_kanmei', frameColor: '#ffd24d', slotBg: 'radial-gradient(circle at 50% 60%, #573a10 0%, #0e0904 84%)',
-        classIcon: '👑', unitClass: '楚國巨將', cornerTag: '終戰2/2', basePreset: 'bakukoshin',
+        classIcon: '👑', unitClass: '楚國巨將', cornerTag: '終戰2/2', basePreset: 'kanmei_mace',
         cloak: ['#c97b12', '#824b08', '#422403'], armor: ['#99611a', '#5e380d', '#301c05'], trim: ['#fff6bd', '#ffd24d', '#b87d14']
       },
       // Ch.5 鄴城糧道戰（蒼翠重甲／銅槍系）
@@ -6118,23 +6232,23 @@
       },
       ch6_chogaryu: {
         key: 'ch6_chogaryu', frameColor: '#7da8ff', slotBg: 'radial-gradient(circle at 50% 60%, #1b2f57 0%, #070b14 84%)',
-        classIcon: '🔱', unitClass: '智勇旗將', cornerTag: '智將本隊', basePreset: 'bakukoshin',
+        classIcon: '📜', unitClass: '智勇旗將', cornerTag: '智將本隊', basePreset: 'riboku_strat',
         cloak: ['#335cb3', '#1d3770', '#0d1b38'], armor: ['#3a5182', '#223152', '#101829'], trim: ['#d6e6ff', '#82adff', '#3860b3']
       },
       ch6_bananji: {
         key: 'ch6_bananji', frameColor: '#ff5233', slotBg: 'radial-gradient(circle at 50% 60%, #521810 0%, #0d0504 84%)',
-        classIcon: '🛡', unitClass: '鐵壁鬼神', cornerTag: '北方鬼神', basePreset: 'bakukoshin',
+        classIcon: '🪓', unitClass: '鐵壁鬼神', cornerTag: '北方鬼神', basePreset: 'kanmei_mace',
         cloak: ['#a82816', '#69150b', '#360904'], armor: ['#543832', '#33201c', '#1a100e'], trim: ['#ffcfb8', '#ff6442', '#9e2a14']
       },
       // Ch.7 咸陽東進戰（疾風青／紫電武神系）
       ch7_futei: {
         key: 'ch7_futei', frameColor: '#54f0d8', slotBg: 'radial-gradient(circle at 50% 60%, #12423d 0%, #061010 84%)',
-        classIcon: '🐎', unitClass: '疾風劍騎', cornerTag: '快騎隊', basePreset: 'wei_arc_a',
+        classIcon: '⚔', unitClass: '疾風劍騎', cornerTag: '快騎隊', basePreset: 'rinko_dual',
         cloak: ['#229988', '#135e54', '#08302b'], armor: ['#2d6b66', '#1a423f', '#0c2120'], trim: ['#c8fff7', '#54f0d8', '#1d8a7a']
       },
       ch7_kisui: {
         key: 'ch7_kisui', frameColor: '#ff70a6', slotBg: 'radial-gradient(circle at 50% 60%, #4d1a30 0%, #0e060a 84%)',
-        classIcon: '⚔', unitClass: '離眼領主', cornerTag: '離眼城主', basePreset: 'bakukoshin',
+        classIcon: '⚔', unitClass: '離眼領主', cornerTag: '離眼城主', basePreset: 'rinko_dual',
         cloak: ['#b53368', '#701b3e', '#380c1f'], armor: ['#692b49', '#3d172a', '#1f0b15'], trim: ['#ffd6e7', '#ff7bb0', '#9c2858']
       },
       ch7_kinmou: {
@@ -6165,8 +6279,8 @@
       },
       ch8_riboku: {
         key: 'ch8_riboku', frameColor: '#ffd84d', slotBg: 'radial-gradient(circle at 50% 60%, #4d3e14 0%, #0a0912 84%)',
-        classIcon: '👑', unitClass: '天下總帥', cornerTag: '終戰2/2', basePreset: 'bakukoshin',
-        cloak: ['#d9c79c', '#99875e', '#52462e'], armor: ['#293b6b', '#182445', '#0c1224'], trim: ['#fff8cc', '#ffd84d', '#b88b14']
+        classIcon: '👑', unitClass: '天下總帥', cornerTag: '終戰2/2', basePreset: 'riboku_strat',
+        cloak: ['#ece3cc', '#b8ab88', '#6e6248'], armor: ['#293b6b', '#182445', '#0c1224'], trim: ['#fff8cc', '#ffd84d', '#b88b14']
       }
     };
 
@@ -6796,11 +6910,155 @@
           trim: ['#ffe07a', '#c4972d', '#755512'],
           accent: ['#e06a5a', '#9e382b', '#5e1c14']
         }
+      },
+
+      rinko_dual: {
+        id: 'rinko_dual',
+        name: '猛將輪虎',
+        shortName: '輪虎',
+        title: '廉頗四天王・雙刃猛將',
+        archetype: 'rinko_dual_blades',
+        facing: 1,
+        hairStyle: 'rinkoHeadbandSpikes',
+        cloakStyle: 'rinkoSplitScarf',
+        armorStyle: 'rinkoAgileScale',
+        weaponStyle: 'rinkoDualBlades',
+        proportions: { headW: 2.02, headH: 3.48, shoulderW: 2.94, torsoW: 1.92, camScale: 11.0, originX: 0.56, originY: 1.35 },
+        eyeStyle: {
+          heightScale: 0.78,
+          browTilt: 0.28,
+          browThick: 0.20,
+          irisGrad: ['#3b0c18', '#b81d44', '#ff7092'],
+          pupilColor: '#1a040a',
+          catchlight: '#fff2f6',
+          subLight: 'rgba(255, 165, 190, 0.90)',
+          mouthStyle: 'smirk',
+          cheekAlpha: 0.12,
+          facialFeature: 'cheekScars'
+        },
+        palette: {
+          bgGlow: ['rgba(255, 77, 109, 0.30)', 'rgba(72, 16, 30, 0.14)'],
+          slotBorder: 'rgba(255, 77, 109, 0.76)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #4d1222 0%, #0d0508 84%)',
+          slashMain: '#ff5978',
+          slashCore: '#fff2f6',
+          silhouetteTint: 'rgba(255, 98, 130, 0.24)',
+          skinFront: ['#f0c6a6', '#dba682', '#b8825e'],
+          skinTop: ['#f8d4b8', '#e3b08c'],
+          skinSide: '#a6714f',
+          hairFront: ['#2b2029', '#171018', '#0a070c'],
+          hairTop: ['#423240', '#201621'],
+          hairSide: '#120d14',
+          cloakOuter: ['#c41d3c', '#7a0e24', '#3d0511'],
+          cloakMid: ['#94142d', '#5c091a', '#2e040c'],
+          cloakDeep: ['#610b1c', '#2b030b'],
+          armorBase: ['#422230', '#26121b', '#12080c'],
+          armorLame: ['#663044', '#3d1927', '#1f0b13'],
+          trim: ['#ffd2dc', '#ff5978', '#a31736'],
+          accent: ['#f0f4ff', '#a8b6cf', '#58647a']
+        }
+      },
+
+      kanmei_mace: {
+        id: 'kanmei_mace',
+        name: '大將汗明',
+        shortName: '汗明',
+        title: '楚國第一巨將・狼牙重錘',
+        archetype: 'kanmei_colossus_mace',
+        facing: 1,
+        hairStyle: 'kanmeiWarCrown',
+        cloakStyle: 'kanmeiColossusCape',
+        armorStyle: 'kanmeiTitanPlate',
+        weaponStyle: 'kanmeiGreatMace',
+        proportions: { headW: 2.24, headH: 3.58, shoulderW: 3.74, torsoW: 2.48, camScale: 11.7, originX: 0.58, originY: 1.36 },
+        eyeStyle: {
+          heightScale: 0.82,
+          browTilt: 0.36,
+          browThick: 0.30,
+          irisGrad: ['#421f06', '#bd6c12', '#ffe066'],
+          pupilColor: '#1f0c02',
+          catchlight: '#fff9d6',
+          subLight: 'rgba(255, 224, 102, 0.92)',
+          mouthStyle: 'roarBeard',
+          cheekAlpha: 0.14,
+          facialFeature: 'none'
+        },
+        palette: {
+          bgGlow: ['rgba(255, 210, 77, 0.32)', 'rgba(84, 46, 10, 0.16)'],
+          slotBorder: 'rgba(255, 210, 77, 0.78)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #573a10 0%, #0e0904 84%)',
+          slashMain: '#ffd24d',
+          slashCore: '#fff9d6',
+          silhouetteTint: 'rgba(255, 198, 72, 0.24)',
+          skinFront: ['#dba57d', '#bf845a', '#99603b'],
+          skinTop: ['#e8b690', '#c98e64'],
+          skinSide: '#8c5634',
+          hairFront: ['#2b1d17', '#170f0c', '#0b0706'],
+          hairTop: ['#422d24', '#1f1410'],
+          hairSide: '#140d0a',
+          cloakOuter: ['#c97b12', '#824b08', '#422403'],
+          cloakMid: ['#9e5b0c', '#613405', '#301902'],
+          cloakDeep: ['#6e3c07', '#2b1502'],
+          armorBase: ['#99611a', '#5e380d', '#301c05'],
+          armorLame: ['#c47e22', '#7a4a10', '#3d2306'],
+          trim: ['#fff6bd', '#ffd24d', '#b87d14'],
+          accent: ['#d93829', '#8c1d14', '#470c08']
+        }
+      },
+
+      riboku_strat: {
+        id: 'riboku_strat',
+        name: '大將軍李牧',
+        shortName: '李牧',
+        title: '趙國三大天・天下總帥',
+        archetype: 'riboku_imperial_strategist',
+        facing: 1,
+        hairStyle: 'ribokuStrategistHair',
+        cloakStyle: 'ribokuFurMantle',
+        armorStyle: 'ribokuCourtRobe',
+        weaponStyle: 'ribokuCommandFan',
+        proportions: { headW: 2.04, headH: 3.50, shoulderW: 2.88, torsoW: 1.94, camScale: 10.9, originX: 0.56, originY: 1.35 },
+        eyeStyle: {
+          heightScale: 0.74,
+          browTilt: 0.08,
+          browThick: 0.16,
+          irisGrad: ['#16263d', '#3a6494', '#9ec9f5'],
+          pupilColor: '#09111c',
+          catchlight: '#f5fbff',
+          subLight: 'rgba(180, 224, 255, 0.88)',
+          mouthStyle: 'calm',
+          cheekAlpha: 0.08,
+          facialFeature: 'strategistGoatee'
+        },
+        palette: {
+          bgGlow: ['rgba(255, 216, 77, 0.28)', 'rgba(34, 52, 92, 0.18)'],
+          slotBorder: 'rgba(255, 216, 77, 0.76)',
+          slotBg: 'radial-gradient(circle at 50% 60%, #4d3e14 0%, #0a0912 84%)',
+          slashMain: '#ffd84d',
+          slashCore: '#ffffff',
+          silhouetteTint: 'rgba(232, 220, 178, 0.24)',
+          skinFront: ['#f5d2b8', '#e0b799', '#c29678'],
+          skinTop: ['#fae0cc', '#e8c1a3'],
+          skinSide: '#b0866a',
+          hairFront: ['#d6be86', '#a88f58', '#6b5932'],
+          hairTop: ['#edd8a4', '#bfa66b'],
+          hairSide: '#8c7645',
+          cloakOuter: ['#ece3cc', '#b8ab88', '#6e6248'],
+          cloakMid: ['#cfc3a5', '#968a6c', '#574e39'],
+          cloakDeep: ['#8c7f62', '#4a4230'],
+          armorBase: ['#293b6b', '#182445', '#0c1224'],
+          armorLame: ['#3b5494', '#233461', '#111a33'],
+          trim: ['#fff8cc', '#ffd84d', '#b88b14'],
+          accent: ['#63e6c5', '#2a9c82', '#135244']
+        }
       }
     };
 
     const enemyDuelPresets = {
-      bakukoshin: enemyRosterPresets.bakukoshin
+      bakukoshin: enemyRosterPresets.bakukoshin,
+      rinko_dual: enemyRosterPresets.rinko_dual,
+      kanmei_mace: enemyRosterPresets.kanmei_mace,
+      riboku_strat: enemyRosterPresets.riboku_strat
     };
 
     function resolveRosterPreset(characterId) {
@@ -7182,6 +7440,35 @@
           ctx.quadraticCurveTo(size * 0.24, 0, -size * 0.04, size * 0.42);
           ctx.lineTo(-size * 0.10, size * 0.36);
           ctx.quadraticCurveTo(size * 0.14, 0, -size * 0.10, -size * 0.36);
+          ctx.closePath();
+        } else if (ws === 'rinkoDualBlades') {
+          // 輪虎：交叉雙曲刃特寫剪影
+          ctx.moveTo(-size * 0.16, -size * 0.42);
+          ctx.quadraticCurveTo(size * 0.04, -size * 0.12, size * 0.14, size * 0.34);
+          ctx.lineTo(size * 0.06, size * 0.36);
+          ctx.quadraticCurveTo(-size * 0.04, -size * 0.10, -size * 0.22, -size * 0.36);
+          ctx.closePath();
+          ctx.moveTo(size * 0.20, -size * 0.40);
+          ctx.quadraticCurveTo(size * 0.02, -size * 0.08, -size * 0.14, size * 0.34);
+          ctx.lineTo(-size * 0.06, size * 0.36);
+          ctx.quadraticCurveTo(size * 0.08, -size * 0.08, size * 0.26, -size * 0.34);
+          ctx.closePath();
+        } else if (ws === 'kanmeiGreatMace') {
+          // 汗明：狼牙重錘特寫剪影
+          ctx.moveTo(-size * 0.22, -size * 0.42);
+          ctx.lineTo(size * 0.22, -size * 0.42);
+          ctx.lineTo(size * 0.26, -size * 0.10);
+          ctx.lineTo(size * 0.06, -size * 0.04);
+          ctx.lineTo(size * 0.05, size * 0.42);
+          ctx.lineTo(-size * 0.05, size * 0.42);
+          ctx.lineTo(-size * 0.06, -size * 0.04);
+          ctx.lineTo(-size * 0.26, -size * 0.10);
+          ctx.closePath();
+        } else if (ws === 'ribokuCommandFan') {
+          // 李牧：軍師大羽扇剪影
+          ctx.moveTo(0, size * 0.34);
+          ctx.lineTo(-size * 0.26, -size * 0.16);
+          ctx.quadraticCurveTo(0, -size * 0.46, size * 0.26, -size * 0.16);
           ctx.closePath();
         } else if (ws === 'bossHeavyGlaive' || ws === 'oukiGreatGlaive') {
           ctx.moveTo(-size * 0.04, -size * 0.46);
@@ -7575,6 +7862,36 @@
           addBox({ x0: 1.72, y0: 9.68, z0: -2.12, x1: 2.12, y1: 11.15, z1: -1.72 }, trimMat, rootTransform, -0.02);
           addBox({ x0: 2.18, y0: 9.72, z0: -1.96, x1: 2.58, y1: 11.32, z1: -1.56 }, trimMat, rootTransform, -0.02);
           addBox({ x0: 2.58, y0: 9.65, z0: -1.78, x1: 2.95, y1: 10.95, z1: -1.38 }, accentMat, rootTransform, -0.02);
+        } else if (preset.cloakStyle === 'rinkoSplitScarf') {
+          // 輪虎：緊束高領緋紅刺客圍巾＋朝身後飛揚的雙叉燕尾飄帶
+          const tailA0 = Math.min(cSide * 1.45, cSide * 3.85);
+          const tailA1 = Math.max(cSide * 1.45, cSide * 3.85);
+          const tailB0 = Math.min(cSide * 2.55, cSide * 4.55);
+          const tailB1 = Math.max(cSide * 2.55, cSide * 4.55);
+          addBox({ x0: -2.28, y0: 7.48, z0: -1.34, x1: 2.28, y1: 8.46, z1: 1.24 }, cloakOuterMat, rootTransform, 0.04);
+          addBox({ x0: -2.02, y0: 7.12, z0: 0.92, x1: 2.02, y1: 7.62, z1: 1.38 }, trimMat, rootTransform, 0.05);
+          addBox({ x0: tailA0, y0: 5.55, z0: -2.22, x1: tailA1, y1: 8.05, z1: -1.28 }, cloakOuterMat, capeUpperTf, -0.04);
+          addBox({ x0: tailB0, y0: 3.45, z0: -2.35, x1: tailB1, y1: 5.85, z1: -1.52 }, cloakMidMat, capeLowerTf, -0.07);
+          addBox({ x0: tailA0, y0: 3.85, z0: -2.05, x1: tailA1 * 0.72, y1: 5.75, z1: -1.35 }, cloakDeepMat, capeLowerTf, -0.08);
+        } else if (preset.cloakStyle === 'kanmeiColossusCape') {
+          // 汗明：巨幅楚國帝王毛領厚戰披（寬幅覆肩＋金邊下擺）
+          const c0 = Math.min(cSide * 1.65, cSide * 4.55);
+          const c1 = Math.max(cSide * 1.65, cSide * 4.55);
+          addBox({ x0: -3.65, y0: 7.45, z0: -2.10, x1: 3.65, y1: 8.95, z1: -0.68 }, trimMat, rootTransform, -0.01);
+          addBox({ x0: -3.25, y0: 4.15, z0: -2.36, x1: 3.25, y1: 7.95, z1: -1.22 }, cloakMidMat, capeUpperTf, -0.05);
+          addBox({ x0: c0, y0: 4.05, z0: -2.42, x1: c1, y1: 8.15, z1: -1.28 }, cloakOuterMat, capeUpperTf, -0.04);
+          addBox({ x0: -3.35, y0: 2.65, z0: -2.44, x1: 3.45, y1: 4.25, z1: -1.36 }, cloakDeepMat, capeLowerTf, -0.08);
+          addBox({ x0: -3.35, y0: 2.38, z0: -2.44, x1: 3.45, y1: 2.72, z1: -1.34 }, trimMat, capeLowerTf, -0.07);
+        } else if (preset.cloakStyle === 'ribokuFurMantle') {
+          // 李牧：華貴象牙白貂皮高毛領＋大將軍長披風（一眼可辨的文武大帥剪裁）
+          const furMat = makeMat(['#ffffff', '#ebe3cf', '#bfb396'], ['#ffffff', '#f5efe0'], '#b3a78c', 'rgba(255, 255, 255, 0.86)');
+          const f0 = Math.min(cSide * 1.35, cSide * 3.75);
+          const f1 = Math.max(cSide * 1.35, cSide * 3.75);
+          addBox({ x0: -2.95, y0: 7.42, z0: -1.86, x1: 2.95, y1: 8.84, z1: 1.05 }, furMat, rootTransform, 0.02);
+          addBox({ x0: -2.55, y0: 4.35, z0: -2.18, x1: 2.55, y1: 7.82, z1: -1.16 }, cloakOuterMat, capeUpperTf, -0.04);
+          addBox({ x0: f0, y0: 4.25, z0: -2.26, x1: f1, y1: 7.92, z1: -1.24 }, cloakMidMat, capeUpperTf, -0.05);
+          addBox({ x0: -2.65, y0: 2.72, z0: -2.24, x1: 2.85, y1: 4.45, z1: -1.28 }, cloakDeepMat, capeLowerTf, -0.08);
+          addBox({ x0: -2.65, y0: 2.48, z0: -2.24, x1: 2.85, y1: 2.78, z1: -1.26 }, trimMat, capeLowerTf, -0.07);
         } else {
           // 縛虎申（敵將）：巨幅破陣深緋黑戰將披風（向朝向後方右飛）
           addBox({ x0: -2.85, y0: 7.45, z0: -1.88, x1: 3.45, y1: 8.68, z1: -0.78 }, cloakOuterMat, rootTransform, -0.02);
@@ -7683,6 +8000,42 @@
           addBox({ x0: 2.08, y0: 6.82, z0: -1.42, x1: sw, y1: 8.48, z1: 1.42 }, armorLameMat, rootTransform, 0.03);
           addBox({ x0: -sw - 0.35, y0: 8.32, z0: -0.38, x1: -sw + 0.45, y1: 9.25, z1: 0.38 }, trimMat, rootTransform, 0.05);
           addBox({ x0: sw - 0.45, y0: 8.32, z0: -0.38, x1: sw + 0.35, y1: 9.25, z1: 0.38 }, trimMat, rootTransform, 0.05);
+        } else if (preset.armorStyle === 'rinkoAgileScale') {
+          // 輪虎：貼身暗緋鱗甲背心＋交叉銀紋胸帶＋流線尖角輕肩甲
+          const rkA = { x: 0, y: 6.35, z: 1.24 };
+          addBox({ x0: -1.86, y0: 5.02, z0: 0.72, x1: 1.86, y1: 7.68, z1: 1.22 }, armorLameMat, rootTransform, 0.02);
+          addTiltedPatch(-1.68, 1.68, 7.28, 5.28, 0.32, 1.26, { grad: pal.trim, dir: 'h' }, rootTransform, 0.05, rkA);
+          addTiltedPatch(-1.68, 1.68, 5.28, 7.28, 0.32, 1.26, { grad: pal.accent, dir: 'h' }, rootTransform, 0.06, rkA);
+          addBox({ x0: -1.98, y0: 3.82, z0: -1.16, x1: 1.98, y1: 4.72, z1: 1.20 }, cloakOuterMat, rootTransform, 0.03);
+          addBox({ x0: -0.58, y0: 3.92, z0: 1.14, x1: 0.58, y1: 4.62, z1: 1.32 }, trimMat, rootTransform, 0.05);
+          addBox({ x0: -sw, y0: 7.05, z0: -1.14, x1: -1.82, y1: 8.15, z1: 1.16 }, armorLameMat, rootTransform, 0.03);
+          addBox({ x0: 1.82, y0: 7.05, z0: -1.14, x1: sw, y1: 8.15, z1: 1.16 }, armorLameMat, rootTransform, 0.03);
+          addBox({ x0: -sw - 0.16, y0: 7.82, z0: -0.55, x1: -sw + 0.38, y1: 8.38, z1: 0.55 }, trimMat, rootTransform, 0.04);
+          addBox({ x0: sw - 0.38, y0: 7.82, z0: -0.55, x1: sw + 0.16, y1: 8.38, z1: 0.55 }, trimMat, rootTransform, 0.04);
+        } else if (preset.armorStyle === 'kanmeiTitanPlate') {
+          // 汗明：特大號楚國重金雙層胸鎧＋巨型方盾肩甲＋玄鐵金紋戰腰
+          const kmA = { x: 0, y: 6.45, z: 1.38 };
+          addBox({ x0: -2.42, y0: 4.82, z0: 0.74, x1: 2.42, y1: 8.02, z1: 1.38 }, armorLameMat, rootTransform, 0.02);
+          addFrontPatch(-2.22, 7.42, 2.22, 7.90, 1.41, { grad: pal.trim, dir: 'h' }, rootTransform, 0.05, kmA);
+          addBox({ x0: -1.08, y0: 5.55, z0: 1.24, x1: 1.08, y1: 7.22, z1: 1.56 }, trimMat, rootTransform, 0.06);
+          addFrontPatch(-0.62, 5.95, 0.62, 6.82, 1.59, { grad: pal.accent, dir: 'v' }, rootTransform, 0.07, kmA);
+          addBox({ x0: -2.58, y0: 3.62, z0: -1.32, x1: 2.58, y1: 4.82, z1: 1.36 }, accentMat, rootTransform, 0.03);
+          addBox({ x0: -0.95, y0: 3.74, z0: 1.24, x1: 0.95, y1: 4.72, z1: 1.48 }, trimMat, rootTransform, 0.05);
+          // 雙層巨無霸肩甲
+          addBox({ x0: -sw, y0: 6.72, z0: -1.52, x1: -2.20, y1: 8.68, z1: 1.52 }, armorLameMat, rootTransform, 0.03);
+          addBox({ x0: 2.20, y0: 6.72, z0: -1.52, x1: sw, y1: 8.68, z1: 1.52 }, armorLameMat, rootTransform, 0.03);
+          addBox({ x0: -sw - 0.24, y0: 7.95, z0: -1.18, x1: -2.35, y1: 8.95, z1: 1.18 }, trimMat, rootTransform, 0.05);
+          addBox({ x0: 2.35, y0: 7.95, z0: -1.18, x1: sw + 0.24, y1: 8.95, z1: 1.18 }, trimMat, rootTransform, 0.05);
+        } else if (preset.armorStyle === 'ribokuCourtRobe') {
+          // 李牧：文官大帥深藍錦袍＋斜襟金線滾邊＋翠玉腰佩（無重鎧尖刺，剪影截然不同）
+          const rbA = { x: 0, y: 6.35, z: 1.22 };
+          addBox({ x0: -1.92, y0: 4.85, z0: 0.70, x1: 1.92, y1: 7.82, z1: 1.20 }, armorBaseMat, rootTransform, 0.02);
+          addTiltedPatch(-1.62, 1.48, 7.68, 5.10, 0.36, 1.24, { grad: pal.trim, dir: 'h' }, rootTransform, 0.05, rbA);
+          addTiltedPatch(-1.42, 0.42, 5.20, 7.62, 0.26, 1.23, { grad: pal.armorLame, dir: 'v' }, rootTransform, 0.04, rbA);
+          addBox({ x0: -2.02, y0: 3.78, z0: -1.16, x1: 2.02, y1: 4.72, z1: 1.22 }, trimMat, rootTransform, 0.03);
+          addBox({ x0: -0.46, y0: 3.86, z0: 1.16, x1: 0.46, y1: 4.64, z1: 1.36 }, accentMat, rootTransform, 0.06);
+          addBox({ x0: -sw, y0: 6.95, z0: -1.12, x1: -1.85, y1: 8.02, z1: 1.12 }, armorLameMat, rootTransform, 0.02);
+          addBox({ x0: 1.85, y0: 6.95, z0: -1.12, x1: sw, y1: 8.02, z1: 1.12 }, armorLameMat, rootTransform, 0.02);
         }
 
         /* ==================== 3. 副手側手臂 ==================== */
@@ -7697,6 +8050,14 @@
         addBox({ x0: offArmX - 0.46, y0: 5.05, z0: -0.76, x1: offArmX + 0.46, y1: 6.82, z1: 0.76 }, sleeveMat, offArmTf);
         addBox({ x0: offArmX - 0.50, y0: 4.55, z0: -0.80, x1: offArmX + 0.50, y1: 5.10, z1: 0.80 }, armorLameMat, offArmTf, 0.02);
         addBox({ x0: offArmX - 0.40, y0: 3.88, z0: -0.70, x1: offArmX + 0.40, y1: 4.58, z1: 0.70 }, skinMat, offArmTf);
+        if (preset.weaponStyle === 'rinkoDualBlades') {
+          // 輪虎副手第二把反握曲刀（真正 3D 雙刃骨架！）
+          const offBladeSteel = makeMat(['#d8e6fa', '#7d93b5', '#445470'], ['#ffffff', '#e6f0ff'], '#586a8a', 'rgba(255, 255, 255, 0.90)');
+          addBox({ x0: offArmX - 0.18, y0: 4.10, z0: -0.45, x1: offArmX + 0.18, y1: 4.55, z1: 1.15 }, cloakOuterMat, offArmTf, 0.08);
+          addBox({ x0: offArmX - 0.42, y0: 3.92, z0: 1.10, x1: offArmX + 0.42, y1: 4.72, z1: 1.48 }, trimMat, offArmTf, 0.10);
+          addBox({ x0: offArmX - 0.15, y0: 4.16, z0: 1.46, x1: offArmX + 0.15, y1: 4.74, z1: 5.25 }, offBladeSteel, offArmTf, 0.12);
+          addBox({ x0: offArmX - 0.13, y0: 4.44, z0: 5.15, x1: offArmX + 0.13, y1: 5.02, z1: 6.35 }, trimMat, offArmTf, 0.13);
+        }
 
         /* ==================== 4. 頭部：獨立五官、眼神角度、臉部特徵與髮型頭飾 ==================== */
         const headTf = (pt) => {
@@ -7795,9 +8156,15 @@
           addTiltedPatch(-2.02, 2.04, 11.12, 9.85, 0.22, faceZ + 0.032, '#171921', headTf, 0.065, faceAnchor);
         }
 
-        // 縛虎申臉頰戰疤
+        // 縛虎申臉頰戰疤／輪虎雙頰刀疤／李牧軍師雅鬚
         if (preset.id === 'bakukoshin' && isBust) {
           addTiltedPatch(-1.32, -0.78, 9.20, 9.68, 0.10, faceZ + 0.025, 'rgba(166, 48, 48, 0.72)', headTf, 0.05, faceAnchor);
+        } else if (eyeCfg.facialFeature === 'cheekScars') {
+          addTiltedPatch(-1.42, -0.82, 9.26, 9.64, 0.11, faceZ + 0.025, 'rgba(184, 38, 62, 0.78)', headTf, 0.052, faceAnchor);
+          addTiltedPatch(0.86, 1.44, 9.62, 9.24, 0.10, faceZ + 0.025, 'rgba(184, 38, 62, 0.72)', headTf, 0.052, faceAnchor);
+        } else if (eyeCfg.facialFeature === 'strategistGoatee') {
+          addFrontPatch(-0.42, 8.38, 0.42, 8.64, faceZ + 0.018, pal.hairFront[1], headTf, 0.032, faceAnchor);
+          addFrontPatch(-0.22, 8.16, 0.22, 8.42, faceZ + 0.018, pal.hairFront[2], headTf, 0.032, faceAnchor);
         }
 
         /* ==================== 5. 獨立髮型／頭盔／兜帽幾何 ==================== */
@@ -7964,6 +8331,50 @@
           addBox({ x0: -1.25, y0: 11.15, z0: 2.18, x1: 1.25, y1: 12.62, z1: 2.60 }, trimMat, headTf, 0.07);
           addBox({ x0: -0.78, y0: 13.35, z0: -1.15, x1: 0.78, y1: 14.55, z1: 0.95 }, accentMat, headTf, 0.06);
           addBox({ x0: -0.62, y0: 13.75 + capeWave * 0.25, z0: -2.65, x1: 0.62, y1: 14.78, z1: -0.85 }, cloakOuterMat, headTf, 0.05);
+        } else if (preset.hairStyle === 'rinkoHeadbandSpikes') {
+          // 輪虎：狂野後掠尖刺黑髮＋暗紅金屬額帶＋飄動側結帶（無頭盔，俐落雙刀刺客輪廓）
+          const rib0 = Math.min(cSide * 2.18, cSide * 3.55);
+          const rib1 = Math.max(cSide * 2.18, cSide * 3.55);
+          addBox({ x0: -2.18, y0: 8.95, z0: -2.28, x1: 2.18, y1: 12.35, z1: 0.35 }, hairMat, headTf);
+          addBox({ x0: -2.22, y0: 11.42, z0: -2.32, x1: 2.22, y1: 12.64, z1: 2.04 }, hairMat, headTf);
+          // 爆炸尖刺髮束與高挑頂峰
+          addBox({ x0: -2.88, y0: 11.35, z0: -1.25, x1: -2.05, y1: 12.48, z1: 0.25 }, hairMat, headTf, 0.02);
+          addBox({ x0: 2.05, y0: 11.35, z0: -1.25, x1: 2.88, y1: 12.48, z1: 0.25 }, hairMat, headTf, 0.02);
+          addBox({ x0: -1.48, y0: 12.56, z0: -2.55, x1: 1.48, y1: 13.86, z1: 0.45 }, hairMat, headTf, 0.03);
+          addBox({ x0: -0.92, y0: 13.45, z0: -2.95, x1: 0.92, y1: 14.28, z1: -0.85 }, hairMat, headTf, 0.03);
+          // 招牌緋紅額帶＋中央鋒利菱紋銀扣＋側飛飄尾
+          addBox({ x0: -2.28, y0: 10.95, z0: -2.26, x1: 2.28, y1: 11.68, z1: 2.24 }, cloakOuterMat, headTf, 0.05);
+          addBox({ x0: -0.66, y0: 10.92, z0: 2.12, x1: 0.66, y1: 11.74, z1: 2.38 }, trimMat, headTf, 0.07);
+          addBox({ x0: rib0, y0: 9.75 + capeWave * 0.28, z0: -2.18, x1: rib1, y1: 11.28, z1: -1.32 }, cloakOuterMat, headTf, 0.04);
+          addFrontPatch(-1.85, 10.55, -0.92, 11.04, 2.04, { grad: pal.hairFront, dir: 'v' }, headTf, 0.065, faceAnchor);
+          addFrontPatch(0.88, 10.55, 1.85, 11.04, 2.04, { grad: pal.hairFront, dir: 'v' }, headTf, 0.065, faceAnchor);
+        } else if (preset.hairStyle === 'kanmeiWarCrown') {
+          // 汗明：巨型楚王黃金戰冠＋霸氣三叉金冕＋狂放披肩黑獅鬃（寬大厚重剪裁）
+          const chuGold = makeMat(pal.trim, ['#fffbe0', pal.trim[0]], pal.trim[2], 'rgba(255, 250, 210, 0.88)');
+          // 濃密披肩獅鬃長髮
+          addBox({ x0: -2.86, y0: 7.75, z0: -2.62, x1: 2.86, y1: 12.15, z1: 0.42 }, hairMat, headTf, 0.01);
+          addBox({ x0: -3.12, y0: 8.65, z0: -1.75, x1: -2.22, y1: 11.65, z1: 0.95 }, hairMat, headTf, 0.02);
+          addBox({ x0: 2.22, y0: 8.65, z0: -1.75, x1: 3.12, y1: 11.65, z1: 0.95 }, hairMat, headTf, 0.02);
+          // 楚國帝王黃金額箍與高聳三叉冠冕
+          addBox({ x0: -2.62, y0: 11.08, z0: -2.42, x1: 2.62, y1: 12.22, z1: 2.48 }, chuGold, headTf, 0.05);
+          addBox({ x0: -0.78, y0: 12.12, z0: 1.55, x1: 0.78, y1: 14.35, z1: 2.62 }, chuGold, headTf, 0.07);
+          addBox({ x0: -0.44, y0: 12.45, z0: 2.42, x1: 0.44, y1: 13.75, z1: 2.74 }, accentMat, headTf, 0.08);
+          addBox({ x0: -2.48, y0: 12.08, z0: 0.85, x1: -1.48, y1: 13.68, z1: 2.15 }, chuGold, headTf, 0.06);
+          addBox({ x0: 1.48, y0: 12.08, z0: 0.85, x1: 2.48, y1: 13.68, z1: 2.15 }, chuGold, headTf, 0.06);
+          addBox({ x0: -1.35, y0: 12.15, z0: -1.45, x1: 1.35, y1: 13.25, z1: 0.95 }, accentMat, headTf, 0.04);
+        } else if (preset.hairStyle === 'ribokuStrategistHair') {
+          // 李牧：淡金銀飄逸文官長髮＋中分垂鬢＋金玉束冠髮簪（徹底跳脫武將頭盔輪廓）
+          addBox({ x0: -2.24, y0: 7.55, z0: -2.35, x1: 2.24, y1: 12.22, z1: 0.35 }, hairMat, headTf);
+          addBox({ x0: -2.24, y0: 11.35, z0: -2.24, x1: 2.24, y1: 12.42, z1: 2.12 }, hairMat, headTf);
+          // 兩側自然垂落長鬢與優雅斜分瀏海
+          addBox({ x0: -2.26, y0: 7.82, z0: 0.28, x1: -1.86, y1: 11.35, z1: 1.78 }, hairMat, headTf, 0.02);
+          addBox({ x0: 1.86, y0: 7.82, z0: 0.28, x1: 2.26, y1: 11.35, z1: 1.78 }, hairMat, headTf, 0.02);
+          addFrontPatch(-1.92, 10.65, -0.35, 11.42, 2.04, { grad: pal.hairFront, dir: 'v' }, headTf, 0.065, faceAnchor);
+          addFrontPatch(0.35, 10.65, 1.92, 11.42, 2.04, { grad: pal.hairFront, dir: 'v' }, headTf, 0.065, faceAnchor);
+          // 頭頂精緻文官金冠＋橫插翠玉長簪
+          addBox({ x0: -1.16, y0: 12.25, z0: -1.18, x1: 1.16, y1: 13.52, z1: 0.96 }, trimMat, headTf, 0.05);
+          addBox({ x0: -0.68, y0: 12.48, z0: 0.72, x1: 0.68, y1: 13.38, z1: 1.16 }, accentMat, headTf, 0.06);
+          addBox({ x0: -2.55, y0: 12.78, z0: -0.22, x1: 2.55, y1: 13.10, z1: 0.22 }, trimMat, headTf, 0.06);
         } else {
           // 縛虎申（敵將）：猩紅黑金雙角霸主頭盔＋高聳金牛角＋護頸錣
           const bossHelm = makeMat(['#8c1d2c', '#4a0d16', '#210509'], ['#bd2d40', '#5e121e'], '#2e080e', 'rgba(255, 180, 180, 0.55)');
@@ -8125,6 +8536,45 @@
           addBox({ x0: wx - 0.18, y0: 5.18, z0: 3.95, x1: wx + 0.18, y1: 5.76, z1: 7.95 }, bladeEdge, weaponArmTf, 0.18);
           addBox({ x0: wx - 0.18, y0: 4.32, z0: 7.25, x1: wx + 0.18, y1: 5.58, z1: 8.55 }, bladeEdge, weaponArmTf, 0.19);
           gleamAnchor = { x: wx, y: 5.52, z: 6.4 };
+        } else if (preset.weaponStyle === 'rinkoDualBlades') {
+          // 輪虎主手曲刀（搭配副手第二把反握曲刀，構成高辨識雙刃猛將）
+          addBox({ x0: wx - 0.22, y0: 4.18, z0: -0.76, x1: wx + 0.22, y1: 4.74, z1: -0.35 }, trimMat, weaponArmTf, 0.08);
+          addBox({ x0: wx - 0.18, y0: 4.22, z0: -0.35, x1: wx + 0.18, y1: 4.70, z1: 1.28 }, cloakOuterMat, weaponArmTf, 0.09);
+          addBox({ x0: wx - 0.56, y0: 3.94, z0: 1.24, x1: wx + 0.56, y1: 5.02, z1: 1.68 }, trimMat, weaponArmTf, 0.11);
+          addBox({ x0: wx - 0.17, y0: 4.24, z0: 1.65, x1: wx + 0.17, y1: 4.86, z1: 5.85 }, bladeSteel, weaponArmTf, 0.14);
+          addBox({ x0: wx - 0.14, y0: 4.76, z0: 1.65, x1: wx + 0.14, y1: 5.14, z1: 6.35 }, bladeEdge, weaponArmTf, 0.16);
+          addBox({ x0: wx - 0.13, y0: 4.92, z0: 5.75, x1: wx + 0.13, y1: 5.52, z1: 7.45 }, bladeEdge, weaponArmTf, 0.17);
+          gleamAnchor = { x: wx, y: 5.18, z: 5.6 };
+        } else if (preset.weaponStyle === 'kanmeiGreatMace') {
+          // 汗明：巨型狼牙重戰錘（玄鐵長柄＋特大八面金刺錘頭）
+          const ironMace = makeMat(['#5e6472', '#353945', '#191b22'], ['#949cae', '#4f5563'], '#262933', 'rgba(255, 240, 190, 0.72)');
+          addBox({ x0: wx - 0.28, y0: 4.10, z0: -2.45, x1: wx + 0.28, y1: 4.76, z1: 4.45 }, woodShaft, weaponArmTf, 0.10);
+          addBox({ x0: wx - 0.44, y0: 3.96, z0: 3.85, x1: wx + 0.44, y1: 4.92, z1: 4.58 }, trimMat, weaponArmTf, 0.13);
+          // 巨型玄鐵重錘主體
+          addBox({ x0: wx - 1.18, y0: 3.18, z0: 4.52, x1: wx + 1.18, y1: 5.88, z1: 7.42 }, ironMace, weaponArmTf, 0.16);
+          // 錘頭六面黃金狼牙尖釘
+          addBox({ x0: wx - 1.48, y0: 4.18, z0: 5.52, x1: wx + 1.48, y1: 4.88, z1: 6.42 }, trimMat, weaponArmTf, 0.17);
+          addBox({ x0: wx - 0.42, y0: 2.82, z0: 5.52, x1: wx + 0.42, y1: 6.24, z1: 6.42 }, trimMat, weaponArmTf, 0.17);
+          addBox({ x0: wx - 0.56, y0: 3.98, z0: 7.36, x1: wx + 0.56, y1: 5.08, z1: 8.15 }, trimMat, weaponArmTf, 0.18);
+          gleamAnchor = { x: wx, y: 5.75, z: 6.1 };
+        } else if (preset.weaponStyle === 'ribokuCommandFan') {
+          // 李牧：軍師白羽金骨指揮大羽扇（展開多層白羽＋金扇骨＋翠玉流蘇）
+          const fanFeather = makeMat(['#ffffff', '#eef3fa', '#c5d2e3'], ['#ffffff', '#f5f8fc'], '#b8c6d9', 'rgba(255, 255, 255, 0.94)');
+          const fanTf = (pt) => {
+            let p = { x: pt.x - wx, y: pt.y - 6.0, z: pt.z };
+            p = rotX(p, weaponArmPitch * 0.35 + 0.25);
+            p = rotY(p, weaponArmYaw * 0.55);
+            p = { x: p.x + wx, y: p.y + 6.0, z: p.z };
+            return rootTransform(p);
+          };
+          addBox({ x0: wx - 0.20, y0: 3.95, z0: 0.45, x1: wx + 0.20, y1: 4.65, z1: 2.35 }, trimMat, fanTf, 0.11);
+          addBox({ x0: wx - 0.28, y0: 3.25 + capeWave * 0.12, z0: 0.35, x1: wx + 0.28, y1: 4.02, z1: 0.92 }, accentMat, fanTf, 0.10);
+          // 展開扇面（由窄漸寬的白羽層次＋金扇骨條紋）
+          addBox({ x0: wx - 0.72, y0: 4.45, z0: 2.15, x1: wx + 0.72, y1: 6.15, z1: 2.62 }, trimMat, fanTf, 0.13);
+          addBox({ x0: wx - 1.38, y0: 5.25, z0: 2.35, x1: wx + 1.38, y1: 7.95, z1: 2.86 }, fanFeather, fanTf, 0.15);
+          addBox({ x0: wx - 1.05, y0: 7.75, z0: 2.38, x1: wx + 1.05, y1: 8.68, z1: 2.84 }, fanFeather, fanTf, 0.16);
+          addBox({ x0: wx - 0.18, y0: 5.05, z0: 2.68, x1: wx + 0.18, y1: 8.15, z1: 2.94 }, trimMat, fanTf, 0.17);
+          gleamAnchor = { x: wx, y: 7.50, z: 2.95 };
         } else {
           // 縛虎申（敵將）：巨型重戰戟／鋸齒大刀＋金箍＋血紅戰纓
           const darkSteel = makeMat(['#d9e4f5', '#7b8aa3', '#3b4659'], ['#ffffff', '#c5d4eb'], '#49556b', 'rgba(255, 232, 180, 0.92)');
@@ -10023,6 +10473,9 @@
       maxSp: GAME_CONFIG.strategist.maxSp,
       formationId: GAME_CONFIG.stage.defaultFormationId,
       formationChangedThisRound: false,
+      enemyFormationId: null,
+      enemyFormationHitsOnCounter: 0,
+      enemyFormationRedeployed: false,
       allOutCooldown: 0,
       lockedTargetId: GAME_CONFIG.enemies[0].id,
       activeAllyIndex: 0,
@@ -10160,6 +10613,7 @@
     window.ShinVoxelSprite = ShinVoxelSprite;
     window[GAME_CONFIG.namespace] = {
       config: GAME_CONFIG,
+      enemyFormations: ENEMY_FORMATIONS,
       v2Config: V2_CONFIG,
       duelConfig: DUEL_CONFIG,
       mapConfig: MAP_CONFIG,
@@ -10268,6 +10722,7 @@
 
       enemyPanel: document.getElementById('enemy-panel'),
       enemyPanelTitle: document.getElementById('enemy-panel-title'),
+      enemyFormPill: document.getElementById('enemy-form-pill'),
       enemyList: document.getElementById('enemy-list'),
       allyList: document.getElementById('ally-list'),
       enemyCountTag: document.getElementById('enemy-count-tag'),
@@ -10583,6 +11038,135 @@
         return node.rewardDesc ? `獲得暗寶【${node.rewardDesc}】` : '';
       }
 
+      const CHAPTER_NODE_LIEUTENANTS = {
+        // Ch.4 函谷關守衛戰（合縱聯軍名將副陣）
+        hangu_vanguard: {
+          wei_inf_a: { name: '魏凱孟', tag: '副將', title: '魏火龍猛將・凱孟', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '亂美迫', tag: '副將', title: '魏軍重裝副將・亂美迫', preset: 'wei_inf_b' },
+          wei_arc_a: { name: '魏連弩營', tag: '精銳', title: '合縱連弩精銳隊' },
+          wei_arc_b: { name: '攻城弩手', tag: '精銳', title: '井闌攻城箭隊' }
+        },
+        hangu_rampart: {
+          wei_inf_a: { name: '項翼', tag: '雙刀', title: '楚軍百煉名刀・項翼', preset: 'rinko_dual' },
+          wei_inf_b: { name: '楚重盾衛', tag: '精銳', title: '楚軍火攻護衛隊' },
+          wei_arc_a: { name: '白麗', tag: '十弓', title: '楚軍神弓・白麗', preset: 'wei_arc_a' },
+          wei_arc_b: { name: '楚火弓營', tag: '精銳', title: '楚軍火箭營' }
+        },
+        hangu_boss_w0: {
+          wei_inf_a: { name: '項翼', tag: '雙刀', title: '楚軍新銳雙刀將・項翼', preset: 'rinko_dual' },
+          wei_inf_b: { name: '楚親衛重步', tag: '親衛', title: '臨武君重裝親衛' },
+          wei_arc_a: { name: '白麗', tag: '十弓', title: '中華十弓新星・白麗', preset: 'wei_arc_a' },
+          wei_arc_b: { name: '白麗箭隊', tag: '精銳', title: '楚軍狙擊長弓隊' }
+        },
+        hangu_boss_w1: {
+          wei_inf_a: { name: '項翼', tag: '副將', title: '楚軍翼將・項翼', preset: 'rinko_dual' },
+          wei_inf_b: { name: '楚霸王重衛', tag: '親衛', title: '汗明本陣巨盾親衛' },
+          wei_arc_a: { name: '白麗', tag: '十弓', title: '中華十弓・白麗', preset: 'wei_arc_a' },
+          wei_arc_b: { name: '汗明弓衛', tag: '親衛', title: '楚國本陣神弓營' }
+        },
+        // Ch.5 鄴城糧道戰（趙軍護糧與離眼援軍）
+        ye_liewei: {
+          wei_inf_a: { name: '公孫龍', tag: '副將', title: '趙軍守城老將・公孫龍', preset: 'wei_inf_a' },
+          wei_inf_b: { name: '趙鐵壁步衛', tag: '精銳', title: '列尾重裝步隊' },
+          wei_arc_a: { name: '瞬水樹', tag: '軍師', title: '李牧門下智將・瞬水樹', preset: 'riboku_strat' },
+          wei_arc_b: { name: '列尾伏弓', tag: '精銳', title: '列尾城樓弓隊' }
+        },
+        ye_supply: {
+          wei_inf_a: { name: '紀慧', tag: '盟將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_inf_b: { name: '劉冬', tag: '副將', title: '離眼勇將・劉冬', preset: 'wei_inf_b' },
+          wei_arc_a: { name: '護糧連弩甲', tag: '精銳', title: '閼與護糧箭隊' },
+          wei_arc_b: { name: '護糧連弩乙', tag: '精銳', title: '密林伏擊弓隊' }
+        },
+        ye_boss: {
+          wei_inf_a: { name: '馬呈', tag: '副將', title: '離眼猛將・馬呈', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '雷雲親衛', tag: '親衛', title: '堯雲本陣雷雲十槍' },
+          wei_arc_a: { name: '紀慧', tag: '援將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_arc_b: { name: '瞬水樹', tag: '軍師', title: '趙軍參謀・瞬水樹', preset: 'riboku_strat' }
+        },
+        // Ch.6 朱海平原決戰（趙軍左右翼精銳名將）
+        shukai_wings: {
+          wei_inf_a: { name: '馬呈', tag: '副將', title: '離眼重斧將・馬呈', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '金毛', tag: '副將', title: '慶舍舊部・金毛', preset: 'wei_inf_b' },
+          wei_arc_a: { name: '趙右翼弓騎', tag: '精銳', title: '朱海右翼輕弓騎' },
+          wei_arc_b: { name: '朱海傳令弓', tag: '精銳', title: '兩翼聯絡弓騎' }
+        },
+        shukai_flank: {
+          wei_inf_a: { name: '紀慧', tag: '副將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_inf_b: { name: '峩龍精銳衛', tag: '親衛', title: '趙峩龍本陣親衛' },
+          wei_arc_a: { name: '海音', tag: '親衛', title: '李牧近衛・海音', preset: 'wei_arc_a' },
+          wei_arc_b: { name: '高坡連弩營', tag: '精銳', title: '朱海高地弓營' }
+        },
+        shukai_boss: {
+          wei_inf_a: { name: '馬呈', tag: '副將', title: '離眼猛將・馬呈', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '紀慧', tag: '援將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_arc_a: { name: '瞬水樹', tag: '軍師', title: '北境智將・瞬水樹', preset: 'riboku_strat' },
+          wei_arc_b: { name: '傅抵', tag: '快騎', title: '疾風劍將・傅抵', preset: 'rinko_dual' }
+        },
+        // Ch.7 咸陽東進戰（離眼軍＋青歌先遣）
+        east_pass: {
+          wei_inf_a: { name: '馬呈', tag: '副將', title: '離眼重斧將・馬呈', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '海音', tag: '副將', title: '李牧近衛女將・海音', preset: 'rinko_dual' },
+          wei_arc_a: { name: '棧道伏弓甲', tag: '精銳', title: '斜谷高壁狙弓' },
+          wei_arc_b: { name: '棧道伏弓乙', tag: '精銳', title: '斜谷伏兵長弓' }
+        },
+        east_gorge: {
+          wei_inf_a: { name: '馬呈', tag: '副將', title: '離眼副帥・馬呈', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '劉冬', tag: '副將', title: '離眼勇將・劉冬', preset: 'wei_inf_b' },
+          wei_arc_a: { name: '離眼長弓甲', tag: '精銳', title: '葫蘆峽伏弓營' },
+          wei_arc_b: { name: '離眼長弓乙', tag: '精銳', title: '離眼精銳狙弓' }
+        },
+        east_duel_w0: {
+          wei_inf_a: { name: '紀慧', tag: '副將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_inf_b: { name: '馬呈', tag: '副將', title: '離眼猛將・馬呈', preset: 'kanmei_mace' },
+          wei_arc_a: { name: '海音', tag: '親衛', title: '李牧親衛・海音', preset: 'wei_arc_a' },
+          wei_arc_b: { name: '本陣狙弓', tag: '精銳', title: '金毛本陣精銳弓' }
+        },
+        east_duel_w1: {
+          wei_inf_a: { name: '司馬尚', tag: '青歌', title: '青歌城主・司馬尚', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '紀慧', tag: '副將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_arc_a: { name: '瞬水樹', tag: '軍師', title: '趙軍智將・瞬水樹', preset: 'riboku_strat' },
+          wei_arc_b: { name: '傅抵', tag: '快騎', title: '疾風劍騎・傅抵', preset: 'rinko_dual' }
+        },
+        // Ch.8 決戰洛陽（青歌王牌司馬尚＋李牧全明星本陣）
+        weishui_pass: {
+          wei_inf_a: { name: '魏凱孟', tag: '副將', title: '魏軍猛將・凱孟', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '魏武重盾長', tag: '親衛', title: '渭水關鐵壁盾長' },
+          wei_arc_a: { name: '吳鳳明幕僚', tag: '軍師', title: '關中攻防參謀', preset: 'riboku_strat' },
+          wei_arc_b: { name: '渭水連弩', tag: '精銳', title: '渭水關樓神弩' }
+        },
+        changan_gate: {
+          wei_inf_a: { name: '馬呈', tag: '副將', title: '離眼猛將・馬呈', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '紀慧', tag: '副將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_arc_a: { name: '長安神弩甲', tag: '精銳', title: '長安城垛連弩隊' },
+          wei_arc_b: { name: '長安神弩乙', tag: '精銳', title: '關中精銳伏弓' }
+        },
+        luoyang_dual_w0: {
+          wei_inf_a: { name: '司馬尚', tag: '青歌', title: '青歌大將・司馬尚', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '馬呈', tag: '副將', title: '離眼猛將・馬呈', preset: 'kanmei_mace' },
+          wei_arc_a: { name: '紀慧', tag: '副將', title: '離眼城主・紀慧', preset: 'rinko_dual' },
+          wei_arc_b: { name: '瞬水樹', tag: '軍師', title: '洛陽參謀・瞬水樹', preset: 'riboku_strat' }
+        },
+        luoyang_dual_w1: {
+          wei_inf_a: { name: '司馬尚', tag: '青歌', title: '青歌絕世猛將・司馬尚', preset: 'kanmei_mace' },
+          wei_inf_b: { name: '馬呈', tag: '副將', title: '離眼重將・馬呈', preset: 'kanmei_mace' },
+          wei_arc_a: { name: '瞬水樹', tag: '軍師', title: '李牧心腹智將・瞬水樹', preset: 'riboku_strat' },
+          wei_arc_b: { name: '海音', tag: '親衛', title: '李牧護衛長・海音', preset: 'rinko_dual' }
+        }
+      };
+
+      function getNodeEnemyFormation(chId = campaignState.activeChapterId, nodeId = null, waveIdx = 0) {
+        if (chId === 'ch4') return 'chongfang';
+        if (chId === 'ch5') return 'yulin_e';
+        if (chId === 'ch6') return 'chongfang';
+        if (chId === 'ch7') return 'yulin_e';
+        if (chId === 'ch8') {
+          if (nodeId === 'luoyang_dual') return waveIdx >= 1 ? 'bagua' : 'chongfang';
+          if (nodeId === 'changan_gate') return 'yulin_e';
+          return 'chongfang';
+        }
+        return null;
+      }
+
       function buildChapterEnemies(node, waveIdx = 0) {
         const wave = node && Array.isArray(node.waves) ? (node.waves[waveIdx] || node.waves[0]) : null;
         const hpScale = wave ? wave.hpScale : (node?.hpScale || 1.04);
@@ -10607,6 +11191,10 @@
           wei_arc_a: `${escortPrefix}弓手甲`,
           wei_arc_b: `${escortPrefix}弓手乙`
         };
+        const ltKey = node && Array.isArray(node.waves)
+          ? `${node.id}_w${waveIdx}`
+          : (node ? node.id : '');
+        const ltMap = CHAPTER_NODE_LIEUTENANTS[ltKey] || null;
         const enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
         enemies.forEach((e, idx) => {
           e.maxHp = Math.max(240, Math.round((e.maxHp * hpScale) / 10) * 10);
@@ -10617,6 +11205,18 @@
             e.name = bossName;
             e.title = bossTitle;
             e.bossKey = bossKey;
+          } else if (ltMap && ltMap[e.id]) {
+            const lt = ltMap[e.id];
+            e.name = lt.name;
+            e.title = lt.title || `${escortPrefix}有名副將`;
+            e.isLieutenant = true;
+            e.lieutenantTag = lt.tag || '副將';
+            if (lt.preset) e.lieutenantPreset = lt.preset;
+            if (lt.tag !== '精銳') {
+              e.str += 2;
+              e.maxHp += 30;
+              e.hp = e.maxHp;
+            }
           } else if (escortNameMap[e.id]) {
             e.name = escortNameMap[e.id];
           }
@@ -10745,6 +11345,7 @@
         getNextNode,
         markNodeCleared,
         applyNodeReward,
+        getNodeEnemyFormation,
         buildChapterEnemies,
         buildCh8Enemies: buildChapterEnemies,
         syncTitleUi,
@@ -10946,6 +11547,10 @@
 
     function getFormation(id = state.formationId) {
       return GAME_CONFIG.formations.find((f) => f.id === id) || GAME_CONFIG.formations[0];
+    }
+
+    function getEnemyFormation(id = state.enemyFormationId) {
+      return id && ENEMY_FORMATIONS[id] ? ENEMY_FORMATIONS[id] : null;
     }
 
     function getLiving(units) { return units.filter((u) => u.hp > 0); }
@@ -11237,6 +11842,9 @@
           maxSp: state.maxSp,
           formationId: state.formationId,
           formationChangedThisRound: state.formationChangedThisRound,
+          enemyFormationId: state.enemyFormationId || null,
+          enemyFormationHitsOnCounter: state.enemyFormationHitsOnCounter || 0,
+          enemyFormationRedeployed: Boolean(state.enemyFormationRedeployed),
           allOutCooldown: state.allOutCooldown || 0,
           lockedTargetId: state.lockedTargetId,
           activeAllyIndex: state.activeAllyIndex,
@@ -11701,7 +12309,8 @@
         enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy'),
         introLog = '',
         activeNodeId = null,
-        dualWaveIndex = 0
+        dualWaveIndex = 0,
+        enemyFormationId = undefined
       } = options;
 
       if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
@@ -11723,6 +12332,15 @@
       state.currentBattleTerrain = terrain;
       state.round = 1;
       state.formationChangedThisRound = false;
+      const activeChForForm = CampaignEngine.getActiveChapter();
+      const resolvedEnemyForm = typeof enemyFormationId !== 'undefined'
+        ? enemyFormationId
+        : ((context === 'chapter_node' || context === 'ch8_node') && activeChForForm
+            ? CampaignEngine.getNodeEnemyFormation(activeChForForm.id, activeNodeId, dualWaveIndex)
+            : null);
+      state.enemyFormationId = resolvedEnemyForm && ENEMY_FORMATIONS[resolvedEnemyForm] ? resolvedEnemyForm : null;
+      state.enemyFormationHitsOnCounter = 0;
+      state.enemyFormationRedeployed = false;
       state.allOutCooldown = 0;
       state.maxSp = getMaxSpLimit();
       state.sp = clamp(state.sp, 0, state.maxSp);
@@ -11748,9 +12366,13 @@
       const faction = CampaignEngine.getEnemyFactionLabel();
       const isCritIntro = context === 'boss' || context === 'elite' || context === 'chapter_node' || context === 'ch8_node';
       const leadBoss = state.enemies.find((e) => e.bossShieldActive);
+      const startEnemyForm = getEnemyFormation();
       addLog(introLog || `遭遇【${title}】（${diff.label}難度）！點敵軍列可切換鎖定目標。`, isCritIntro ? 'crit' : 'sys');
       if (leadBoss) {
         addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 60%，火計／突擊／一騎討可速破盾）！`, 'sys');
+      }
+      if (startEnemyForm) {
+        addLog(`🚩 敵軍擺出【${startEnemyForm.name}】！${startEnemyForm.counterHint}`, 'crit');
       }
       if (wasAutoOn) {
         addLog('⏸ 新戰開打已暫停 AUTO 供手動指揮（可隨時點右上「AUTO」續開）。', 'sys');
@@ -11839,6 +12461,9 @@
       state.sp = state.maxSp;
       state.formationId = GAME_CONFIG.stage.defaultFormationId;
       state.formationChangedThisRound = false;
+      state.enemyFormationId = null;
+      state.enemyFormationHitsOnCounter = 0;
+      state.enemyFormationRedeployed = false;
       state.allOutCooldown = 0;
       state.allies = cloneRoster(GAME_CONFIG.allies, 'ally');
       ensureOukiInParty(true);
@@ -11923,6 +12548,13 @@
       state.sp = clamp(saved.sp ?? state.maxSp, 0, state.maxSp);
       state.formationId = saved.formationId || GAME_CONFIG.stage.defaultFormationId;
       state.formationChangedThisRound = Boolean(saved.formationChangedThisRound);
+      state.enemyFormationId = (typeof saved.enemyFormationId === 'string' && ENEMY_FORMATIONS[saved.enemyFormationId])
+        ? saved.enemyFormationId
+        : null;
+      state.enemyFormationHitsOnCounter = Number.isFinite(Number(saved.enemyFormationHitsOnCounter))
+        ? Math.max(0, Math.floor(Number(saved.enemyFormationHitsOnCounter)))
+        : 0;
+      state.enemyFormationRedeployed = Boolean(saved.enemyFormationRedeployed);
       state.allOutCooldown = Number.isFinite(Number(saved.allOutCooldown)) ? Math.max(0, Math.floor(Number(saved.allOutCooldown))) : 0;
       state.allies = saved.allies;
       if (v2Progress.oukiUnlocked) ensureOukiInParty(false);
@@ -12183,6 +12815,14 @@
       if (!wasBoss) {
         return checkRoutingMinionsAutoSurrender();
       }
+      if (state.enemyFormationId) {
+        const brokenForm = getEnemyFormation();
+        state.enemyFormationId = null;
+        state.enemyFormationHitsOnCounter = 0;
+        if (brokenForm) {
+          addLog(`🚩 主將陣亡，敵軍【${brokenForm.name}】隨即瓦解！`, 'crit');
+        }
+      }
       const livingMinions = state.enemies.filter((e) => e.hp > 0 && e.id !== fallenUnit.id && !(e.isBossUnit || resolveBossVisual(e)));
       if (livingMinions.length === 0) return false;
 
@@ -12205,10 +12845,28 @@
       let dmg = effectiveStr * rules.attackScale;
 
       const allyFormation = getFormation();
+      const enemyForm = getEnemyFormation();
+      let isCounterFormation = false;
+      let isBaguaDeflect = false;
+      let enemyFormMitigated = '';
+
       dmg *= attacker.side === 'ally' ? allyFormation.atkMult : allyFormation.defMult;
       if (attacker.side === 'enemy') {
+        if (enemyForm) dmg *= enemyForm.atkMult;
         dmg *= diff.enemyDmgMult;
         if (attacker.isRouting) dmg *= 0.7;
+      } else if (enemyForm) {
+        if (allyFormation.id === 'white_horse' && enemyForm.id === 'chongfang') {
+          dmg *= 1.10;
+          isCounterFormation = true;
+        } else {
+          dmg *= enemyForm.defMult;
+          enemyFormMitigated = enemyForm.name;
+          if (enemyForm.id === 'bagua' && enemyForm.deflectChance > 0 && Math.random() < enemyForm.deflectChance) {
+            dmg *= 0.45;
+            isBaguaDeflect = true;
+          }
+        }
       }
 
       let isCharge = false;
@@ -12229,7 +12887,14 @@
       }
 
       dmg *= randRange(rules.varianceMin, rules.varianceMax);
-      return { damage: Math.max(rules.minDamage, Math.round(dmg)), isCharge, isLowMorale };
+      return {
+        damage: Math.max(rules.minDamage, Math.round(dmg)),
+        isCharge,
+        isLowMorale,
+        isCounterFormation,
+        isBaguaDeflect,
+        enemyFormMitigated
+      };
     }
 
     function triggerUnitAnimation(unitId, className, duration = 420) {
@@ -12295,14 +12960,25 @@
       if (!attacker || attacker.hp <= 0 || !defender || defender.hp <= 0) return;
 
       const rules = GAME_CONFIG.combat;
-      const { damageMult = 1, isAllOut = false } = options;
-      const { damage: baseDamage, isCharge, isLowMorale } = calcNormalAttack(attacker);
+      const { damageMult = 1, isAllOut = false, isFollowUp = false, followUpTag = '' } = options;
+      const {
+        damage: baseDamage,
+        isCharge,
+        isLowMorale,
+        isCounterFormation,
+        isBaguaDeflect,
+        enemyFormMitigated
+      } = calcNormalAttack(attacker);
       const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult));
       let damage = rawDamage;
       let shielded = false;
       let allyGuarded = false;
       const modNotes = [];
+      if (followUpTag) modNotes.push(followUpTag);
       if (isAllOut) modNotes.push('總攻×0.8');
+      if (isCounterFormation) modNotes.push('白馬破沖方');
+      else if (enemyFormMitigated) modNotes.push(`敵${enemyFormMitigated}`);
+      if (isBaguaDeflect) modNotes.push('八卦偏斜×0.45');
       if (isCharge) modNotes.push('突擊×1.4');
       if (isLowMorale) modNotes.push('低士氣×0.75');
 
@@ -12331,20 +13007,23 @@
       if (defRowSprite && !defRowSprite.destroyed) defRowSprite.setAnimState('hit');
 
       const noteSuffix = modNotes.length > 0 ? `（${modNotes.join('・')}）` : '';
-      const floatPrefix = (shielded || allyGuarded) ? '🛡' : '';
+      const floatPrefix = isBaguaDeflect ? '☯偏斜 ' : ((shielded || allyGuarded) ? '🛡' : (followUpTag ? '🐎' : ''));
       if (isCharge) {
         RetroSFX.crit();
         triggerScreenShake();
         triggerHaptic([24, 24, 34]);
         spawnFloatingText(defender.id, `${floatPrefix}突擊! -${damage}`, 'crit');
-        triggerCenterFx('突擊！', 'crit');
+        triggerCenterFx(followUpTag ? '白馬突擊！' : '突擊！', 'crit');
         adjustMorale(attacker, rules.moraleGainOnCharge);
         addLog(`【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`, 'crit');
       } else {
         RetroSFX.hit();
         triggerHaptic(12);
-        spawnFloatingText(defender.id, `${floatPrefix}-${damage}`, 'dmg');
-        triggerCenterFx(attacker.side === 'ally' ? '斬！' : allyGuarded ? '固守擋下！' : '敵襲！', allyGuarded ? 'form' : 'slash');
+        spawnFloatingText(defender.id, `${floatPrefix}-${damage}`, isBaguaDeflect ? 'morale-down' : 'dmg');
+        triggerCenterFx(
+          followUpTag ? '白馬連擊！' : attacker.side === 'ally' ? '斬！' : allyGuarded ? '固守擋下！' : '敵襲！',
+          followUpTag ? 'crit' : (allyGuarded ? 'form' : 'slash')
+        );
         if (isLowMorale) {
           addLog(`${attacker.name} 士氣低落，攻擊 ${defender.name} 造成 ${damage} 傷害${noteSuffix}。`, attacker.side === 'enemy' ? 'enemy' : '');
         } else {
@@ -12368,6 +13047,45 @@
       updateUnitRowDom(attacker);
       updateUnitRowDom(defender);
       updateHeaderAndHints();
+
+      // 白馬陣特技：剋【沖方陣】必發疾騎二連擊，累積 2 次強破敵方沖方陣；平時 22% 機率追擊
+      if (attacker.side === 'ally' && !isFollowUp && attacker.hp > 0 && state.formationId === 'white_horse') {
+        const hitSession = state.sessionId;
+        if (state.enemyFormationId === 'chongfang') {
+          state.enemyFormationHitsOnCounter = (state.enemyFormationHitsOnCounter || 0) + 1;
+          if (defender.hp > 0) {
+            await sleep(getBattleDelay(150));
+            if (hitSession !== state.sessionId) return;
+            if (attacker.hp > 0 && defender.hp > 0) {
+              await executeNormalAttack(attacker, defender, {
+                damageMult: isAllOut ? 0.52 : 0.65,
+                isAllOut,
+                isFollowUp: true,
+                followUpTag: '白馬二連'
+              });
+            }
+          }
+          if (state.enemyFormationId === 'chongfang' && state.enemyFormationHitsOnCounter >= 2) {
+            state.enemyFormationId = null;
+            state.enemyFormationHitsOnCounter = 0;
+            RetroSFX.debuff();
+            triggerScreenShake();
+            triggerCenterFx('白馬破陣！', 'crit');
+            addLog('🐎 【白馬陣】疾騎二連穿陣，一舉衝潰敵軍【沖方陣】！', 'crit');
+            updateHeaderAndHints();
+          }
+        } else if (!isAllOut && defender.hp > 0 && Math.random() < 0.22) {
+          await sleep(getBattleDelay(140));
+          if (hitSession !== state.sessionId) return;
+          if (attacker.hp > 0 && defender.hp > 0) {
+            await executeNormalAttack(attacker, defender, {
+              damageMult: 0.55,
+              isFollowUp: true,
+              followUpTag: '白馬追擊'
+            });
+          }
+        }
+      }
     }
 
     let lastBattleXpResult = { leveledUp: false, rank: null, gained: 0 };
@@ -12396,6 +13114,10 @@
           });
           state.enemies = CampaignEngine.buildChapterEnemies(chapterNode, 1);
           initBossShieldOnEnemies(state.enemies);
+          const wave2Form = ownerChapter ? CampaignEngine.getNodeEnemyFormation(ownerChapter.id, chapterNode.id, 1) : null;
+          state.enemyFormationId = wave2Form && ENEMY_FORMATIONS[wave2Form] ? wave2Form : null;
+          state.enemyFormationHitsOnCounter = 0;
+          state.enemyFormationRedeployed = false;
           state.currentBattleTitle = wave2.title;
           state.lockedTargetId = state.enemies[0]?.id || null;
           state.actedAllyIds = [];
@@ -12409,6 +13131,10 @@
           triggerScreenShake();
           buildUnitRowsOnce();
           addLog(`🔥 ${chapterNode.label} 1/2 突破！強敵【${wave2.bossName}】開啟鐵壁護盾（減傷 60%）親率本陣壓境（2/2 終戰開打・全軍 SP +15、士氣 +8）！`, 'crit');
+          const ef2 = getEnemyFormation();
+          if (ef2) {
+            addLog(`🚩 終戰布陣：敵軍擺出【${ef2.name}】！${ef2.counterHint}`, 'crit');
+          }
           renderAll();
           saveProgress(false, 'battle');
           if (v2Prefs.autoBattle) scheduleAutoTurn();
@@ -12635,17 +13361,27 @@
         if (sessionId !== state.sessionId) return;
         if (!v2Prefs.autoBattle || state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) return;
 
-        // 智慧 AUTO：有人瀕危優先激勵／補軍糧／固守，SP 充裕對強敵施放火攻，冷卻中改用單點強攻
+        // 智慧 AUTO：有人瀕危優先激勵／補軍糧／固守，敵布八卦／沖方陣時施放解策計，SP 充裕施放火攻
         const livingAllies = getLiving(state.allies);
         const wounded = livingAllies.filter((u) => u.hp / u.maxHp <= 0.48);
         const rally = GAME_CONFIG.tactics.find((t) => t.id === 'rally');
         const fire = GAME_CONFIG.tactics.find((t) => t.id === 'fire_attack');
+        const dispel = GAME_CONFIG.tactics.find((t) => t.id === 'dispel');
         if (wounded.length >= 2 && rally && state.sp >= rally.spCost) {
           executeTactic('rally');
           return;
         }
         if (wounded.length >= 1 && (state.items.rations || 0) > 0 && wounded[0].hp / wounded[0].maxHp <= 0.35) {
           useItemOnAlly('rations', wounded[0].id);
+          return;
+        }
+        if (
+          dispel &&
+          (state.enemyFormationId === 'bagua' || state.enemyFormationId === 'chongfang') &&
+          state.sp >= dispel.spCost &&
+          state.actedAllyIds.length === 0
+        ) {
+          executeTactic('dispel');
           return;
         }
         const target = ensureValidLockedTarget();
@@ -12798,7 +13534,10 @@
         if (target) {
           const intDiff = Math.max(0, strat.int - target.int);
           const fireBonus = getRelicBonuses().fire;
-          const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus) * randRange(0.94, 1.08);
+          const countersYulin = state.enemyFormationId === 'yulin_e';
+          const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus)
+            * (countersYulin ? 1.15 : 1)
+            * randRange(0.94, 1.08);
           const applied = applyDamageToEnemy(target, raw, { breakTicks: 2, isFire: true });
           const dmg = applied.damage;
           const mDiff = adjustMorale(target, tactic.moraleDelta || 0);
@@ -12812,6 +13551,7 @@
           spawnFloatingText(target.id, applied.shielded ? `🛡火計 -${dmg}` : `火計 -${dmg}`, 'fire');
           triggerCenterFx(tactic.fxLabel, 'fire');
           const fireNotes = [];
+          if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
           if (fireBonus > 0) fireNotes.push(`暗寶火威+${fireBonus}`);
           if (applied.shielded) fireNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%・破盾+2`);
           else if (applied.r1Guard) fireNotes.push('首回霸體緩衝');
@@ -12859,6 +13599,62 @@
           ? CampaignEngine.getEnemyFactionLabel()
           : '魏軍';
         addLog(`${ally.name} 策應軍師 ${strat.name} 施展【${tactic.name}】！${debuffFaction}全體軍心大亂，士氣大幅下降！`, 'debuff');
+      } else if (tactic.type === 'dispel_enemy') {
+        const brokenForm = getEnemyFormation();
+        state.enemyFormationId = null;
+        state.enemyFormationHitsOnCounter = 0;
+        const shieldTicks = Math.max(1, Number(tactic.shieldBreakTicks) || 2);
+        const moraleUp = Number(tactic.moraleBonus) || 6;
+        let shieldsCracked = 0;
+        let shieldsBroken = 0;
+        let guardsCleared = 0;
+
+        RetroSFX.formation();
+        RetroSFX.debuff();
+        triggerCenterFx(tactic.fxLabel, 'form');
+        getLiving(state.enemies).forEach((e) => {
+          let hitFx = Boolean(brokenForm);
+          if (e.isGuarding) {
+            e.isGuarding = false;
+            guardsCleared += 1;
+            hitFx = true;
+          }
+          if (e.bossShieldActive) {
+            e.bossShieldHitsLeft = Math.max(0, (e.bossShieldHitsLeft || 1) - shieldTicks);
+            shieldsCracked += 1;
+            hitFx = true;
+            if (e.bossShieldHitsLeft <= 0) {
+              e.bossShieldActive = false;
+              e.bossShieldBrokenRound = state.round;
+              shieldsBroken += 1;
+              triggerScreenShake();
+              spawnFloatingText(e.id, '🛡 護盾破解!', 'crit');
+            } else {
+              spawnFloatingText(e.id, `🛡 -${shieldTicks}層`, 'morale-down');
+            }
+          } else if (brokenForm) {
+            spawnFloatingText(e.id, '破陣!', 'morale-down');
+          }
+          if (hitFx) {
+            triggerUnitAnimation(e.id, 'is-debuffed', 420);
+            const rowSp = enemyRowSprites.get(e.id);
+            if (rowSp && !rowSp.destroyed) rowSp.setAnimState('hit');
+          }
+          updateUnitRowDom(e);
+        });
+        getLiving(state.allies).forEach((u) => {
+          adjustMorale(u, moraleUp);
+          triggerUnitAnimation(u.id, 'is-healed', 320);
+          spawnFloatingText(u.id, `士氣+${moraleUp}`, 'morale-up');
+          updateUnitRowDom(u);
+        });
+        const effects = [];
+        if (brokenForm) effects.push(`破解敵軍【${brokenForm.name}】`);
+        if (shieldsBroken > 0) effects.push('擊碎敵將護盾');
+        else if (shieldsCracked > 0) effects.push(`削弱敵將護盾 ${shieldTicks} 層`);
+        if (guardsCleared > 0) effects.push('解除敵軍守備');
+        effects.push(`我軍士氣 +${moraleUp}`);
+        addLog(`${ally.name} 策應軍師 ${strat.name} 施展【${tactic.name}】！${effects.join('、')}！`, 'crit');
       }
 
       updateHeaderAndHints();
@@ -13003,6 +13799,16 @@
       state.enemies.forEach((e) => { if (e) e.isGuarding = false; });
       state.allies.forEach((a) => { if (a) a.isGuarding = false; });
       if (state.allOutCooldown > 0) state.allOutCooldown -= 1;
+
+      const curEnemyForm = getEnemyFormation();
+      if (curEnemyForm && curEnemyForm.moraleRegen > 0) {
+        getLiving(state.enemies).forEach((e) => {
+          adjustMorale(e, curEnemyForm.moraleRegen);
+          updateUnitRowDom(e);
+        });
+        addLog(`☯ 敵軍【${curEnemyForm.name}】運轉不息，敵方全體士氣 +${curEnemyForm.moraleRegen}！`, 'enemy');
+      }
+
       state.round += 1;
       state.actedAllyIds = [];
       state.formationChangedThisRound = false;
@@ -13010,6 +13816,29 @@
       state.isResolving = false;
       advanceActiveAllyCursor();
       ensureValidLockedTarget();
+
+      // Ch.4–Ch.8 守將若仍在陣且原陣已被破，第 3 回合有機會重整布陣一次
+      if (
+        state.round === 3 &&
+        !state.enemyFormationId &&
+        !state.enemyFormationRedeployed &&
+        (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
+      ) {
+        const livingBoss = state.enemies.find((e) => e.hp > 0 && (e.isBossUnit || resolveBossVisual(e)));
+        const activeCh = CampaignEngine.getActiveChapter();
+        const reFormId = livingBoss && activeCh
+          ? CampaignEngine.getNodeEnemyFormation(activeCh.id, state.activeNodeId, state.dualWaveIndex)
+          : null;
+        if (reFormId && ENEMY_FORMATIONS[reFormId]) {
+          state.enemyFormationId = reFormId;
+          state.enemyFormationHitsOnCounter = 0;
+          state.enemyFormationRedeployed = true;
+          const reForm = ENEMY_FORMATIONS[reFormId];
+          RetroSFX.formation();
+          triggerCenterFx(`敵重布${reForm.name}`, 'form');
+          addLog(`🚩 守將【${livingBoss.name}】號令全軍重整【${reForm.name}】！${reForm.counterHint}`, 'enemy');
+        }
+      }
 
       addLog(`第 ${state.round} 回合開始！${strat.name} 回復 ${spGain} SP（目前 ${state.sp}/${state.maxSp}）。`, 'sys');
       BattleTutorial.onRoundCompleted();
@@ -13031,8 +13860,9 @@
       if (kind === 'tactics') {
         const strat = GAME_CONFIG.strategist;
         const locked = ensureValidLockedTarget();
+        const activeEF = getEnemyFormation();
         DOM.drawerTitle.textContent = `軍師戰術（${strat.name}・智力 ${strat.int}）`;
-        DOM.drawerSub.textContent = `目前 SP ${state.sp}/${state.maxSp} ｜ 鎖定：${locked ? locked.name : '無'} ・消耗當前將領行動`;
+        DOM.drawerSub.textContent = `目前 SP ${state.sp}/${state.maxSp} ｜ 鎖定：${locked ? locked.name : '無'}${activeEF ? ` ・${activeEF.shortTag}` : ''}`;
 
         const stratCard = document.createElement('div');
         stratCard.className = 'drawer-strategist-card';
@@ -13040,7 +13870,7 @@
           <div class="drawer-strategist-portrait" id="drawer-karyoten-portrait" aria-hidden="true"></div>
           <div class="drawer-strategist-info">
             <span class="drawer-strategist-name">${strat.name}・飛信隊軍師</span>
-            <span class="drawer-strategist-quote">「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」</span>
+            <span class="drawer-strategist-quote">${activeEF ? `「敵軍正布【${activeEF.name}】！${activeEF.counterHint}」` : '「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」'}</span>
           </div>
         `;
         DOM.drawerBody.appendChild(stratCard);
@@ -13058,13 +13888,17 @@
         }
 
         GAME_CONFIG.tactics.forEach((t) => {
+          const isRec = Boolean(
+            (t.id === 'dispel' && activeEF) ||
+            (t.id === 'fire_attack' && activeEF && activeEF.id === 'yulin_e')
+          );
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'drawer-option';
+          btn.className = `drawer-option ${isRec ? 'is-recommended' : ''}`;
           btn.disabled = state.sp < t.spCost;
           btn.innerHTML = `
             <div class="opt-left">
-              <span class="opt-name">${t.name}</span>
+              <span class="opt-name">${t.name}${isRec ? '（剋陣推薦）' : ''}</span>
               <span class="opt-desc">${t.desc}</span>
             </div>
             <span class="opt-cost">${t.spCost} SP</span>
@@ -13074,20 +13908,22 @@
         });
       } else if (kind === 'formation') {
         const curForm = getFormation();
+        const activeEF = getEnemyFormation();
         DOM.drawerTitle.textContent = '切換陣型（立即生效・不耗行動）';
         DOM.drawerSub.textContent = state.formationChangedThisRound
           ? `目前：${curForm.name}（本回合已變陣，下回合可再次切換）`
-          : `目前：${curForm.name}（每回合可切換一次）`;
+          : `目前：${curForm.name}${activeEF ? ` ｜ ${activeEF.shortTag}` : '（每回合可切換一次）'}`;
 
         GAME_CONFIG.formations.forEach((f) => {
           const isCurrent = f.id === state.formationId;
+          const isCounterRec = !isCurrent && f.id === 'white_horse' && activeEF && activeEF.id === 'chongfang';
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `drawer-option ${isCurrent ? 'is-current' : ''}`;
+          btn.className = `drawer-option ${isCurrent ? 'is-current' : isCounterRec ? 'is-recommended' : ''}`;
           btn.disabled = !isCurrent && state.formationChangedThisRound;
           btn.innerHTML = `
             <div class="opt-left">
-              <span class="opt-name">${f.name}</span>
+              <span class="opt-name">${f.name}${isCounterRec ? '（剋沖方陣）' : ''}</span>
               <span class="opt-desc">${f.desc}</span>
             </div>
             <span class="opt-cost ${isCurrent ? 'active-tag' : ''}">${isCurrent ? '使用中' : f.shortEffect}</span>
@@ -13410,9 +14246,10 @@
 
     function syncDuelEnemyAvatar(target) {
       const bossSig = target ? resolveBossVisual(target) : null;
+      const ltPreset = target && target.lieutenantPreset ? enemyRosterPresets[target.lieutenantPreset] : null;
       const basePreset = bossSig
         ? getBossVoxelPreset(bossSig)
-        : (target && (enemyRosterPresets[target.id] || allyRosterPresets[target.id]));
+        : (ltPreset || (target && (enemyRosterPresets[target.id] || allyRosterPresets[target.id])));
       const preset = basePreset ? { ...basePreset, facing: 1 } : null;
       if (DOM.duelEnemyIcon) {
         DOM.duelEnemyIcon.style.borderColor = bossSig ? bossSig.frameColor : '';
@@ -14023,7 +14860,8 @@
         });
         DOM.enemyList.appendChild(row);
         const bossSig = resolveBossVisual(unit);
-        const preset = bossSig ? getBossVoxelPreset(bossSig) : enemyRosterPresets[unitId];
+        const ltPreset = !bossSig && unit.lieutenantPreset ? enemyRosterPresets[unit.lieutenantPreset] : null;
+        const preset = bossSig ? getBossVoxelPreset(bossSig) : (ltPreset || enemyRosterPresets[unitId]);
         if (preset) {
           const slot = row.querySelector(`[data-voxel-slot="${unitId}-row"]`);
           if (slot) {
@@ -14086,7 +14924,8 @@
     function createUnitRowElement(unit) {
       const row = document.createElement('div');
       const bossSig = unit.side === 'enemy' ? resolveBossVisual(unit) : null;
-      row.className = `unit-row ${unit.side === 'enemy' ? 'enemy-unit' : 'ally-unit'}${bossSig ? ' is-boss-sig' : ''}`;
+      const isLt = unit.side === 'enemy' && !bossSig && Boolean(unit.isLieutenant);
+      row.className = `unit-row ${unit.side === 'enemy' ? 'enemy-unit' : 'ally-unit'}${bossSig ? ' is-boss-sig' : isLt ? ' is-lt-unit' : ''}`;
       row.dataset.unitId = unit.id;
       if (bossSig) {
         row.style.setProperty('--boss-frame', bossSig.frameColor);
@@ -14102,14 +14941,16 @@
 
       const hasVoxelPreset = unit.side === 'ally'
         ? Boolean(allyRosterPresets[unit.id])
-        : Boolean(bossSig || enemyRosterPresets[unit.id]);
+        : Boolean(bossSig || (unit.lieutenantPreset && enemyRosterPresets[unit.lieutenantPreset]) || enemyRosterPresets[unit.id]);
       const avatarMarkup = hasVoxelPreset
         ? `<span class="unit-voxel-slot" data-voxel-slot="${unit.id}-row" aria-hidden="true"></span>`
         : (PIXEL_ICONS[unit.icon] || PIXEL_ICONS.spear);
       const rank = getCurrentRank();
       const lvMarkup = unit.side === 'ally' && rank.lv >= 2
         ? `<span class="unit-lv-tag">Lv${rank.lv}</span>`
-        : (bossSig ? `<span class="boss-corner-pill" title="${bossSig.unitClass}">${bossSig.cornerTag}</span>` : '');
+        : (bossSig
+            ? `<span class="boss-corner-pill" title="${bossSig.unitClass}">${bossSig.cornerTag}</span>`
+            : (isLt ? `<span class="lt-corner-pill" title="${unit.title || '有名副將'}">${unit.lieutenantTag || '副將'}</span>` : ''));
 
       row.innerHTML = `
         <div class="unit-main">
@@ -14223,6 +15064,18 @@
 
       if (DOM.enemyPanelTitle) {
         DOM.enemyPanelTitle.textContent = `${enemyFaction}（點選鎖定）`;
+      }
+      if (DOM.enemyFormPill) {
+        const activeEF = getEnemyFormation();
+        if (activeEF) {
+          DOM.enemyFormPill.textContent = activeEF.shortTag;
+          DOM.enemyFormPill.style.setProperty('--ef-color', activeEF.color);
+          DOM.enemyFormPill.title = `敵軍當前陣型【${activeEF.name}】：${activeEF.counterHint}`;
+          DOM.enemyFormPill.classList.remove('hidden');
+        } else {
+          DOM.enemyFormPill.textContent = '';
+          DOM.enemyFormPill.classList.add('hidden');
+        }
       }
       if (DOM.btnToMap && activeCh) {
         DOM.btnToMap.title = `返回${activeCh.mapTitle}地圖`;
@@ -16755,6 +17608,7 @@
             <ul style="margin:0;padding-left:18px;">
               <li><strong>兵力即戰力</strong>：兵力越高普攻越痛；士氣 ≥ 80（士80★）機率觸發 1.4 倍<strong>突擊</strong>；<strong>總攻擊</strong>為 80% 威力並扣士氣 5、冷卻 1 回合。</li>
               <li><strong>🛡 固守反制集火</strong>：受擊減傷 55%、士氣 +10，並吸引敵方火力掩護殘血隊友！</li>
+              <li><strong>🐎 白馬陣與解策計破陣</strong>：Ch.4–Ch.8 敵將將布【沖方／魚鱗／八卦陣】——切<strong>白馬陣</strong>對沖方必發二連擊破陣，<strong>火攻</strong>焚穿魚鱗，<strong>解策計</strong>立破敵陣並削弱護盾 2 層！</li>
               <li><strong>一騎討猜拳</strong>：<strong>猛攻破守勢 ＞ 守勢剋突刺 ＞ 突刺剋猛攻</strong>（三戰兩勝，獲勝立破 BOSS 護盾）。</li>
               <li><strong>童子兵難度／AUTO</strong>：童子兵附單挑提示與戰後回血；新戰開始時自動暫停 AUTO 防誤觸。</li>
             </ul>`
