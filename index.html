@@ -2508,20 +2508,53 @@
       contain: layout style paint;
     }
 
-    /* 標題畫面：動態對峙主視覺＋三段難度＋功能快捷列 */
+    /* 標題畫面：5 人橫向行軍動畫條＋動態對峙主視覺＋主 CTA 置頂強化 */
     .title-card {
       position: relative;
-      max-width: 480px;
-      gap: clamp(7px, 1.8vmin, 13px);
-      padding: clamp(12px, 2.8vmin, 22px);
+      max-width: 460px;
+      gap: clamp(6px, 1.4vmin, 11px);
+      padding: clamp(10px, 2.2vmin, 18px);
       background:
-        radial-gradient(circle at 50% 0%, rgba(255, 216, 77, 0.08), transparent 55%),
+        radial-gradient(circle at 50% 0%, rgba(255, 216, 77, 0.09), transparent 55%),
         var(--bg-panel);
+    }
+
+    /* 封面 5 人橫向行軍動畫條（單一 Canvas + 單一 rAF，不遮擋頂列與 CTA） */
+    .title-march-strip {
+      width: 100%;
+      height: 48px;
+      position: relative;
+      border: 1px solid rgba(255, 216, 77, 0.42);
+      background: linear-gradient(180deg, #101b33 0%, #17273b 58%, #2a241d 58%, #1d1a16 100%);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    #title-march-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .title-march-tag {
+      position: absolute;
+      top: 3px;
+      left: 6px;
+      font-size: 9px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffe8a3;
+      background: rgba(7, 11, 22, 0.72);
+      border: 1px solid rgba(255, 216, 77, 0.35);
+      padding: 0 5px;
+      line-height: 1.45;
+      pointer-events: none;
     }
 
     .title-crest {
       cursor: pointer;
-      padding: 2px 8px;
+      padding: 1px 8px;
       border-radius: 2px;
       transition: color 0.15s, text-shadow 0.15s;
     }
@@ -2534,10 +2567,10 @@
     .title-hero-stage {
       width: 100%;
       display: grid;
-      grid-template-columns: 76px minmax(0, 1fr) 76px;
+      grid-template-columns: 68px minmax(0, 1fr) 68px;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
+      padding: 6px 8px;
       border: 1px solid rgba(255, 216, 77, 0.35);
       background:
         radial-gradient(circle at 22% 55%, rgba(77, 227, 255, 0.16), transparent 52%),
@@ -2548,8 +2581,8 @@
     }
 
     .title-hero-slot {
-      width: 74px;
-      height: 74px;
+      width: 66px;
+      height: 66px;
       border: 1px solid rgba(240, 244, 255, 0.32);
       background: rgba(6, 10, 18, 0.72);
       position: relative;
@@ -2564,12 +2597,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       min-width: 0;
     }
 
     .title-vs-badge {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 900;
       letter-spacing: 2px;
       color: var(--accent-gold);
@@ -2578,17 +2611,78 @@
 
     .title-hero-caption {
       font-size: 10.5px;
-      color: var(--text-dim);
+      color: var(--text-main);
+      font-weight: 700;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
 
     .title-hero-progress {
-      font-size: 10px;
+      font-size: 8.8px;
       font-family: var(--font-mono);
       color: var(--accent-cyan);
-      padding: 1px 6px;
+      padding: 1px 4px;
       border: 1px solid rgba(77, 227, 255, 0.35);
       background: rgba(77, 227, 255, 0.08);
+    }
+
+    .title-egg-pill {
+      font-size: 9px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #ffe28a;
+      padding: 0 5px;
+      border: 1px solid rgba(255, 216, 77, 0.55);
+      background: rgba(255, 216, 77, 0.14);
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .title-menu {
+      gap: 7px;
+      margin-top: 0;
+    }
+
+    .title-cta-duo {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .title-cta-duo .title-btn {
+      min-height: 38px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      letter-spacing: 0.5px;
+    }
+
+    .title-cta-duo .title-btn::before {
+      display: none;
+    }
+
+    .title-btn.is-pvp-cta {
+      border-color: rgba(255, 148, 54, 0.8);
+      background: linear-gradient(180deg, #2b1d14 0%, #1a1210 100%);
+      color: #ffd399;
+    }
+
+    .title-btn.is-pvp-cta:hover:not(:disabled) {
+      background: linear-gradient(180deg, #3a2618 0%, #241814 100%);
+      border-color: var(--accent-gold);
+    }
+
+    .title-btn.is-continue-ready {
+      border-color: rgba(77, 227, 255, 0.78);
+      background: linear-gradient(180deg, #12263d 0%, #0d1a2c 100%);
+    }
+
+    .title-btn.is-continue-ready:hover:not(:disabled) {
+      background: linear-gradient(180deg, #193454 0%, #12243c 100%);
     }
 
     .title-diff-row {
@@ -2599,12 +2693,12 @@
     }
 
     .diff-pill {
-      padding: 5px 4px;
+      padding: 4px 4px;
       background: #10182b;
       color: var(--text-dim);
       border: 1px solid rgba(240, 244, 255, 0.28);
       font-family: inherit;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -2615,7 +2709,7 @@
     }
 
     .diff-pill-sub {
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 500;
       color: var(--text-dim);
       opacity: 0.85;
@@ -2631,25 +2725,27 @@
     .diff-pill.is-active .diff-pill-sub { color: #ffe799; }
 
     .title-btn {
-      min-height: 44px;
-      padding: 8px 14px;
+      min-height: 42px;
+      padding: 7px 12px;
+      flex-wrap: wrap;
+      row-gap: 2px;
     }
 
     .title-tool-row {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
 
     .title-mini-btn {
-      min-height: 34px;
-      padding: 4px 6px;
+      min-height: 32px;
+      padding: 4px 8px;
       background: #111a2e;
       color: var(--text-main);
-      border: 1px solid rgba(240, 244, 255, 0.45);
+      border: 1px solid rgba(240, 244, 255, 0.42);
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -2663,51 +2759,128 @@
     .title-mini-btn.is-pvp { border-color: rgba(255, 148, 54, 0.72); color: #ffc585; }
     .title-mini-btn.is-codex { border-color: rgba(255, 216, 77, 0.65); color: #ffe58f; }
 
-    /* 橫式矮螢幕標題畫面：雙欄緊湊卡匣佈局（確保 667x375 零捲軸） */
-    @media (max-height: 440px) {
+    /* 桌機寬螢幕（含 1920x959）：置中雙欄典藏卡匣版面，縮減黑邊留白並強化卡片焦點 */
+    @media (min-width: 860px) and (min-height: 520px) {
       .title-card {
-        max-width: 632px;
+        max-width: 840px;
         display: grid;
-        grid-template-columns: 1.05fr 1fr;
+        grid-template-columns: 1.06fr 1fr;
         grid-template-rows: auto auto auto;
-        align-items: center;
-        column-gap: 12px;
-        row-gap: 6px;
-        padding: 10px 14px;
-        text-align: center;
+        align-items: stretch;
+        column-gap: 22px;
+        row-gap: 14px;
+        padding: 20px 26px 16px;
+        box-shadow: 0 0 0 2px #0b1020, 0 0 36px rgba(77, 227, 255, 0.14), 0 18px 42px rgba(0, 0, 0, 0.65);
+      }
+      .title-march-strip {
+        grid-column: 1 / -1;
+        height: 66px;
+      }
+      .title-march-tag {
+        font-size: 10px;
+        top: 4px;
+        left: 8px;
       }
       .title-col-left {
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 5px;
+        justify-content: center;
+        gap: 10px;
+        padding-right: 6px;
+        border-right: 1px solid rgba(240, 244, 255, 0.14);
       }
       .title-col-right {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        justify-content: center;
+        gap: 10px;
+      }
+      .title-logo {
+        font-size: 32px;
+        letter-spacing: 3px;
       }
       .title-hero-stage {
-        grid-template-columns: 58px minmax(0, 1fr) 58px;
-        padding: 4px 6px;
+        grid-template-columns: 82px minmax(0, 1fr) 82px;
+        padding: 10px 12px;
+        gap: 8px;
       }
-      .title-hero-slot { width: 58px; height: 58px; }
-      .title-logo { font-size: 20px; letter-spacing: 2px; }
-      .title-sub { font-size: 10.5px; padding: 1px 8px; }
-      .title-btn { min-height: 36px; padding: 5px 10px; font-size: 12.5px; }
-      .title-mini-btn { min-height: 30px; font-size: 10.5px; }
-      .diff-pill { padding: 3px 2px; font-size: 10px; }
-      .diff-pill-sub { font-size: 8.5px; }
-      .title-foot { grid-column: 1 / -1; font-size: 9.5px; }
+      .title-hero-slot {
+        width: 80px;
+        height: 80px;
+      }
+      .title-btn {
+        min-height: 48px;
+        font-size: 15px;
+      }
+      .title-cta-duo .title-btn {
+        min-height: 42px;
+        font-size: 13.5px;
+      }
+      .title-foot {
+        grid-column: 1 / -1;
+        font-size: 11px;
+        padding-top: 2px;
+        border-top: 1px solid rgba(240, 244, 255, 0.12);
+      }
     }
 
-    @media (min-height: 441px) {
+    /* 橫式矮螢幕標題畫面：雙欄緊湊卡匣佈局（確保 667x375 零捲軸與 <=92dvh） */
+    @media (max-height: 440px) {
+      .title-card {
+        max-width: 644px;
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        grid-template-rows: auto auto auto;
+        align-items: center;
+        column-gap: 10px;
+        row-gap: 4px;
+        padding: 7px 12px;
+        text-align: center;
+      }
+      .title-march-strip {
+        grid-column: 1 / -1;
+        height: 36px;
+      }
+      .title-march-tag { font-size: 8.5px; top: 2px; left: 4px; padding: 0 4px; }
+      .title-col-left {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .title-col-right {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .title-hero-stage {
+        grid-template-columns: 52px minmax(0, 1fr) 52px;
+        padding: 3px 5px;
+        gap: 4px;
+      }
+      .title-hero-slot { width: 52px; height: 52px; }
+      .title-vs-badge { font-size: 12px; }
+      .title-hero-caption { font-size: 9.5px; }
+      .title-hero-progress { font-size: 8.5px; padding: 0 4px; }
+      .title-logo { font-size: 19px; letter-spacing: 2px; }
+      .title-sub { font-size: 10px; padding: 1px 6px; }
+      .title-menu { gap: 4px; }
+      .title-btn { min-height: 31px; padding: 3px 8px; font-size: 11.5px; }
+      .title-cta-duo .title-btn { min-height: 29px; padding: 2px 6px; font-size: 11px; }
+      .title-mini-btn { min-height: 26px; font-size: 10px; padding: 2px 6px; }
+      .diff-pill { padding: 2px 2px; font-size: 9.5px; }
+      .diff-pill-sub { display: none; }
+      .title-foot { grid-column: 1 / -1; font-size: 9px; }
+    }
+
+    @media (min-height: 441px) and (max-width: 859px) {
       .title-col-left, .title-col-right {
         width: 100%;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: clamp(6px, 1.5vmin, 11px);
+        gap: clamp(5px, 1.2vmin, 9px);
       }
     }
 
@@ -4294,20 +4467,45 @@
     <section id="title-screen" aria-label="遊戲標題畫面">
       <div class="title-card retro-box">
         <button type="button" class="hud-sw-update-btn is-title-pill hidden" id="btn-title-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
+
+        <!-- 封面 5 人橫向行軍動畫條（沿用既有體素人物，單一 rAF，遵守 reduced-motion） -->
+        <div class="title-march-strip" id="title-march-strip" aria-hidden="true">
+          <canvas id="title-march-canvas"></canvas>
+          <span class="title-march-tag" id="title-march-tag">⚔ 飛信五將行軍中</span>
+        </div>
+
         <div class="title-col-left">
           <div class="title-crest" id="title-crest" title="連點 7 下可觸發秘技彩蛋">⚔ <span class="muse-header-badge" id="muse-header-badge">飛信改寫戰國</span> ⚔</div>
           <h1 class="title-logo" id="title-game-name">吞食戰國：飛信傳</h1>
-          <p class="title-sub is-chapter-trigger" id="title-stage-name" role="button" tabindex="0" title="點擊切換 Ch.1–Ch.8 戰役與查看建議等級">Ch.1 蛇甘平原｜建議 Lv.1・已解鎖 ▾</p>
+          <p class="title-sub is-chapter-trigger" id="title-stage-name" role="button" tabindex="0" title="點擊切換 Ch.1–Ch.8 戰役與查看建議等級">Ch.1 蛇甘平原｜建議 Lv.1・已解鎖 ▼</p>
 
-          <!-- 動態體素主視覺對峙台 -->
+          <!-- 動態體素主視覺對峙台＋同源存檔摘要 -->
           <div class="title-hero-stage" aria-hidden="true">
             <div class="title-hero-slot is-ally" id="title-hero-ally"></div>
             <div class="title-hero-mid">
               <span class="title-vs-badge">VS</span>
               <span class="title-hero-caption" id="title-hero-caption">飛信隊・Lv.1 伍長</span>
-              <span class="title-hero-progress" id="title-hero-progress">貼紙 0/8・勝 0</span>
+              <span class="title-hero-progress" id="title-hero-progress">標準勝 0・暗寶 0/25</span>
+              <span class="title-egg-pill hidden" id="title-egg-pill"></span>
             </div>
             <div class="title-hero-slot is-enemy" id="title-hero-enemy"></div>
+          </div>
+        </div>
+
+        <div class="title-col-right">
+          <!-- 主 CTA 置頂強化：開始戰役／繼續進度／雙人單挑／直接開戰 -->
+          <div class="title-menu">
+            <button type="button" class="title-btn is-primary" id="btn-start-map">
+              開始戰役・探索蛇甘平原
+            </button>
+            <button type="button" class="title-btn" id="btn-continue" disabled>
+              <span>繼續進度</span>
+              <span class="title-save-meta" id="continue-meta">（尚無存檔）</span>
+            </button>
+            <div class="title-cta-duo">
+              <button type="button" class="title-btn is-pvp-cta" id="btn-title-pvp">⚔ 雙人單挑</button>
+              <button type="button" class="title-btn" id="btn-start-new">▸ 直接開戰</button>
+            </div>
           </div>
 
           <!-- 三段難度切換（童子兵 / 伍長 / 千人將） -->
@@ -4325,31 +4523,15 @@
               <span class="diff-pill-sub">硬派挑戰</span>
             </button>
           </div>
-        </div>
-
-        <div class="title-col-right">
-          <div class="title-menu">
-            <button type="button" class="title-btn is-primary" id="btn-start-map">
-              探索蛇甘平原（地圖行軍）
-            </button>
-            <button type="button" class="title-btn" id="btn-start-new">
-              直接開戰（Ch.1 蛇甘初陣）
-            </button>
-            <button type="button" class="title-btn" id="btn-continue" disabled>
-              <span>繼續進度</span>
-              <span class="title-save-meta" id="continue-meta">（尚無存檔）</span>
-            </button>
-          </div>
 
           <div class="title-tool-row">
             <button type="button" class="title-mini-btn is-codex" id="btn-title-codex">📜 圖鑑勳章</button>
-            <button type="button" class="title-mini-btn is-pvp" id="btn-title-pvp">⚔ 雙人單挑</button>
             <button type="button" class="title-mini-btn" id="btn-title-settings">⚙ 設定秘技</button>
           </div>
         </div>
 
         <div class="title-foot">
-          點上方章節可切換八章與建議等級・支援離線／手把／直橫屏
+          ▲ 點章節開天下輿圖 ｜ ▸ 支援鍵盤・觸控・手把與離線暢玩
         </div>
       </div>
     </section>
@@ -11376,6 +11558,10 @@
       titleHeroEnemy: document.getElementById('title-hero-enemy'),
       titleHeroCaption: document.getElementById('title-hero-caption'),
       titleHeroProgress: document.getElementById('title-hero-progress'),
+      titleEggPill: document.getElementById('title-egg-pill'),
+      titleMarchStrip: document.getElementById('title-march-strip'),
+      titleMarchCanvas: document.getElementById('title-march-canvas'),
+      titleMarchTag: document.getElementById('title-march-tag'),
       titleDiffRow: document.getElementById('title-diff-row'),
       btnStartMap: document.getElementById('btn-start-map'),
       btnStartNew: document.getElementById('btn-start-new'),
@@ -11992,12 +12178,12 @@
         const meta = getChapterMetaBadge(ch.id, summary);
         if (DOM.titleStageName) {
           const shortLabel = MuseCopy.truncate(ch.shortTitle || ch.title, 12, 'truncate_ellipsis');
-          DOM.titleStageName.textContent = `${shortLabel}｜${meta.levelTag}・${meta.shortStatus} ▾`;
+          DOM.titleStageName.textContent = `${shortLabel}｜${meta.levelTag}・${meta.shortStatus} ▼`;
         }
         if (DOM.btnStartMap) {
           DOM.btnStartMap.textContent = isNodeChapter(ch.id)
-            ? `探索${ch.mapTitle}（${ch.shortTitle}・${meta.levelTag}）`
-            : '探索蛇甘平原（地圖行軍）';
+            ? `開始戰役・${ch.mapTitle}（${meta.levelTag}）`
+            : '開始戰役・探索蛇甘平原';
         }
       }
 
@@ -12323,6 +12509,9 @@
       v2Progress.activeSquadIds = cur;
       saveV2Meta();
       applyActiveSquadToParty(true);
+      if (state.gamePhase === 'title' && typeof refreshTitleSaveState === 'function') {
+        refreshTitleSaveState();
+      }
       return { ok: true, msg };
     }
 
@@ -12558,7 +12747,287 @@
       if (DOM.duelDialog && DOM.duelDialog.open) DOM.duelDialog.close();
     }
 
+    // 封面 5 人橫向行軍動畫條：沿用既有 allyRosterPresets + ShinVoxelSprite，單一 rAF，遵守 reduced-motion 與隱藏分頁暫停
+    const TitleMarchParade = (() => {
+      let rafId = null;
+      let active = false;
+      let lastTs = 0;
+      let scrollX = 0;
+      let walkPhase = 0;
+      let viewW = 420;
+      let viewH = 48;
+      let dpr = 1;
+      let squadIds = ['shin', 'kyokai', 'en', 'bihei', 'suugen'];
+      const sprites = new Map();
+      let roBound = false;
+
+      function resolveFiveSquadIds(summary = null) {
+        const defaults = ['shin', 'kyokai', 'en', 'bihei', 'suugen'];
+        const raw = (summary && Array.isArray(summary.activeSquadIds) && summary.activeSquadIds.length)
+          ? summary.activeSquadIds
+          : (typeof getActiveSquadDefs === 'function' ? getActiveSquadDefs().map((a) => a.id) : defaults);
+        const oukiOn = Boolean(summary ? summary.oukiActive : (typeof isOukiActiveInParty === 'function' && isOukiActiveInParty()));
+        const clean = [];
+        const pushUnique = (id) => {
+          if (id && allyRosterPresets[id] && !clean.includes(id)) clean.push(id);
+        };
+        if (oukiOn) {
+          pushUnique('shin');
+          pushUnique('ouki');
+          raw.forEach((id) => { if (clean.length < 5) pushUnique(id); });
+        } else {
+          raw.forEach((id) => { if (id !== 'ouki' && clean.length < 5) pushUnique(id); });
+        }
+        defaults.forEach((id) => { if (clean.length < 5) pushUnique(id); });
+        return clean.slice(0, 5);
+      }
+
+      function syncSprites(ids) {
+        const keep = new Set(ids);
+        sprites.forEach((sp, id) => {
+          if (!keep.has(id)) {
+            sp.destroy();
+            sprites.delete(id);
+          }
+        });
+        ids.forEach((id, idx) => {
+          const existing = sprites.get(id);
+          if (existing && !existing.destroyed) return;
+          const preset = allyRosterPresets[id];
+          if (!preset) return;
+          sprites.set(id, new ShinVoxelSprite(null, {
+            characterId: preset.id,
+            preset,
+            size: 44,
+            autoSize: false,
+            variant: 'row',
+            supersample: 1.2,
+            maxScale: 1.6,
+            maxBackingPx: 56,
+            fpsLimit: 10,
+            phaseOffsetMs: idx * 23
+          }));
+        });
+      }
+
+      function resizeCanvas() {
+        const cvs = DOM.titleMarchCanvas;
+        const wrap = DOM.titleMarchStrip;
+        if (!cvs || !wrap) return false;
+        const rect = wrap.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return false;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = Math.round(rect.width);
+        viewH = Math.round(rect.height);
+        const bw = Math.max(1, Math.round(viewW * dpr));
+        const bh = Math.max(1, Math.round(viewH * dpr));
+        if (cvs.width !== bw || cvs.height !== bh) {
+          cvs.width = bw;
+          cvs.height = bh;
+        }
+        return true;
+      }
+
+      function drawFrame(isReduced) {
+        const cvs = DOM.titleMarchCanvas;
+        if (!cvs) return;
+        const ctx = cvs.getContext('2d');
+        if (!ctx) return;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.imageSmoothingEnabled = false;
+
+        const w = viewW;
+        const h = viewH;
+        const horizonY = Math.round(h * 0.60);
+        const roadY = Math.round(h * 0.72);
+
+        // 1. 戰國暮色天際線
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#0c152b');
+        skyGrad.addColorStop(0.65, '#192944');
+        skyGrad.addColorStop(1, '#3b2e33');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, horizonY);
+
+        // 2. 遠景山陵（緩慢視差）
+        const hillShift = isReduced ? 0 : ((scrollX * 0.22) % 96);
+        ctx.fillStyle = '#142034';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        for (let hx = -96; hx <= w + 96; hx += 48) {
+          const px = hx - hillShift;
+          const peakH = ((Math.abs(Math.round(hx / 48)) % 2) === 0) ? h * 0.24 : h * 0.16;
+          ctx.lineTo(px + 24, horizonY - peakH);
+          ctx.lineTo(px + 48, horizonY);
+        }
+        ctx.lineTo(w, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. 黃土行軍官道與虛線路紋
+        ctx.fillStyle = '#242b1f';
+        ctx.fillRect(0, horizonY, w, h - horizonY);
+        ctx.fillStyle = '#473928';
+        ctx.fillRect(0, roadY - 4, w, Math.max(8, h - roadY + 4));
+        ctx.strokeStyle = 'rgba(255, 216, 128, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([6, 10]);
+        ctx.lineDashOffset = isReduced ? 0 : (scrollX * 0.6);
+        ctx.beginPath();
+        ctx.moveTo(0, roadY + 2);
+        ctx.lineTo(w, roadY + 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 4. 計算 5 人橫向隊列位置（reduced-motion 靜態置中展示，動態則由左向右無縫循環行軍）
+        const spriteSize = clamp(Math.round(h * 0.72), 26, 44);
+        const spacing = clamp(Math.round(spriteSize * 1.18), 32, 54);
+        const count = squadIds.length;
+        const formSpan = (count - 1) * spacing;
+        const loopSpan = w + formSpan + spriteSize * 2.4;
+        // 領隊在最右（隊頭），其餘 4 將緊隨其後朝右行軍
+        const leadX = isReduced
+          ? (w * 0.5 + formSpan * 0.5)
+          : ((scrollX % loopSpan) - spriteSize * 0.8);
+        const baseY = Math.min(h - 6, roadY + 4);
+
+        // 領隊前方飄揚「信」字軍旗
+        const flagX = leadX + spriteSize * 0.44;
+        const flagTop = baseY - spriteSize * 0.84;
+        if (flagX > -24 && flagX < w + 24) {
+          const wave = isReduced ? 0 : Math.sin(walkPhase * 1.4) * 1.8;
+          ctx.fillStyle = '#d4c3a3';
+          ctx.fillRect(flagX, flagTop, 2, spriteSize * 0.78);
+          ctx.fillStyle = '#b92634';
+          ctx.fillRect(flagX + 2, flagTop + 1 + wave * 0.25, 13, 11);
+          ctx.fillStyle = '#ffd84d';
+          ctx.font = 'bold 8px "Noto Sans TC", monospace';
+          ctx.fillText('信', flagX + 4.5, flagTop + 9.5 + wave * 0.25);
+        }
+
+        // 依後衛→領隊順序繪製 5 位飛信武將（直接複用 ShinVoxelSprite）
+        for (let i = count - 1; i >= 0; i -= 1) {
+          const id = squadIds[i];
+          const hx = leadX - i * spacing;
+          if (hx < -spriteSize || hx > w + spriteSize) continue;
+          const sp = sprites.get(id);
+          const phase = walkPhase + i * 0.85;
+          const bob = isReduced ? 0 : Math.abs(Math.sin(phase)) * 2.8;
+          const tilt = isReduced ? 0 : Math.sin(phase) * 0.05;
+
+          // 腳下塵煙與地影
+          if (!isReduced) {
+            const dustAlpha = 0.16 + (Math.sin(phase * 1.6) * 0.5 + 0.5) * 0.22;
+            ctx.fillStyle = `rgba(222, 198, 150, ${dustAlpha.toFixed(2)})`;
+            ctx.fillRect(hx - spriteSize * 0.34, baseY - 2, 3, 2);
+            ctx.fillRect(hx - spriteSize * 0.48, baseY - 4, 2, 2);
+          }
+          ctx.fillStyle = 'rgba(4, 8, 12, 0.45)';
+          ctx.beginPath();
+          ctx.ellipse(hx, baseY, spriteSize * 0.28, spriteSize * 0.10, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (sp && sp.canvas) {
+            ctx.save();
+            ctx.translate(hx, baseY - bob);
+            ctx.rotate(tilt);
+            ctx.drawImage(sp.canvas, -spriteSize * 0.5, -spriteSize * 0.86, spriteSize, spriteSize);
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function tick(ts) {
+        if (!active || state.gamePhase !== 'title' || document.hidden || prefersReducedMotion()) {
+          rafId = null;
+          return;
+        }
+        const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+        lastTs = ts;
+        const speedPx = clamp(viewW * 0.095, 34, 62);
+        scrollX += speedPx * dt;
+        walkPhase += dt * 7.8;
+        drawFrame(false);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function bindObserversOnce() {
+        if (roBound) return;
+        roBound = true;
+        if (DOM.titleMarchStrip && typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => {
+            if (!active || state.gamePhase !== 'title') return;
+            if (resizeCanvas()) drawFrame(prefersReducedMotion());
+          });
+          ro.observe(DOM.titleMarchStrip);
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+            lastTs = 0;
+          } else if (active && state.gamePhase === 'title' && !prefersReducedMotion() && rafId === null) {
+            lastTs = 0;
+            rafId = requestAnimationFrame(tick);
+          }
+        });
+      }
+
+      function start(summary = null) {
+        if (!DOM.titleMarchCanvas || state.gamePhase !== 'title') return;
+        bindObserversOnce();
+        squadIds = resolveFiveSquadIds(summary);
+        syncSprites(squadIds);
+        if (DOM.titleMarchTag) {
+          const names = squadIds.map((id) => (allyRosterPresets[id] && allyRosterPresets[id].name) || id).join('・');
+          DOM.titleMarchTag.textContent = `⚔ ${names}`;
+        }
+        active = true;
+        if (resizeCanvas()) {
+          if (scrollX <= 0) scrollX = Math.round(viewW * 0.52);
+          const isReduced = prefersReducedMotion();
+          drawFrame(isReduced);
+          if (isReduced) {
+            if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+          } else if (rafId === null && !document.hidden) {
+            lastTs = 0;
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+      }
+
+      function stop() {
+        active = false;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastTs = 0;
+        sprites.forEach((sp) => sp.destroy());
+        sprites.clear();
+      }
+
+      return {
+        start,
+        stop,
+        getState: () => ({
+          active,
+          runningRaf: rafId !== null,
+          reducedMotion: prefersReducedMotion(),
+          squadIds: [...squadIds],
+          spriteCount: sprites.size,
+          viewW,
+          viewH
+        })
+      };
+    })();
+    window[GAME_CONFIG.namespace].TitleMarchParade = TitleMarchParade;
+
     function destroyTitleHeroSprites() {
+      TitleMarchParade.stop();
       if (titleSprites.ally) { titleSprites.ally.destroy(); titleSprites.ally = null; }
       if (titleSprites.enemy) { titleSprites.enemy.destroy(); titleSprites.enemy = null; }
     }
@@ -12582,10 +13051,17 @@
           fpsLimit: 24
         });
       }
-      if (!titleSprites.enemy || titleSprites.enemy.destroyed) {
+      const activeChId = s && s.activeChapterId ? s.activeChapterId : campaignState.activeChapterId;
+      const flagshipVis = CampaignEngine.getChapterFlagshipVisual(activeChId);
+      const enemyPreset = (typeof getBossVoxelPreset === 'function' && flagshipVis)
+        ? getBossVoxelPreset(flagshipVis)
+        : enemyRosterPresets.bakukoshin;
+      const enemyId = enemyPreset ? enemyPreset.id : 'bakukoshin';
+      if (!titleSprites.enemy || titleSprites.enemy.destroyed || titleSprites.enemy.characterId !== enemyId) {
+        if (titleSprites.enemy) titleSprites.enemy.destroy();
         titleSprites.enemy = new ShinVoxelSprite(DOM.titleHeroEnemy, {
-          characterId: 'bakukoshin',
-          preset: enemyRosterPresets.bakukoshin,
+          characterId: enemyId,
+          preset: enemyPreset || enemyRosterPresets.bakukoshin,
           size: 74,
           autoSize: true,
           variant: 'bust',
@@ -12601,6 +13077,12 @@
       if (DOM.titleHeroProgress && s) {
         DOM.titleHeroProgress.textContent = s.heroProgressText;
       }
+      if (DOM.titleEggPill && s) {
+        const hasEgg = Boolean(s.eggSplitText);
+        DOM.titleEggPill.classList.toggle('hidden', !hasEgg);
+        if (hasEgg) DOM.titleEggPill.textContent = s.eggSplitText;
+      }
+      TitleMarchParade.start(s);
     }
 
     function normalizeMapState(raw) {
@@ -12850,8 +13332,12 @@
       const heroCaption = oukiActive
         ? `彩蛋王騎・Lv.${rank.lv} ${rank.title}`
         : `飛信隊・Lv.${rank.lv} ${rank.title}`;
-      const eggTag = (bonusStats.wins > 0 || usedEasterEgg) ? `・彩蛋勝 ${bonusStats.wins}` : '';
-      const heroProgressText = `標準勝 ${stdStats.wins}${eggTag}・暗寶 ${relics.foundCount}/${relics.totalCount}・貼紙 ${stickersCount}/${stickersTotal}`;
+      const heroProgressText = `標準勝 ${stdStats.wins}・暗寶 ${relics.foundCount}/${relics.totalCount}・貼紙 ${stickersCount}/${stickersTotal}`;
+      const eggSplitText = oukiActive
+        ? `👑 彩蛋王騎開啟・彩蛋勝 ${bonusStats.wins}`
+        : (bonusStats.wins > 0 || usedEasterEgg)
+          ? `👑 彩蛋分標：彩蛋勝 ${bonusStats.wins}`
+          : '';
 
       return {
         hasSave,
@@ -12882,7 +13368,8 @@
         totalChapters: CAMPAIGN_CHAPTERS.length,
         continueMetaText,
         heroCaption,
-        heroProgressText
+        heroProgressText,
+        eggSplitText
       };
     }
     window[GAME_CONFIG.namespace].getTitleSaveSummary = getTitleSaveSummary;
@@ -12890,9 +13377,15 @@
     function refreshTitleSaveState() {
       const summary = getTitleSaveSummary();
       DOM.btnContinue.disabled = !summary.canContinue;
+      DOM.btnContinue.classList.toggle('is-continue-ready', summary.canContinue);
       DOM.continueMeta.textContent = summary.continueMetaText;
       if (DOM.titleHeroCaption) DOM.titleHeroCaption.textContent = summary.heroCaption;
       if (DOM.titleHeroProgress) DOM.titleHeroProgress.textContent = summary.heroProgressText;
+      if (DOM.titleEggPill) {
+        const hasEgg = Boolean(summary.eggSplitText);
+        DOM.titleEggPill.classList.toggle('hidden', !hasEgg);
+        if (hasEgg) DOM.titleEggPill.textContent = summary.eggSplitText;
+      }
       applyV2VisualPrefs(summary);
       if (state.gamePhase === 'title') {
         ensureTitleHeroSprites(summary);
