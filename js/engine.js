@@ -102,8 +102,65 @@ function createDefaultProgression() {
     mvpCount: 0,
     flawlessWins: 0,
     bondComboUses: 0,
-    interruptCount: 0
+    interruptCount: 0,
+    hardSeals: { manual: [], flawless: [] }
   };
+}
+
+function normalizeHardSeals(raw) {
+  const def = { manual: [], flawless: [] };
+  if (!raw || typeof raw !== 'object') return def;
+  const validCh = new Set((typeof CAMPAIGN_CHAPTERS !== 'undefined' ? CAMPAIGN_CHAPTERS : []).map((c) => c.id));
+  const cleanList = (arr) => (Array.isArray(arr) ? [...new Set(arr.filter((id) => validCh.size === 0 || validCh.has(id)))] : []);
+  return {
+    manual: cleanList(raw.manual),
+    flawless: cleanList(raw.flawless)
+  };
+}
+
+function getEndgameHiShinAura(lvInput = null) {
+  const lv = (lvInput !== null && lvInput !== undefined && Number.isFinite(Number(lvInput)))
+    ? Number(lvInput)
+    : (typeof getCurrentRank === 'function' ? getCurrentRank().lv : 1);
+  if (lv >= 20) {
+    return {
+      tier: 2,
+      lvReq: 20,
+      icon: '👑',
+      name: '天下無雙大將軍光環',
+      locNames: {
+        zh: '天下無雙大將軍光環',
+        ja: '天下無双の大将軍オーラ',
+        en: 'Peerless Great General Aura',
+        ko: '천하무쌍 대장군 오라'
+      },
+      startBond: 45,
+      spRegen: 6,
+      startMorale: 12,
+      chargeMultBonus: 0.18,
+      extraShieldBreak: 1
+    };
+  }
+  if (lv >= 15) {
+    return {
+      tier: 1,
+      lvReq: 15,
+      icon: '⚡',
+      name: '飛信軍神光環',
+      locNames: {
+        zh: '飛信軍神光環',
+        ja: '飛信軍神オーラ',
+        en: 'Hi Shin War God Aura',
+        ko: '비신 군신 오라'
+      },
+      startBond: 25,
+      spRegen: 3,
+      startMorale: 6,
+      chargeMultBonus: 0.10,
+      extraShieldBreak: 0
+    };
+  }
+  return null;
 }
 
 function normalizeDrill(raw) {
@@ -259,7 +316,8 @@ function normalizeProgression(raw) {
     mvpCount: Number.isFinite(Number(raw.mvpCount)) ? Math.max(0, Math.floor(Number(raw.mvpCount))) : 0,
     flawlessWins: Number.isFinite(Number(raw.flawlessWins)) ? Math.max(0, Math.floor(Number(raw.flawlessWins))) : 0,
     bondComboUses: Number.isFinite(Number(raw.bondComboUses)) ? Math.max(0, Math.floor(Number(raw.bondComboUses))) : 0,
-    interruptCount: Number.isFinite(Number(raw.interruptCount)) ? Math.max(0, Math.floor(Number(raw.interruptCount))) : 0
+    interruptCount: Number.isFinite(Number(raw.interruptCount)) ? Math.max(0, Math.floor(Number(raw.interruptCount))) : 0,
+    hardSeals: normalizeHardSeals(raw.hardSeals)
   };
 }
 
@@ -362,6 +420,11 @@ function mergeProgressionFromRaw(target, raw, adoptSquad = false) {
   target.flawlessWins = Math.max(target.flawlessWins || 0, norm.flawlessWins || 0);
   target.bondComboUses = Math.max(target.bondComboUses || 0, norm.bondComboUses || 0);
   target.interruptCount = Math.max(target.interruptCount || 0, norm.interruptCount || 0);
+  target.hardSeals = normalizeHardSeals(target.hardSeals);
+  if (norm.hardSeals) {
+    target.hardSeals.manual = [...new Set([...(target.hardSeals.manual || []), ...(norm.hardSeals.manual || [])])];
+    target.hardSeals.flawless = [...new Set([...(target.hardSeals.flawless || []), ...(norm.hardSeals.flawless || [])])];
+  }
 }
 
 const v2Progress = (() => {
@@ -2512,6 +2575,8 @@ function getCurrentRank() {
 window[GAME_CONFIG.namespace].getMaxLevel = getMaxLevel;
 window[GAME_CONFIG.namespace].calcOverlevelXpFactor = calcOverlevelXpFactor;
 window[GAME_CONFIG.namespace].getCurrentRank = getCurrentRank;
+window[GAME_CONFIG.namespace].getEndgameHiShinAura = getEndgameHiShinAura;
+let lastBattleHardSeals = null;
 
 function getBattleDelay(ms) {
   return v2Prefs.battleSpeed === 2 ? Math.max(70, Math.round(ms * 0.48)) : ms;
@@ -4383,6 +4448,12 @@ function startEncounterBattle(options = {}) {
   resetDuelState(isIsolated); // 每日試煉／名將連戰／軍團約戰／旅將切磋重置單挑次數
 
   const appliedWarmup = !isTravelerSpar ? consumeDrillWarmupBuffIfActive() : null;
+  const endgameAura = !isIsolated ? getEndgameHiShinAura() : null;
+  state.battleUsedAuto = false;
+  lastBattleHardSeals = null;
+  if (endgameAura && endgameAura.startMorale > 0) {
+    state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, endgameAura.startMorale); });
+  }
   const rushWavePerks = (isBossRush && typeof BossRushEngine !== 'undefined' && typeof BossRushEngine.consumeWaveStartPerks === 'function')
     ? BossRushEngine.consumeWaveStartPerks()
     : { bondBonus: 0, shieldBreak: 0 };
@@ -4401,7 +4472,7 @@ function startEncounterBattle(options = {}) {
     WeatherAndEvents.setWeather(initWeather, false);
   }
   if (typeof BondComboSystem !== 'undefined') {
-    BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (rushWavePerks.bondBonus || 0));
+    BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (rushWavePerks.bondBonus || 0) + (endgameAura ? endgameAura.startBond : 0));
   }
   if (typeof BattleMvpAndTitles !== 'undefined') BattleMvpAndTitles.resetBattleStats();
   if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.planForRound();
@@ -4423,6 +4494,14 @@ function startEncounterBattle(options = {}) {
   const startAura = getActiveTerrainAura();
   const startWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : null;
   addLog(introLog || `遭遇【${title}】（${isTravelerSpar ? '友軍切磋・主線兵力無損' : isSquadVs ? `好友切磋碼 ${squadChallengeCode || ''}` : isBossRush ? '無盡名將車輪戰' : (isDaily ? '公平標準賽 Lv.5' : `${diff.label}難度`)}）！點敵軍列鎖定目標，點我方列可調前／後排。`, isCritIntro ? 'crit' : 'sys');
+  if (endgameAura) {
+    addLog(
+      endgameAura.tier >= 2
+        ? '👑【天下無雙大將軍光環】（Lv.20）：開局軍氣+45%・全軍士氣+12・每回合SP+6・突擊+18%＆破盾+1！'
+        : '⚡【飛信軍神光環】（Lv.15）：開局軍氣+25%・全軍士氣+6・每回合SP+3・突擊+10%！',
+      'crit'
+    );
+  }
   if (appliedWarmup) {
     const bonusParts = [];
     if (appliedWarmup.moraleBonus > 0) bonusParts.push(`全軍士氣+${appliedWarmup.moraleBonus}`);
@@ -4626,11 +4705,17 @@ function initNewBattle(clearOldSave = true) {
   state.openDrawer = null;
   resetDuelState(true);
   const appliedWarmup = consumeDrillWarmupBuffIfActive();
+  const endgameAura = getEndgameHiShinAura();
+  state.battleUsedAuto = false;
+  lastBattleHardSeals = null;
+  if (endgameAura && endgameAura.startMorale > 0) {
+    state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, endgameAura.startMorale); });
+  }
   if (typeof WeatherAndEvents !== 'undefined') {
     WeatherAndEvents.setWeather(WeatherAndEvents.getDefaultWeatherForBattle('direct'), false);
   }
   if (typeof BondComboSystem !== 'undefined') {
-    BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0));
+    BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (endgameAura ? endgameAura.startBond : 0));
   }
   if (typeof BattleMvpAndTitles !== 'undefined') BattleMvpAndTitles.resetBattleStats();
   if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.planForRound();
@@ -4645,6 +4730,14 @@ function initNewBattle(clearOldSave = true) {
   const leadBoss = state.enemies.find((e) => e.bossShieldActive);
   const startAura = getActiveTerrainAura();
   addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點敵軍列鎖定目標，點我方列可調前／後排。`, 'sys');
+  if (endgameAura) {
+    addLog(
+      endgameAura.tier >= 2
+        ? '👑【天下無雙大將軍光環】（Lv.20）：開局軍氣+45%・全軍士氣+12・每回合SP+6・突擊+18%＆破盾+1！'
+        : '⚡【飛信軍神光環】（Lv.15）：開局軍氣+25%・全軍士氣+6・每回合SP+3・突擊+10%！',
+      'crit'
+    );
+  }
   if (appliedWarmup) {
     const bonusParts = [];
     if (appliedWarmup.moraleBonus > 0) bonusParts.push(`全軍士氣+${appliedWarmup.moraleBonus}`);
@@ -4866,6 +4959,7 @@ function initBossShieldOnEnemies(enemies) {
     if (isBoss) {
       const dailyMod = getActiveDailyModifier();
       const extraShield = (dailyMod && dailyMod.extraBossShield) ? dailyMod.extraBossShield : 0;
+      const hardBonusShield = v2Prefs.difficulty === 'hard' ? 1 : 0;
       const isCh1BossNonKid = Boolean(
         e.id === 'bakukoshin' &&
         v2Prefs.difficulty !== 'kid' &&
@@ -4873,7 +4967,7 @@ function initBossShieldOnEnemies(enemies) {
       );
       e.bossShieldActive = true;
       e.bossShieldMitigation = 0.60;
-      e.bossShieldHitsLeft = 4 + extraShield;
+      e.bossShieldHitsLeft = 4 + extraShield + hardBonusShield;
       e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.66);
       e.bossShieldBrokenRound = 0;
       const isRushBossRage = Boolean(
@@ -4881,7 +4975,7 @@ function initBossShieldOnEnemies(enemies) {
         typeof BossRushEngine !== 'undefined' &&
         BossRushEngine.getRunState().wave >= 2
       );
-      e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || state.battleContext === 'daily' || isRushBossRage);
+      e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || state.battleContext === 'daily' || isRushBossRage || v2Prefs.difficulty === 'hard');
       e.bossPhase2Triggered = false;
       e.bossPhase2ThresholdRatio = BOSS_PHASE2_HP_RATIO;
       e.bossPhase2Reason = '';
@@ -4977,8 +5071,8 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
     dmg = Math.max(minDmg, hpBefore - nextHp);
     target.hp = nextHp;
     const hpPctNow = Math.round((target.hp / Math.max(1, target.maxHp)) * 100);
-    const isCh1Light = Boolean(target.id === 'bakukoshin' && state.battleContext !== 'elite' && state.battleContext !== 'daily');
-    const p2Hits = isCh1Light ? 1 : 2;
+    const isCh1Light = Boolean(target.id === 'bakukoshin' && state.battleContext !== 'elite' && state.battleContext !== 'daily' && v2Prefs.difficulty !== 'hard');
+    const p2Hits = (isCh1Light ? 1 : 2) + (v2Prefs.difficulty === 'hard' ? 1 : 0);
     const p2Mit = isCh1Light ? 0.45 : 0.50;
     target.bossPhase2Ready = false;
     target.bossPhase2Triggered = true;
@@ -6910,7 +7004,10 @@ const EnemyIntentSystem = (() => {
     const livingAllies = getLiving(state.allies);
     if (livingEnemies.length === 0 || livingAllies.length === 0) return state.enemyIntents;
 
+    const isHard = v2Prefs.difficulty === 'hard';
     const maxFocus = v2Prefs.difficulty === 'kid' ? 1 : 2;
+    const maxCharges = (isHard && state.round >= 2) ? 2 : 1;
+    const chargeMultLabel = isHard ? '1.80×' : '1.65×';
     const plannedFocus = new Map();
     let chargeCount = 0;
 
@@ -6919,11 +7016,11 @@ const EnemyIntentSystem = (() => {
       const isLt = Boolean(e.isLieutenant);
       const isRanged = e.icon === 'archer' || e.icon === 'bow';
       const canCharge = (
-        chargeCount === 0 &&
-        state.round >= 2 &&
+        chargeCount < maxCharges &&
+        (isHard ? (isBoss ? state.round >= 1 : state.round >= 2) : state.round >= 2) &&
         (isBoss || isLt) &&
         e.lastChargedRound !== state.round - 1 &&
-        ((isBoss && (state.round % 2 === 0 || e.bossPhase2Triggered)) || (isLt && Math.random() < 0.28))
+        ((isBoss && (isHard || state.round % 2 === 0 || e.bossPhase2Triggered)) || (isLt && Math.random() < (isHard ? 0.45 : 0.28)))
       );
 
       const eligible = livingAllies.filter((a) => (plannedFocus.get(a.id) || 0) < maxFocus);
@@ -6939,7 +7036,7 @@ const EnemyIntentSystem = (() => {
           targetName: tgt.name,
           badge: formatBadge('heavy_charge', tgt.name),
           cls: 'is-charge',
-          desc: `預告蓄力重擊（1.65× → ${tgt.name}）！以【火攻／一騎討／夾擊／連攜技】命中即可斷招昏迷並＋22%軍氣！`
+          desc: `預告蓄力重擊（${chargeMultLabel} → ${tgt.name}）！以【火攻／一騎討／夾擊／連攜技】命中即可斷招昏迷並＋22%軍氣！`
         };
         return;
       }
@@ -7370,16 +7467,22 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   const qteStrikeMult = (attacker.side === 'ally' && defender.side === 'enemy')
     ? (qteGrade === 'perfect' ? 1.25 : qteGrade === 'good' ? 1.10 : 1)
     : 1;
-  const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1) * qteStrikeMult));
+  const isMainCombat = !(state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs');
+  const endgameAura = (attacker.side === 'ally' && defender.side === 'enemy' && isMainCombat) ? getEndgameHiShinAura() : null;
+  const auraChargeMult = (endgameAura && isCharge) ? (1 + (endgameAura.chargeMultBonus || 0)) : 1;
+  const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1) * qteStrikeMult * auraChargeMult));
   let damage = rawDamage;
   let shielded = false;
   let allyGuarded = false;
   let parryCounterDmg = 0;
   let appliedEnemy = null;
   const modNotes = [];
-  if (isHeavyCharge) modNotes.push('💢蓄力斬×1.65');
+  if (isHeavyCharge) modNotes.push(damageMult >= 1.75 ? '💢蓄力斬×1.8' : '💢蓄力斬×1.65');
   if (qteGrade === 'perfect' && attacker.side === 'ally') modNotes.push('⚡完美一閃×1.25');
   else if (qteGrade === 'good' && attacker.side === 'ally') modNotes.push('連斬×1.1');
+  if (endgameAura && isCharge) {
+    modNotes.push(endgameAura.tier >= 2 ? '👑無雙突擊+18%' : '⚡軍神突擊+10%');
+  }
   if (followUpTag) modNotes.push(followUpTag);
   if (isAllOut) modNotes.push('總攻×0.8');
   if (flank.label) modNotes.push(flank.label);
@@ -7394,11 +7497,15 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     const promo = (state.battleContext === 'daily' || state.battleContext === 'boss_rush') ? null : getPromotionBonus();
     const dailyMod = getActiveDailyModifier();
     const rushMod = getActiveRushModifiers();
+    const auraExtraBreak = (endgameAura && endgameAura.extraShieldBreak > 0 && (isCharge || qteGrade === 'perfect'))
+      ? endgameAura.extraShieldBreak
+      : 0;
     const extraBreak = (promo && promo.extraBreak ? promo.extraBreak : 0)
       + (isCharge && dailyMod && dailyMod.extraBreak ? dailyMod.extraBreak : 0)
       + (rushMod.extraBreak || 0)
       + (flank.extraBreak || 0)
-      + (qteGrade === 'perfect' ? 1 : 0);
+      + (qteGrade === 'perfect' ? 1 : 0)
+      + auraExtraBreak;
     const postBreakMult = (!defender.bossShieldActive && defender.isBossUnit && defender.bossShieldBrokenRound > 0 && dailyMod && dailyMod.postBreakMult)
       ? dailyMod.postBreakMult
       : 1;
@@ -7938,6 +8045,34 @@ function checkBattleOutcome() {
       }
     }
     state.battleLureBonus = false;
+    // v35：千人將金印（手操制霸／無傷制霸）—— 僅在千人將難度擊敗守將／終戰時登錄，不新增 localStorage 鍵
+    lastBattleHardSeals = null;
+    if (curDiffKey === 'hard' && (beatBoss || isFinalChapterNode)) {
+      if (!v2Progress.hardSeals) v2Progress.hardSeals = normalizeHardSeals(null);
+      const earnedManual = !state.battleUsedAuto;
+      const earnedFlawless = preHealSurvivors === state.allies.length;
+      const newManual = earnedManual && !v2Progress.hardSeals.manual.includes(targetChId);
+      const newFlawless = earnedFlawless && !v2Progress.hardSeals.flawless.includes(targetChId);
+      if (newManual) v2Progress.hardSeals.manual.push(targetChId);
+      if (newFlawless) v2Progress.hardSeals.flawless.push(targetChId);
+      let prestigeXpBonus = 0;
+      if (earnedManual && earnedFlawless && xpGain > 0) {
+        prestigeXpBonus = Math.max(12, Math.round(xpGain * 0.20));
+        xpGain += prestigeXpBonus;
+      }
+      if (earnedManual || earnedFlawless) {
+        lastBattleHardSeals = {
+          chapterId: targetChId,
+          manual: earnedManual,
+          flawless: earnedFlawless,
+          newManual,
+          newFlawless,
+          prestigeXpBonus,
+          manualCount: v2Progress.hardSeals.manual.length,
+          flawlessCount: v2Progress.hardSeals.flawless.length
+        };
+      }
+    }
     lastBattleXpResult = grantPartyXp(xpGain);
     unlockSticker('first_win', true);
     if (getLiving(state.allies).length === state.allies.length) {
@@ -7972,6 +8107,15 @@ function checkBattleOutcome() {
               : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！${lureLootNote}返回地圖享安全緩衝。`,
       'crit'
     );
+    if (lastBattleHardSeals) {
+      if (lastBattleHardSeals.manual && lastBattleHardSeals.flawless) {
+        addLog(`🏅【千人將雙金印】手操（無AUTO）＋無傷制霸達成！榮耀軍功 +${lastBattleHardSeals.prestigeXpBonus}（+20%），已刻印於戰功證書！`, 'crit');
+      } else if (lastBattleHardSeals.manual) {
+        addLog('🎖【千人將金印：手操制霸】全程未啟用 AUTO 制霸千人將！已刻印於榮耀證書！', 'crit');
+      } else if (lastBattleHardSeals.flawless) {
+        addLog('👑【千人將金印：無傷制霸】全員存活零陣亡制霸千人將！已刻印於榮耀證書！', 'crit');
+      }
+    }
     if (unlockedNextCh) {
       addLog(`🗺 已解鎖下一章【${unlockedNextCh.title}】！可於地圖左上「天下輿圖」切章前進！`, 'crit');
     }
@@ -7992,9 +8136,10 @@ function checkBattleOutcome() {
     state.activeNodeId = null;
     state.dualWaveIndex = 0;
     state.allOutCooldown = 0;
-  state.awakenCooldown = 0;
+    state.awakenCooldown = 0;
     lastClearedChapterNode = null;
     lastNewlyRecruitedAllies = [];
+    lastBattleHardSeals = null;
     lastBattleWasEasterEgg = Boolean(state.battleUsedEasterEgg || state.allies.some((a) => a.id === 'ouki'));
     BattleTutorial.onBattleEnded();
     if (state.battleContext === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
@@ -8286,8 +8431,40 @@ function showResultOverlay(isWin) {
     ? `<div class="result-mode-pill is-egg" style="grid-column:1 / -1;">👑 彩蛋模式（王騎助陣）｜彩蛋勝 ${eggWins}（標準勝 ${stdWins}）</div>`
     : `<div class="result-mode-pill" style="grid-column:1 / -1;">🏅 標準進度（純飛信隊）｜標準勝 ${stdWins}${eggWins > 0 ? `・彩蛋勝 ${eggWins}` : ''}</div>`;
 
+  const curLangRes = MuseCopy.getLang();
+  const hardSealStripHtml = (() => {
+    if (!isWin || !lastBattleHardSeals) return '';
+    const hs = lastBattleHardSeals;
+    const totalCh = CAMPAIGN_CHAPTERS.length;
+    const label = hs.manual && hs.flawless
+      ? (curLangRes === 'en'
+          ? `🏅 Grand General Twin Gold Seals! No-AUTO + Flawless (+${hs.prestigeXpBonus} EXP · Manual ${hs.manualCount}/${totalCh} · Flawless ${hs.flawlessCount}/${totalCh})`
+          : curLangRes === 'ja'
+            ? `🏅 千人将・双金印達成！手動＆無傷（+${hs.prestigeXpBonus} EXP・手動 ${hs.manualCount}/${totalCh}・無傷 ${hs.flawlessCount}/${totalCh}）`
+            : curLangRes === 'ko'
+              ? `🏅 천인장 쌍금인 달성! 수동+무손실 (+${hs.prestigeXpBonus} EXP · 수동 ${hs.manualCount}/${totalCh} · 무손실 ${hs.flawlessCount}/${totalCh})`
+              : `🏅 千人將雙金印達成！手操＋無傷（+${hs.prestigeXpBonus} EXP・手操 ${hs.manualCount}/${totalCh}・無傷 ${hs.flawlessCount}/${totalCh}）`)
+      : hs.manual
+        ? (curLangRes === 'en'
+            ? `🎖 Grand General Gold Seal: Manual (No-AUTO) · ${hs.manualCount}/${totalCh}`
+            : curLangRes === 'ja'
+              ? `🎖 千人将金印：手動制覇（AUTO不使用）· ${hs.manualCount}/${totalCh}`
+              : curLangRes === 'ko'
+                ? `🎖 천인장 금인: 수동 제패 (No-AUTO) · ${hs.manualCount}/${totalCh}`
+                : `🎖 千人將金印：手操制霸（無AUTO）・${hs.manualCount}/${totalCh}`)
+        : (curLangRes === 'en'
+            ? `👑 Grand General Gold Seal: Flawless (0 Casualties) · ${hs.flawlessCount}/${totalCh}`
+            : curLangRes === 'ja'
+              ? `👑 千人将金印：無傷制覇（全員生存）· ${hs.flawlessCount}/${totalCh}`
+              : curLangRes === 'ko'
+                ? `👑 천인장 금인: 무손실 제패 (전원 생존) · ${hs.flawlessCount}/${totalCh}`
+                : `👑 千人將金印：無傷制霸（零陣亡）・${hs.flawlessCount}/${totalCh}`);
+    return `<div class="result-mvp-strip" id="result-hard-seal-strip" style="grid-column:1 / -1;border-color:rgba(255,216,77,0.85);background:linear-gradient(90deg,rgba(128,28,16,0.55),rgba(160,112,18,0.42));color:#ffe98a;"><span>${label}</span></div>`;
+  })();
+
   DOM.resultStats.innerHTML = `
     ${modeBadgeHtml}
+    ${hardSealStripHtml}
     ${mvpStripHtml}
     <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
     <div><span class="result-stat-label">存活將士</span>${survivors}/${state.allies.length}</div>
@@ -8312,6 +8489,7 @@ function scheduleAutoTurn() {
     autoTurnTimer = null;
     if (sessionId !== state.sessionId) return;
     if (!v2Prefs.autoBattle || state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) return;
+    state.battleUsedAuto = true;
 
     // 提案 I：軍氣 100% 時優先發動羈絆連攜必殺技！
     if (typeof BondComboSystem !== 'undefined' && BondComboSystem.canCast()) {
@@ -9004,7 +9182,17 @@ async function runEnemyPhase(sessionId) {
       triggerUnitAnimation(enemy.id, 'is-healed', 320);
       spawnFloatingText(enemy.id, '🛡 結陣', 'morale-up');
       RetroSFX.formation();
-      addLog(`🛡 ${enemy.name} 依預告發動【結陣回防】（本回合減傷 20%・士氣 +8）！`, 'enemy');
+      if (v2Prefs.difficulty === 'hard' && (enemy.isBossUnit || enemy.isGeneral)) {
+        getLiving(state.enemies).forEach((e) => {
+          if (e.id !== enemy.id) {
+            adjustMorale(e, 5);
+            updateUnitRowDom(e);
+          }
+        });
+        addLog(`🛡 ${enemy.name} 依預告發動【結陣回防】並鼓舞友軍（減傷 20%・自身士氣 +8・友軍士氣 +5）！`, 'enemy');
+      } else {
+        addLog(`🛡 ${enemy.name} 依預告發動【結陣回防】（本回合減傷 20%・士氣 +8）！`, 'enemy');
+      }
       updateUnitRowDom(enemy);
       await sleep(getBattleDelay(GAME_CONFIG.stage.enemyActionDelayMs));
       continue;
@@ -9040,7 +9228,8 @@ async function runEnemyPhase(sessionId) {
         parryGrade = (pRes && pRes.grade) || 'skip';
       }
       if (isHeavyNow) {
-        await executeNormalAttack(enemy, target, { damageMult: 1.65, isHeavyCharge: true, parryGrade });
+        const heavyMult = v2Prefs.difficulty === 'hard' ? 1.80 : 1.65;
+        await executeNormalAttack(enemy, target, { damageMult: heavyMult, isHeavyCharge: true, parryGrade });
       } else {
         await executeNormalAttack(enemy, target, { parryGrade });
       }
@@ -9103,14 +9292,17 @@ function pickEnemyTarget(enemy, livingAllies, focusCounts = null, maxFocus = 2) 
 function endOfRoundCleanup() {
   const strat = GAME_CONFIG.strategist;
   const prevSp = state.sp;
-  const promoSpRegen = (state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs') ? 0 : (getPromotionBonus().spRegen || 0);
+  const isFixedRuleBattle = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs';
+  const promoSpRegen = isFixedRuleBattle ? 0 : (getPromotionBonus().spRegen || 0);
+  const endgameAura = isFixedRuleBattle ? null : getEndgameHiShinAura();
+  const endgameSpRegen = (endgameAura && endgameAura.spRegen) ? endgameAura.spRegen : 0;
   const dailyMod = getActiveDailyModifier();
   const dailySpRegen = (dailyMod && dailyMod.extraSpRegen) ? dailyMod.extraSpRegen : 0;
   const rushMod = getActiveRushModifiers();
   const rushSpRegen = rushMod.spRegen || 0;
   const terrainAura = getActiveTerrainAura();
   const terrainSpRegen = (terrainAura && terrainAura.spRegen) ? terrainAura.spRegen : 0;
-  state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound + promoSpRegen + dailySpRegen + rushSpRegen + terrainSpRegen);
+  state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound + promoSpRegen + endgameSpRegen + dailySpRegen + rushSpRegen + terrainSpRegen);
   const spGain = state.sp - prevSp;
 
   // 提案 G：不屈飛信神裝共鳴（回合末回血與加士氣）
@@ -9150,9 +9342,10 @@ function endOfRoundCleanup() {
   ensureValidLockedTarget();
   if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.planForRound();
 
-  // Ch.4–Ch.8 守將若仍在陣且原陣已被破，第 3 回合有機會重整布陣一次
+  // Ch.4–Ch.8 守將若仍在陣且原陣已被破，標準於第 3 回合、千人將於第 2 回合起可重整布陣一次
+  const redeployMinRound = v2Prefs.difficulty === 'hard' ? 2 : 3;
   if (
-    state.round === 3 &&
+    state.round >= redeployMinRound &&
     !state.enemyFormationId &&
     !state.enemyFormationRedeployed &&
     (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')

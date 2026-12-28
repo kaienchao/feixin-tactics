@@ -4061,6 +4061,63 @@ const CampHub = (() => {
           ? `비신대 계급: Lv.${rank.lv}/${maxLv} ${locRank}`
           : `飛信隊階級：Lv.${rank.lv}/${maxLv} ${locRank}`;
 
+    const aura = getEndgameHiShinAura(rank.lv);
+    const seals = normalizeHardSeals(v2Progress.hardSeals);
+    const totalCh = CAMPAIGN_CHAPTERS.length;
+    const auraTitle = aura
+      ? (aura.tier >= 2
+          ? (curLang === 'en'
+              ? '👑 Peerless Great General Aura (Lv.20 Active)'
+              : curLang === 'ja'
+                ? '👑 天下無双の大将軍オーラ（Lv.20 発動中）'
+                : curLang === 'ko'
+                  ? '👑 천하무쌍 대장군 오라 (Lv.20 발동 중)'
+                  : '👑 天下無雙大將軍光環（Lv.20 生效中）')
+          : (curLang === 'en'
+              ? '⚡ Hi Shin War God Aura (Lv.15 Active)'
+              : curLang === 'ja'
+                ? '⚡ 飛信軍神オーラ（Lv.15 発動中）'
+                : curLang === 'ko'
+                  ? '⚡ 비신 군신 오라 (Lv.15 발동 중)'
+                  : '⚡ 飛信軍神光環（Lv.15 生效中）'))
+      : (curLang === 'en'
+          ? '🔒 Endgame Hi Shin Auras (Lv.15 / Lv.20)'
+          : curLang === 'ja'
+            ? '🔒 終盤・飛信軍神オーラ（Lv.15／Lv.20 解放）'
+            : curLang === 'ko'
+              ? '🔒 종반 비신대 오라 (Lv.15 / Lv.20 해금)'
+              : '🔒 終盤飛信軍神光環（Lv.15／Lv.20 解鎖）');
+    const auraDesc = aura
+      ? (aura.tier >= 2
+          ? (curLang === 'en'
+              ? '+45% Start Gauge · +12 Morale · +6 SP/Turn · +18% Charge DMG · +1 Shield Break'
+              : curLang === 'ja'
+                ? '開幕軍気+45%・全軍士気+12・毎T SP+6・突撃+18%・突撃/金閃破盾+1'
+                : curLang === 'ko'
+                  ? '개막 군기+45% · 전군 사기+12 · 매턴 SP+6 · 돌격+18% · 돌격/금섬 파방+1'
+                  : '開局軍氣+45%・全軍士氣+12・每回合 SP+6・高士氣突擊+18%・突擊/金閃破盾+1')
+          : (curLang === 'en'
+              ? '+25% Start Gauge · +6 Morale · +3 SP/Turn · +10% Charge DMG (Lv.20 upgrades to Peerless)'
+              : curLang === 'ja'
+                ? '開幕軍気+25%・全軍士気+6・毎T SP+3・突撃+10%（Lv.20で天下無双へ進化）'
+                : curLang === 'ko'
+                  ? '개막 군기+25% · 전군 사기+6 · 매턴 SP+3 · 돌격+10% (Lv.20 천하무쌍 진화)'
+                  : '開局軍氣+25%・全軍士氣+6・每回合 SP+3・高士氣突擊+10%（Lv.20 晉升天下無雙）'))
+      : (curLang === 'en'
+          ? 'Lv.15 War God (+25% Gauge, +3 SP/T, +10% Charge) · Lv.20 Peerless (+45% Gauge, +6 SP/T, +1 Break)'
+          : curLang === 'ja'
+            ? 'Lv.15 飛信軍神（軍気+25%・SP+3・突撃+10%）｜Lv.20 天下無双（軍気+45%・SP+6・破盾+1）'
+            : curLang === 'ko'
+              ? 'Lv.15 비신 군신(군기+25%·SP+3·돌격+10%) | Lv.20 천하무쌍(군기+45%·SP+6·파방+1)'
+              : 'Lv.15 飛信軍神（軍氣+25%・SP+3・突擊+10%）｜Lv.20 天下無雙（軍氣+45%・SP+6・破盾+1）');
+    const sealsLine = curLang === 'en'
+      ? `🏅 Grand General Gold Seals · 🎖 Manual (No-AUTO) ${seals.manual.length}/${totalCh} · 👑 Flawless ${seals.flawless.length}/${totalCh}`
+      : curLang === 'ja'
+        ? `🏅 千人将金印 · 🎖 手動制覇（AUTOなし）${seals.manual.length}/${totalCh} · 👑 無傷制覇 ${seals.flawless.length}/${totalCh}`
+        : curLang === 'ko'
+          ? `🏅 천인장 금인 · 🎖 수동 제패(No-AUTO) ${seals.manual.length}/${totalCh} · 👑 무손실 제패 ${seals.flawless.length}/${totalCh}`
+          : `🏅 千人將金印｜🎖 手操制霸（無AUTO）${seals.manual.length}/${totalCh}・👑 無傷制霸 ${seals.flawless.length}/${totalCh}`;
+
     DOM.hubBody.innerHTML = `
       <div class="setting-row">
         <div>
@@ -4068,6 +4125,13 @@ const CampHub = (() => {
           <div class="setting-sub">${xpLine} · ${v34T.stdWins} ${stdStats.wins}${bonusStats.wins > 0 || v2Progress.usedEasterEgg ? ` · ${v34T.bonusWins} ${bonusStats.wins}` : ''} · ${v34T.relics} ${relics.foundCount}/${relics.totalCount}</div>
         </div>
         <button type="button" class="seg-btn is-active" id="btn-hub-share-card">${v34T.shareBtn}</button>
+      </div>
+      <div class="setting-row" id="hub-endgame-honors" style="border-color:${aura ? 'rgba(255,216,77,0.72)' : 'rgba(77,227,255,0.32)'};background:${aura ? 'linear-gradient(90deg,rgba(118,28,18,0.38),rgba(136,96,18,0.28))' : 'rgba(10,18,36,0.65)'};">
+        <div style="min-width:0;">
+          <div class="setting-label" style="color:${aura ? '#ffe885' : 'var(--accent-cyan)'};">${auraTitle}</div>
+          <div class="setting-sub">${auraDesc}</div>
+          <div class="setting-sub" style="color:#ffd84d;margin-top:3px;">${sealsLine}</div>
+        </div>
       </div>
       <div class="sticker-grid">
         ${V2_CONFIG.stickers.map((s) => {
@@ -6336,7 +6400,10 @@ const ShareCard = (() => {
     const eqTitle = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
     const tally = getCampaignDiffTally();
     const topBond = getTopHeroBond();
-    const isPrestige = tally.hasGrand;
+    const seals = normalizeHardSeals(v2Progress.hardSeals);
+    const endgameAura = getEndgameHiShinAura(rank.lv);
+    const hasHardSeals = seals.manual.length > 0 || seals.flawless.length > 0;
+    const isPrestige = tally.hasGrand || hasHardSeals;
 
     // 背景漸層與復古雙框（千人將制霸自動升級為流金赤焰榮耀框！）
     const bg = c.createLinearGradient(0, 0, W, H);
@@ -6407,29 +6474,46 @@ const ShareCard = (() => {
       c.textAlign = 'left';
     }
 
-    // 標題與軍階（明確呈現 Lv.X/20 上限）
+    // 標題與軍階（明確呈現 Lv.X/20 上限＋Lv.15/20 終盤光環角標）
+    const cardTitleText = curLang === 'en' ? 'FEIXIN TACTICS' : curLang === 'ja' ? '吞食戦国：飛信伝' : curLang === 'ko' ? '삼국전기: 비신전' : '吞食戰國：飛信傳';
     c.fillStyle = '#ffd84d';
     c.font = 'bold 28px "Noto Sans TC", monospace';
-    c.fillText('吞食戰國：飛信傳', 232, 74);
+    c.fillText(cardTitleText, 232, 74);
 
     c.fillStyle = isPrestige ? '#ffdf88' : '#4de3ff';
-    c.font = 'bold 15px "Noto Sans TC", monospace';
-    const subPrefix = eqTitle ? `【${eqTitle.name}】` : (curLang === 'en' ? 'War Record · ' : '飛信隊戰功證書・');
-    c.fillText(fitCanvasText(c, `${subPrefix}Lv.${rank.lv}/${maxLv} ${locRank}（${diff.label}）`, W - 260), 232, 104);
+    c.font = 'bold 12.5px "Noto Sans TC", monospace';
+    const subPrefix = eqTitle
+      ? (curLang === 'en' ? `[${eqTitle.name}] ` : `【${eqTitle.name}】`)
+      : (curLang === 'en' ? 'War Record · ' : curLang === 'ja' ? '飛信隊戦功証書・' : curLang === 'ko' ? '비신대 전공 증서 · ' : '飛信隊戰功證書・');
+    const auraShort = endgameAura
+      ? (endgameAura.tier >= 2
+          ? (curLang === 'en' ? ' · 👑MAX' : curLang === 'ja' ? '・👑無双' : curLang === 'ko' ? ' · 👑무쌍' : '・👑無雙')
+          : (curLang === 'en' ? ' · ⚡AURA' : curLang === 'ja' ? '・⚡軍神' : curLang === 'ko' ? ' · ⚡군신' : '・⚡軍神'))
+      : '';
+    const diffLabelCard = curLang === 'en'
+      ? (v2Prefs.difficulty === 'hard' ? 'Grand' : v2Prefs.difficulty === 'kid' ? 'Novice' : 'Std')
+      : diff.label;
+    c.fillText(fitCanvasText(c, `${subPrefix}Lv.${rank.lv}/${maxLv} ${locRank} (${diffLabelCard})${auraShort}`, W - 252), 232, 104);
 
-    // v33 戰績數據格子（三軌制霸＋最深羈絆搭檔＋暗寶／勝場＋貼紙／軍功）
-    const lblTrack = curLang === 'en' ? '3-Track Clears' : curLang === 'ja' ? '三軌制覇進捗' : curLang === 'ko' ? '3트랙 제패' : '三軌制霸進度';
+    // v35 戰績數據格子（三軌制霸＋千人將金印＋最深羈絆搭檔＋暗寶／勝場＋貼紙／軍功）
+    const lblTrack = hasHardSeals
+      ? (curLang === 'en' ? '3-Track · Gold Seals' : curLang === 'ja' ? '三軌制覇・金印' : curLang === 'ko' ? '3트랙 · 금인' : '三軌制霸・千人將金印')
+      : (curLang === 'en' ? '3-Track Clears' : curLang === 'ja' ? '三軌制覇進捗' : curLang === 'ko' ? '3트랙 제패' : '三軌制霸進度');
     const lblBond = curLang === 'en' ? 'Top Hero Bond' : curLang === 'ja' ? '最深の武将絆' : curLang === 'ko' ? '최고 무장 유대' : '飛信最深羈絆';
     const lblRelic = curLang === 'en' ? 'Relics & Wins' : curLang === 'ja' ? '秘宝 / 勝利数' : curLang === 'ko' ? '비보 / 승수' : '暗寶 / 標準勝';
     const lblXp = curLang === 'en' ? 'Badges / EXP' : curLang === 'ja' ? '勲章 / 軍功' : curLang === 'ko' ? '훈장 / 군공' : '貼紙 / 軍功';
     const bondVal = topBond
       ? `${topBond.icon}${topBond.name.split('（')[0].split('(')[0].trim()} ${topBond.isMax ? 'MAX' : `Lv.${topBond.lv}`}`
-      : '⚔ 飛信雙璧 Lv.0';
+      : (curLang === 'en' ? '⚔ Hi Shin Twin Lv.0' : '⚔ 飛信雙璧 Lv.0');
     const eggMark = (bonusStats.wins > 0 || v2Progress.usedEasterEgg) ? ` (+${bonusStats.wins}★)` : '';
+    const sealBadge = hasHardSeals
+      ? (curLang === 'en' ? ` 🏅M${seals.manual.length}F${seals.flawless.length}` : curLang === 'ja' ? ` 🏅手${seals.manual.length}無${seals.flawless.length}` : curLang === 'ko' ? ` 🏅수${seals.manual.length}무${seals.flawless.length}` : ` 🏅手${seals.manual.length}無${seals.flawless.length}`)
+      : '';
+    const winUnit = curLang === 'en' ? 'W' : curLang === 'ko' ? '승' : '勝';
     const stats = [
-      [lblTrack, `🌱${tally.kid} ★${tally.normal} 👑${tally.hard} /${tally.total}`],
+      [lblTrack, hasHardSeals ? `🌱${tally.kid}★${tally.normal}👑${tally.hard}/${tally.total}${sealBadge}` : `🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}`],
       [lblBond, bondVal],
-      [lblRelic, `${relics.foundCount}/${relics.totalCount}・${stdStats.wins}勝${eggMark}`],
+      [lblRelic, `${relics.foundCount}/${relics.totalCount}・${stdStats.wins}${winUnit}${eggMark}`],
       [lblXp, `${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}・${v2Progress.xp}XP`]
     ];
     stats.forEach(([lbl, val], i) => {
@@ -6446,8 +6530,8 @@ const ShareCard = (() => {
       c.font = '11px "Noto Sans TC", monospace';
       c.fillText(lbl, sx + 10, sy + 16);
       c.fillStyle = i === 0 ? (isPrestige ? '#ffe066' : '#4de3ff') : i === 1 ? '#8affc1' : '#ffd84d';
-      c.font = 'bold 14px Consolas, "Noto Sans TC", monospace';
-      c.fillText(fitCanvasText(c, val, 152), sx + 10, sy + 36);
+      c.font = (i === 0 && hasHardSeals) ? 'bold 12.5px Consolas, "Noto Sans TC", monospace' : 'bold 14px Consolas, "Noto Sans TC", monospace';
+      c.fillText(fitCanvasText(c, val, 154), sx + 9, sy + 36);
     });
 
     // 右上角 Muse-2 多語短標語膠囊（超長自動截斷）
@@ -6471,9 +6555,10 @@ const ShareCard = (() => {
     c.font = 'bold 15px "Noto Sans TC", monospace';
     const icons = V2_CONFIG.stickers.map((s) => (v2Progress.stickers.includes(s.id) ? s.icon : '▫')).join('  ');
     const mvpBadgeStr = state.lastBattleMvp && state.lastBattleMvp.name
-      ? `  ｜  🏆MVP:${state.lastBattleMvp.name}`
+      ? `  ｜  🏆MVP:${curLang === 'en' ? replaceV34Entities(state.lastBattleMvp.name, 'en') : state.lastBattleMvp.name}`
       : '';
-    c.fillText(fitCanvasText(c, `勳章：${icons}${mvpBadgeStr}`, W - 72), 36, 266);
+    const badgePrefix = curLang === 'en' ? 'Badges: ' : curLang === 'ja' ? '勲章：' : curLang === 'ko' ? '훈장: ' : '勳章：';
+    c.fillText(fitCanvasText(c, `${badgePrefix}${icons}${mvpBadgeStr}`, W - 72), 36, 266);
 
     const ch8Cleared = CampaignEngine.getProgress('ch8').cleared;
     const safeOutcome = (v2Progress.lastBattleOutcome === 'unify_realm' && !ch8Cleared)
@@ -6489,7 +6574,8 @@ const ShareCard = (() => {
 
     c.fillStyle = '#8b99b5';
     c.font = '12px Consolas, monospace';
-    c.fillText(`FC 密碼：${encodeRetroPassword()}`, 36, 330);
+    const pwPrefix = curLang === 'en' ? 'FC Code: ' : curLang === 'ja' ? 'FCパス：' : curLang === 'ko' ? 'FC 코드: ' : 'FC 密碼：';
+    c.fillText(`${pwPrefix}${encodeRetroPassword()}`, 36, 330);
     c.fillStyle = 'rgba(77, 227, 255, 0.72)';
     c.font = '11px Consolas, monospace';
     c.fillText('kaienchao.github.io/feixin-tactics', 392, 330);
@@ -6535,7 +6621,8 @@ const ShareCard = (() => {
     if (DOM.shareCardTagline) {
       if (activeMode === 'highlight') {
         const s = state.lastBattleSummary || buildFallbackBattleSummary();
-        DOM.shareCardTagline.textContent = `${v23T.highlightTitle}｜${v23T.mvpLabel}${s.mvp ? s.mvp.name : '信'} (R.${s.rounds})`;
+        const mvpNameDisp = lang === 'en' ? replaceV34Entities(s.mvp ? s.mvp.name : '信', 'en') : (s.mvp ? s.mvp.name : '信');
+        DOM.shareCardTagline.textContent = `${v23T.highlightTitle}｜${v23T.mvpLabel}${mvpNameDisp} (R.${s.rounds})`;
       } else if (activeMode === 'boss_rush') {
         const bestW = (v2Progress.bossRush && v2Progress.bossRush.bestStreak) || 0;
         DOM.shareCardTagline.textContent = `${getDeepText().rushCertTitle}｜BEST W.${bestW}`;
@@ -6584,22 +6671,48 @@ const ShareCard = (() => {
         return DailyTrialEngine.buildWordleShareText(dailyLast);
       }
     }
+    const lang = MuseCopy.getLang();
     const rank = getCurrentRank();
     const maxLv = getMaxLevel();
+    const locRank = getLocRankTitle(rank.lv, rank.title, lang);
     const badge = MuseCopy.getHeaderBadge();
     const mainCopy = MuseCopy.getShareCopy();
     const relics = getRelicBonuses();
     const tally = getCampaignDiffTally();
     const topBond = getTopHeroBond();
+    const seals = normalizeHardSeals(v2Progress.hardSeals);
+    const endgameAura = getEndgameHiShinAura(rank.lv);
     const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins };
     const bonusStats = v2Progress.bonusStats || { wins: 0 };
-    const eggPart = (bonusStats.wins > 0 || v2Progress.usedEasterEgg) ? `｜彩蛋勝 ${bonusStats.wins}` : '';
+    const hasHardSeals = seals.manual.length > 0 || seals.flawless.length > 0;
+    const sealPart = hasHardSeals
+      ? (lang === 'en'
+          ? ` | 🏅No-AUTO ${seals.manual.length} · Flawless ${seals.flawless.length}`
+          : lang === 'ja'
+            ? `｜🏅手動${seals.manual.length}・無傷${seals.flawless.length}`
+            : lang === 'ko'
+              ? ` | 🏅수동${seals.manual.length}·무손실${seals.flawless.length}`
+              : `｜🏅手操${seals.manual.length}・無傷${seals.flawless.length}`)
+      : '';
+    const auraPart = endgameAura
+      ? (endgameAura.tier >= 2
+          ? (lang === 'en' ? ' | 👑Lv.20 Peerless' : lang === 'ja' ? '｜👑Lv.20天下無双' : lang === 'ko' ? ' | 👑Lv.20천하무쌍' : '｜👑Lv.20天下無雙')
+          : (lang === 'en' ? ' | ⚡Lv.15 War God' : lang === 'ja' ? '｜⚡Lv.15飛信軍神' : lang === 'ko' ? ' | ⚡Lv.15군신' : '｜⚡Lv.15飛信軍神'))
+      : '';
+    const eggPart = (bonusStats.wins > 0 || v2Progress.usedEasterEgg)
+      ? (lang === 'en' ? ` | Bonus ${bonusStats.wins}` : `｜彩蛋勝 ${bonusStats.wins}`)
+      : '';
     const bondPart = topBond && topBond.pts > 0 ? `｜💞${topBond.icon}${topBond.name.split('（')[0].split('(')[0].trim()} ${topBond.isMax ? 'MAX' : `Lv.${topBond.lv}`}` : '';
     const resultLine = v2Progress.lastBattleOutcome
       ? `\n${MuseCopy.getBattleResult(v2Progress.lastBattleOutcome)}`
       : '';
+    if (lang === 'en') {
+      return `⚔ [${badge}] ${mainCopy}${resultLine}\n` +
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | Wins ${stdStats.wins}${eggPart} | Relics ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroPassword()}\n` +
+        `👉 https://kaienchao.github.io/feixin-tactics/`;
+    }
     return `⚔【${badge}】${mainCopy}${resultLine}\n` +
-      `Lv.${rank.lv}/${maxLv} ${rank.title}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroPassword()}\n` +
+      `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroPassword()}\n` +
       `👉 https://kaienchao.github.io/feixin-tactics/`;
   }
 
@@ -6750,7 +6863,13 @@ const ShareCard = (() => {
     syncCopyUi,
     copyTextSafe,
     getMode: () => activeMode,
-    getCertSummary: () => ({ tally: getCampaignDiffTally(), topBond: getTopHeroBond(), maxLv: getMaxLevel() })
+    getCertSummary: () => ({
+      tally: getCampaignDiffTally(),
+      topBond: getTopHeroBond(),
+      maxLv: getMaxLevel(),
+      hardSeals: normalizeHardSeals(v2Progress.hardSeals),
+      endgameAura: getEndgameHiShinAura()
+    })
   };
 })();
 window[GAME_CONFIG.namespace].ShareCard = ShareCard;
@@ -9775,6 +9894,7 @@ if (DOM.btnAutoToggle) {
   DOM.btnAutoToggle.addEventListener('click', () => {
     RetroSFX.click();
     v2Prefs.autoBattle = !v2Prefs.autoBattle;
+    if (v2Prefs.autoBattle && state.gamePhase === 'battle') state.battleUsedAuto = true;
     saveV2Prefs();
     applyV2VisualPrefs();
     if (v2Prefs.autoBattle) scheduleAutoTurn();

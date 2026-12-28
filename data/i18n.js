@@ -3695,6 +3695,11 @@ function localizeGameLine(rawText, lang) {
       en: `💫 ${m[1]}'s charge was broken—stunned this turn!`,
       ko: `💫 ${m[1]}의 차지가 차단되어 이번 턴 행동 불가!`
     })],
+    [/^🛡 (.+?) 依預告發動【結陣回防】並鼓舞友軍.*$/, (m) => ({
+      ja: `🛡 ${m[1]}が【結陣防御】を実行（被ダメ-20%・自身士気+8・敵軍全員士気+5）！`,
+      en: `🛡 ${m[1]} executes Grand [Fortify] (-20% dmg, +8 Morale & rallies all enemies +5 Morale)!`,
+      ko: `🛡 ${m[1]} 【결진 방어】 발동 (피해-20%·자신 사기+8·적군 전체 사기+5 고무)!`
+    })],
     [/^🛡 (.+?) 依預告發動【結陣回防】.*$/, (m) => ({
       ja: `🛡 ${m[1]}が【結陣防御】を実行（被ダメ-20%・士気+8）！`,
       en: `🛡 ${m[1]} executes [Fortify] (-20% dmg taken, +8 Morale)!`,
@@ -3804,7 +3809,32 @@ function localizeGameLine(rawText, lang) {
       ja: `🏆 ${m[1]}！【${m[2]}】撃破（EXP +${m[3]}）！`,
       en: `🏆 Victory! Cleared [${m[2]}] (+${m[3]} EXP)!`,
       ko: `🏆 ${m[1]}! 【${m[2]}】 격파 (군공 +${m[3]})!`
-    })]
+    })],
+    [/^👑【天下無雙大將軍光環】.*$/, {
+      ja: '👑【天下無双の大将軍オーラ】(Lv.20)：開幕軍気+45%・全軍士気+12・毎T SP+6・突撃+18%＆破盾+1！',
+      en: '👑 [Peerless Great General Aura] (Lv.20): +45% Gauge, +12 Morale, +6 SP/turn, +18% Charge & +1 Shield Break!',
+      ko: '👑 【천하무쌍 대장군 오라】(Lv.20): 개막 군기+45%·사기+12·매턴 SP+6·돌격+18%·파방+1!'
+    }],
+    [/^⚡【飛信軍神光環】.*$/, {
+      ja: '⚡【飛信軍神オーラ】(Lv.15)：開幕軍気+25%・全軍士気+6・毎T SP+3・突撃+10%！',
+      en: '⚡ [Hi Shin War God Aura] (Lv.15): +25% Gauge, +6 Morale, +3 SP/turn & +10% Charge dmg!',
+      ko: '⚡ 【비신 군신 오라】(Lv.15): 개막 군기+25%·사기+6·매턴 SP+3·돌격+10%!'
+    }],
+    [/^🏅【千人將雙金印】.*$/, {
+      ja: '🏅【千人将・双金印】手操＆無傷制覇を達成！特別軍功 +20% ＆ 栄誉証書に刻印！',
+      en: '🏅 [Grand General Twin Gold Seals!] Manual (No-AUTO) + Flawless victory! +20% Prestige EXP!',
+      ko: '🏅 【천인장 쌍금인】 수동(No-AUTO) & 무손실 제패 달성! 특별 군공 +20% & 증서 각인!'
+    }],
+    [/^🎖【千人將金印：手操制霸】.*$/, {
+      ja: '🎖【千人将金印・手動制覇】AUTO不使用で千人将を制覇！栄誉証書に刻印！',
+      en: '🎖 [Grand General Gold Seal: Manual] Cleared Grand General without AUTO! Etched on Certificate!',
+      ko: '🎖 【천인장 금인: 수동 제패】 AUTO 없이 천인장 제패! 영예 증서에 각인!'
+    }],
+    [/^👑【千人將金印：無傷制霸】.*$/, {
+      ja: '👑【千人将金印・無傷制覇】全員生存で千人将を制覇！栄誉証書に刻印！',
+      en: '👑 [Grand General Gold Seal: Flawless] All allies survived on Grand General! Etched on Certificate!',
+      ko: '👑 【천인장 금인: 무손실 제패】 전원 생존으로 천인장 제패! 영예 증서에 각인!'
+    }]
   ];
 
   for (let i = 0; i < rules.length; i += 1) {
@@ -3824,6 +3854,7 @@ function localizeGameLine(rawText, lang) {
     ja: [
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
       ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['固守減傷', '固守減傷'],
+      ['👑無雙突擊+18%', '👑無双突撃+18%'], ['⚡軍神突擊+10%', '⚡軍神突撃+10%'], ['💢蓄力斬×1.8', '💢千人将強斬×1.8'],
       ['火勢增強', '火勢増強'], ['雨勢減弱', '雨勢減弱'], ['強風助燃', '強風助燃'], ['霧中失準', '霧中減衰'],
       ['已行動減半', '行動済半減'], ['連攜增傷', '連携増強'], ['白馬陣二連', '白馬二連'],
       ['主將陣亡潰散+50%', '大将討死・潰散+50%'], ['剩 ', '残'], [' 段', '段']
@@ -3831,7 +3862,10 @@ function localizeGameLine(rawText, lang) {
     en: [
       ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
       ['破盾！', 'Shield Break!'], ['護盾-60%', 'Shield -60%'], ['護盾-50%', 'Shield -50%'],
+      ['👑無雙突擊+18%', '👑Peerless +18%'], ['⚡軍神突擊+10%', '⚡War God +10%'], ['💢蓄力斬×1.8', '💢Grand Charge ×1.8'],
+      ['💢蓄力斬×1.65', '💢Charge ×1.65'],
       ['固守減傷-55%', 'Guard -55%'], ['固守減傷', 'Guard'], ['結陣回防-20%', 'Fortify -20%'],
+      ['前排+', 'Front +'], ['後排+', 'Back +'], ['高地+', 'Hills +'], ['破盾一擊', 'Shield Break'], ['→碎裂', '→Shattered'],
       ['暴擊', 'CRIT'], ['突擊', 'CHARGE'], ['夾擊', 'FLANK'], ['破防', 'BREAK'], ['弱點', 'WEAK'],
       ['火勢增強', 'Fire Boost'], ['雨勢減弱', 'Rain Dampened'], ['強風助燃', 'Gale Boost'], ['霧中失準', 'Fog Grazing'],
       ['已行動減半', 'Acted 50%'], ['連攜增傷', 'Bond Boost'], ['白馬陣二連', 'White Horse 2x'],
@@ -3842,6 +3876,7 @@ function localizeGameLine(rawText, lang) {
     ko: [
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
       ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['固守減傷', '고수 감경'],
+      ['👑無雙突擊+18%', '👑무쌍 돌격+18%'], ['⚡軍神突擊+10%', '⚡군신 돌격+10%'], ['💢蓄力斬×1.8', '💢천인장 강격×1.8'],
       ['暴擊', '치명'], ['突擊', '돌격'], ['夾擊', '협공'], ['破防', '파방'],
       ['火勢增強', '화세 강화'], ['雨勢減弱', '우천 약화'], ['強風助燃', '강풍 화력↑'], ['霧中失準', '안개 명중↓'],
       ['已行動減半', '행동완료 반감'], ['白馬陣二連', '백마진 2연격'],
@@ -3860,6 +3895,8 @@ function localizeGameLine(rawText, lang) {
   if (l === 'en' && /[\u4e00-\u9fff]/.test(t)) {
     const fallbackPairs = [
       ['血戰狂怒！', 'Blood Fury! '], ['激昂護盾展開', 'Enraged Shield raised'],
+      ['主力崩潰！', ' HQ collapsed! '], ['已討伐演練', 'Practice Rematch'], ['制霸', ' Clear'],
+      ['隘口', ' Pass '], ['初陣', ' First Clash'], ['高地', 'Hills'],
       ['地形光環', 'Terrain Aura'], ['生效', 'Active'], ['傷害', ' dmg'],
       ['軍功', 'EXP'], ['士氣', 'Morale'], ['兵力', 'HP'], ['全軍', 'All Allies'],
       ['我方', 'Allies'], ['敵方', 'Enemies'], ['回復', 'Recovers'], ['提升', 'Boosts'],

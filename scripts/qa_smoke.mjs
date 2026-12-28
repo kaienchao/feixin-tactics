@@ -184,6 +184,8 @@ if (!exists('index.html')) {
     ['audio.js', /map_march:\s*\{/, 'Ch.4-8 map_march exploration BGM present'],
     ['js/engine.js', /isChapterUnlocked/, 'Sequential unlock gate present'],
     ['js/engine.js', /calcOverlevelXpFactor/, 'Anti-overleveling XP decay present'],
+    ['js/engine.js', /function getEndgameHiShinAura/, 'Lv.15/20 endgame Hi Shin aura present'],
+    ['js/engine.js', /function normalizeHardSeals/, 'Grand General Gold Seals persistence present'],
     ['js/engine.js', /const AllyBondRelations\s*=/, 'AllyBondRelations system present'],
     ['js/world.js', /const MapExplorer\s*=/, 'MapExplorer present'],
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
