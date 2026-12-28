@@ -63,11 +63,17 @@
         <div class="title-march-strip" id="title-march-strip">
           <canvas id="title-march-canvas" aria-hidden="true"></canvas>
           <span class="title-march-tag" id="title-march-tag">⚔ 飛信五將行軍中</span>
-          <div class="title-lang-bar" id="title-lang-bar" role="group" aria-label="Language / 語言切換">
-            <button type="button" class="title-lang-btn is-active" data-lang="zh" title="繁體中文">中</button>
-            <button type="button" class="title-lang-btn" data-lang="ja" title="日本語">日</button>
-            <button type="button" class="title-lang-btn" data-lang="en" title="English">EN</button>
-            <button type="button" class="title-lang-btn" data-lang="ko" title="한국어">한</button>
+          <div class="title-top-controls">
+            <div class="title-audio-group" role="group" aria-label="音效開關與音量面板">
+              <button type="button" class="title-audio-btn" id="btn-title-sfx" title="切換靜音／啟用音效">音</button>
+              <button type="button" class="title-audio-btn is-mixer" id="btn-title-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="開啟音量與深夜耳機面板" aria-label="開啟音量與深夜耳機面板">▾</button>
+            </div>
+            <div class="title-lang-bar" id="title-lang-bar" role="group" aria-label="Language / 語言切換">
+              <button type="button" class="title-lang-btn is-active" data-lang="zh" title="繁體中文">中</button>
+              <button type="button" class="title-lang-btn" data-lang="ja" title="日本語">日</button>
+              <button type="button" class="title-lang-btn" data-lang="en" title="English">EN</button>
+              <button type="button" class="title-lang-btn" data-lang="ko" title="한국어">한</button>
+            </div>
           </div>
         </div>
 
@@ -147,7 +153,10 @@
         <div class="map-hud-right">
           <button type="button" class="hud-icon-btn is-battle-switch" id="btn-map-to-battle" title="切換至戰局畫面">戰局</button>
           <button type="button" class="hud-icon-btn is-hub-btn" id="btn-map-hub" title="武將圖鑑、貼紙與軍營設定">營</button>
-          <button type="button" class="hud-icon-btn" id="btn-map-sfx" title="切換靜音／啟用音效">音</button>
+          <div class="hud-audio-group">
+            <button type="button" class="hud-icon-btn" id="btn-map-sfx" title="切換靜音／啟用音效">音</button>
+            <button type="button" class="hud-icon-btn hud-mixer-btn" id="btn-map-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="調整 BGM／SFX 雙音量與深夜耳機模式" aria-label="調整 BGM 與 SFX 雙音量與深夜耳機模式">▾</button>
+          </div>
           <button type="button" class="hud-icon-btn" id="btn-map-title" title="返回標題畫面">標題</button>
         </div>
       </header>
@@ -229,31 +238,6 @@
           <div class="hud-audio-group">
             <button type="button" class="hud-icon-btn" id="btn-sfx-toggle" title="切換靜音／啟用音效">音</button>
             <button type="button" class="hud-icon-btn hud-mixer-btn" id="btn-audio-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="調整 BGM／SFX 雙音量與深夜耳機模式" aria-label="調整 BGM 與 SFX 雙音量與深夜耳機模式">▾</button>
-            <div id="audio-mixer-popover" popover="auto" class="audio-mixer-popover retro-box" aria-label="音量分級調整">
-              <div class="audio-mixer-head">
-                <span class="audio-mixer-title">音量分級</span>
-                <span class="audio-mixer-state" id="audio-mixer-state">啟用</span>
-              </div>
-              <label class="audio-slider-row" for="slider-bgm-vol">
-                <span class="audio-slider-label">BGM</span>
-                <input type="range" class="audio-slider-input" id="slider-bgm-vol" min="0" max="100" step="1" value="65" aria-label="背景戰鼓 BGM 音量">
-                <span class="audio-slider-val" id="val-bgm-vol">65%</span>
-              </label>
-              <label class="audio-slider-row" for="slider-sfx-vol">
-                <span class="audio-slider-label">SFX</span>
-                <input type="range" class="audio-slider-input is-sfx" id="slider-sfx-vol" min="0" max="100" step="1" value="85" aria-label="打擊與介面 SFX 音量">
-                <span class="audio-slider-val" id="val-sfx-vol">85%</span>
-              </label>
-              <div class="audio-profile-row" role="group" aria-label="音效輸出預設">
-                <button type="button" class="audio-profile-btn is-active" id="btn-audio-profile-std" data-audio-profile="standard">標準音場</button>
-                <button type="button" class="audio-profile-btn is-night" id="btn-audio-profile-night" data-audio-profile="night">🌙 深夜耳機</button>
-              </div>
-              <div class="audio-voice-row">
-                <span class="audio-slider-label" style="width:auto;">🗣 語音播報</span>
-                <button type="button" class="audio-profile-btn" id="btn-audio-voice" aria-pressed="false" style="flex:0 0 auto;padding:2px 8px;">關</button>
-              </div>
-              <div class="audio-mixer-foot" id="audio-mixer-foot">4層：底鼓/Drone・軍鼓/號角・打擊・讓位</div>
-            </div>
           </div>
           <button type="button" class="hud-icon-btn" id="btn-quick-restart" title="重新開局">重開</button>
         </div>
@@ -765,6 +749,33 @@
         <div class="puzzle-status" id="puzzle-status" role="status" aria-live="polite">請依序按下 4 道兵符方向！</div>
       </div>
     </dialog>
+
+    <!-- 全站共用音量彈出面板（Top Layer Popover，標題／地圖／戰鬥三處按鈕共錨，不撐高頂列） -->
+    <div id="audio-mixer-popover" popover="auto" class="audio-mixer-popover retro-box" aria-label="音量分級調整">
+      <div class="audio-mixer-head">
+        <span class="audio-mixer-title">音量分級</span>
+        <button type="button" class="audio-mixer-state" id="audio-mixer-state" title="點擊切換靜音／啟用音效">啟用</button>
+      </div>
+      <label class="audio-slider-row" for="slider-bgm-vol">
+        <span class="audio-slider-label">BGM</span>
+        <input type="range" class="audio-slider-input" id="slider-bgm-vol" min="0" max="100" step="1" value="65" aria-label="背景戰鼓 BGM 音量">
+        <span class="audio-slider-val" id="val-bgm-vol">65%</span>
+      </label>
+      <label class="audio-slider-row" for="slider-sfx-vol">
+        <span class="audio-slider-label">SFX</span>
+        <input type="range" class="audio-slider-input is-sfx" id="slider-sfx-vol" min="0" max="100" step="1" value="85" aria-label="打擊與介面 SFX 音量">
+        <span class="audio-slider-val" id="val-sfx-vol">85%</span>
+      </label>
+      <div class="audio-profile-row" role="group" aria-label="音效輸出預設">
+        <button type="button" class="audio-profile-btn is-active" id="btn-audio-profile-std" data-audio-profile="standard">標準音場</button>
+        <button type="button" class="audio-profile-btn is-night" id="btn-audio-profile-night" data-audio-profile="night">🌙 深夜耳機</button>
+      </div>
+      <div class="audio-voice-row">
+        <span class="audio-slider-label" style="width:auto;">🗣 語音播報</span>
+        <button type="button" class="audio-profile-btn" id="btn-audio-voice" aria-pressed="false" style="flex:0 0 auto;padding:2px 8px;">關</button>
+      </div>
+      <div class="audio-mixer-foot" id="audio-mixer-foot">4層：底鼓/Drone・軍鼓/號角・打擊・讓位</div>
+    </div>
 
     <!-- 效能監測浮標（?debug=1 或於設定開啟） -->
     <div id="perf-hud" class="hidden" aria-hidden="true">FPS --</div>

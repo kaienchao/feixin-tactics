@@ -3834,7 +3834,12 @@ function localizeGameLine(rawText, lang) {
       ja: '👑【千人将金印・無傷制覇】全員生存で千人将を制覇！栄誉証書に刻印！',
       en: '👑 [Grand General Gold Seal: Flawless] All allies survived on Grand General! Etched on Certificate!',
       ko: '👑 【천인장 금인: 무손실 제패】 전원 생존으로 천인장 제패! 영예 증서에 각인!'
-    }]
+    }],
+    [/^⚔【千人將精銳補齊】敵軍感應飛信隊 Lv\.(\d+) 威壓，精銳集結（兵力 ×([\d.]+)・武力 \+(\d+)(・守將護盾 \+1)?）！$/, (m) => ({
+      ja: `⚔【千人将・精鋭補完】Lv.${m[1]}飛信隊に対抗し敵精鋭が集結（兵力 ×${m[2]}・武力 +${m[3]}${m[4] ? '・守将護盾 +1' : ''}）！`,
+      en: `⚔ [Grand General Scaling] Enemies reinforce against Lv.${m[1]} Hi Shin Unit (HP ×${m[2]} · STR +${m[3]}${m[4] ? ' · Boss Shield +1' : ''})!`,
+      ko: `⚔ 【천인장 정예 보정】 Lv.${m[1]} 비신대에 맞서 적 정예 집결 (병력 ×${m[2]} · 무력 +${m[3]}${m[4] ? ' · 수장 보호막 +1' : ''})!`
+    })]
   ];
 
   for (let i = 0; i < rules.length; i += 1) {

@@ -1601,6 +1601,9 @@ const DOM = {
   btnBattleSwUpdate: document.getElementById('btn-battle-sw-update'),
   btnToMap: document.getElementById('btn-to-map'),
   btnBattleHub: document.getElementById('btn-battle-hub'),
+  btnTitleSfx: document.getElementById('btn-title-sfx'),
+  btnTitleMixer: document.getElementById('btn-title-mixer'),
+  btnMapMixer: document.getElementById('btn-map-mixer'),
   btnSfxToggle: document.getElementById('btn-sfx-toggle'),
   btnAudioMixer: document.getElementById('btn-audio-mixer'),
   audioMixerPopover: document.getElementById('audio-mixer-popover'),
@@ -2572,10 +2575,39 @@ function getCurrentRank() {
   v2Progress.level = current.lv;
   return current;
 }
+function getHardAdaptiveScale(chOrderInput = null, lvInput = null) {
+  const recLv = Math.max(1, Number(chOrderInput) || (CampaignEngine.getActiveChapter()?.order) || 1);
+  const playerLv = (lvInput !== null && lvInput !== undefined && Number.isFinite(Number(lvInput)))
+    ? Number(lvInput)
+    : getCurrentRank().lv;
+  const isHard = v2Prefs.difficulty === 'hard';
+  if (!isHard || playerLv <= recLv) {
+    return { active: false, recLv, playerLv, lvGap: 0, hpMult: 1, strBonus: 0, bossExtraShield: 0 };
+  }
+  const lvGap = Math.min(12, playerLv - recLv);
+  const hpMult = Number((1 + lvGap * 0.085).toFixed(2));
+  const strBonus = Math.round(lvGap * 2.2);
+  const bossExtraShield = lvGap >= 6 ? 1 : 0;
+  return { active: true, recLv, playerLv, lvGap, hpMult, strBonus, bossExtraShield };
+}
+
+function applyHardAdaptiveScaleToEnemies(enemies, chOrderInput = null) {
+  const scale = getHardAdaptiveScale(chOrderInput);
+  if (!scale.active || !Array.isArray(enemies)) return scale;
+  enemies.forEach((e) => {
+    if (!e) return;
+    e.maxHp = Math.max(e.maxHp, Math.round((e.maxHp * scale.hpMult) / 10) * 10);
+    e.hp = e.maxHp;
+    e.str = Math.round((e.str || 60) + scale.strBonus);
+  });
+  return scale;
+}
+
 window[GAME_CONFIG.namespace].getMaxLevel = getMaxLevel;
 window[GAME_CONFIG.namespace].calcOverlevelXpFactor = calcOverlevelXpFactor;
 window[GAME_CONFIG.namespace].getCurrentRank = getCurrentRank;
 window[GAME_CONFIG.namespace].getEndgameHiShinAura = getEndgameHiShinAura;
+window[GAME_CONFIG.namespace].getHardAdaptiveScale = getHardAdaptiveScale;
 let lastBattleHardSeals = null;
 
 function getBattleDelay(ms) {
@@ -4428,6 +4460,9 @@ function startEncounterBattle(options = {}) {
   state.allies.forEach((u) => { if (u) u.isGuarding = false; });
   ensureUnitLinePositions(state.allies);
   state.enemies = enemies;
+  const hardAdaptive = !isIsolated
+    ? applyHardAdaptiveScaleToEnemies(state.enemies, activeChForForm ? activeChForForm.order : 1)
+    : { active: false };
   ensureUnitLinePositions(state.enemies);
   initBossShieldOnEnemies(state.enemies);
   if (isBossRush && typeof BossRushEngine !== 'undefined') {
@@ -4494,6 +4529,9 @@ function startEncounterBattle(options = {}) {
   const startAura = getActiveTerrainAura();
   const startWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : null;
   addLog(introLog || `遭遇【${title}】（${isTravelerSpar ? '友軍切磋・主線兵力無損' : isSquadVs ? `好友切磋碼 ${squadChallengeCode || ''}` : isBossRush ? '無盡名將車輪戰' : (isDaily ? '公平標準賽 Lv.5' : `${diff.label}難度`)}）！點敵軍列鎖定目標，點我方列可調前／後排。`, isCritIntro ? 'crit' : 'sys');
+  if (hardAdaptive && hardAdaptive.active) {
+    addLog(`⚔【千人將精銳補齊】敵軍感應飛信隊 Lv.${hardAdaptive.playerLv} 威壓，精銳集結（兵力 ×${hardAdaptive.hpMult.toFixed(2)}・武力 +${hardAdaptive.strBonus}${hardAdaptive.bossExtraShield ? '・守將護盾 +1' : ''}）！`, 'enemy');
+  }
   if (endgameAura) {
     addLog(
       endgameAura.tier >= 2
@@ -4690,6 +4728,7 @@ function initNewBattle(clearOldSave = true) {
   state.allies.forEach((u) => { if (u) u.isGuarding = false; });
   ensureUnitLinePositions(state.allies);
   state.enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+  const hardAdaptive = applyHardAdaptiveScaleToEnemies(state.enemies, 1);
   ensureUnitLinePositions(state.enemies);
   initBossShieldOnEnemies(state.enemies);
   state.lockedTargetId = state.enemies[0].id;
@@ -4730,6 +4769,9 @@ function initNewBattle(clearOldSave = true) {
   const leadBoss = state.enemies.find((e) => e.bossShieldActive);
   const startAura = getActiveTerrainAura();
   addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點敵軍列鎖定目標，點我方列可調前／後排。`, 'sys');
+  if (hardAdaptive && hardAdaptive.active) {
+    addLog(`⚔【千人將精銳補齊】敵軍感應飛信隊 Lv.${hardAdaptive.playerLv} 威壓，精銳集結（兵力 ×${hardAdaptive.hpMult.toFixed(2)}・武力 +${hardAdaptive.strBonus}${hardAdaptive.bossExtraShield ? '・守將護盾 +1' : ''}）！`, 'enemy');
+  }
   if (endgameAura) {
     addLog(
       endgameAura.tier >= 2
@@ -4916,7 +4958,7 @@ function returnToTitle() {
   BattleTutorial.hide();
   destroyShinRowSprite();
   closeDrawer(false);
-  RetroSFX.setBgmMode('none');
+  RetroSFX.setBgmMode('title');
   DOM.resultOverlay.classList.add('hidden');
   DOM.mapScreen.classList.add('hidden');
   DOM.battleScreen.classList.add('hidden');
@@ -4950,6 +4992,10 @@ function initBossShieldOnEnemies(enemies) {
   const isLateFinale = Boolean(
     activeCh && activeCh.order >= 4 && state.activeNodeId && finalNode && state.activeNodeId === finalNode.id
   );
+  const isFixedRuleBattle = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar';
+  const hardAdaptiveShield = !isFixedRuleBattle
+    ? (getHardAdaptiveScale(activeCh ? activeCh.order : 1).bossExtraShield || 0)
+    : 0;
   enemies.forEach((e) => {
     if (!e) return;
     e.isRouting = false;
@@ -4967,7 +5013,7 @@ function initBossShieldOnEnemies(enemies) {
       );
       e.bossShieldActive = true;
       e.bossShieldMitigation = 0.60;
-      e.bossShieldHitsLeft = 4 + extraShield + hardBonusShield;
+      e.bossShieldHitsLeft = 4 + extraShield + hardBonusShield + hardAdaptiveShield;
       e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.66);
       e.bossShieldBrokenRound = 0;
       const isRushBossRage = Boolean(
@@ -8120,9 +8166,11 @@ function checkBattleOutcome() {
       addLog(`🗺 已解鎖下一章【${unlockedNextCh.title}】！可於地圖左上「天下輿圖」切章前進！`, 'crit');
     }
     if (lastNewlyRecruitedAllies.length > 0) {
+      RetroSFX.recruit(lastBattleXpResult.leveledUp ? 2.35 : 1.75);
       addLog(`🎖 新戰友【${lastNewlyRecruitedAllies.map((a) => a.name).join('、')}】正式加入飛信隊！可至軍營「⚔ 編隊」切換上陣！`, 'crit');
     }
     if (lastBattleXpResult.leveledUp) {
+      RetroSFX.levelUp(1.65);
       addLog(`⭐ 飛信隊晉升【Lv.${lastBattleXpResult.rank.lv}/${getMaxLevel()} ${lastBattleXpResult.rank.title}】！全軍武力與兵力上限提升！`, 'crit');
     }
     showResultOverlay(true);
@@ -11562,10 +11610,23 @@ function syncSfxButtonUi() {
     DOM.btnMapSfx.style.opacity = on ? '1' : '0.55';
     DOM.btnMapSfx.title = DOM.btnSfxToggle.title;
   }
-
-  if (DOM.btnAudioMixer) {
-    DOM.btnAudioMixer.style.opacity = on ? '1' : '0.68';
-    DOM.btnAudioMixer.style.color = on && isNight ? '#a9d6ff' : '';
+  if (DOM.btnTitleSfx) {
+    DOM.btnTitleSfx.textContent = on ? uiT.hudSfx : muteLabel;
+    DOM.btnTitleSfx.classList.toggle('is-muted', !on);
+    DOM.btnTitleSfx.title = DOM.btnSfxToggle.title;
+  }
+  [DOM.btnAudioMixer, DOM.btnTitleMixer, DOM.btnMapMixer].forEach((btn) => {
+    if (!btn) return;
+    btn.style.opacity = on ? '1' : '0.68';
+    btn.style.color = on && isNight ? '#a9d6ff' : '';
+  });
+  const mixerTitleEl = DOM.audioMixerPopover ? DOM.audioMixerPopover.querySelector('.audio-mixer-title') : null;
+  if (mixerTitleEl) {
+    mixerTitleEl.textContent = langNow === 'en' ? 'Audio Mixer' : langNow === 'ja' ? '音量ミキサー' : langNow === 'ko' ? '음량 믹서' : '音量分級';
+  }
+  const mixerVoiceLabelEl = DOM.audioMixerPopover ? DOM.audioMixerPopover.querySelector('.audio-voice-row .audio-slider-label') : null;
+  if (mixerVoiceLabelEl) {
+    mixerVoiceLabelEl.textContent = langNow === 'en' ? '🗣 Voice' : langNow === 'ja' ? '🗣 音声案内' : langNow === 'ko' ? '🗣 음성 안내' : '🗣 語音播報';
   }
   if (DOM.audioMixerState) {
     DOM.audioMixerState.textContent = !on
@@ -11604,6 +11665,22 @@ function syncSfxButtonUi() {
     DOM.sliderSfxVol.value = String(sfxPct);
   }
   if (DOM.valSfxVol) DOM.valSfxVol.textContent = `${sfxPct}%`;
+
+  // 若軍營設定頁正開著，即時同步設定內的開音／BGM／SFX 滑桿
+  const hubBgm = document.getElementById('hub-slider-bgm');
+  const hubBgmVal = document.getElementById('hub-val-bgm');
+  const hubSfx = document.getElementById('hub-slider-sfx');
+  const hubSfxVal = document.getElementById('hub-val-sfx');
+  const segAudioOn = document.getElementById('seg-audio-enabled');
+  if (hubBgm && Number(hubBgm.value) !== bgmPct) hubBgm.value = String(bgmPct);
+  if (hubBgmVal) hubBgmVal.textContent = `${bgmPct}%`;
+  if (hubSfx && Number(hubSfx.value) !== sfxPct) hubSfx.value = String(sfxPct);
+  if (hubSfxVal) hubSfxVal.textContent = `${sfxPct}%`;
+  if (segAudioOn) {
+    segAudioOn.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('is-active', (b.dataset.audioOn === 'true') === on);
+    });
+  }
 }
 
 function renderAll() {

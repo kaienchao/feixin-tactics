@@ -4863,12 +4863,49 @@ dialog.v2-dialog::backdrop,
   .terrain-aura-pill { font-size: 8px; padding: 1px 3px; white-space: normal; line-height: 1.15; }
 }
 
-/* ======================== 提案 D：標題頂角四語快速切換列（零新增高度） ======================== */
-.title-lang-bar {
+/* ======================== 提案 D / v36：標題頂角音效＋四語快速切換列（零新增高度） ======================== */
+.title-top-controls {
   position: absolute;
   top: 3px;
   right: 4px;
   z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.title-audio-group {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px;
+  background: rgba(8, 12, 22, 0.86);
+  border: 1px solid rgba(77, 227, 255, 0.52);
+}
+
+.title-audio-btn {
+  min-width: 22px;
+  height: 17px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+.title-audio-btn.is-mixer {
+  min-width: 16px;
+  padding: 0 3px;
+  border-left: 1px solid rgba(77, 227, 255, 0.35);
+}
+.title-audio-btn:hover { color: #ffffff; background: rgba(77, 227, 255, 0.16); }
+.title-audio-btn.is-muted { color: #ff8c8c; opacity: 0.78; }
+.title-audio-btn[aria-expanded="true"] { background: rgba(255, 216, 77, 0.22); color: #fff3b0; }
+
+.title-lang-bar {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -4897,6 +4934,34 @@ dialog.v2-dialog::backdrop,
   background: rgba(255, 216, 77, 0.24);
   border-color: var(--accent-gold);
   color: #fff3b0;
+}
+
+button.audio-mixer-state {
+  font-family: var(--font-mono);
+  cursor: pointer;
+  border: 1px solid rgba(77, 227, 255, 0.48);
+  background: rgba(77, 227, 255, 0.14);
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+}
+button.audio-mixer-state:hover { background: rgba(77, 227, 255, 0.28); color: #ffffff; }
+button.audio-mixer-state.is-muted {
+  border-color: rgba(255, 110, 110, 0.65);
+  background: rgba(180, 36, 36, 0.28);
+  color: #ff9c9c;
+}
+
+.hub-audio-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+}
+@media (max-width: 520px) {
+  .hub-audio-sliders { grid-template-columns: 1fr; gap: 5px; }
 }
 
 .hud-sw-update-btn.is-title-pill {

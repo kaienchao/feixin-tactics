@@ -90,12 +90,22 @@ const RetroSFX = (() => {
   let noiseBuffer = null;
   let droneNodes = null;
 
+  const LOOP_CATALOG = ['title', 'map', 'map_march', 'battle', 'boss_epic', 'duel'];
+  const JINGLE_CATALOG = ['victory', 'levelUp', 'recruit'];
+
   let enabled = true;
   let bgmVolume = DEFAULT_BGM_VOLUME;
   let sfxVolume = DEFAULT_SFX_VOLUME;
   let audioProfile = 'standard'; // 'standard' (Muse-1 normal) | 'night' (Muse-1 night_mode)
+  let audioSource = 'webaudio'; // 'webaudio' (default 8-bit synth) | 'external' (replaceable remastered audio)
+  const externalManifest = { loops: Object.create(null), jingles: Object.create(null) };
+  const externalBufferCache = new Map();
+  let externalBgmSource = null;
+  let externalFallbackCount = 0;
+  let hasUserGesture = false;
+  let pendingGestureUnlock = false;
 
-  let bgmMode = 'none'; // 'none' | 'battle' | 'boss_epic' | 'duel' | 'map'
+  let bgmMode = 'none'; // 'none' | 'title' | 'map' | 'map_march' | 'battle' | 'boss_epic' | 'duel'
   let rageIntensity = false; // Boss <50% HP 狂怒二階動態加速 (+15% tempo)
   let schedulerTimer = null;
   let fadeTimer = null;
@@ -111,6 +121,8 @@ const RetroSFX = (() => {
   let hitCount = 0;
   let lastStrike = null;
   let fanfareCount = 0;
+  let levelUpCount = 0;
+  let recruitCount = 0;
   let timingComboCount = 0;
 
   // Muse-1 事件冷卻、優先級與聲部上限追蹤
@@ -120,43 +132,144 @@ const RetroSFX = (() => {
   let cooldownDrops = 0;
   let voiceDrops = 0;
 
+  // v36：致敬 FC 2A03 編制（脈波主旋律＋三角低音＋戰鼓/噪聲軍鼓）的 100% 原創 5 大 Loop（標題／行軍前段／行軍後段／一般戰／BOSS戰 ＋ 單挑）
   const BGM_PRESETS = {
-    // 蛇甘平原戰鼓：底層低頻戰鼓/Drone ＋ 中層軍鼓/清晰戰地號角，飽滿不刺耳
-    battle: {
-      stepSec: 0.34,
+    // Loop 1：標題主旋律「飛信啟程」（明快 D 五聲英雄序曲，溫潤不搶話）
+    title: {
+      stepSec: 0.25,
       tight: false,
-      targetGain: 0.96,
-      droneLevel: 0.048,
-      droneFreqs: [73.42, 110.00], // D2 + A2 沉穩古戰場低鳴
-      drums: [1.0, 0, 0.56, 0.40, 0.86, 0, 0.52, 0],
-      snare: [0, 0, 0.42, 0, 0, 0.34, 0.50, 0.28],
-      hornCycleBars: 6,
-      horns: {
-        '0:0': { freq: 146.83, dur: 1.45, level: 0.062 }, // D3
-        '2:0': { freq: 110.00, dur: 1.20, level: 0.058 }, // A2
-        '2:4': { freq: 146.83, dur: 1.10, level: 0.056 }, // D3
-        '4:0': { freq: 164.81, dur: 1.35, level: 0.058 }  // E3
-      }
-    },
-    // v27：名將決戰史詩號角（Ch.4–8 守將／每日試煉／名將連戰 W.4+）：厚重五度戰號＋緊湊雙戰鼓
-    boss_epic: {
-      stepSec: 0.295,
-      tight: true,
-      targetGain: 0.99,
-      droneLevel: 0.056,
-      droneFreqs: [65.41, 98.00], // C2 + G2 史詩低沉五度
-      drums: [1.0, 0.34, 0.72, 0.44, 0.94, 0.36, 0.78, 0.54],
-      snare: [0, 0.36, 0.54, 0.32, 0.42, 0.46, 0.66, 0.74],
+      targetGain: 0.88,
+      droneLevel: 0.026,
+      droneFreqs: [73.42, 110.00], // D2 + A2
+      drums: [0.64, 0, 0, 0.30, 0.56, 0, 0.34, 0],
+      snare: [0, 0, 0.26, 0, 0, 0, 0.28, 0.18],
       hornCycleBars: 4,
       horns: {
-        '0:0': { freq: 130.81, dur: 1.18, level: 0.066 }, // C3
-        '0:4': { freq: 196.00, dur: 0.92, level: 0.058 }, // G3
-        '1:0': { freq: 155.56, dur: 1.05, level: 0.062 }, // Eb3
-        '1:4': { freq: 146.83, dur: 0.95, level: 0.058 }, // D3
-        '2:0': { freq: 130.81, dur: 1.12, level: 0.066 }, // C3
-        '2:4': { freq: 116.54, dur: 0.98, level: 0.062 }, // Bb2
-        '3:0': { freq: 98.00,  dur: 0.92, level: 0.060 }, // G2
-        '3:4': { freq: 196.00, dur: 0.96, level: 0.062 }  // G3
+        '0:0': { freq: 146.83, dur: 0.90, level: 0.040 },
+        '2:0': { freq: 196.00, dur: 0.85, level: 0.040 }
+      },
+      lead: {
+        '0:0': { freq: 587.33, dur: 0.36, level: 0.036 }, // D5
+        '0:2': { freq: 659.25, dur: 0.22, level: 0.034 }, // E5
+        '0:4': { freq: 739.99, dur: 0.36, level: 0.038 }, // F#5
+        '0:6': { freq: 880.00, dur: 0.38, level: 0.040 }, // A5
+        '1:0': { freq: 987.77, dur: 0.42, level: 0.040 }, // B5
+        '1:3': { freq: 880.00, dur: 0.22, level: 0.036 }, // A5
+        '1:4': { freq: 739.99, dur: 0.34, level: 0.036 }, // F#5
+        '1:6': { freq: 659.25, dur: 0.34, level: 0.034 }, // E5
+        '2:0': { freq: 783.99, dur: 0.36, level: 0.038 }, // G5
+        '2:2': { freq: 739.99, dur: 0.22, level: 0.034 }, // F#5
+        '2:4': { freq: 659.25, dur: 0.34, level: 0.036 }, // E5
+        '2:6': { freq: 587.33, dur: 0.36, level: 0.036 }, // D5
+        '3:0': { freq: 440.00, dur: 0.26, level: 0.034 }, // A4
+        '3:2': { freq: 659.25, dur: 0.34, level: 0.036 }, // E5
+        '3:4': { freq: 587.33, dur: 0.72, level: 0.042 }  // D5 終止
+      },
+      bass: {
+        '0:0': { freq: 146.83, dur: 0.42, level: 0.056 }, // D3
+        '0:4': { freq: 220.00, dur: 0.40, level: 0.052 }, // A3
+        '1:0': { freq: 123.47, dur: 0.42, level: 0.056 }, // B2
+        '1:4': { freq: 185.00, dur: 0.40, level: 0.052 }, // F#3
+        '2:0': { freq: 196.00, dur: 0.42, level: 0.056 }, // G3
+        '2:4': { freq: 146.83, dur: 0.40, level: 0.052 }, // D3
+        '3:0': { freq: 110.00, dur: 0.42, level: 0.056 }, // A2
+        '3:4': { freq: 146.83, dur: 0.60, level: 0.058 }  // D3
+      }
+    },
+    // Loop 4：一般戰「沙場交鋒」（疾走 8-bit 戰鼓＋緊湊脈波戰調，殘血狂怒自動 +15% 加速）
+    battle: {
+      stepSec: 0.22,
+      tight: false,
+      targetGain: 0.96,
+      droneLevel: 0.044,
+      droneFreqs: [73.42, 110.00], // D2 + A2 沉穩古戰場低鳴
+      drums: [1.0, 0, 0.56, 0.40, 0.88, 0, 0.56, 0.32],
+      snare: [0, 0, 0.44, 0, 0, 0.36, 0.52, 0.30],
+      hornCycleBars: 4,
+      horns: {
+        '0:0': { freq: 146.83, dur: 0.95, level: 0.052 }, // D3
+        '2:0': { freq: 110.00, dur: 0.90, level: 0.050 }, // A2
+        '3:4': { freq: 164.81, dur: 0.85, level: 0.052 }  // E3
+      },
+      lead: {
+        '0:0': { freq: 587.33, dur: 0.24, level: 0.036 }, // D5
+        '0:2': { freq: 659.25, dur: 0.18, level: 0.034 }, // E5
+        '0:3': { freq: 698.46, dur: 0.22, level: 0.036 }, // F5
+        '0:5': { freq: 587.33, dur: 0.20, level: 0.034 }, // D5
+        '0:6': { freq: 880.00, dur: 0.34, level: 0.040 }, // A5
+        '1:0': { freq: 783.99, dur: 0.26, level: 0.038 }, // G5
+        '1:2': { freq: 698.46, dur: 0.20, level: 0.035 }, // F5
+        '1:4': { freq: 659.25, dur: 0.28, level: 0.036 }, // E5
+        '1:6': { freq: 523.25, dur: 0.30, level: 0.035 }, // C5
+        '2:0': { freq: 587.33, dur: 0.24, level: 0.037 }, // D5
+        '2:2': { freq: 698.46, dur: 0.20, level: 0.036 }, // F5
+        '2:4': { freq: 880.00, dur: 0.28, level: 0.040 }, // A5
+        '2:6': { freq: 932.33, dur: 0.32, level: 0.040 }, // Bb5
+        '3:0': { freq: 880.00, dur: 0.28, level: 0.038 }, // A5
+        '3:2': { freq: 698.46, dur: 0.20, level: 0.036 }, // F5
+        '3:4': { freq: 659.25, dur: 0.24, level: 0.036 }, // E5
+        '3:6': { freq: 587.33, dur: 0.36, level: 0.040 }  // D5
+      },
+      bass: {
+        '0:0': { freq: 146.83, dur: 0.20, level: 0.058 },
+        '0:2': { freq: 146.83, dur: 0.18, level: 0.052 },
+        '0:4': { freq: 174.61, dur: 0.20, level: 0.056 },
+        '0:6': { freq: 220.00, dur: 0.22, level: 0.058 },
+        '1:0': { freq: 130.81, dur: 0.22, level: 0.056 },
+        '1:4': { freq: 196.00, dur: 0.22, level: 0.056 },
+        '2:0': { freq: 116.54, dur: 0.22, level: 0.058 },
+        '2:4': { freq: 146.83, dur: 0.22, level: 0.056 },
+        '3:0': { freq: 110.00, dur: 0.22, level: 0.058 },
+        '3:4': { freq: 164.81, dur: 0.26, level: 0.058 }
+      }
+    },
+    // Loop 5：BOSS 戰「天下決戰」（Ch.4–8 守將／雙連戰／每日試煉／名將連戰：壓迫 C 小調雙脈波＋戰號＋重鼓）
+    boss_epic: {
+      stepSec: 0.20,
+      tight: true,
+      targetGain: 0.99,
+      droneLevel: 0.052,
+      droneFreqs: [65.41, 98.00], // C2 + G2 史詩低沉五度
+      drums: [1.0, 0.36, 0.74, 0.44, 0.96, 0.38, 0.80, 0.56],
+      snare: [0, 0.38, 0.56, 0.34, 0.44, 0.48, 0.68, 0.76],
+      hornCycleBars: 4,
+      horns: {
+        '0:0': { freq: 130.81, dur: 0.88, level: 0.060 }, // C3
+        '1:0': { freq: 155.56, dur: 0.84, level: 0.058 }, // Eb3
+        '2:0': { freq: 116.54, dur: 0.88, level: 0.060 }, // Bb2
+        '3:0': { freq: 98.00,  dur: 0.84, level: 0.058 }, // G2
+        '3:4': { freq: 196.00, dur: 0.76, level: 0.060 }  // G3
+      },
+      lead: {
+        '0:0': { freq: 523.25, dur: 0.24, level: 0.040 }, // C5
+        '0:2': { freq: 622.25, dur: 0.18, level: 0.038 }, // Eb5
+        '0:3': { freq: 587.33, dur: 0.18, level: 0.036 }, // D5
+        '0:4': { freq: 523.25, dur: 0.22, level: 0.038 }, // C5
+        '0:6': { freq: 783.99, dur: 0.34, level: 0.044 }, // G5
+        '1:0': { freq: 739.99, dur: 0.22, level: 0.040 }, // F#5 緊張半音
+        '1:2': { freq: 783.99, dur: 0.20, level: 0.042 }, // G5
+        '1:4': { freq: 932.33, dur: 0.30, level: 0.042 }, // Bb5
+        '1:6': { freq: 783.99, dur: 0.28, level: 0.040 }, // G5
+        '2:0': { freq: 698.46, dur: 0.24, level: 0.040 }, // F5
+        '2:2': { freq: 622.25, dur: 0.20, level: 0.038 }, // Eb5
+        '2:4': { freq: 587.33, dur: 0.24, level: 0.038 }, // D5
+        '2:6': { freq: 622.25, dur: 0.28, level: 0.040 }, // Eb5
+        '3:0': { freq: 783.99, dur: 0.22, level: 0.042 }, // G5
+        '3:2': { freq: 698.46, dur: 0.18, level: 0.038 }, // F5
+        '3:4': { freq: 587.33, dur: 0.22, level: 0.038 }, // D5
+        '3:6': { freq: 493.88, dur: 0.34, level: 0.042 }  // B4 導音回 C5
+      },
+      bass: {
+        '0:0': { freq: 130.81, dur: 0.18, level: 0.062 },
+        '0:2': { freq: 130.81, dur: 0.18, level: 0.056 },
+        '0:4': { freq: 155.56, dur: 0.18, level: 0.060 },
+        '0:6': { freq: 196.00, dur: 0.20, level: 0.062 },
+        '1:0': { freq: 103.83, dur: 0.20, level: 0.060 },
+        '1:4': { freq: 155.56, dur: 0.20, level: 0.060 },
+        '2:0': { freq: 116.54, dur: 0.20, level: 0.060 },
+        '2:4': { freq: 174.61, dur: 0.20, level: 0.060 },
+        '3:0': { freq: 98.00,  dur: 0.20, level: 0.062 },
+        '3:4': { freq: 146.83, dur: 0.22, level: 0.062 }
       }
     },
     // 一騎討單挑：緊湊雙鼓點（主戰鼓＋軍鼓/副鼓交錯推進）與低沉張力 Drone
@@ -174,48 +287,86 @@ const RetroSFX = (() => {
         '3:0': { freq: 146.83, dur: 0.68, level: 0.056 }  // D3
       }
     },
-    // 蛇甘平原行軍：輕快五聲音階復古行軍曲（致敬吞食天地原野 BGM，響亮溫潤不刺耳）
+    // Loop 2：行軍前段（Ch.1–Ch.3）「中原初陣」— 輕快五聲 8-bit 原野行軍曲
     map: {
-      stepSec: 0.36,
+      stepSec: 0.29,
       tight: false,
       targetGain: 0.92,
-      droneLevel: 0.036,
+      droneLevel: 0.030,
       droneFreqs: [73.42, 110.00], // D2 + A2
-      drums: [0.76, 0, 0, 0.40, 0.66, 0, 0.34, 0],
+      drums: [0.74, 0, 0, 0.38, 0.64, 0, 0.34, 0],
       snare: [0, 0, 0.30, 0, 0, 0, 0.32, 0],
       hornCycleBars: 4,
       horns: {
-        '0:0': { freq: 293.66, dur: 0.62, level: 0.060 }, // D4
-        '0:4': { freq: 329.63, dur: 0.55, level: 0.056 }, // E4
-        '0:6': { freq: 392.00, dur: 0.58, level: 0.060 }, // G4
-        '1:0': { freq: 440.00, dur: 0.92, level: 0.064 }, // A4
-        '1:4': { freq: 392.00, dur: 0.65, level: 0.058 }, // G4
-        '2:0': { freq: 329.63, dur: 0.62, level: 0.058 }, // E4
-        '2:4': { freq: 293.66, dur: 0.58, level: 0.058 }, // D4
-        '2:6': { freq: 220.00, dur: 0.60, level: 0.060 }, // A3
-        '3:0': { freq: 293.66, dur: 1.05, level: 0.066 }  // D4
+        '0:0': { freq: 293.66, dur: 0.55, level: 0.044 },
+        '2:0': { freq: 220.00, dur: 0.55, level: 0.042 }
+      },
+      lead: {
+        '0:0': { freq: 587.33, dur: 0.32, level: 0.036 }, // D5
+        '0:2': { freq: 659.25, dur: 0.24, level: 0.034 }, // E5
+        '0:4': { freq: 783.99, dur: 0.32, level: 0.038 }, // G5
+        '0:6': { freq: 880.00, dur: 0.34, level: 0.040 }, // A5
+        '1:0': { freq: 880.00, dur: 0.44, level: 0.038 }, // A5
+        '1:4': { freq: 783.99, dur: 0.30, level: 0.036 }, // G5
+        '1:6': { freq: 659.25, dur: 0.30, level: 0.034 }, // E5
+        '2:0': { freq: 587.33, dur: 0.32, level: 0.036 }, // D5
+        '2:2': { freq: 659.25, dur: 0.24, level: 0.034 }, // E5
+        '2:4': { freq: 587.33, dur: 0.30, level: 0.036 }, // D5
+        '2:6': { freq: 440.00, dur: 0.34, level: 0.034 }, // A4
+        '3:0': { freq: 493.88, dur: 0.30, level: 0.034 }, // B4
+        '3:2': { freq: 587.33, dur: 0.26, level: 0.036 }, // D5
+        '3:4': { freq: 659.25, dur: 0.56, level: 0.038 }  // E5
+      },
+      bass: {
+        '0:0': { freq: 146.83, dur: 0.38, level: 0.054 },
+        '0:4': { freq: 220.00, dur: 0.36, level: 0.050 },
+        '1:0': { freq: 196.00, dur: 0.38, level: 0.054 },
+        '1:4': { freq: 146.83, dur: 0.36, level: 0.050 },
+        '2:0': { freq: 146.83, dur: 0.38, level: 0.054 },
+        '2:4': { freq: 110.00, dur: 0.36, level: 0.050 },
+        '3:0': { freq: 123.47, dur: 0.38, level: 0.052 },
+        '3:4': { freq: 164.81, dur: 0.42, level: 0.054 }
       }
     },
-    // v33：Ch.4–Ch.8 秦軍東征豪邁行軍曲（沉穩五度進行曲＋輕快馬蹄軍鼓，嚴守靜音／切頁零排程）
+    // Loop 3：行軍後段（Ch.4–Ch.8）「大秦東征」— 雄渾 8-bit 進軍曲＋馬蹄軍鼓
     map_march: {
-      stepSec: 0.33,
+      stepSec: 0.26,
       tight: false,
       targetGain: 0.94,
-      droneLevel: 0.042,
+      droneLevel: 0.036,
       droneFreqs: [65.41, 98.00], // C2 + G2 雄渾行軍五度
       drums: [0.84, 0, 0.44, 0, 0.78, 0, 0.48, 0.34],
       snare: [0, 0.28, 0.38, 0, 0, 0.30, 0.42, 0.34],
       hornCycleBars: 4,
       horns: {
-        '0:0': { freq: 261.63, dur: 0.64, level: 0.062 }, // C4
-        '0:4': { freq: 311.13, dur: 0.56, level: 0.058 }, // Eb4
-        '0:6': { freq: 392.00, dur: 0.58, level: 0.062 }, // G4
-        '1:0': { freq: 349.23, dur: 0.84, level: 0.062 }, // F4
-        '1:4': { freq: 311.13, dur: 0.62, level: 0.058 }, // Eb4
-        '2:0': { freq: 293.66, dur: 0.64, level: 0.060 }, // D4
-        '2:4': { freq: 261.63, dur: 0.58, level: 0.058 }, // C4
-        '2:6': { freq: 196.00, dur: 0.60, level: 0.060 }, // G3
-        '3:0': { freq: 261.63, dur: 1.05, level: 0.066 }  // C4
+        '0:0': { freq: 261.63, dur: 0.54, level: 0.048 },
+        '2:0': { freq: 196.00, dur: 0.54, level: 0.046 }
+      },
+      lead: {
+        '0:0': { freq: 523.25, dur: 0.30, level: 0.038 }, // C5
+        '0:2': { freq: 587.33, dur: 0.22, level: 0.035 }, // D5
+        '0:4': { freq: 622.25, dur: 0.32, level: 0.038 }, // Eb5
+        '0:6': { freq: 783.99, dur: 0.34, level: 0.042 }, // G5
+        '1:0': { freq: 698.46, dur: 0.38, level: 0.040 }, // F5
+        '1:4': { freq: 622.25, dur: 0.30, level: 0.038 }, // Eb5
+        '1:6': { freq: 587.33, dur: 0.28, level: 0.036 }, // D5
+        '2:0': { freq: 523.25, dur: 0.30, level: 0.038 }, // C5
+        '2:2': { freq: 622.25, dur: 0.24, level: 0.036 }, // Eb5
+        '2:4': { freq: 587.33, dur: 0.30, level: 0.038 }, // D5
+        '2:6': { freq: 392.00, dur: 0.32, level: 0.036 }, // G4
+        '3:0': { freq: 466.16, dur: 0.30, level: 0.036 }, // Bb4
+        '3:2': { freq: 587.33, dur: 0.26, level: 0.038 }, // D5
+        '3:4': { freq: 523.25, dur: 0.58, level: 0.042 }  // C5
+      },
+      bass: {
+        '0:0': { freq: 130.81, dur: 0.34, level: 0.058 },
+        '0:4': { freq: 196.00, dur: 0.34, level: 0.054 },
+        '1:0': { freq: 174.61, dur: 0.34, level: 0.058 },
+        '1:4': { freq: 155.56, dur: 0.34, level: 0.054 },
+        '2:0': { freq: 103.83, dur: 0.34, level: 0.058 },
+        '2:4': { freq: 130.81, dur: 0.34, level: 0.054 },
+        '3:0': { freq: 116.54, dur: 0.34, level: 0.056 },
+        '3:4': { freq: 130.81, dur: 0.44, level: 0.058 }
       }
     }
   };
@@ -423,7 +574,16 @@ const RetroSFX = (() => {
     } catch (_) {}
   }
 
+  function stopExternalBgm() {
+    if (!externalBgmSource) return;
+    const src = externalBgmSource;
+    externalBgmSource = null;
+    try { src.stop(0); } catch (_) {}
+    try { src.disconnect(); } catch (_) {}
+  }
+
   function stopScheduler() {
+    stopExternalBgm();
     if (schedulerTimer !== null) {
       clearInterval(schedulerTimer);
       schedulerTimer = null;
@@ -432,6 +592,125 @@ const RetroSFX = (() => {
       clearTimeout(fadeTimer);
       fadeTimer = null;
     }
+  }
+
+  // v36：FC 2A03 風格脈波主旋律（溫潤低通防刺耳，完整受深夜耳機濾波與 4 層 Bus 控制）
+  function schedulePulseLead(c, dest, time, freq, dur = 0.24, level = 0.038) {
+    try {
+      const osc = c.createOscillator();
+      const filter = c.createBiquadFilter();
+      const gain = c.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, time);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(audioProfile === 'night' ? 1850 : 2850, time);
+      filter.Q.setValueAtTime(0.7, time);
+      const safeDur = Math.max(0.06, dur);
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.linearRampToValueAtTime(level * 1.45, time + 0.007);
+      gain.gain.setValueAtTime(level * 1.18, time + safeDur * 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + safeDur);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(dest);
+      osc.start(time);
+      osc.stop(time + safeDur + 0.015);
+    } catch (_) {}
+  }
+
+  // v36：FC 2A03 風格三角波行進低音（紮實清亮，錨定 8-bit 律動）
+  function scheduleTriBass(c, dest, time, freq, dur = 0.28, level = 0.056) {
+    try {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, time);
+      const safeDur = Math.max(0.06, dur);
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.linearRampToValueAtTime(level * 1.65, time + 0.006);
+      gain.gain.setValueAtTime(level * 1.45, time + safeDur * 0.72);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + safeDur);
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(time);
+      osc.stop(time + safeDur + 0.015);
+    } catch (_) {}
+  }
+
+  // v36：可替換音源介面（Web Audio 優先；若後續掛入重製外部音檔，僅於啟用 external 時懶載入，失敗自動無縫退回 Web Audio）
+  async function loadExternalAudioBuffer(url) {
+    if (!url || !ctx) return null;
+    if (externalBufferCache.has(url)) return externalBufferCache.get(url);
+    try {
+      const res = await fetch(url);
+      if (!res || !res.ok) return null;
+      const arr = await res.arrayBuffer();
+      const buf = await ctx.decodeAudioData(arr);
+      externalBufferCache.set(url, buf);
+      return buf;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function tryStartExternalLoop(mode, fadeInSec = 0.36) {
+    if (audioSource !== 'external' || !enabled || document.hidden || bgmMode !== mode) return false;
+    const url = externalManifest.loops[mode];
+    if (!url) {
+      externalFallbackCount += 1;
+      return false;
+    }
+    const c = ensureCtx();
+    if (!c || !bgmModeGain || !bgmGain) return false;
+    loadExternalAudioBuffer(url).then((buf) => {
+      if (!enabled || document.hidden || bgmMode !== mode || audioSource !== 'external') return;
+      if (!buf) {
+        externalFallbackCount += 1;
+        startScheduler(0.04, fadeInSec, true);
+        return;
+      }
+      stopExternalBgm();
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(bgmModeGain);
+      rampParam(bgmGain.gain, bgmVolume, 0.05);
+      rampParam(bgmModeGain.gain, (BGM_PRESETS[mode]?.targetGain || 0.92), fadeInSec);
+      src.start(0);
+      externalBgmSource = src;
+    });
+    return true;
+  }
+
+  function tryPlayExternalJingle(jingleId, baseDelay = 0, fallbackFn = null) {
+    if (!enabled || document.hidden) return false;
+    const url = audioSource === 'external' ? externalManifest.jingles[jingleId] : null;
+    if (!url) {
+      if (audioSource === 'external') externalFallbackCount += 1;
+      if (typeof fallbackFn === 'function') fallbackFn();
+      return false;
+    }
+    const c = ensureCtx();
+    const dest = getBusFilter('ui');
+    if (!c || !dest) return false;
+    loadExternalAudioBuffer(url).then((buf) => {
+      if (!enabled || document.hidden) return;
+      if (!buf) {
+        externalFallbackCount += 1;
+        if (typeof fallbackFn === 'function') fallbackFn();
+        return;
+      }
+      try {
+        duckBgm(850, 0.28, baseDelay);
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(dest);
+        src.start(c.currentTime + Math.max(0, baseDelay));
+      } catch (_) {
+        if (typeof fallbackFn === 'function') fallbackFn();
+      }
+    });
+    return true;
   }
 
   function stopDrone(immediate = false) {
@@ -1082,12 +1361,22 @@ const RetroSFX = (() => {
       }
 
       const cycleBar = barIndex % preset.hornCycleBars;
-      const hornNote = preset.horns[`${cycleBar}:${stepIndex}`];
+      const stepKey = `${cycleBar}:${stepIndex}`;
+      const hornNote = preset.horns && preset.horns[stepKey];
       if (hornNote) {
         scheduleHorn(ctx, bgmMidBus, nextNoteTime, hornNote.freq, hornNote.dur / tempoMult, hornNote.level);
       } else if (isRageActive && (barIndex % 2 === 1) && stepIndex === 4) {
         // 狂怒二階於偶數小節補一段低鳴急促戰號增強張力
         scheduleHorn(ctx, bgmMidBus, nextNoteTime, bgmMode === 'boss_epic' ? 196.00 : 164.81, 0.56, 0.052);
+      }
+
+      const leadNote = preset.lead && preset.lead[stepKey];
+      if (leadNote) {
+        schedulePulseLead(ctx, bgmMidBus, nextNoteTime, leadNote.freq, leadNote.dur / tempoMult, leadNote.level);
+      }
+      const bassNote = preset.bass && preset.bass[stepKey];
+      if (bassNote) {
+        scheduleTriBass(ctx, bgmLowBus, nextNoteTime, bassNote.freq, bassNote.dur / tempoMult, bassNote.level);
       }
 
       nextNoteTime += effectiveStepSec;
@@ -1113,11 +1402,14 @@ const RetroSFX = (() => {
     return rageIntensity;
   }
 
-  function startScheduler(startDelay = 0.08, fadeInSec = 0.36) {
+  function startScheduler(startDelay = 0.08, fadeInSec = 0.36, forceSynth = false) {
     stopScheduler();
     if (!enabled || bgmMode === 'none' || document.hidden) return;
     const preset = BGM_PRESETS[bgmMode];
     if (!preset) return;
+    if (!forceSynth && audioSource === 'external' && tryStartExternalLoop(bgmMode, fadeInSec)) {
+      return;
+    }
     const c = ensureCtx();
     if (!c || !bgmModeGain || !bgmGain) return;
 
@@ -1135,7 +1427,7 @@ const RetroSFX = (() => {
     const normalized = BGM_PRESETS[nextMode] ? nextMode : 'none';
     const prevMode = bgmMode;
     bgmMode = normalized;
-    if (normalized === 'none' || normalized === 'map' || normalized === 'map_march') {
+    if (normalized === 'none' || normalized === 'title' || normalized === 'map' || normalized === 'map_march') {
       rageIntensity = false;
     }
 
@@ -1145,19 +1437,28 @@ const RetroSFX = (() => {
 
     // 靜音或隱藏分頁時僅記錄目標模式，不啟動也不累積排程
     if (!enabled || document.hidden) {
+      pendingGestureUnlock = false;
       stopScheduler();
       stopDrone(true);
       return;
     }
 
     if (normalized === 'none') {
+      pendingGestureUnlock = false;
       stopScheduler();
       stopDrone(false);
       if (ctx && bgmModeGain) rampParam(bgmModeGain.gain, 0, 0.24);
       return;
     }
 
-    if (prevMode === normalized && schedulerTimer !== null) {
+    // 瀏覽器自動播放合規：首載未互動前僅掛載待解鎖狀態，零 AudioContext 警告、零提前排程
+    if (options.fromStartup && !hasUserGesture && !ctx) {
+      pendingGestureUnlock = true;
+      return;
+    }
+    pendingGestureUnlock = false;
+
+    if (prevMode === normalized && (schedulerTimer !== null || externalBgmSource !== null)) {
       return;
     }
 
@@ -1233,6 +1534,90 @@ const RetroSFX = (() => {
     } catch (_) {}
   }
 
+  // v36：3 組原創 8-bit Jingle（勝利凱旋／軍階晉升／新戰友入隊），全面支援可替換外部音檔＋自動退回合成
+  function playSynthVictoryJingle(pan = 0, baseDelay = 0) {
+    duckBgm(950, 0.28, baseDelay);
+    const lead = [
+      { f: 523.25, d: 0.11, t: 0.00 }, // C5
+      { f: 523.25, d: 0.09, t: 0.12 }, // C5
+      { f: 523.25, d: 0.09, t: 0.22 }, // C5
+      { f: 523.25, d: 0.22, t: 0.32 }, // C5
+      { f: 415.30, d: 0.22, t: 0.56 }, // Ab4
+      { f: 466.16, d: 0.22, t: 0.80 }, // Bb4
+      { f: 523.25, d: 0.14, t: 1.04 }, // C5
+      { f: 466.16, d: 0.11, t: 1.18 }, // Bb4
+      { f: 523.25, d: 0.48, t: 1.30 }  // C5 凱旋長音
+    ];
+    const bass = [
+      { f: 261.63, d: 0.30, t: 0.00 }, // C4
+      { f: 207.65, d: 0.22, t: 0.56 }, // Ab3
+      { f: 233.08, d: 0.22, t: 0.80 }, // Bb3
+      { f: 261.63, d: 0.48, t: 1.30 }, // C4
+      { f: 392.00, d: 0.46, t: 1.30 }  // G4 五度和聲
+    ];
+    lead.forEach((n) => tone(n.f, n.d, 'square', 0.044, baseDelay + n.t, 'ui', pan));
+    bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', pan));
+    if (ctx && bgmLowBus) {
+      const nowT = ctx.currentTime + Math.max(0, baseDelay);
+      scheduleTaiko(ctx, bgmLowBus, nowT, 0.72, true);
+      scheduleTaiko(ctx, bgmLowBus, nowT + 1.30, 0.92, false);
+    }
+  }
+
+  function playLevelUpJingle(baseDelay = 0) {
+    if (!enabled || document.hidden) return false;
+    ensureCtx();
+    levelUpCount += 1;
+    const synthFallback = () => {
+      duckBgm(700, 0.34, baseDelay);
+      const lead = [
+        { f: 587.33, d: 0.08, t: 0.00 }, // D5
+        { f: 739.99, d: 0.08, t: 0.085 }, // F#5
+        { f: 880.00, d: 0.09, t: 0.17 }, // A5
+        { f: 739.99, d: 0.08, t: 0.265 }, // F#5
+        { f: 880.00, d: 0.10, t: 0.35 }, // A5
+        { f: 1174.66, d: 0.36, t: 0.46 } // D6 晉升輝煌長音
+      ];
+      const bass = [
+        { f: 293.66, d: 0.22, t: 0.00 },
+        { f: 220.00, d: 0.20, t: 0.26 },
+        { f: 293.66, d: 0.38, t: 0.46 },
+        { f: 440.00, d: 0.34, t: 0.46 }
+      ];
+      lead.forEach((n) => tone(n.f, n.d, 'square', 0.042, baseDelay + n.t, 'ui', 0));
+      bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', 0));
+    };
+    tryPlayExternalJingle('levelUp', baseDelay, synthFallback);
+    return true;
+  }
+
+  function playRecruitJingle(baseDelay = 0) {
+    if (!enabled || document.hidden) return false;
+    ensureCtx();
+    recruitCount += 1;
+    const synthFallback = () => {
+      duckBgm(760, 0.32, baseDelay);
+      const lead = [
+        { f: 523.25, d: 0.10, t: 0.00 }, // C5
+        { f: 659.25, d: 0.10, t: 0.11 }, // E5
+        { f: 783.99, d: 0.12, t: 0.22 }, // G5
+        { f: 880.00, d: 0.11, t: 0.35 }, // A5
+        { f: 783.99, d: 0.10, t: 0.47 }, // G5
+        { f: 1046.50, d: 0.40, t: 0.58 } // C6 戰友入隊結尾
+      ];
+      const bass = [
+        { f: 261.63, d: 0.22, t: 0.00 },
+        { f: 349.23, d: 0.20, t: 0.35 },
+        { f: 261.63, d: 0.40, t: 0.58 },
+        { f: 392.00, d: 0.36, t: 0.58 }
+      ];
+      lead.forEach((n) => tone(n.f, n.d, 'square', 0.042, baseDelay + n.t, 'ui', 0));
+      bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', 0));
+    };
+    tryPlayExternalJingle('recruit', baseDelay, synthFallback);
+    return true;
+  }
+
   // Muse-1 8 大事件落地（含冷卻、聲部上限、優先級搶佔、多 Bus 讓位與夜間 repeats 降次）
   function playEvent(eventId, pan = 0, baseDelay = 0) {
     if (!enabled || document.hidden) return false;
@@ -1264,34 +1649,8 @@ const RetroSFX = (() => {
         tone(330, 0.10, 'triangle', 0.055, off + 0.095, 'ui', pan);
       }
     } else if (eventId === 'victory') {
-      // v29：8-bit 經典復古凱旋樂段（主旋律五聲凱歌＋低音和聲＋戰鼓滾奏收尾，靜音／切背景零排程）
       fanfareCount += 1;
-      duckBgm(950, 0.28, baseDelay);
-      const lead = [
-        { f: 523.25, d: 0.11, t: 0.00 }, // C5
-        { f: 523.25, d: 0.09, t: 0.12 }, // C5
-        { f: 523.25, d: 0.09, t: 0.22 }, // C5
-        { f: 523.25, d: 0.22, t: 0.32 }, // C5
-        { f: 415.30, d: 0.22, t: 0.56 }, // Ab4
-        { f: 466.16, d: 0.22, t: 0.80 }, // Bb4
-        { f: 523.25, d: 0.14, t: 1.04 }, // C5
-        { f: 466.16, d: 0.11, t: 1.18 }, // Bb4
-        { f: 523.25, d: 0.48, t: 1.30 }  // C5 凱旋長音
-      ];
-      const bass = [
-        { f: 261.63, d: 0.30, t: 0.00 }, // C4
-        { f: 207.65, d: 0.22, t: 0.56 }, // Ab3
-        { f: 233.08, d: 0.22, t: 0.80 }, // Bb3
-        { f: 261.63, d: 0.48, t: 1.30 }, // C4
-        { f: 392.00, d: 0.46, t: 1.30 }  // G4 五度和聲
-      ];
-      lead.forEach((n) => tone(n.f, n.d, 'square', 0.044, baseDelay + n.t, 'ui', pan));
-      bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', pan));
-      if (ctx && bgmLowBus) {
-        const nowT = ctx.currentTime + Math.max(0, baseDelay);
-        scheduleTaiko(ctx, bgmLowBus, nowT, 0.72, true);
-        scheduleTaiko(ctx, bgmLowBus, nowT + 1.30, 0.92, false);
-      }
+      tryPlayExternalJingle('victory', baseDelay, () => playSynthVictoryJingle(pan, baseDelay));
     }
     return true;
   }
@@ -1327,10 +1686,80 @@ const RetroSFX = (() => {
     return audioProfile;
   }
 
+  function registerExternalTracks(manifest = {}) {
+    if (manifest && manifest.loops && typeof manifest.loops === 'object') {
+      LOOP_CATALOG.forEach((k) => {
+        if (typeof manifest.loops[k] === 'string' && manifest.loops[k].trim()) {
+          externalManifest.loops[k] = manifest.loops[k].trim();
+        }
+      });
+    }
+    if (manifest && manifest.jingles && typeof manifest.jingles === 'object') {
+      JINGLE_CATALOG.forEach((k) => {
+        if (typeof manifest.jingles[k] === 'string' && manifest.jingles[k].trim()) {
+          externalManifest.jingles[k] = manifest.jingles[k].trim();
+        }
+      });
+    }
+    return getAudioManifest();
+  }
+
+  function setAudioSource(sourceName) {
+    const next = sourceName === 'external' ? 'external' : 'webaudio';
+    audioSource = next;
+    if (enabled && !document.hidden && bgmMode !== 'none' && (schedulerTimer !== null || externalBgmSource !== null)) {
+      startScheduler(0.05, 0.25);
+    }
+    return audioSource;
+  }
+
+  function getAudioManifest() {
+    return {
+      source: audioSource,
+      loops: [...LOOP_CATALOG],
+      jingles: [...JINGLE_CATALOG],
+      registeredExternalLoops: Object.keys(externalManifest.loops),
+      registeredExternalJingles: Object.keys(externalManifest.jingles)
+    };
+  }
+
+  function setEnabled(nextEnabled) {
+    const next = Boolean(nextEnabled);
+    if (enabled === next) return enabled;
+    enabled = next;
+    persistPref();
+    if (!enabled) {
+      pendingGestureUnlock = false;
+      suspendAudioImmediately();
+    } else if (!document.hidden) {
+      hasUserGesture = true;
+      pendingGestureUnlock = false;
+      const c = ensureCtx();
+      if (c) applyAudioProfileNodes(0.07);
+      if (c && bgmGain) rampParam(bgmGain.gain, bgmVolume, 0.05);
+      if (c && sfxGain) rampParam(sfxGain.gain, sfxVolume, 0.05);
+      if (bgmMode !== 'none') startScheduler(0.08, 0.32);
+    }
+    return enabled;
+  }
+
+  // 首次使用者手勢自動解鎖標題／現有 BGM（合規零警告、靜音時零排程）
+  function handleFirstGestureUnlock() {
+    hasUserGesture = true;
+    document.removeEventListener('pointerdown', handleFirstGestureUnlock, true);
+    document.removeEventListener('keydown', handleFirstGestureUnlock, true);
+    if (pendingGestureUnlock && enabled && !document.hidden && bgmMode !== 'none' && schedulerTimer === null && externalBgmSource === null) {
+      pendingGestureUnlock = false;
+      startScheduler(0.06, 0.36);
+    }
+  }
+  document.addEventListener('pointerdown', handleFirstGestureUnlock, { capture: true, passive: true });
+  document.addEventListener('keydown', handleFirstGestureUnlock, { capture: true, passive: true });
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       suspendAudioImmediately();
-    } else if (enabled) {
+    } else if (enabled && hasUserGesture) {
       const c = ensureCtx();
       if (c) applyAudioProfileNodes(0.08);
       if (bgmMode !== 'none') startScheduler(0.09, 0.30);
@@ -1343,12 +1772,17 @@ const RetroSFX = (() => {
 
   return {
     isEnabled: () => enabled,
+    setEnabled,
     getVolumes: () => ({ bgmVolume, sfxVolume }),
     setBgmVolume,
     setSfxVolume,
     getAudioProfile: () => audioProfile,
     setAudioProfile,
     toggleNightMode: () => setAudioProfile(audioProfile === 'night' ? 'standard' : 'night'),
+    registerExternalTracks,
+    setAudioSource,
+    getAudioSource: () => audioSource,
+    getAudioManifest,
     getMuse1Spec: () => MUSE1_SPEC,
     playEvent,
     playTimingCombo,
@@ -1360,6 +1794,12 @@ const RetroSFX = (() => {
       return {
         enabled,
         bgmMode,
+        audioSource,
+        loopCatalog: [...LOOP_CATALOG],
+        jingleCatalog: [...JINGLE_CATALOG],
+        pendingGestureUnlock,
+        externalFallbackCount,
+        externalLoopActive: externalBgmSource !== null,
         rageIntensity: isRageActive,
         tempoMultiplier,
         effectiveStepSec: preset ? Number((preset.stepSec / tempoMultiplier).toFixed(4)) : 0,
@@ -1390,6 +1830,8 @@ const RetroSFX = (() => {
         hitCount,
         lastStrike,
         fanfareCount,
+        levelUpCount,
+        recruitCount,
         timingComboCount,
         browserApproximationsCount: MUSE1_SPEC.browserApproximations.length,
         ctxState: ctx ? ctx.state : 'uninitialized'
@@ -1397,20 +1839,7 @@ const RetroSFX = (() => {
     },
     setBgmMode,
     setRageIntensity,
-    toggle: () => {
-      enabled = !enabled;
-      persistPref();
-      if (!enabled) {
-        suspendAudioImmediately();
-      } else if (!document.hidden) {
-        const c = ensureCtx();
-        if (c) applyAudioProfileNodes(0.07);
-        if (c && bgmGain) rampParam(bgmGain.gain, bgmVolume, 0.05);
-        if (c && sfxGain) rampParam(sfxGain.gain, sfxVolume, 0.05);
-        if (bgmMode !== 'none') startScheduler(0.08, 0.32);
-      }
-      return enabled;
-    },
+    toggle: () => setEnabled(!enabled),
     click: () => playEvent('click'),
     target: () => tone(640, 0.05, 'triangle', 0.045, 0, 'ui'),
     hit: () => playEvent('sword', -0.2),
@@ -1456,10 +1885,8 @@ const RetroSFX = (() => {
       playEvent('letter');
       [392, 494, 587, 784].forEach((f, i) => tone(f, 0.11, 'triangle', 0.055, i * 0.075, 'ui'));
     },
-    levelUp: () => {
-      playEvent('letter');
-      [440, 554, 659, 554, 659, 880].forEach((f, i) => tone(f, i === 5 ? 0.24 : 0.09, 'triangle', 0.06, i * 0.085, 'ui'));
-    },
+    levelUp: (baseDelay = 0) => playLevelUpJingle(baseDelay),
+    recruit: (baseDelay = 0) => playRecruitJingle(baseDelay),
     secret: () => {
       playEvent('letter');
       [523, 659, 784, 1046, 988, 1046].forEach((f, i) => tone(f, 0.10, 'square', 0.042, i * 0.07, 'ui'));

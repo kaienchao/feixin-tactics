@@ -4305,6 +4305,30 @@ const CampHub = (() => {
           <button type="button" class="seg-btn ${!v2Prefs.bigButtons ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
+      <div class="setting-row" id="hub-audio-controls" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div class="setting-label">${curLang === 'en' ? '🔊 Sound & Volume' : curLang === 'ja' ? '🔊 サウンド＆音量' : curLang === 'ko' ? '🔊 사운드 및 음량' : '🔊 遊戲音樂與音效'}</div>
+            <div class="setting-sub">${curLang === 'en' ? 'Default ON · Toggle mute or adjust BGM/SFX anytime' : curLang === 'ja' ? '初期オン・いつでも消音やBGM/SFX音量を調整可能' : curLang === 'ko' ? '기본 켜짐 · 언제든 음소거 및 BGM/SFX 조절 가능' : '新局預設開音，可隨時靜音或微調 BGM／SFX（雙重整記憶）'}</div>
+          </div>
+          <div class="seg-group" id="seg-audio-enabled">
+            <button type="button" class="seg-btn ${RetroSFX.isEnabled() ? 'is-active' : ''}" data-audio-on="true">${v34T.on}</button>
+            <button type="button" class="seg-btn ${!RetroSFX.isEnabled() ? 'is-active' : ''}" data-audio-on="false">${v34T.off}</button>
+          </div>
+        </div>
+        <div class="hub-audio-sliders">
+          <label class="audio-slider-row" for="hub-slider-bgm">
+            <span class="audio-slider-label">BGM</span>
+            <input type="range" class="audio-slider-input" id="hub-slider-bgm" min="0" max="100" step="1" value="${Math.round(RetroSFX.getVolumes().bgmVolume * 100)}" aria-label="BGM Volume">
+            <span class="audio-slider-val" id="hub-val-bgm">${Math.round(RetroSFX.getVolumes().bgmVolume * 100)}%</span>
+          </label>
+          <label class="audio-slider-row" for="hub-slider-sfx">
+            <span class="audio-slider-label">SFX</span>
+            <input type="range" class="audio-slider-input is-sfx" id="hub-slider-sfx" min="0" max="100" step="1" value="${Math.round(RetroSFX.getVolumes().sfxVolume * 100)}" aria-label="SFX Volume">
+            <span class="audio-slider-val" id="hub-val-sfx">${Math.round(RetroSFX.getVolumes().sfxVolume * 100)}%</span>
+          </label>
+        </div>
+      </div>
       <div class="setting-row">
         <div><div class="setting-label">${v34T.audioLabel}</div><div class="setting-sub">${v34T.audioSub}</div></div>
         <div class="seg-group" id="seg-audio-profile">
@@ -4421,6 +4445,36 @@ const CampHub = (() => {
       });
     }
 
+    const segAudioOn = document.getElementById('seg-audio-enabled');
+    if (segAudioOn) {
+      segAudioOn.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        const nextOn = btn.dataset.audioOn === 'true';
+        RetroSFX.setEnabled(nextOn);
+        if (!nextOn && typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.cancel();
+        syncSfxButtonUi();
+        if (nextOn) RetroSFX.click();
+        renderSettings();
+      });
+    }
+    const hubBgmSlider = document.getElementById('hub-slider-bgm');
+    if (hubBgmSlider) {
+      hubBgmSlider.addEventListener('input', (e) => {
+        RetroSFX.setBgmVolume(Number(e.target.value) / 100);
+        syncSfxButtonUi();
+      });
+    }
+    const hubSfxSlider = document.getElementById('hub-slider-sfx');
+    if (hubSfxSlider) {
+      hubSfxSlider.addEventListener('input', (e) => {
+        RetroSFX.setSfxVolume(Number(e.target.value) / 100);
+        syncSfxButtonUi();
+      });
+      hubSfxSlider.addEventListener('change', () => {
+        if (RetroSFX.isEnabled()) RetroSFX.click();
+      });
+    }
     const segAudioProf = document.getElementById('seg-audio-profile');
     if (segAudioProf) {
       segAudioProf.addEventListener('click', (e) => {
@@ -10011,12 +10065,15 @@ if (DOM.mapHudTitle) {
 if (DOM.btnMapCampHeal) {
   DOM.btnMapCampHeal.addEventListener('click', () => MapExplorer.campRest());
 }
-DOM.btnSfxToggle.addEventListener('click', () => {
+const handleQuickSfxToggle = () => {
   RetroSFX.toggle();
   if (!RetroSFX.isEnabled()) VoiceAnnouncer.cancel();
   syncSfxButtonUi();
   if (RetroSFX.isEnabled()) RetroSFX.click();
-});
+};
+if (DOM.btnSfxToggle) DOM.btnSfxToggle.addEventListener('click', handleQuickSfxToggle);
+if (DOM.btnTitleSfx) DOM.btnTitleSfx.addEventListener('click', handleQuickSfxToggle);
+if (DOM.audioMixerState) DOM.audioMixerState.addEventListener('click', handleQuickSfxToggle);
 if (DOM.sliderBgmVol) {
   DOM.sliderBgmVol.addEventListener('input', (e) => {
     RetroSFX.setBgmVolume(Number(e.target.value) / 100);
@@ -10049,26 +10106,29 @@ if (DOM.btnAudioVoice) {
     if (RetroSFX.isEnabled()) RetroSFX.click();
   });
 }
-if (DOM.audioMixerPopover && DOM.btnAudioMixer) {
+const mixerTriggers = [DOM.btnAudioMixer, DOM.btnTitleMixer, DOM.btnMapMixer].filter(Boolean);
+if (DOM.audioMixerPopover && mixerTriggers.length > 0) {
   if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
     DOM.audioMixerPopover.addEventListener('toggle', (e) => {
       const isOpen = e.newState === 'open';
-      DOM.btnAudioMixer.setAttribute('aria-expanded', String(isOpen));
+      mixerTriggers.forEach((btn) => btn.setAttribute('aria-expanded', String(isOpen)));
       if (isOpen) syncSfxButtonUi();
     });
   } else {
     // 舊版瀏覽器無原生 Popover API 時的輕量降級開關
-    DOM.btnAudioMixer.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isOpen = DOM.audioMixerPopover.classList.toggle('is-fallback-open');
-      DOM.btnAudioMixer.setAttribute('aria-expanded', String(isOpen));
-      if (isOpen) syncSfxButtonUi();
+    mixerTriggers.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = DOM.audioMixerPopover.classList.toggle('is-fallback-open');
+        mixerTriggers.forEach((b) => b.setAttribute('aria-expanded', String(isOpen)));
+        if (isOpen) syncSfxButtonUi();
+      });
     });
     document.addEventListener('click', (e) => {
       if (!DOM.audioMixerPopover.classList.contains('is-fallback-open')) return;
-      if (!DOM.audioMixerPopover.contains(e.target) && e.target !== DOM.btnAudioMixer) {
+      if (!DOM.audioMixerPopover.contains(e.target) && !mixerTriggers.includes(e.target)) {
         DOM.audioMixerPopover.classList.remove('is-fallback-open');
-        DOM.btnAudioMixer.setAttribute('aria-expanded', 'false');
+        mixerTriggers.forEach((b) => b.setAttribute('aria-expanded', 'false'));
       }
     });
   }
@@ -10366,6 +10426,7 @@ document.getElementById('title-game-name').textContent = GAME_CONFIG.stage.gameT
 applyV2VisualPrefs();
 syncSfxButtonUi();
 refreshTitleSaveState();
+RetroSFX.setBgmMode('title', { fromStartup: true });
 
 // 若連結附帶 ?daily=YYYYMMDD|today、?rush=YYYYWww|weekly（可選 &rival=...）或 ?duel=XXXXXX，啟動後自動開啟對應挑戰大廳
 const urlDailyKey = DailyTrialEngine.getUrlDailyKey();
