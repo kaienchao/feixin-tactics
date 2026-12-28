@@ -6039,6 +6039,76 @@
       .rush-hud-chip:not(:first-child) { display: none; }
     }
 
+    /* v29：武將羈絆等級牆與小劇場卡（軍營編隊頁＋戰果慶祝條） */
+    .bond-wall-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 6px;
+    }
+    .bond-pair-card {
+      padding: 7px 8px;
+      border: 1.5px solid rgba(126, 242, 255, 0.35);
+      background: linear-gradient(180deg, rgba(16, 26, 48, 0.9), rgba(10, 15, 28, 0.95));
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .bond-pair-card.is-max {
+      border-color: var(--accent-gold);
+      background: linear-gradient(135deg, rgba(64, 44, 14, 0.85), rgba(16, 22, 42, 0.95));
+    }
+    .bond-pair-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff3c4;
+    }
+    .bond-bar-track {
+      height: 6px;
+      background: rgba(8, 12, 22, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+    .bond-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4de3ff, #ffd84d);
+      transition: width 0.25s ease;
+    }
+    .bond-pair-passive {
+      font-size: 9.5px;
+      color: #b8f0d8;
+      line-height: 1.3;
+    }
+    .bond-quote {
+      font-size: 9.5px;
+      color: #ffe299;
+      background: rgba(255, 216, 77, 0.08);
+      border-left: 2px solid var(--accent-gold);
+      padding: 3px 6px;
+      line-height: 1.35;
+    }
+    .bond-skit-box {
+      font-size: 10px;
+      color: #e8f4ff;
+      background: rgba(14, 34, 58, 0.85);
+      border: 1px dashed rgba(77, 227, 255, 0.55);
+      padding: 5px 7px;
+      line-height: 1.45;
+    }
+    .result-bond-strip {
+      grid-column: 1 / -1;
+      padding: 5px 8px;
+      border: 1px solid rgba(126, 242, 255, 0.65);
+      background: linear-gradient(90deg, rgba(20, 48, 72, 0.85), rgba(56, 36, 16, 0.85));
+      color: #dff9ff;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+
     /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
     @media (prefers-reduced-motion: reduce) {
       #app.is-screen-shake,
@@ -13930,6 +14000,8 @@
       let strikeCount = 0;
       let hitCount = 0;
       let lastStrike = null;
+      let fanfareCount = 0;
+      let timingComboCount = 0;
 
       // Muse-1 事件冷卻、優先級與聲部上限追蹤
       const eventLastPlayedMs = Object.create(null);
@@ -15060,7 +15132,56 @@
             tone(330, 0.10, 'triangle', 0.055, off + 0.095, 'ui', pan);
           }
         } else if (eventId === 'victory') {
-          [440, 554, 659, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.065, baseDelay + i * 0.11, 'ui', pan));
+          // v29：8-bit 經典復古凱旋樂段（主旋律五聲凱歌＋低音和聲＋戰鼓滾奏收尾，靜音／切背景零排程）
+          fanfareCount += 1;
+          duckBgm(950, 0.28, baseDelay);
+          const lead = [
+            { f: 523.25, d: 0.11, t: 0.00 }, // C5
+            { f: 523.25, d: 0.09, t: 0.12 }, // C5
+            { f: 523.25, d: 0.09, t: 0.22 }, // C5
+            { f: 523.25, d: 0.22, t: 0.32 }, // C5
+            { f: 415.30, d: 0.22, t: 0.56 }, // Ab4
+            { f: 466.16, d: 0.22, t: 0.80 }, // Bb4
+            { f: 523.25, d: 0.14, t: 1.04 }, // C5
+            { f: 466.16, d: 0.11, t: 1.18 }, // Bb4
+            { f: 523.25, d: 0.48, t: 1.30 }  // C5 凱旋長音
+          ];
+          const bass = [
+            { f: 261.63, d: 0.30, t: 0.00 }, // C4
+            { f: 207.65, d: 0.22, t: 0.56 }, // Ab3
+            { f: 233.08, d: 0.22, t: 0.80 }, // Bb3
+            { f: 261.63, d: 0.48, t: 1.30 }, // C4
+            { f: 392.00, d: 0.46, t: 1.30 }  // G4 五度和聲
+          ];
+          lead.forEach((n) => tone(n.f, n.d, 'square', 0.044, baseDelay + n.t, 'ui', pan));
+          bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', pan));
+          if (ctx && bgmLowBus) {
+            const nowT = ctx.currentTime + Math.max(0, baseDelay);
+            scheduleTaiko(ctx, bgmLowBus, nowT, 0.72, true);
+            scheduleTaiko(ctx, bgmLowBus, nowT + 1.30, 0.92, false);
+          }
+        }
+        return true;
+      }
+
+      // v29：一閃連斬／見切格擋完美連段音效（隨連段遞增音高，靜音／切背景零排程）
+      function playTimingCombo(kind = 'strike', streak = 1) {
+        if (!enabled || document.hidden) return false;
+        ensureCtx();
+        timingComboCount += 1;
+        const step = Math.min(4, Math.max(0, (Number(streak) || 1) - 1));
+        const pitchMult = Math.pow(1.06, step);
+        if (kind === 'parry') {
+          tone(587.33 * pitchMult, 0.075, 'triangle', 0.068, 0, 'ui', -0.15);
+          tone(880.00 * pitchMult, 0.12, 'sine', 0.072, 0.045, 'ui', 0.15);
+          tone(1174.66 * pitchMult, 0.18, 'triangle', 0.052, 0.095, 'ui', 0);
+        } else {
+          tone(523.25 * pitchMult, 0.065, 'square', 0.045, 0, 'combat', -0.18);
+          tone(659.25 * pitchMult, 0.08, 'triangle', 0.066, 0.048, 'ui', 0.06);
+          tone(783.99 * pitchMult, 0.11, 'triangle', 0.068, 0.096, 'ui', 0.18);
+          if (step >= 1) {
+            tone(1046.50 * pitchMult, 0.16, 'sine', 0.055, 0.145, 'ui', 0);
+          }
         }
         return true;
       }
@@ -15098,6 +15219,7 @@
         toggleNightMode: () => setAudioProfile(audioProfile === 'night' ? 'standard' : 'night'),
         getMuse1Spec: () => MUSE1_SPEC,
         playEvent,
+        playTimingCombo,
         getState: () => {
           const m = getModeCfg();
           const preset = BGM_PRESETS[bgmMode] || null;
@@ -15135,6 +15257,8 @@
             strikeCount,
             hitCount,
             lastStrike,
+            fanfareCount,
+            timingComboCount,
             browserApproximationsCount: MUSE1_SPEC.browserApproximations.length,
             ctxState: ctx ? ctx.state : 'uninitialized'
           };
@@ -15481,10 +15605,20 @@
         bossRush: normalizeBossRush(raw.bossRush),
         titles: normalizeTitles(raw.titles),
         drill: normalizeDrill(raw.drill),
+        bondRelations: normalizeBondRelations(raw.bondRelations),
         mvpCount: Number.isFinite(Number(raw.mvpCount)) ? Math.max(0, Math.floor(Number(raw.mvpCount))) : 0,
         flawlessWins: Number.isFinite(Number(raw.flawlessWins)) ? Math.max(0, Math.floor(Number(raw.flawlessWins))) : 0,
         bondComboUses: Number.isFinite(Number(raw.bondComboUses)) ? Math.max(0, Math.floor(Number(raw.bondComboUses))) : 0,
         interruptCount: Number.isFinite(Number(raw.interruptCount)) ? Math.max(0, Math.floor(Number(raw.interruptCount))) : 0
+      };
+    }
+
+    function normalizeBondRelations(raw) {
+      const src = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        shin_kyokai: clamp(Math.floor(Number(src.shin_kyokai) || 0), 0, 99),
+        shin_ten: clamp(Math.floor(Number(src.shin_ten) || 0), 0, 99),
+        en_suugen: clamp(Math.floor(Number(src.en_suugen) || 0), 0, 99)
       };
     }
 
@@ -15567,6 +15701,12 @@
         target.drill.totalClears = Math.max(target.drill.totalClears || 0, norm.drill.totalClears || 0);
         target.drill.travelersMet = [...new Set([...(target.drill.travelersMet || []), ...(norm.drill.travelersMet || [])])];
         target.drill.travelersStudied = [...new Set([...(target.drill.travelersStudied || []), ...(norm.drill.travelersStudied || [])])];
+      }
+      target.bondRelations = normalizeBondRelations(target.bondRelations);
+      if (norm.bondRelations) {
+        target.bondRelations.shin_kyokai = Math.max(target.bondRelations.shin_kyokai || 0, norm.bondRelations.shin_kyokai || 0);
+        target.bondRelations.shin_ten = Math.max(target.bondRelations.shin_ten || 0, norm.bondRelations.shin_ten || 0);
+        target.bondRelations.en_suugen = Math.max(target.bondRelations.en_suugen || 0, norm.bondRelations.en_suugen || 0);
       }
       target.mvpCount = Math.max(target.mvpCount || 0, norm.mvpCount || 0);
       target.flawlessWins = Math.max(target.flawlessWins || 0, norm.flawlessWins || 0);
@@ -16031,10 +16171,11 @@
       const promoDisc = (state.battleContext === 'daily' || state.battleContext === 'boss_rush')
         ? 0
         : (getPromotionBonus().spDiscount || 0);
+      const bondDisc = (typeof AllyBondRelations !== 'undefined') ? (AllyBondRelations.getCombatBonuses().spDiscount || 0) : 0;
       const dailyMod = getActiveDailyModifier();
       const dailyDisc = dailyMod && dailyMod.spDiscount ? dailyMod.spDiscount : 0;
       const rushDisc = getActiveRushModifiers().spDiscount || 0;
-      const mult = Math.max(0.45, 1 - promoDisc - dailyDisc - rushDisc);
+      const mult = Math.max(0.45, 1 - promoDisc - bondDisc - dailyDisc - rushDisc);
       return Math.max(4, Math.round(base * mult));
     }
 
@@ -16309,7 +16450,10 @@
 
     function getMaxSpLimit() {
       const promoSp = state.battleContext === 'daily' ? 0 : (getPromotionBonus().sp || 0);
-      return GAME_CONFIG.strategist.maxSp + getRelicBonuses().sp + promoSp;
+      const bondSp = (typeof AllyBondRelations !== 'undefined' && state.battleContext !== 'daily')
+        ? (AllyBondRelations.getCombatBonuses().maxSpBonus || 0)
+        : 0;
+      return GAME_CONFIG.strategist.maxSp + getRelicBonuses().sp + promoSp + bondSp;
     }
 
     function getBaseRationsLimit() {
@@ -21095,6 +21239,7 @@
           }
           if (grade === 'perfect') {
             RetroSFX.playDuelStrike(isParry ? 'guard' : 'heavy', 'player');
+            RetroSFX.playTimingCombo(isParry ? 'parry' : 'strike', isParry ? parryPerfectCount : perfectCount);
             triggerHaptic([18, 16, 26]);
           } else if (grade === 'good') {
             RetroSFX.target();
@@ -21253,6 +21398,247 @@
       };
     })();
     window[GAME_CONFIG.namespace].ActiveTimingQTE = ActiveTimingQTE;
+
+    /* =======================================================================
+       v29（單 2）：武將羈絆等級系統（信×羌瘣／信×貂／淵×崇，4語台詞＋被動＋小劇場）
+       ======================================================================= */
+    const AllyBondRelations = (() => {
+      const TIERS = [0, 3, 8, 15]; // Lv.0 -> Lv.1(3) -> Lv.2(8) -> Lv.3 MAX(15)
+      const PAIRS = [
+        {
+          id: 'shin_kyokai',
+          icon: '⚔',
+          members: ['shin', 'kyokai'],
+          names: { zh: '飛信雙璧（信 × 羌瘣）', ja: '飛信双璧（信 × 羌瘣）', en: 'Dual Blades (Shin × Kyoukai)', ko: '비신 쌍벽 (신 × 강외)' },
+          passiveDesc: {
+            zh: 'Lv.2 兩人同場存活：信／羌瘣普攻 +6%',
+            ja: 'Lv.2 共闘生存時：信・羌瘣の通常攻撃 +6%',
+            en: 'Lv.2 Both Alive: Shin & Kyoukai Normal ATK +6%',
+            ko: 'Lv.2 동반 생존 시: 신·강외 일반 공격 +6%'
+          },
+          banter: {
+            zh: '「羌瘣，左翼就交給你了！」「別拖我後腿，笨蛋信！」',
+            ja: '「羌瘣、左翼は任せたぞ！」「足を引っ張るなよ、バカ信。」',
+            en: '"Kyoukai, take the left flank!" "Don\'t slow me down, idiot Shin."',
+            ko: '"강외, 좌익을 맡긴다!" "발목 잡지 마, 바보 신."'
+          },
+          skit: {
+            zh: '營火旁，信把破了口的劍鞘往地上一插：「喂羌瘣，等我們成了天下大將軍，這份約定可不許忘！」羌瘣望著星空輕笑：「嗯。到時候，我會站在離你最近的地方。」',
+            ja: '焚き火のそば、信は鞘を地に突き立てた。「なあ羌瘣、天下の大将軍になる約束、絶対忘れるなよ！」羌瘣は星空を見上げて小さく笑う。「うん。一番近くで見ていてやる。」',
+            en: 'By the campfire, Shin plants his scabbard: "Hey Kyoukai—don\'t forget our vow to become Great Generals!" Kyoukai smiles under the stars: "Never. I\'ll be right beside your banner."',
+            ko: '모닥불 옆, 신이 검집을 꽂으며 외쳤다. "강외, 천하대장군이 되기로 한 약속 잊지 마!" 강외가 별빛 아래 미소 지었다. "응. 가장 가까운 자리에서 지켜볼게."'
+          }
+        },
+        {
+          id: 'shin_ten',
+          icon: '📜',
+          members: ['shin'], // 河了貂全程隨軍軍師
+          names: { zh: '將星軍師（信 × 河了貂）', ja: '将星と軍師（信 × 河了貂）', en: 'Blade & Strategist (Shin × Ten)', ko: '장성과 군사 (신 × 하료초)' },
+          passiveDesc: {
+            zh: 'Lv.2 信存活時：SP 上限 +8・計策耗 SP -5%',
+            ja: 'Lv.2 信生存時：最大SP +8・計略消費SP -5%',
+            en: 'Lv.2 Shin Alive: Max SP +8 & Tactic SP Cost -5%',
+            ko: 'Lv.2 신 생존 시: 최대 SP +8 · 계략 SP 소모 -5%'
+          },
+          banter: {
+            zh: '「貂，看準敵陣破綻放火！」「早就算好了，信，準備突進！」',
+            ja: '「貂、敵の隙を狙って火を放て！」「計算済みだよ、信！突撃準備！」',
+            en: '"Ten, light up their weak spot!" "Already calculated, Shin—charge!"',
+            ko: '"초, 적의 빈틈에 화계를!" "이미 계산 끝났어, 신! 돌격 준비!"'
+          },
+          skit: {
+            zh: '河了貂收起竹簡笑著遞過熱飯糰：「從黑卑村的小破屋一路走到今天，你這個笨蛋真的帶我們看到了天下啊。」信一口咬下：「才剛開始呢，軍師！」',
+            ja: '河了貂は竹簡を畳み、温かい握り飯を差し出した。「黒卑村のボロ小屋からここまで、本当に天下が見えてきたね。」信は頬張りながら笑う。「まだこれからだ、軍師！」',
+            en: 'Karyo Ten folds her bamboo scrolls and hands Shin a warm rice ball: "From that tiny hut to the realm itself..." Shin grins mid-bite: "We\'re only getting started, Strategist!"',
+            ko: '하료초가 죽간을 접으며 주먹밥을 건넸다. "흑비촌 오두막에서 여기까지 정말 천하가 보여." 신이 한입 베어 물며 웃었다. "이제 시작이야, 군사!"'
+          }
+        },
+        {
+          id: 'en_suugen',
+          icon: '🛡',
+          members: ['en', 'suugen'],
+          names: { zh: '鐵血老兵（淵 × 崇）', ja: '鉄血の古参（渕 × 崇原）', en: 'Iron Veterans (En × Suugen)', ko: '철혈 노병 (연 × 숭원)' },
+          passiveDesc: {
+            zh: 'Lv.2 兩人同場存活：全軍受擊減傷 +4%',
+            ja: 'Lv.2 共闘生存時：全軍の被ダメ軽減 +4%',
+            en: 'Lv.2 Both Alive: Whole Squad DMG Taken -4%',
+            ko: 'Lv.2 동반 생존 시: 아군 전체 받는 피해 -4%'
+          },
+          banter: {
+            zh: '「崇，幫我撐住中軍！」「放心吧淵副長，老兵絕不退後半步！」',
+            ja: '「崇原、中軍を支えてくれ！」「任せろ渕副長、一歩も引かねえ！」',
+            en: '"Suugen, hold the center!" "Count on it, Lt. En—not one step back!"',
+            ko: '"숭원, 중군을 버텨줘!" "맡겨둬 연 부장, 반 발짝도 안 물러나!"'
+          },
+          skit: {
+            zh: '淵替崇包紮好肩傷，兩人相視而笑：「當年蛇甘平原連五人伍都差點打散，如今我們可是飛信隊最穩的定海神針！」崇舉起鐵劍：「有我們墊背，信就能放心往前衝！」',
+            ja: '渕が崇原の肩に包帯を巻き、二人は笑い合った。「蛇甘平原じゃ五人伍も危うかったのに、今じゃ飛信隊の屋台骨だな！」「俺らが支えるからこそ、信は前へ突き進めるんだ！」',
+            en: 'En wraps Suugen\'s shoulder as both veterans laugh: "Back at Dakan Plains we barely held a 5-man squad—now we\'re the backbone of Hi Shin!" "So Shin can charge without looking back!"',
+            ko: '연이 숭원의 어깨를 감싸며 웃었다. "사감평원 땐 오인조도 아슬했는데, 이젠 비신대의 버팀목이네!" "우리가 뒤를 받쳐야 신이 거침없이 돌격하지!"'
+          }
+        }
+      ];
+
+      let lastSparkSession = -1;
+
+      function getLang() {
+        return (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+      }
+
+      function ensureStore() {
+        if (!v2Progress.bondRelations || typeof v2Progress.bondRelations !== 'object') {
+          v2Progress.bondRelations = normalizeBondRelations(null);
+        }
+        return v2Progress.bondRelations;
+      }
+
+      function calcLevel(pts) {
+        if (pts >= TIERS[3]) return 3;
+        if (pts >= TIERS[2]) return 2;
+        if (pts >= TIERS[1]) return 1;
+        return 0;
+      }
+
+      function getPairStatus(pairId) {
+        const def = PAIRS.find((p) => p.id === pairId);
+        if (!def) return null;
+        const store = ensureStore();
+        const pts = clamp(Math.floor(Number(store[pairId]) || 0), 0, 99);
+        const lv = calcLevel(pts);
+        const nextReq = lv >= 3 ? TIERS[3] : TIERS[lv + 1];
+        const prevReq = TIERS[lv];
+        const pct = lv >= 3 ? 100 : Math.round(((pts - prevReq) / Math.max(1, nextReq - prevReq)) * 100);
+        const l = getLang();
+        return {
+          id: def.id,
+          icon: def.icon,
+          members: def.members.slice(),
+          pts,
+          lv,
+          nextReq,
+          pct: clamp(pct, 0, 100),
+          isMax: lv >= 3,
+          name: def.names[l] || def.names.zh,
+          passiveDesc: def.passiveDesc[l] || def.passiveDesc.zh,
+          banter: def.banter[l] || def.banter.zh,
+          skit: def.skit[l] || def.skit.zh
+        };
+      }
+
+      function getAllPairs() {
+        return PAIRS.map((p) => getPairStatus(p.id));
+      }
+
+      function addPoints(pairId, delta = 1) {
+        const store = ensureStore();
+        if (!(pairId in store)) return null;
+        const beforePts = store[pairId] || 0;
+        const beforeLv = calcLevel(beforePts);
+        store[pairId] = clamp(beforePts + Math.max(1, Math.floor(delta)), 0, 99);
+        const afterLv = calcLevel(store[pairId]);
+        return {
+          pairId,
+          beforeLv,
+          afterLv,
+          leveledUp: afterLv > beforeLv,
+          status: getPairStatus(pairId)
+        };
+      }
+
+      function isPairPresent(pairDef, allies) {
+        if (!Array.isArray(allies)) return false;
+        return pairDef.members.every((id) => allies.some((u) => u && u.id === id));
+      }
+
+      function isPairAlive(pairDef, allies) {
+        if (!Array.isArray(allies)) return false;
+        return pairDef.members.every((id) => allies.some((u) => u && u.id === id && u.hp > 0));
+      }
+
+      function recordBattleVictory(allies = state.allies) {
+        const changes = [];
+        PAIRS.forEach((def) => {
+          if (isPairPresent(def, allies)) {
+            const res = addPoints(def.id, 1);
+            if (res) changes.push(res);
+          }
+        });
+        if (changes.length > 0) saveV2Meta();
+        return {
+          changes,
+          leveledUp: changes.filter((c) => c.leveledUp)
+        };
+      }
+
+      function recordBondCombo(allies = state.allies) {
+        const changes = [];
+        PAIRS.forEach((def) => {
+          if (isPairAlive(def, allies)) {
+            const res = addPoints(def.id, 2);
+            if (res) changes.push(res);
+          }
+        });
+        if (changes.length > 0) saveV2Meta();
+        const activeBanter = changes.map((c) => c.status).find((st) => st && st.lv >= 1) || null;
+        return {
+          changes,
+          leveledUp: changes.filter((c) => c.leveledUp),
+          banterPair: activeBanter
+        };
+      }
+
+      function recordTimingSpark(ally) {
+        if (!ally || lastSparkSession === state.sessionId) return null;
+        const match = PAIRS.find((def) => def.members.includes(ally.id) && isPairAlive(def, state.allies));
+        if (!match) return null;
+        lastSparkSession = state.sessionId;
+        const res = addPoints(match.id, 1);
+        if (res) saveV2Meta();
+        return res;
+      }
+
+      function getCombatBonuses(allies = state.allies) {
+        const list = Array.isArray(allies) ? allies : [];
+        const sk = getPairStatus('shin_kyokai');
+        const st = getPairStatus('shin_ten');
+        const es = getPairStatus('en_suugen');
+        const skActive = Boolean(sk && sk.lv >= 2 && isPairAlive(PAIRS[0], list));
+        const stActive = Boolean(st && st.lv >= 2 && (list.length === 0 || isPairAlive(PAIRS[1], list)));
+        const esActive = Boolean(es && es.lv >= 2 && isPairAlive(PAIRS[2], list));
+        return {
+          duoAtkBonus: skActive ? 0.06 : 0,
+          maxSpBonus: stActive ? 8 : 0,
+          spDiscount: stActive ? 0.05 : 0,
+          squadDefReduction: esActive ? 0.04 : 0,
+          activePairs: [skActive ? sk : null, stActive ? st : null, esActive ? es : null].filter(Boolean)
+        };
+      }
+
+      function formatResultStripHtml(outcome) {
+        if (!outcome || (!outcome.changes.length && !outcome.leveledUp.length)) return '';
+        const l = getLang();
+        if (outcome.leveledUp.length > 0) {
+          const names = outcome.leveledUp.map((c) => `${c.status.icon}${c.status.name} Lv.${c.afterLv}`).join('・');
+          const prefix = l === 'en' ? '💞 BOND LEVEL UP! ' : l === 'ja' ? '💞 絆レベル上昇！' : l === 'ko' ? '💞 유대 레벨 업! ' : '💞 羈絆升級！';
+          return `<div class="result-bond-strip" id="result-bond-strip">${prefix}${names}</div>`;
+        }
+        const summary = outcome.changes.slice(0, 3).map((c) => `${c.status.icon}Lv.${c.status.lv}(${c.status.pts}/${c.status.nextReq})`).join(' · ');
+        const prefix = l === 'en' ? '💞 Hero Bonds +1: ' : l === 'ja' ? '💞 武将の絆 +1：' : l === 'ko' ? '💞 무장 유대 +1: ' : '💞 武將羈絆 +1：';
+        return `<div class="result-bond-strip" id="result-bond-strip">${prefix}${summary}</div>`;
+      }
+
+      return {
+        getAllPairs,
+        getPairStatus,
+        addPoints,
+        recordBattleVictory,
+        recordBondCombo,
+        recordTimingSpark,
+        getCombatBonuses,
+        formatResultStripHtml
+      };
+    })();
+    window[GAME_CONFIG.namespace].AllyBondRelations = AllyBondRelations;
 
     // 提案 K＋M：本戰 MVP 戰績統計、高光時刻快照＋四語 8 枚可配戴大將軍稱號印章（單場統計僅記憶體，稱號寫入 tstd_feixin_v1_meta）
     const BattleMvpAndTitles = (() => {
@@ -21819,6 +22205,12 @@
         if (typeof BattleClashStage !== 'undefined') {
           BattleClashStage.playDualBond(p1Unit, p2Unit, locked);
         }
+        if (typeof AllyBondRelations !== 'undefined') {
+          const bondRes = AllyBondRelations.recordBondCombo(state.allies);
+          if (bondRes && bondRes.banterPair) {
+            addLog(`💞【${bondRes.banterPair.name}】${bondRes.banterPair.banter}`, 'crit');
+          }
+        }
         RetroSFX.playDuelHit(true);
         triggerScreenShake();
         triggerHaptic([32, 26, 48]);
@@ -22046,16 +22438,26 @@
         const postBreakMult = (!defender.bossShieldActive && defender.isBossUnit && defender.bossShieldBrokenRound > 0 && dailyMod && dailyMod.postBreakMult)
           ? dailyMod.postBreakMult
           : 1;
-        const dmgInput = postBreakMult > 1 ? Math.round(rawDamage * postBreakMult) : rawDamage;
+        const bondBonuses = (typeof AllyBondRelations !== 'undefined') ? AllyBondRelations.getCombatBonuses(state.allies) : null;
+        const bondDuoMult = (bondBonuses && bondBonuses.duoAtkBonus > 0 && attacker.side === 'ally' && (attacker.id === 'shin' || attacker.id === 'kyokai'))
+          ? (1 + bondBonuses.duoAtkBonus)
+          : 1;
+        const dmgInput = Math.round(rawDamage * postBreakMult * bondDuoMult);
         if (postBreakMult > 1) modNotes.push(`鐵壁破防×${postBreakMult}`);
+        if (bondDuoMult > 1) modNotes.push('💞飛信雙璧+6%');
         appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: (isCharge ? 2 : 1) + extraBreak, isCrit: isCharge || flank.isPincer || qteGrade === 'perfect' });
         damage = appliedEnemy.damage;
         shielded = appliedEnemy.shielded;
         if (attacker.side === 'ally') {
           BattleMvpAndTitles.recordDamage(attacker, damage, { shieldBroken: appliedEnemy.shieldBrokenNow, killed: defender.hp === 0 });
           BondComboSystem.addGauge(((isCharge || flank.isPincer) ? 18 : (isAllOut ? 7 : 12)) + (qteGrade === 'perfect' ? 10 : 0));
-          if (qteGrade === 'perfect' && typeof BattleMvpAndTitles !== 'undefined') {
-            BattleMvpAndTitles.recordHighlight('⚡', `${attacker.name} 完美一閃 ${defender.name} (-${damage})`);
+          if (qteGrade === 'perfect') {
+            if (typeof BattleMvpAndTitles !== 'undefined') {
+              BattleMvpAndTitles.recordHighlight('⚡', `${attacker.name} 完美一閃 ${defender.name} (-${damage})`);
+            }
+            if (typeof AllyBondRelations !== 'undefined') {
+              AllyBondRelations.recordTimingSpark(attacker);
+            }
           }
         }
         if (attacker.side === 'ally' && !isAllOut && !isFollowUp) {
@@ -22084,8 +22486,13 @@
           modNotes.push('破防全額');
         }
       } else {
+        const bondDef = (typeof AllyBondRelations !== 'undefined') ? (AllyBondRelations.getCombatBonuses(state.allies).squadDefReduction || 0) : 0;
+        if (bondDef > 0) {
+          damage = Math.max(rules.minDamage, Math.round(damage * (1 - bondDef)));
+          modNotes.push('💞鐵血老兵-4%');
+        }
         if (defender.isGuarding) {
-          damage = Math.max(rules.minDamage, Math.round(rawDamage * 0.45));
+          damage = Math.max(rules.minDamage, Math.round(damage * 0.45));
           allyGuarded = true;
           modNotes.push('固守-55%');
         }
@@ -22094,6 +22501,9 @@
           allyGuarded = true;
           modNotes.push('🛡見切格擋-45%');
           BondComboSystem.addGauge(12);
+          if (typeof AllyBondRelations !== 'undefined') {
+            AllyBondRelations.recordTimingSpark(defender);
+          }
           if (attacker.side === 'enemy' && attacker.hp > 0) {
             const counterRaw = Math.max(24, Math.round((defender.str || 80) * 0.65));
             const counterRes = applyDamageToEnemy(attacker, counterRaw, { breakTicks: 1, isCrit: true });
@@ -22617,8 +23027,14 @@
     function showResultOverlay(isWin) {
       const v23T = getV23Text();
       const mvpOutcome = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.finalizeBattleOutcome(isWin) : null;
+      const bondOutcome = (isWin && typeof AllyBondRelations !== 'undefined')
+        ? AllyBondRelations.recordBattleVictory(state.allies)
+        : null;
+      const bondStripHtml = (bondOutcome && typeof AllyBondRelations !== 'undefined')
+        ? AllyBondRelations.formatResultStripHtml(bondOutcome)
+        : '';
       const mvpStripHtml = (() => {
-        if (!mvpOutcome || !mvpOutcome.mvp) return '';
+        if (!mvpOutcome || !mvpOutcome.mvp) return bondStripHtml;
         const mvp = mvpOutcome.mvp;
         const newly = Array.isArray(mvpOutcome.newlyUnlocked) ? mvpOutcome.newlyUnlocked : [];
         const unlockBadge = newly.length > 0
@@ -22627,7 +23043,7 @@
         return `<div class="result-mvp-strip" id="result-mvp-strip" style="grid-column:1 / -1;">
           <span>🏆 <strong>${v23T.mvpLabel}${mvp.name}</strong>（${mvp.summaryLine}）</span>
           ${unlockBadge}
-        </div>`;
+        </div>${bondStripHtml}`;
       })();
 
       if (DOM.btnResultShare && v23T.resultShareBtn) {
@@ -26370,16 +26786,28 @@
         } catch (_) {}
       }
 
+      function getChapterClimate(chId) {
+        const cid = chId || (CampaignEngine.getActiveChapter() ? CampaignEngine.getActiveChapter().id : 'ch1');
+        if (cid === 'ch2' || cid === 'ch6') return { chId: cid, type: 'mist', count: 16 };
+        if (cid === 'ch3') return { chId: cid, type: 'leaves', count: 22 };
+        if (cid === 'ch4' || cid === 'ch5') return { chId: cid, type: 'embers', count: 26 };
+        if (cid === 'ch7' || cid === 'ch8') return { chId: cid, type: 'snow', count: 28, royalGoldAsh: cid === 'ch8' };
+        return { chId: cid, type: 'dust', count: 22 };
+      }
+
       function initAmbientMotes() {
         if (mapRuntime.ambientMotes.length > 0) return;
-        for (let i = 0; i < 18; i += 1) {
+        for (let i = 0; i < 28; i += 1) {
           mapRuntime.ambientMotes.push({
             x: Math.random() * MAP_CONFIG.width,
             y: Math.random() * MAP_CONFIG.height,
             vx: 10 + Math.random() * 14,
-            vy: -4 + Math.random() * 8,
-            size: 1.4 + Math.random() * 1.4,
-            alpha: 0.25 + Math.random() * 0.4
+            vy: 6 + Math.random() * 10,
+            size: 1.5 + Math.random() * 1.8,
+            alpha: 0.28 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2,
+            rot: Math.random() * Math.PI * 2,
+            tone: i % 3
           });
         }
       }
@@ -27433,10 +27861,30 @@
           mapRuntime.dust[i].y -= dt * 10;
           if (mapRuntime.dust[i].life <= 0) mapRuntime.dust.splice(i, 1);
         }
-        for (let i = 0; i < mapRuntime.ambientMotes.length; i += 1) {
-          const m = mapRuntime.ambientMotes[i];
-          m.x = (m.x + m.vx * dt) % MAP_CONFIG.width;
-          m.y = (m.y + m.vy * dt + MAP_CONFIG.height) % MAP_CONFIG.height;
+        if (!prefersReducedMotion() && !document.hidden) {
+          const climate = getChapterClimate();
+          const tSec = nowMs / 1000;
+          const moteLimit = Math.min(climate.count, mapRuntime.ambientMotes.length);
+          for (let i = 0; i < moteLimit; i += 1) {
+            const m = mapRuntime.ambientMotes[i];
+            if (climate.type === 'mist') {
+              m.x = (m.x + (7 + m.vx * 0.35) * dt) % MAP_CONFIG.width;
+              m.y = (m.y + Math.sin(tSec * 0.6 + m.phase) * 3.5 * dt + MAP_CONFIG.height) % MAP_CONFIG.height;
+            } else if (climate.type === 'leaves') {
+              m.x = (m.x + (12 + Math.sin(tSec * 2.1 + m.phase) * 16) * dt + MAP_CONFIG.width) % MAP_CONFIG.width;
+              m.y = (m.y + (16 + m.vy * 1.4) * dt) % MAP_CONFIG.height;
+              m.rot = (m.rot + dt * (2.2 + m.tone * 0.7)) % (Math.PI * 2);
+            } else if (climate.type === 'embers') {
+              m.x = (m.x + (6 + Math.sin(tSec * 3.1 + m.phase) * 13) * dt + MAP_CONFIG.width) % MAP_CONFIG.width;
+              m.y = (m.y - (22 + m.vx * 0.85) * dt + MAP_CONFIG.height) % MAP_CONFIG.height;
+            } else if (climate.type === 'snow') {
+              m.x = (m.x + (6 + Math.sin(tSec * 1.5 + m.phase) * 11) * dt + MAP_CONFIG.width) % MAP_CONFIG.width;
+              m.y = (m.y + (14 + m.vy * 1.1) * dt) % MAP_CONFIG.height;
+            } else {
+              m.x = (m.x + (11 + m.vx * 0.55) * dt) % MAP_CONFIG.width;
+              m.y = (m.y + Math.sin(tSec * 1.3 + m.phase) * 4.5 * dt + MAP_CONFIG.height) % MAP_CONFIG.height;
+            }
+          }
         }
 
         updateFollowers(dt);
@@ -27943,14 +28391,53 @@
           }
         }
 
-        // 10. 戰場暖金微風飛塵粒子（增加立體空氣感）
-        ctx.fillStyle = theme ? theme.dustColor : '#ffe9a6';
-        for (let i = 0; i < mapRuntime.ambientMotes.length; i += 1) {
-          const m = mapRuntime.ambientMotes[i];
-          ctx.globalAlpha = m.alpha;
-          ctx.fillRect(m.x, m.y, m.size, m.size);
+        // 10. v29 章節微氣候環境粒子（零額外 Canvas，遵守 reduced-motion 與隱藏分頁零繪製）
+        if (!prefersReducedMotion() && !document.hidden) {
+          const climate = getChapterClimate(activeCh ? activeCh.id : 'ch1');
+          const moteLimit = Math.min(climate.count, mapRuntime.ambientMotes.length);
+          for (let i = 0; i < moteLimit; i += 1) {
+            const m = mapRuntime.ambientMotes[i];
+            if (climate.type === 'mist') {
+              ctx.globalAlpha = 0.08 + m.alpha * 0.14;
+              ctx.fillStyle = m.tone === 0 ? '#dff0fa' : '#b7d7eb';
+              ctx.beginPath();
+              ctx.ellipse(m.x, m.y, 18 + m.size * 7, 4.5 + m.size * 1.8, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (climate.type === 'leaves') {
+              ctx.save();
+              ctx.translate(m.x, m.y);
+              ctx.rotate(m.rot);
+              ctx.globalAlpha = 0.55 + m.alpha * 0.35;
+              ctx.fillStyle = m.tone === 0 ? '#e86a3c' : (m.tone === 1 ? '#f2b84b' : '#c9452c');
+              const sz = 2.2 + m.size * 0.9;
+              ctx.fillRect(-sz, -sz * 0.5, sz * 2, sz);
+              ctx.restore();
+            } else if (climate.type === 'embers') {
+              const pulse = 0.65 + 0.35 * Math.sin(t * 6.5 + m.phase);
+              const sz = 1.6 + m.size * 0.7;
+              ctx.globalAlpha = (0.16 + m.alpha * 0.28) * pulse;
+              ctx.fillStyle = '#ff6b35';
+              ctx.beginPath();
+              ctx.arc(m.x, m.y, sz * 2.1, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.globalAlpha = (0.68 + m.alpha * 0.32) * pulse;
+              ctx.fillStyle = m.tone === 0 ? '#fff0a6' : (m.tone === 1 ? '#ffd84d' : '#ff8c42');
+              ctx.fillRect(m.x - sz * 0.5, m.y - sz * 0.5, sz, sz);
+            } else if (climate.type === 'snow') {
+              const isRoyalAsh = climate.royalGoldAsh && (i % 5 === 0);
+              const twinkle = 0.65 + 0.35 * Math.sin(t * 4.2 + m.phase);
+              ctx.globalAlpha = (0.48 + m.alpha * 0.44) * twinkle;
+              ctx.fillStyle = isRoyalAsh ? '#ffe58f' : (m.tone === 0 ? '#ffffff' : '#d8f0ff');
+              const sz = isRoyalAsh ? (1.8 + m.size * 0.7) : (1.5 + m.size * 0.75);
+              ctx.fillRect(m.x, m.y, sz, sz);
+            } else {
+              ctx.globalAlpha = m.alpha;
+              ctx.fillStyle = theme ? theme.dustColor : (m.tone === 0 ? '#ffe9a6' : '#ffd27d');
+              ctx.fillRect(m.x, m.y, m.size, m.size);
+            }
+          }
+          ctx.globalAlpha = 1;
         }
-        ctx.globalAlpha = 1;
 
         ctx.restore();
 
@@ -28505,7 +28992,8 @@
         getZoneAt,
         isInSafeBuffer,
         showBanner,
-        bakeStaticLayer
+        bakeStaticLayer,
+        getClimate: getChapterClimate
       };
     })();
 
@@ -29179,6 +29667,55 @@
         const allTitles = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getAllTitlesWithState() : [];
         const unlockedTitleCount = allTitles.filter((t) => t.unlocked).length;
         const equippedTitleObj = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+        const bondPairs = (typeof AllyBondRelations !== 'undefined') ? AllyBondRelations.getAllPairs() : [];
+        const bondMaxCount = bondPairs.filter((b) => b.isMax).length;
+        const bondUi = ({
+          zh: {
+            head: `💞 飛信隊羈絆牆（滿絆 ${bondMaxCount}/${bondPairs.length}）`,
+            sub: '同隊獲勝 +1、發動雙人必殺 +2、完美一閃/見切 +1！Lv.1 解鎖連攜台詞、Lv.2 常駐被動、Lv.3 解鎖軍營小劇場。',
+            activeTag: '✦ 被動生效中',
+            lockPassive: '🔒 Lv.2 解鎖常駐被動',
+            skitOpen: '📖 展開軍營小劇場',
+            skitClose: '📖 收合小劇場',
+            skitLock: '🔒 Lv.3 滿絆解鎖小劇場'
+          },
+          ja: {
+            head: `💞 飛信隊の絆ウォール（MAX ${bondMaxCount}/${bondPairs.length}）`,
+            sub: '共闘勝利+1・絆必殺+2・一閃/見切+1！Lv.1連攜台詞・Lv.2常時バフ・Lv.3軍営ミニ劇場を解放。',
+            activeTag: '✦ パッシブ発動中',
+            lockPassive: '🔒 Lv.2 で常時解放',
+            skitOpen: '📖 軍営ミニ劇場を読む',
+            skitClose: '📖 劇場を閉じる',
+            skitLock: '🔒 Lv.3 MAX で劇場解放'
+          },
+          en: {
+            head: `💞 Hi Shin Bond Wall (MAX ${bondMaxCount}/${bondPairs.length})`,
+            sub: 'Win together +1, Bond Combo +2, Perfect Timing +1! Lv.1 Banter, Lv.2 Passive Buff, Lv.3 Campfire Skit.',
+            activeTag: '✦ Passive Active',
+            lockPassive: '🔒 Unlocks at Lv.2',
+            skitOpen: '📖 Read Camp Skit',
+            skitClose: '📖 Hide Skit',
+            skitLock: '🔒 Lv.3 MAX unlocks Skit'
+          },
+          ko: {
+            head: `💞 비신대 유대 벽 (MAX ${bondMaxCount}/${bondPairs.length})`,
+            sub: '함께 승리+1・유대 필살+2・일섬/간파+1! Lv.1 대사・Lv.2 상시 버프・Lv.3 야영 소극 해금.',
+            activeTag: '✦ 패시브 발동 중',
+            lockPassive: '🔒 Lv.2에서 해금',
+            skitOpen: '📖 야영 소극 보기',
+            skitClose: '📖 소극 닫기',
+            skitLock: '🔒 Lv.3 MAX 소극 해금'
+          }
+        })[curLang] || null;
+        const bUi = bondUi || {
+          head: `💞 飛信隊羈絆牆（滿絆 ${bondMaxCount}/${bondPairs.length}）`,
+          sub: '同隊獲勝 +1、發動雙人必殺 +2、完美一閃/見切 +1！Lv.1 解鎖連攜台詞、Lv.2 常駐被動、Lv.3 解鎖軍營小劇場。',
+          activeTag: '✦ 被動生效中',
+          lockPassive: '🔒 Lv.2 解鎖常駐被動',
+          skitOpen: '📖 展開軍營小劇場',
+          skitClose: '📖 收合小劇場',
+          skitLock: '🔒 Lv.3 滿絆解鎖小劇場'
+        };
         const locPromoTitle = (() => {
           if (!promo.branchId) return '';
           const pbOv = pT.promoBranches && pT.promoBranches[promo.branchId];
@@ -29277,6 +29814,32 @@
               }).join('')}
             </div>
           </div>
+          ${bondPairs.length > 0 ? `
+          <div class="setting-row" id="squad-bond-wall-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="setting-label" style="color:var(--accent-cyan);">${bUi.head}</span>
+              <span class="hud-tag" style="color:#ffd86b;">Lv.1 / Lv.2 / Lv.3 MAX</span>
+            </div>
+            <div class="setting-sub">${bUi.sub}</div>
+            <div class="bond-wall-grid" id="squad-bond-wall-grid">
+              ${bondPairs.map((bp) => `
+                <div class="bond-pair-card ${bp.isMax ? 'is-max' : ''}" data-bond-pair="${bp.id}">
+                  <div class="bond-pair-head">
+                    <span>${bp.icon} ${bp.name}</span>
+                    <span class="hud-tag" style="color:${bp.isMax ? '#ffe885' : '#9eefff'};">${bp.isMax ? '★ MAX' : `Lv.${bp.lv}`} (${bp.pts}/${bp.nextReq})</span>
+                  </div>
+                  <div class="bond-bar-track"><div class="bond-bar-fill" style="width:${bp.pct}%;"></div></div>
+                  <div class="bond-pair-passive" style="color:${bp.lv >= 2 ? '#8affc1' : 'var(--text-dim)'};">
+                    ${bp.lv >= 2 ? bUi.activeTag : bUi.lockPassive}：${bp.passiveDesc}
+                  </div>
+                  ${bp.lv >= 1 ? `<div class="bond-quote">${bp.banter}</div>` : ''}
+                  ${bp.isMax
+                    ? `<button type="button" class="seg-btn" data-bond-skit="${bp.id}" aria-expanded="false">${bUi.skitOpen}</button>
+                       <div class="bond-skit-box hidden" id="bond-skit-${bp.id}">${bp.skit}</div>`
+                    : `<div class="setting-sub" style="font-size:9px;opacity:0.78;">${bUi.skitLock}</div>`}
+                </div>`).join('')}
+            </div>
+          </div>` : ''}
           <div class="setting-row">
             <div>
               <div class="setting-label" style="color:var(--accent-gold);">${pT.oukiPanelTitle || '👑 王騎彩蛋助陣（第 6 席）'}</div>
@@ -29409,6 +29972,22 @@
               squadStatusMsg = def ? `🎖 已配戴稱號印章【${def.icon}${def.name}】！已同步至標題與戰報證書！` : '🎖 稱號印章已更新！';
               renderSquad();
             }
+          });
+        }
+
+        const bondWallGrid = document.getElementById('squad-bond-wall-grid');
+        if (bondWallGrid) {
+          bondWallGrid.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-bond-skit]');
+            if (!btn) return;
+            const pairId = btn.dataset.bondSkit;
+            const box = document.getElementById(`bond-skit-${pairId}`);
+            if (!box) return;
+            const willOpen = box.classList.contains('hidden');
+            box.classList.toggle('hidden', !willOpen);
+            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            btn.textContent = willOpen ? bUi.skitClose : bUi.skitOpen;
+            RetroSFX.click();
           });
         }
 
