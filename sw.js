@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'feixin-tactics-v26';
+const CACHE_VERSION = 'feixin-tactics-v27';
 const CORE_ASSETS = [
   './',
   './index.html',

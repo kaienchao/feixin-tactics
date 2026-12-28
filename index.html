@@ -5900,6 +5900,120 @@
       color: #ffd7d7;
     }
 
+    /* ======================== v27 (v3.0 第二彈)：Roguelite 2.0 戰間抉擇事件＋實戰共鳴徽章條 ======================== */
+    .rush-dilemma-box {
+      padding: 7px 9px;
+      border: 1.5px solid #e09f3e;
+      background: linear-gradient(135deg, rgba(66, 34, 14, 0.88), rgba(20, 18, 40, 0.94));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rush-dilemma-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #ffe08a;
+      font-weight: 800;
+    }
+    .rush-dilemma-desc {
+      font-size: 10.5px;
+      color: #f4e8d1;
+      line-height: 1.35;
+    }
+    .rush-dilemma-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .rush-dilemma-btn {
+      text-align: left;
+      padding: 6px 8px;
+      border: 1.5px solid rgba(255, 216, 77, 0.55);
+      background: rgba(18, 26, 46, 0.92);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 10.5px;
+      line-height: 1.3;
+    }
+    .rush-dilemma-btn:hover { filter: brightness(1.14); }
+    .rush-dilemma-btn.is-risk {
+      border-color: #ff7a6b;
+      background: linear-gradient(180deg, rgba(92, 22, 26, 0.86), rgba(34, 12, 20, 0.94));
+    }
+    .rush-dilemma-btn.is-safe {
+      border-color: #4de3ff;
+      background: linear-gradient(180deg, rgba(16, 62, 78, 0.86), rgba(10, 28, 42, 0.94));
+    }
+    .rush-dilemma-btn strong { font-size: 11px; color: #ffe88f; }
+    .rush-dilemma-btn.is-safe strong { color: #9cf5ff; }
+    .rush-dilemma-done {
+      padding: 5px 8px;
+      border: 1px solid rgba(110, 232, 165, 0.55);
+      background: rgba(14, 52, 34, 0.78);
+      color: #bdf7d4;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    @media (max-width: 520px) {
+      .rush-dilemma-actions { grid-template-columns: 1fr; }
+    }
+
+    /* 戰鬥中 Boss Rush 即時共鳴／祝福徽章列（僅 boss_rush 顯示，不撐高頂列） */
+    .rush-hud-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
+      max-width: 100%;
+      padding: 2px 3px;
+      border: 1px solid rgba(255, 178, 72, 0.45);
+      background: rgba(24, 14, 34, 0.86);
+      font-size: 9px;
+      line-height: 1.15;
+    }
+    .rush-hud-strip.hidden { display: none; }
+    .rush-hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 4px;
+      border: 1px solid rgba(255, 216, 77, 0.55);
+      background: rgba(74, 36, 14, 0.8);
+      color: #ffe799;
+      font-weight: 800;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rush-hud-chip.is-synergy {
+      border-color: #7ef2ff;
+      background: rgba(16, 56, 78, 0.88);
+      color: #b4f8ff;
+    }
+    .rush-hud-chip.is-dilemma {
+      border-color: #ff8c7a;
+      background: rgba(78, 22, 32, 0.88);
+      color: #ffd5cc;
+    }
+    @media (max-width: 480px) and (orientation: portrait) {
+      .rush-hud-strip {
+        padding: 1px 3px;
+        flex-wrap: nowrap;
+        overflow: hidden;
+        max-width: 82px;
+      }
+      .rush-hud-chip:not(:first-child) { display: none; }
+    }
+
     /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
     @media (prefers-reduced-motion: reduce) {
       #app.is-screen-shake,
@@ -6153,6 +6267,7 @@
             </div>
           </div>
           <div class="terrain-aura-pill" id="center-terrain-aura" title="戰場地形光環效果">🏔 高地・攻+10%</div>
+          <div class="rush-hud-strip hidden" id="rush-hud-strip" aria-live="polite"></div>
           <div class="battle-clash-wrap" id="battle-clash-wrap">
             <canvas id="battle-clash-canvas" aria-hidden="true"></canvas>
           </div>
@@ -7565,6 +7680,145 @@
         { id: 'pincer_week',    icon: '⚡', name: '包抄之週', desc: '前後排夾擊 +25%・夾擊破盾 +1', flankBonus: 0.25, flankBreak: 1 },
         { id: 'charge_week',    icon: '🚩', name: '突擊之週', desc: '突擊傷害 +20%・每波開局士氣 +10', critBonus: 0.20, waveMorale: 10 },
         { id: 'tactician_week', icon: '📜', name: '軍師之週', desc: '每回合額外回 SP +5・變陣不限次數', spRegen: 5, freeFormSwitch: true }
+      ],
+
+      // v27（Roguelite 2.0）：名將連戰波間「2 選 1 戰術抉擇事件」（高風險回報 vs 穩健整補，僅存於該輪記憶體）
+      rushDilemmas: [
+        {
+          id: 'blood_oath',
+          icon: '🔥',
+          title: '軍營血誓：死戰或休養？',
+          desc: '連番苦戰後飛信隊士氣高昂，前鋒請命立下破釜血誓。',
+          optionA: {
+            key: 'risk',
+            tag: '血誓',
+            label: '⚔ 立下血誓（風險）',
+            desc: '存活全軍扣 18% 現有兵力 → 本輪普攻 +18%・下波開局軍氣 +35%',
+            costHpPct: 0.18,
+            mod: { atkMultBonus: 0.18 },
+            nextWaveBondBonus: 35
+          },
+          optionB: {
+            key: 'safe',
+            tag: '休養',
+            label: '🍙 焚香休整（穩健）',
+            desc: '存活全軍回復 28% 兵力・全軍士氣 +12',
+            healPct: 0.28,
+            moraleGain: 12
+          }
+        },
+        {
+          id: 'night_raid',
+          icon: '🌙',
+          title: '夜襲敵營：劫糧或養銳？',
+          desc: '斥候回報下一波名將輜重營守備鬆懈，可趁夜奇襲。',
+          optionA: {
+            key: 'risk',
+            tag: '奇襲',
+            label: '⚡ 夜襲輜重（風險）',
+            desc: '下波主將護盾直接 -1 層・軍糧 +2（我軍全體士氣 -8）',
+            moraleDelta: -8,
+            rationsBonus: 2,
+            nextWaveShieldBreak: 1
+          },
+          optionB: {
+            key: 'safe',
+            tag: '養銳',
+            label: '📜 養精蓄銳（穩健）',
+            desc: 'SP 立即全滿・存活全軍回復 22% 兵力',
+            fullSp: true,
+            healPct: 0.22
+          }
+        },
+        {
+          id: 'field_forge',
+          icon: '⚒',
+          title: '隨軍鐵匠：淬鋒或修甲？',
+          desc: '軍營爐火正旺，鐵匠只來得及趕工打造一批戰備。',
+          optionA: {
+            key: 'risk',
+            tag: '淬鋒',
+            label: '🔥 急鍛破甲刃（風險）',
+            desc: '消耗 1 份軍糧（無糧則扣 15 SP）→ 本輪突擊倍率 +20%・火計 +20%',
+            costRationOrSp: { rations: 1, sp: 15 },
+            mod: { critBonus: 0.20, fireMultBonus: 0.20 }
+          },
+          optionB: {
+            key: 'safe',
+            tag: '修甲',
+            label: '🛡 加固玄鐵甲（穩健）',
+            desc: '本輪全軍受擊減傷 +8%・存活全軍回復 15% 兵力',
+            healPct: 0.15,
+            mod: { defReduction: 0.08 }
+          }
+        },
+        {
+          id: 'scout_intel',
+          icon: '🦅',
+          title: '斥候密報：破陣或激軍？',
+          desc: '飛信斥候摸清敵方側翼破綻，但調度軍師部署需耗費心力。',
+          optionA: {
+            key: 'risk',
+            tag: '破綻',
+            label: '⚡ 鎖定側翼弱點（風險）',
+            desc: '消耗 18 SP → 本輪前後夾擊傷害 +22%・夾擊破盾 +1',
+            costSp: 18,
+            mod: { flankBonus: 0.22, flankBreak: 1 }
+          },
+          optionB: {
+            key: 'safe',
+            tag: '激軍',
+            label: '🚩 擂鼓振軍心（穩健）',
+            desc: '全軍士氣 +16・下波開局軍氣 +25%',
+            moraleGain: 16,
+            nextWaveBondBonus: 25
+          }
+        },
+        {
+          id: 'medic_caravan',
+          icon: '🏮',
+          title: '商隊偶遇：軍醫或烈酒？',
+          desc: '亂世游商行經軍營，願以珍貴藥石或壯膽烈酒結交飛信隊。',
+          optionA: {
+            key: 'risk',
+            tag: '烈酒',
+            label: '🔥 豪飲壯膽酒（攻勢）',
+            desc: '本輪全軍普攻 +14%・每回合額外回 SP +4（軍糧 -1 若有）',
+            costRationIfAny: 1,
+            mod: { atkMultBonus: 0.14, spRegen: 4 }
+          },
+          optionB: {
+            key: 'safe',
+            tag: '軍醫',
+            label: '🍙 徵召隨軍醫（續航）',
+            desc: '復活所有陣亡將士（40% 兵力）＋存活全軍回血 30%',
+            revivePct: 0.40,
+            healPct: 0.30
+          }
+        },
+        {
+          id: 'drum_pact',
+          icon: '🥁',
+          title: '戰鼓盟約：強襲或固本？',
+          desc: '下一波強敵逼近，信提議趁敵未穩先聲奪人。',
+          optionA: {
+            key: 'risk',
+            tag: '強襲',
+            label: '💥 急行強襲陣（風險）',
+            desc: '存活全軍扣 12% 兵力 → 本輪普攻 +15%・SP 上限 +15',
+            costHpPct: 0.12,
+            maxSpBonus: 15,
+            mod: { atkMultBonus: 0.15 }
+          },
+          optionB: {
+            key: 'safe',
+            tag: '固本',
+            label: '🛡 築壘固軍本（穩健）',
+            desc: '全軍兵力上限 +80・軍糧 +1',
+            maxHpBonus: 80,
+            rationsBonus: 1
+          }
+        }
       ],
 
       // 輕量天氣系統 MVP（4 種天氣：僅存於戰鬥記憶體，絕不污染永久存檔）
@@ -13383,7 +13637,8 @@
       let sfxVolume = DEFAULT_SFX_VOLUME;
       let audioProfile = 'standard'; // 'standard' (Muse-1 normal) | 'night' (Muse-1 night_mode)
 
-      let bgmMode = 'none'; // 'none' | 'battle' | 'duel' | 'map'
+      let bgmMode = 'none'; // 'none' | 'battle' | 'boss_epic' | 'duel' | 'map'
+      let rageIntensity = false; // Boss <50% HP 狂怒二階動態加速 (+15% tempo)
       let schedulerTimer = null;
       let fadeTimer = null;
       let nextNoteTime = 0;
@@ -13421,6 +13676,27 @@
             '2:0': { freq: 110.00, dur: 1.20, level: 0.058 }, // A2
             '2:4': { freq: 146.83, dur: 1.10, level: 0.056 }, // D3
             '4:0': { freq: 164.81, dur: 1.35, level: 0.058 }  // E3
+          }
+        },
+        // v27：名將決戰史詩號角（Ch.4–8 守將／每日試煉／名將連戰 W.4+）：厚重五度戰號＋緊湊雙戰鼓
+        boss_epic: {
+          stepSec: 0.295,
+          tight: true,
+          targetGain: 0.99,
+          droneLevel: 0.056,
+          droneFreqs: [65.41, 98.00], // C2 + G2 史詩低沉五度
+          drums: [1.0, 0.34, 0.72, 0.44, 0.94, 0.36, 0.78, 0.54],
+          snare: [0, 0.36, 0.54, 0.32, 0.42, 0.46, 0.66, 0.74],
+          hornCycleBars: 4,
+          horns: {
+            '0:0': { freq: 130.81, dur: 1.18, level: 0.066 }, // C3
+            '0:4': { freq: 196.00, dur: 0.92, level: 0.058 }, // G3
+            '1:0': { freq: 155.56, dur: 1.05, level: 0.062 }, // Eb3
+            '1:4': { freq: 146.83, dur: 0.95, level: 0.058 }, // D3
+            '2:0': { freq: 130.81, dur: 1.12, level: 0.066 }, // C3
+            '2:4': { freq: 116.54, dur: 0.98, level: 0.062 }, // Bb2
+            '3:0': { freq: 98.00,  dur: 0.92, level: 0.060 }, // G2
+            '3:4': { freq: 196.00, dur: 0.96, level: 0.062 }  // G3
           }
         },
         // 一騎討單挑：緊湊雙鼓點（主戰鼓＋軍鼓/副鼓交錯推進）與低沉張力 Drone
@@ -14302,27 +14578,37 @@
           nextNoteTime = now + 0.04;
         }
 
+        const isRageActive = rageIntensity && (bgmMode === 'battle' || bgmMode === 'boss_epic');
+        const tempoMult = isRageActive ? 1.15 : 1.0;
+        const effectiveStepSec = preset.stepSec / tempoMult;
+
         let guard = 0;
         while (nextNoteTime < now + 0.16 && guard < 2) {
           const drumAccent = preset.drums[stepIndex] || 0;
           if (drumAccent > 0) {
-            scheduleTaiko(ctx, bgmLowBus, nextNoteTime, drumAccent, preset.tight);
+            scheduleTaiko(ctx, bgmLowBus, nextNoteTime, isRageActive ? Math.min(1.0, drumAccent + 0.08) : drumAccent, preset.tight || isRageActive);
             scheduledBeats += 1;
           }
 
-          const snareAccent = preset.snare ? (preset.snare[stepIndex] || 0) : 0;
+          const baseSnare = preset.snare ? (preset.snare[stepIndex] || 0) : 0;
+          const snareAccent = isRageActive
+            ? (baseSnare > 0 ? Math.min(1.0, baseSnare + 0.14) : (stepIndex % 2 === 1 ? 0.30 : 0))
+            : baseSnare;
           if (snareAccent > 0) {
-            scheduleSnare(ctx, bgmMidBus, nextNoteTime, snareAccent, preset.tight);
+            scheduleSnare(ctx, bgmMidBus, nextNoteTime, snareAccent, preset.tight || isRageActive);
             snareBeats += 1;
           }
 
           const cycleBar = barIndex % preset.hornCycleBars;
           const hornNote = preset.horns[`${cycleBar}:${stepIndex}`];
           if (hornNote) {
-            scheduleHorn(ctx, bgmMidBus, nextNoteTime, hornNote.freq, hornNote.dur, hornNote.level);
+            scheduleHorn(ctx, bgmMidBus, nextNoteTime, hornNote.freq, hornNote.dur / tempoMult, hornNote.level);
+          } else if (isRageActive && (barIndex % 2 === 1) && stepIndex === 4) {
+            // 狂怒二階於偶數小節補一段低鳴急促戰號增強張力
+            scheduleHorn(ctx, bgmMidBus, nextNoteTime, bgmMode === 'boss_epic' ? 196.00 : 164.81, 0.56, 0.052);
           }
 
-          nextNoteTime += preset.stepSec;
+          nextNoteTime += effectiveStepSec;
           stepIndex += 1;
           if (stepIndex >= preset.drums.length) {
             stepIndex = 0;
@@ -14330,6 +14616,19 @@
           }
           guard += 1;
         }
+      }
+
+      function setRageIntensity(active) {
+        const next = Boolean(active);
+        const was = rageIntensity;
+        rageIntensity = next;
+        // 僅在未靜音、前景分頁且處於戰場 BGM 時補一段低沉號角過渡，絕不在靜音/背景排程
+        if (next && !was && enabled && !document.hidden && (bgmMode === 'battle' || bgmMode === 'boss_epic') && ctx && bgmMidBus) {
+          try {
+            scheduleHorn(ctx, bgmMidBus, ctx.currentTime + 0.02, bgmMode === 'boss_epic' ? 130.81 : 146.83, 0.62, 0.068);
+          } catch (_) {}
+        }
+        return rageIntensity;
       }
 
       function startScheduler(startDelay = 0.08, fadeInSec = 0.36) {
@@ -14354,6 +14653,9 @@
         const normalized = BGM_PRESETS[nextMode] ? nextMode : 'none';
         const prevMode = bgmMode;
         bgmMode = normalized;
+        if (normalized === 'none' || normalized === 'map') {
+          rageIntensity = false;
+        }
 
         if (options.triggerGong && enabled && !document.hidden) {
           playGong(0, false);
@@ -14520,9 +14822,15 @@
         playEvent,
         getState: () => {
           const m = getModeCfg();
+          const preset = BGM_PRESETS[bgmMode] || null;
+          const isRageActive = rageIntensity && (bgmMode === 'battle' || bgmMode === 'boss_epic');
+          const tempoMultiplier = isRageActive ? 1.15 : 1.0;
           return {
             enabled,
             bgmMode,
+            rageIntensity: isRageActive,
+            tempoMultiplier,
+            effectiveStepSec: preset ? Number((preset.stepSec / tempoMultiplier).toFixed(4)) : 0,
             bgmVolume,
             sfxVolume,
             makeupGain: SYNTH_MAKEUP_GAIN,
@@ -14554,6 +14862,7 @@
           };
         },
         setBgmMode,
+        setRageIntensity,
         toggle: () => {
           enabled = !enabled;
           persistPref();
@@ -15390,6 +15699,8 @@
       synergies.forEach(applyObj);
       const weekly = BossRushEngine.getWeeklyModifier ? BossRushEngine.getWeeklyModifier() : null;
       if (weekly) applyObj(weekly);
+      const dilemmaMods = BossRushEngine.getDilemmaModifiers ? BossRushEngine.getDilemmaModifiers() : [];
+      if (Array.isArray(dilemmaMods)) dilemmaMods.forEach(applyObj);
       zero.defReduction = Math.min(0.45, zero.defReduction);
       zero.spDiscount = Math.min(0.45, zero.spDiscount);
       return zero;
@@ -16101,6 +16412,7 @@
       bondFillBar: document.getElementById('bond-fill-bar'),
       battleCutinPortrait2: document.getElementById('battle-cutin-portrait-2'),
       battleVfxCanvas: document.getElementById('battle-vfx-canvas'),
+      rushHudStrip: document.getElementById('rush-hud-strip'),
       battleClashWrap: document.getElementById('battle-clash-wrap'),
       battleClashCanvas: document.getElementById('battle-clash-canvas'),
       qteTimingOverlay: document.getElementById('qte-timing-overlay'),
@@ -18535,6 +18847,30 @@
       if (saveNow) saveProgress(false);
     }
 
+    function resolveBattleBgmMode() {
+      if (state.battleContext === 'daily' || state.battleContext === 'elite' || state.battleContext === 'ch8_node') {
+        return 'boss_epic';
+      }
+      if (state.battleContext === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
+        const rs = BossRushEngine.getRunState();
+        if (rs && rs.wave >= 4) return 'boss_epic';
+      }
+      if (state.battleContext === 'chapter_node' && typeof campaignState !== 'undefined') {
+        const chId = campaignState.activeChapterId || 'ch1';
+        const isLateCh = ['ch4', 'ch5', 'ch6', 'ch7', 'ch8'].includes(chId);
+        const hasBoss = Array.isArray(state.enemies) && state.enemies.some((e) => e && (e.isBossUnit || e.isGeneral));
+        if (isLateCh && hasBoss) return 'boss_epic';
+      }
+      return 'battle';
+    }
+
+    function syncBattleBgmWithRage() {
+      const mode = resolveBattleBgmMode();
+      const hasRageBoss = Array.isArray(state.enemies) && state.enemies.some((e) => e && e.hp > 0 && e.bossPhase2Triggered);
+      RetroSFX.setBgmMode(mode);
+      RetroSFX.setRageIntensity(hasRageBoss);
+    }
+
     function startEncounterBattle(options = {}) {
       const {
         context = 'random',
@@ -18649,12 +18985,25 @@
       resetDuelState(isIsolated); // 每日試煉／名將連戰／軍團約戰／旅將切磋重置單挑次數
 
       const appliedWarmup = !isTravelerSpar ? consumeDrillWarmupBuffIfActive() : null;
+      const rushWavePerks = (isBossRush && typeof BossRushEngine !== 'undefined' && typeof BossRushEngine.consumeWaveStartPerks === 'function')
+        ? BossRushEngine.consumeWaveStartPerks()
+        : { bondBonus: 0, shieldBreak: 0 };
+      if (rushWavePerks.shieldBreak > 0) {
+        const bossTarget = state.enemies.find((e) => e.bossShieldActive && e.bossShieldHitsLeft > 0);
+        if (bossTarget) {
+          bossTarget.bossShieldHitsLeft = Math.max(0, bossTarget.bossShieldHitsLeft - rushWavePerks.shieldBreak);
+          if (bossTarget.bossShieldHitsLeft <= 0) {
+            bossTarget.bossShieldActive = false;
+            bossTarget.bossShieldBrokenRound = 1;
+          }
+        }
+      }
       if (typeof WeatherAndEvents !== 'undefined') {
         const initWeather = weatherId || WeatherAndEvents.getDefaultWeatherForBattle(context);
         WeatherAndEvents.setWeather(initWeather, false);
       }
       if (typeof BondComboSystem !== 'undefined') {
-        BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0));
+        BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (rushWavePerks.bondBonus || 0));
       }
       if (typeof BattleMvpAndTitles !== 'undefined') BattleMvpAndTitles.resetBattleStats();
       if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.planForRound();
@@ -18704,6 +19053,14 @@
         if (activeSyn.length > 0) {
           addLog(`✨ 神裝共鳴啟動：${activeSyn.map((s) => `${s.icon}【${s.name}】(${s.desc})`).join('・')}`, 'crit');
         }
+        const dilemmaTags = BossRushEngine.getResolvedDilemmaTags ? BossRushEngine.getResolvedDilemmaTags() : [];
+        if (dilemmaTags.length > 0 || rushWavePerks.bondBonus > 0 || rushWavePerks.shieldBreak > 0) {
+          const perkParts = [];
+          if (dilemmaTags.length > 0) perkParts.push(`戰間決斷：${dilemmaTags.slice(-3).join('・')}`);
+          if (rushWavePerks.bondBonus > 0) perkParts.push(`開局軍氣+${rushWavePerks.bondBonus}%`);
+          if (rushWavePerks.shieldBreak > 0) perkParts.push(`奇襲削盾-${rushWavePerks.shieldBreak}層`);
+          addLog(`🃏 ${perkParts.join('｜')}`, 'crit');
+        }
       }
       if (leadBoss) {
         addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 60%，火計／突擊／一騎討可速破盾）！`, 'sys');
@@ -18726,7 +19083,7 @@
       if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
       if (!isIsolated) BattleTutorial.startIfNeeded();
       saveProgress(false);
-      RetroSFX.setBgmMode('battle');
+      syncBattleBgmWithRage();
       if (typeof VoiceAnnouncer !== 'undefined') {
         VoiceAnnouncer.speakBattleStart(title, leadBoss ? leadBoss.name : '');
       }
@@ -18778,7 +19135,7 @@
       if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
       BattleTutorial.startIfNeeded();
       saveProgress(false);
-      RetroSFX.setBgmMode('battle');
+      syncBattleBgmWithRage();
       if (v2Prefs.autoBattle) scheduleAutoTurn();
     }
 
@@ -18892,7 +19249,7 @@
       renderAll();
       if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
       BattleTutorial.startIfNeeded();
-      RetroSFX.setBgmMode('battle');
+      syncBattleBgmWithRage();
     }
 
     function loadSavedBattle() {
@@ -19012,7 +19369,7 @@
       renderAll();
       if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
       BattleTutorial.startIfNeeded();
-      RetroSFX.setBgmMode('battle');
+      syncBattleBgmWithRage();
     }
 
     function returnToTitle() {
@@ -19093,7 +19450,12 @@
           e.bossShieldHitsLeft = 4 + extraShield;
           e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.66);
           e.bossShieldBrokenRound = 0;
-          e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || state.battleContext === 'daily');
+          const isRushBossRage = Boolean(
+            state.battleContext === 'boss_rush' &&
+            typeof BossRushEngine !== 'undefined' &&
+            BossRushEngine.getRunState().wave >= 2
+          );
+          e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || state.battleContext === 'daily' || isRushBossRage);
           e.bossPhase2Triggered = false;
           e.bossPhase2ThresholdRatio = BOSS_PHASE2_HP_RATIO;
           e.bossPhase2Reason = '';
@@ -19202,6 +19564,7 @@
         phase2Triggered = true;
         adjustMorale(target, 15);
         RetroSFX.alarm();
+        RetroSFX.setRageIntensity(true);
         triggerScreenShake();
         spawnFloatingText(target.id, '🔥 二階狂怒!', 'crit');
         triggerCenterFx('二階狂怒！', 'fire');
@@ -22070,8 +22433,12 @@
         const blessingSummary = bDefs.length > 0
           ? bDefs.slice(0, 6).map((b) => `${b.icon}${b.name}`).join('・')
           : '尚未構築祝福';
+        const rSyns = BossRushEngine.getActiveSynergies ? BossRushEngine.getActiveSynergies() : [];
+        const rDilTags = BossRushEngine.getResolvedDilemmaTags ? BossRushEngine.getResolvedDilemmaTags() : [];
+        const synSuffix = rSyns.length > 0 ? `｜✨共鳴：${rSyns.map((s) => `${s.icon}${s.name}`).join('・')}` : '';
+        const dilSuffix = rDilTags.length > 0 ? `｜🃏決斷：${rDilTags.slice(0, 4).join('・')}` : '';
         DOM.resultStats.innerHTML = `
-          <div class="result-mode-pill" style="grid-column:1 / -1;">🔥 祝福構築（${bDefs.length}）：${blessingSummary}</div>
+          <div class="result-mode-pill" style="grid-column:1 / -1;">🔥 祝福構築（${bDefs.length}）：${blessingSummary}${synSuffix}${dilSuffix}</div>
           ${mvpStripHtml}
           <div><span class="result-stat-label">本輪連破</span>W.${run.clearedWaves}</div>
           <div><span class="result-stat-label">歷史最高</span>W.${rec.bestStreak}</div>
@@ -23985,7 +24352,8 @@
       }
       if (DOM.duelDialog && DOM.duelDialog.open) DOM.duelDialog.close();
       resetDuelState(false);
-      RetroSFX.setBgmMode(state.gamePhase === 'map' ? 'map' : state.gamePhase === 'battle' ? 'battle' : 'none');
+      if (state.gamePhase === 'battle') syncBattleBgmWithRage();
+      else RetroSFX.setBgmMode(state.gamePhase === 'map' ? 'map' : 'none');
       if (wasBattle) {
         updateCommandButtons();
         addLog('已取消一騎討，保留本場單挑次數。', 'sys');
@@ -24540,7 +24908,8 @@
         saveV2Meta();
         if (DOM.duelDialog.open) DOM.duelDialog.close();
         resetDuelState(false);
-        RetroSFX.setBgmMode(state.gamePhase === 'map' ? 'map' : state.gamePhase === 'battle' ? 'battle' : 'none');
+        if (state.gamePhase === 'battle') syncBattleBgmWithRage();
+      else RetroSFX.setBgmMode(state.gamePhase === 'map' ? 'map' : 'none');
         refreshTitleSaveState();
         return;
       }
@@ -24695,7 +25064,7 @@
 
       if (checkBattleOutcome()) return;
 
-      RetroSFX.setBgmMode('battle');
+      syncBattleBgmWithRage();
       const hasMoreAllies = advanceActiveAllyCursor();
       saveProgress(true);
       renderAll();
@@ -25030,6 +25399,43 @@
         const auraTag = (deepT.terrainShort && deepT.terrainShort[terrainAura.id]) || terrainAura.shortTag;
         DOM.centerTerrainAura.textContent = `${terrainAura.icon} ${auraTag}｜${activeW.icon}${weatherLabel}`;
         DOM.centerTerrainAura.title = DOM.hudTerrain.title;
+      }
+
+      if (DOM.rushHudStrip) {
+        if (isBossRush && typeof BossRushEngine !== 'undefined') {
+          const rDefs = BossRushEngine.getActiveBlessingDefs ? BossRushEngine.getActiveBlessingDefs() : [];
+          const rSyns = BossRushEngine.getActiveSynergies ? BossRushEngine.getActiveSynergies() : [];
+          const rDilTags = BossRushEngine.getResolvedDilemmaTags ? BossRushEngine.getResolvedDilemmaTags() : [];
+          const rWeekly = BossRushEngine.getWeeklyModifier ? BossRushEngine.getWeeklyModifier() : null;
+          const chips = [];
+          rSyns.slice(0, 2).forEach((s) => {
+            chips.push(`<span class="rush-hud-chip is-synergy">✨${s.icon}${s.name}</span>`);
+          });
+          if (rDilTags.length > 0) {
+            chips.push(`<span class="rush-hud-chip is-dilemma">🃏${rDilTags[rDilTags.length - 1]}${rDilTags.length > 1 ? `×${rDilTags.length}` : ''}</span>`);
+          }
+          if (rDefs.length > 0) {
+            chips.push(`<span class="rush-hud-chip">🔥祝福×${rDefs.length}</span>`);
+          } else if (rWeekly) {
+            chips.push(`<span class="rush-hud-chip">${rWeekly.icon}${rWeekly.name}</span>`);
+          }
+          if (chips.length > 0) {
+            const tipLines = [];
+            if (rWeekly) tipLines.push(`賽季：${rWeekly.name}（${rWeekly.desc}）`);
+            if (rSyns.length > 0) tipLines.push(`共鳴：${rSyns.map((s) => `${s.name}(${s.desc})`).join('／')}`);
+            if (rDefs.length > 0) tipLines.push(`祝福：${rDefs.map((b) => b.name).join('・')}`);
+            if (rDilTags.length > 0) tipLines.push(`決斷：${rDilTags.join('・')}`);
+            DOM.rushHudStrip.innerHTML = chips.join('');
+            DOM.rushHudStrip.title = tipLines.join('\n');
+            DOM.rushHudStrip.classList.remove('hidden');
+          } else {
+            DOM.rushHudStrip.innerHTML = '';
+            DOM.rushHudStrip.classList.add('hidden');
+          }
+        } else {
+          DOM.rushHudStrip.innerHTML = '';
+          DOM.rushHudStrip.classList.add('hidden');
+        }
       }
 
       if (DOM.enemyPanelTitle) {
@@ -32165,6 +32571,13 @@
         peakBossName: '',
         blessings: [],
         draftChoices: [],
+        dilemmaMods: [],
+        dilemmaTags: [],
+        pendingDilemma: null,
+        resolvedDilemmaSummary: '',
+        lastDilemmaId: '',
+        nextWaveBondBonus: 0,
+        nextWaveShieldBreak: 0,
         endedReason: ''
       };
 
@@ -32466,6 +32879,112 @@
         });
       }
 
+      function rollDilemmaEvent() {
+        const pool = (V2_CONFIG.rushDilemmas || []).filter((d) => d.id !== runState.lastDilemmaId);
+        const src = pool.length > 0 ? pool : (V2_CONFIG.rushDilemmas || []);
+        if (src.length === 0) return null;
+        const picked = src[Math.floor(Math.random() * src.length)];
+        runState.lastDilemmaId = picked.id;
+        return picked;
+      }
+
+      function getDilemmaModifiers() {
+        return Array.isArray(runState.dilemmaMods) ? runState.dilemmaMods.slice() : [];
+      }
+
+      function getResolvedDilemmaTags() {
+        return Array.isArray(runState.dilemmaTags) ? runState.dilemmaTags.slice() : [];
+      }
+
+      function consumeWaveStartPerks() {
+        const perks = {
+          bondBonus: Number(runState.nextWaveBondBonus) || 0,
+          shieldBreak: Number(runState.nextWaveShieldBreak) || 0
+        };
+        runState.nextWaveBondBonus = 0;
+        runState.nextWaveShieldBreak = 0;
+        return perks;
+      }
+
+      function resolveDilemma(choiceKey) {
+        if (!runState.active || !runState.draftMode || !runState.pendingDilemma) return null;
+        const ev = runState.pendingDilemma;
+        const opt = (choiceKey === 'B' || choiceKey === 'safe') ? ev.optionB : ev.optionA;
+        if (!opt) return null;
+
+        runState.pendingDilemma = null;
+        if (opt.tag) runState.dilemmaTags.push(opt.tag);
+        if (opt.mod && typeof opt.mod === 'object') {
+          runState.dilemmaMods.push({ ...opt.mod });
+        }
+        if (opt.costHpPct) {
+          state.allies.forEach((u) => {
+            if (u && u.hp > 1) {
+              u.hp = Math.max(1, u.hp - Math.round(u.hp * opt.costHpPct));
+            }
+          });
+        }
+        if (opt.costSp) {
+          state.sp = Math.max(0, state.sp - opt.costSp);
+        }
+        if (opt.costRationOrSp) {
+          if ((state.items.rations || 0) >= (opt.costRationOrSp.rations || 1)) {
+            state.items.rations = Math.max(0, (state.items.rations || 0) - (opt.costRationOrSp.rations || 1));
+          } else {
+            state.sp = Math.max(0, state.sp - (opt.costRationOrSp.sp || 15));
+          }
+        }
+        if (opt.costRationIfAny && (state.items.rations || 0) > 0) {
+          state.items.rations = Math.max(0, state.items.rations - opt.costRationIfAny);
+        }
+        if (opt.maxHpBonus) {
+          state.allies.forEach((u) => {
+            if (!u) return;
+            u.maxHp += opt.maxHpBonus;
+            if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + opt.maxHpBonus);
+          });
+        }
+        if (opt.revivePct) {
+          state.allies.forEach((u) => {
+            if (u && u.hp <= 0) u.hp = Math.max(1, Math.round(u.maxHp * opt.revivePct));
+          });
+        }
+        if (opt.healPct) {
+          state.allies.forEach((u) => {
+            if (u && u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * opt.healPct));
+          });
+        }
+        if (opt.moraleGain || opt.moraleDelta) {
+          const delta = (opt.moraleGain || 0) + (opt.moraleDelta || 0);
+          state.allies.forEach((u) => {
+            if (u && u.hp > 0) u.morale = clamp(u.morale + delta, 0, 100);
+          });
+        }
+        if (opt.rationsBonus) {
+          state.items.rations = Math.min(12, (state.items.rations || 0) + opt.rationsBonus);
+        }
+        if (opt.maxSpBonus) {
+          state.maxSp += opt.maxSpBonus;
+        }
+        if (opt.fullSp) {
+          state.sp = state.maxSp;
+        }
+        if (opt.nextWaveBondBonus) {
+          runState.nextWaveBondBonus = Math.min(75, (runState.nextWaveBondBonus || 0) + opt.nextWaveBondBonus);
+        }
+        if (opt.nextWaveShieldBreak) {
+          runState.nextWaveShieldBreak = Math.min(2, (runState.nextWaveShieldBreak || 0) + opt.nextWaveShieldBreak);
+        }
+
+        runState.resolvedDilemmaSummary = `✅ 已決斷【${opt.label}】：${opt.desc}`;
+        if (RetroSFX.isEnabled()) {
+          if (opt.key === 'risk') RetroSFX.formation();
+          else RetroSFX.heal();
+        }
+        openBlessingDraft();
+        return { eventId: ev.id, choice: opt.key, tag: opt.tag, summary: runState.resolvedDilemmaSummary };
+      }
+
       function startRun() {
         closingForTransition = true;
         close();
@@ -32479,6 +32998,13 @@
         runState.peakBossName = '';
         runState.blessings = [];
         runState.draftChoices = [];
+        runState.dilemmaMods = [];
+        runState.dilemmaTags = [];
+        runState.pendingDilemma = null;
+        runState.resolvedDilemmaSummary = '';
+        runState.lastDilemmaId = '';
+        runState.nextWaveBondBonus = 0;
+        runState.nextWaveShieldBreak = 0;
         runState.endedReason = '';
         persistBestRecord(true);
         const squad = buildRushStartSquad();
@@ -32492,6 +33018,8 @@
         runState.peakBossName = meta.base.name;
         runState.draftMode = true;
         runState.draftChoices = rollDraftChoices();
+        runState.pendingDilemma = rollDilemmaEvent();
+        runState.resolvedDilemmaSummary = '';
         persistBestRecord(false);
         const xpResult = grantPartyXp(30);
         return {
@@ -32512,6 +33040,7 @@
         runState.blessings.push(def.id);
         runState.draftMode = false;
         runState.draftChoices = [];
+        runState.pendingDilemma = null;
         const newSyns = getActiveSynergies(runState.blessings).filter((s) => !beforeSyns.has(s.id));
 
         // 套用即時祝福效果至延續中的飛信隊
@@ -32735,6 +33264,31 @@
           DOM.rushDialogTitle.textContent = `🔥 第 ${runState.clearedWaves} 波突破！擇 1 項戰場祝福`;
         }
 
+        const pendingEv = runState.pendingDilemma;
+        const dilemmaHtml = pendingEv
+          ? `
+            <div class="rush-dilemma-box" id="rush-dilemma-box" data-dilemma-id="${pendingEv.id}">
+              <div class="rush-dilemma-head">
+                <span>${pendingEv.icon} 波間軍情抉擇：${pendingEv.title}</span>
+                <span class="hud-tag">2 選 1 戰術事件</span>
+              </div>
+              <div class="rush-dilemma-desc">${pendingEv.desc}</div>
+              <div class="rush-dilemma-actions">
+                <button type="button" class="rush-dilemma-btn is-risk" data-dilemma-choice="A">
+                  <strong>${pendingEv.optionA.label}</strong>
+                  <span>${pendingEv.optionA.desc}</span>
+                </button>
+                <button type="button" class="rush-dilemma-btn is-safe" data-dilemma-choice="B">
+                  <strong>${pendingEv.optionB.label}</strong>
+                  <span>${pendingEv.optionB.desc}</span>
+                </button>
+              </div>
+            </div>
+          `
+          : (runState.resolvedDilemmaSummary
+              ? `<div class="rush-dilemma-done" id="rush-dilemma-done">${runState.resolvedDilemmaSummary}</div>`
+              : '');
+
         DOM.rushDialogBody.innerHTML = `
           <div class="rush-wave-banner">
             <div class="daily-boss-slot" id="rush-next-boss-slot"></div>
@@ -32750,10 +33304,12 @@
                 ${activeSyns.map((s) => `<span class="rush-synergy-pill">✨${s.icon}${s.name}</span>`).join('')}
                 ${activeDefs.length > 0
                   ? activeDefs.map((b) => `<span class="rush-tag-pill">${b.icon}${b.name}</span>`).join('')
-                  : '<span style="font-size:9.5px;color:#b8f0d8;">波間自動整補 +18% HP・+25 SP，請點選下方 1 項祝福強化流派！</span>'}
+                  : '<span style="font-size:9.5px;color:#b8f0d8;">波間自動整補 +18% HP・+25 SP，請先決斷軍情或直接點選下方 1 項祝福強化流派！</span>'}
               </div>
             </div>
           </div>
+
+          ${dilemmaHtml}
 
           <div class="rush-blessing-grid" id="rush-blessing-grid">
             ${choices.map((b, idx) => {
@@ -32792,6 +33348,16 @@
             maxScale: 1.75,
             maxBackingPx: 112,
             fpsLimit: 12
+          });
+        }
+
+        const dilemmaBox = document.getElementById('rush-dilemma-box');
+        if (dilemmaBox) {
+          dilemmaBox.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-dilemma-choice]');
+            if (!btn) return;
+            RetroSFX.click();
+            resolveDilemma(btn.dataset.dilemmaChoice);
           });
         }
 
@@ -32846,6 +33412,10 @@
         close,
         startRun,
         pickBlessing,
+        resolveDilemma,
+        getDilemmaModifiers,
+        getResolvedDilemmaTags,
+        consumeWaveStartPerks,
         onWaveCleared,
         openBlessingDraft,
         onRunEnded,
@@ -32854,7 +33424,12 @@
         getCurrentWeekKey,
         getWeeklyModifier,
         getBossMetaForWave,
-        getRunState: () => ({ ...runState, blessings: runState.blessings.slice(), draftChoices: runState.draftChoices.slice() }),
+        getRunState: () => ({
+          ...runState,
+          blessings: runState.blessings.slice(),
+          draftChoices: runState.draftChoices.slice(),
+          dilemmaTags: runState.dilemmaTags.slice()
+        }),
         buildShareText,
         restoreCampaignIfNeeded,
         discardCampaignBackup
