@@ -1614,6 +1614,7 @@ const DOM = {
   valSfxVol: document.getElementById('val-sfx-vol'),
   btnAudioProfileStd: document.getElementById('btn-audio-profile-std'),
   btnAudioProfileNight: document.getElementById('btn-audio-profile-night'),
+  popoverAudioEra: document.getElementById('popover-audio-era'),
   btnAudioVoice: document.getElementById('btn-audio-voice'),
   battleWeatherFx: document.getElementById('battle-weather-fx'),
   audioMixerFoot: document.getElementById('audio-mixer-foot'),
@@ -11652,14 +11653,33 @@ function syncSfxButtonUi() {
       : (v34T ? v34T.off : '關');
     DOM.btnAudioVoice.title = v34T ? v34T.voiceLabel : '親子語音播報';
   }
-  if (DOM.audioMixerFoot) {
-    const eraNow = typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid';
-    const eraTag = eraNow === '8bit'
-      ? (langNow === 'en' ? 'Pure 8-bit' : langNow === 'ja' ? '純8-bit' : langNow === 'ko' ? '순수 8-bit' : '純8-bit')
+  const eraCur = typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid';
+  const eraLabels = langNow === 'en'
+    ? { '8bit': '8-bit', hybrid: 'Hybrid', '16bit': '16-bit' }
+    : langNow === 'ja'
+      ? { '8bit': '純8-bit', hybrid: '8+16混合', '16bit': '純16-bit' }
+      : langNow === 'ko'
+        ? { '8bit': '8-bit', hybrid: '혼합', '16bit': '16-bit' }
+        : { '8bit': '純8-bit', hybrid: '8+16混合', '16bit': '純16-bit' };
+  const eraFootTag = eraCur === '8bit'
+    ? (langNow === 'en' ? 'Pure 8-bit' : langNow === 'ja' ? '純8-bit' : langNow === 'ko' ? '순수 8-bit' : '純8-bit')
+    : eraCur === '16bit'
+      ? (langNow === 'en' ? 'Pure 16-bit' : langNow === 'ja' ? '純16-bit' : langNow === 'ko' ? '순수 16-bit' : '純16-bit')
       : (langNow === 'en' ? '8+16 Hybrid' : langNow === 'ja' ? '8+16混合' : langNow === 'ko' ? '8+16 혼합' : '8+16混合');
+  if (DOM.popoverAudioEra) {
+    DOM.popoverAudioEra.setAttribute('aria-label', langNow === 'en' ? 'Audio Era Mode' : langNow === 'ja' ? '音源モード切替' : langNow === 'ko' ? '음원 모드 전환' : '音源世代三段切換');
+    DOM.popoverAudioEra.querySelectorAll('button[data-audio-era]').forEach((b) => {
+      const k = b.dataset.audioEra;
+      if (eraLabels[k]) b.textContent = eraLabels[k];
+      const active = k === eraCur;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+  }
+  if (DOM.audioMixerFoot) {
     DOM.audioMixerFoot.textContent = isNight
-      ? `${eraTag} · ${v34T ? v34T.mixerFootNight : '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳'}`
-      : `${eraTag} · ${v34T ? v34T.mixerFootStd : '4層：底鼓/Drone・軍鼓/號角・打擊・讓位'}`;
+      ? `${eraFootTag} · ${v34T ? v34T.mixerFootNight : '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳'}`
+      : `${eraFootTag} · ${v34T ? v34T.mixerFootStd : '4層：底鼓/Drone・軍鼓/號角・打擊・讓位'}`;
   }
   if (DOM.sliderBgmVol && Number(DOM.sliderBgmVol.value) !== bgmPct) {
     DOM.sliderBgmVol.value = String(bgmPct);
@@ -11670,14 +11690,13 @@ function syncSfxButtonUi() {
   }
   if (DOM.valSfxVol) DOM.valSfxVol.textContent = `${sfxPct}%`;
 
-  // 若軍營設定頁正開著，即時同步設定內的開音／BGM／SFX 滑桿與混音世代
+  // 若軍營設定頁正開著，即時同步設定內的開音／BGM／SFX 滑桿與三段混音世代
   const hubBgm = document.getElementById('hub-slider-bgm');
   const hubBgmVal = document.getElementById('hub-val-bgm');
   const hubSfx = document.getElementById('hub-slider-sfx');
   const hubSfxVal = document.getElementById('hub-val-sfx');
   const segAudioOn = document.getElementById('seg-audio-enabled');
   const segAudioEra = document.getElementById('seg-audio-era');
-  const eraCur = typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid';
   if (hubBgm && Number(hubBgm.value) !== bgmPct) hubBgm.value = String(bgmPct);
   if (hubBgmVal) hubBgmVal.textContent = `${bgmPct}%`;
   if (hubSfx && Number(hubSfx.value) !== sfxPct) hubSfx.value = String(sfxPct);
@@ -11689,7 +11708,9 @@ function syncSfxButtonUi() {
   }
   if (segAudioEra) {
     segAudioEra.querySelectorAll('.seg-btn').forEach((b) => {
-      b.classList.toggle('is-active', b.dataset.audioEra === eraCur);
+      const k = b.dataset.audioEra;
+      if (eraLabels[k]) b.textContent = eraLabels[k];
+      b.classList.toggle('is-active', k === eraCur);
     });
   }
 }

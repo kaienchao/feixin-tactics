@@ -90,34 +90,38 @@ const RetroSFX = (() => {
   let noiseBuffer = null;
   let droneNodes = null;
 
+  const ERA_CATALOG = ['8bit', 'hybrid', '16bit'];
   const LOOP_CATALOG = ['title', 'map', 'map_march', 'camp', 'battle', 'boss_epic', 'duel'];
   const JINGLE_CATALOG = ['victory', 'levelUp', 'recruit'];
-  // v37：逐槽位音源分層清單（預設 8+16 混合：行軍／一般戰／Jingle 走輕量 8-bit，城池軍營 camp 與 BOSS 戰 boss_epic 升級厚重 16-bit；每槽具響度校準 gainTrim）
+  // v38：逐槽位三段音源分層清單（純 8-bit / 8+16 混合 / 純 16-bit）＋ 雙世代響度對齊 gainTrim8 / gainTrim16
   const SLOT_BASE_CONFIG = {
-    title:     { kind: 'loop',   hybridTier: '8bit',  gainTrim: 0.96 },
-    map:       { kind: 'loop',   hybridTier: '8bit',  gainTrim: 0.96 },
-    map_march: { kind: 'loop',   hybridTier: '8bit',  gainTrim: 0.98 },
-    camp:      { kind: 'loop',   hybridTier: '16bit', gainTrim: 0.90 },
-    battle:    { kind: 'loop',   hybridTier: '8bit',  gainTrim: 1.00 },
-    boss_epic: { kind: 'loop',   hybridTier: '16bit', gainTrim: 0.88 },
-    duel:      { kind: 'loop',   hybridTier: '8bit',  gainTrim: 1.00 },
-    victory:   { kind: 'jingle', hybridTier: '8bit',  gainTrim: 1.00 },
-    levelUp:   { kind: 'jingle', hybridTier: '8bit',  gainTrim: 1.00 },
-    recruit:   { kind: 'jingle', hybridTier: '8bit',  gainTrim: 1.00 }
+    title:     { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.98, gainTrim16: 0.88 },
+    map:       { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.98, gainTrim16: 0.88 },
+    map_march: { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.99, gainTrim16: 0.88 },
+    camp:      { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.96, gainTrim16: 0.90 },
+    battle:    { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.88 },
+    boss_epic: { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.98, gainTrim16: 0.86 },
+    duel:      { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.88 },
+    victory:   { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 },
+    levelUp:   { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 },
+    recruit:   { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 }
   };
 
-  let enabled = true;
+  let enabled = false;           // v38：新局預設靜音（零背景排程），玩家手動開音後自動寫入 prefs 跨重整記憶
   let bgmVolume = DEFAULT_BGM_VOLUME;
   let sfxVolume = DEFAULT_SFX_VOLUME;
   let audioProfile = 'standard'; // 'standard' (Muse-1 normal) | 'night' (Muse-1 night_mode)
-  let audioEra = 'hybrid';       // 'hybrid' (8+16 混合分層) | '8bit' (全槽位純 8-bit)
+  let audioEra = 'hybrid';       // '8bit' (純 8-bit) | 'hybrid' (8+16 混合分層) | '16bit' (純 16-bit)
   let audioSource = 'webaudio';  // 'webaudio' (default synth) | 'external' (global external mode)
   const slotOverrides = Object.create(null);
   const externalManifest = { loops: Object.create(null), jingles: Object.create(null) };
+  const externalTierUrls = Object.create(null);
   const externalBufferCache = new Map();
+  const externalPendingLoads = new Map();
   let pulse25Wave = null;
   let externalBgmSource = null;
   let externalFallbackCount = 0;
+  let onDemandLoadCount = 0;
   let hasUserGesture = false;
   let pendingGestureUnlock = false;
 
@@ -190,6 +194,13 @@ const RetroSFX = (() => {
         '2:4': { freq: 146.83, dur: 0.40, level: 0.052 }, // D3
         '3:0': { freq: 110.00, dur: 0.42, level: 0.056 }, // A2
         '3:4': { freq: 146.83, dur: 0.60, level: 0.058 }  // D3
+      },
+      synth16Style: 'harp',
+      pad16: {
+        '0:0': { freqs: [293.66, 369.99, 440.00], dur: 1.85, level: 0.022 }, // D
+        '1:0': { freqs: [246.94, 293.66, 369.99], dur: 1.85, level: 0.022 }, // Bm
+        '2:0': { freqs: [196.00, 246.94, 293.66], dur: 1.85, level: 0.022 }, // G
+        '3:0': { freqs: [220.00, 277.18, 329.63], dur: 1.85, level: 0.023 }  // A7
       }
     },
     // Loop 4：一般戰「沙場交鋒」（疾走 8-bit 戰鼓＋緊湊脈波戰調，殘血狂怒自動 +15% 加速）
@@ -237,6 +248,13 @@ const RetroSFX = (() => {
         '2:4': { freq: 146.83, dur: 0.22, level: 0.056 },
         '3:0': { freq: 110.00, dur: 0.22, level: 0.058 },
         '3:4': { freq: 164.81, dur: 0.26, level: 0.058 }
+      },
+      synth16Style: 'brass',
+      pad16: {
+        '0:0': { freqs: [293.66, 349.23, 440.00], dur: 1.56, level: 0.022 }, // Dm
+        '1:0': { freqs: [261.63, 329.63, 392.00], dur: 1.56, level: 0.022 }, // C
+        '2:0': { freqs: [233.08, 293.66, 349.23], dur: 1.56, level: 0.022 }, // Bb
+        '3:0': { freqs: [220.00, 277.18, 329.63], dur: 1.56, level: 0.024 }  // A7
       }
     },
     // Loop 5：BOSS 戰「天下決戰」（Ch.4–8 守將／雙連戰／每日試煉／名將連戰：壓迫 C 小調雙脈波＋戰號＋重鼓）
@@ -309,6 +327,13 @@ const RetroSFX = (() => {
       horns: {
         '1:0': { freq: 110.00, dur: 0.74, level: 0.054 }, // A2
         '3:0': { freq: 146.83, dur: 0.68, level: 0.056 }  // D3
+      },
+      synth16Style: 'brass',
+      pad16: {
+        '0:0': { freqs: [146.83, 220.00, 293.66], dur: 1.45, level: 0.023 }, // D5
+        '1:0': { freqs: [146.83, 207.65, 293.66], dur: 1.45, level: 0.023 }, // Ddim tension
+        '2:0': { freqs: [130.81, 196.00, 261.63], dur: 1.45, level: 0.023 }, // C5
+        '3:0': { freqs: [110.00, 164.81, 220.00], dur: 1.45, level: 0.024 }  // A5
       }
     },
     // Loop 2：行軍前段（Ch.1–Ch.3）「中原初陣」— 輕快五聲 8-bit 原野行軍曲
@@ -350,6 +375,13 @@ const RetroSFX = (() => {
         '2:4': { freq: 110.00, dur: 0.36, level: 0.050 },
         '3:0': { freq: 123.47, dur: 0.38, level: 0.052 },
         '3:4': { freq: 164.81, dur: 0.42, level: 0.054 }
+      },
+      synth16Style: 'harp',
+      pad16: {
+        '0:0': { freqs: [293.66, 329.63, 440.00], dur: 2.10, level: 0.022 }, // Dadd9
+        '1:0': { freqs: [196.00, 293.66, 392.00], dur: 2.10, level: 0.022 }, // G5
+        '2:0': { freqs: [293.66, 369.99, 440.00], dur: 2.10, level: 0.022 }, // D
+        '3:0': { freqs: [246.94, 329.63, 392.00], dur: 2.10, level: 0.022 }  // Em7
       }
     },
     // Loop 3：行軍後段（Ch.4–Ch.8）「大秦東征」— 雄渾 8-bit 進軍曲＋馬蹄軍鼓
@@ -391,6 +423,13 @@ const RetroSFX = (() => {
         '2:4': { freq: 130.81, dur: 0.34, level: 0.054 },
         '3:0': { freq: 116.54, dur: 0.34, level: 0.056 },
         '3:4': { freq: 130.81, dur: 0.44, level: 0.058 }
+      },
+      synth16Style: 'brass',
+      pad16: {
+        '0:0': { freqs: [261.63, 311.13, 392.00], dur: 1.85, level: 0.022 }, // Cm
+        '1:0': { freqs: [174.61, 207.65, 261.63], dur: 1.85, level: 0.022 }, // Fm
+        '2:0': { freqs: [207.65, 261.63, 311.13], dur: 1.85, level: 0.022 }, // Ab
+        '3:0': { freqs: [233.08, 293.66, 349.23], dur: 1.85, level: 0.023 }  // Bb
       }
     },
     // Loop 6（v37 新增）：城池／軍營安營曲「飛信軍帳」（預設 16-bit 溫潤豎琴弦樂，純 8-bit 則轉俐落懷舊城鎮小調）
@@ -454,17 +493,20 @@ const RetroSFX = (() => {
   }
 
   function resolveSlotConfig(slotId) {
-    const base = SLOT_BASE_CONFIG[slotId] || { kind: 'loop', hybridTier: '8bit', gainTrim: 1.0 };
+    const base = SLOT_BASE_CONFIG[slotId] || { kind: 'loop', hybridTier: '8bit', gainTrim8: 1.0, gainTrim16: 0.90 };
     const ov = slotOverrides[slotId] || {};
-    const extUrl = ov.externalUrl || (base.kind === 'jingle' ? externalManifest.jingles[slotId] : externalManifest.loops[slotId]) || null;
-    const synthFallbackTier = audioEra === '8bit' ? '8bit' : base.hybridTier;
+    const eraTier = audioEra === '8bit' ? '8bit' : audioEra === '16bit' ? '16bit' : base.hybridTier;
+    const synthFallbackTier = (ov.tier === '8bit' || ov.tier === '16bit') ? ov.tier : eraTier;
+    const slotTierMap = externalTierUrls[slotId] || null;
+    const tierSpecificUrl = (ov.tierUrls && ov.tierUrls[synthFallbackTier]) || (slotTierMap && slotTierMap[synthFallbackTier]) || null;
+    const genericUrl = ov.externalUrl || (base.kind === 'jingle' ? externalManifest.jingles[slotId] : externalManifest.loops[slotId]) || null;
+    const extUrl = tierSpecificUrl || genericUrl || null;
     let tier = synthFallbackTier;
-    if (ov.tier === 'external' || (audioSource === 'external' && !ov.tier)) {
+    if (ov.tier === 'external' || (audioSource === 'external' && !ov.tier) || (ov.autoTierExternal && tierSpecificUrl)) {
       tier = 'external';
-    } else if (ov.tier === '8bit' || ov.tier === '16bit') {
-      tier = ov.tier;
     }
-    const gainTrim = Number.isFinite(Number(ov.gainTrim)) ? clampNum(Number(ov.gainTrim), 0.4, 1.5) : base.gainTrim;
+    const baseTrim = synthFallbackTier === '16bit' ? (base.gainTrim16 ?? 0.90) : (base.gainTrim8 ?? 1.0);
+    const gainTrim = Number.isFinite(Number(ov.gainTrim)) ? clampNum(Number(ov.gainTrim), 0.4, 1.5) : baseTrim;
     return {
       slotId,
       kind: base.kind,
@@ -482,7 +524,9 @@ const RetroSFX = (() => {
       if (typeof prefs.sfx === 'boolean') enabled = prefs.sfx;
       if (prefs.bgmVolume !== undefined) bgmVolume = sanitizeVolume(prefs.bgmVolume, DEFAULT_BGM_VOLUME);
       if (prefs.sfxVolume !== undefined) sfxVolume = sanitizeVolume(prefs.sfxVolume, DEFAULT_SFX_VOLUME);
-      if (prefs.audioEra === '8bit' || prefs.audioEra === 'hybrid') audioEra = prefs.audioEra;
+      if (prefs.audioEra === '8bit' || prefs.audioEra === 'hybrid' || prefs.audioEra === '16bit') {
+        audioEra = prefs.audioEra;
+      }
       if (prefs.night_mode && typeof prefs.night_mode.enabled === 'boolean') {
         audioProfile = prefs.night_mode.enabled ? 'night' : 'standard';
       } else if (prefs.audioProfile === 'night' || prefs.audioProfile === 'standard') {
@@ -820,20 +864,70 @@ const RetroSFX = (() => {
     } catch (_) {}
   }
 
-  // v36/v37：逐槽位可替換音源介面（Web Audio 優先；若該槽位設定 external 則懶載入並自動對齊 gainTrim，失敗無縫退回該槽 Web Audio 世代）
+  // v38：16-bit 溫潤主旋律音色（brass 走雙失諧鋸齒＋三角低通掃頻；harp 走三角＋八度柔泛音，與 8-bit 25% 脈波拉開聽感）
+  function schedule16BitLead(c, dest, time, freq, dur = 0.28, level = 0.036, style = 'brass') {
+    try {
+      const safeDur = Math.max(0.08, dur);
+      const filter = c.createBiquadFilter();
+      const gain = c.createGain();
+      filter.type = 'lowpass';
+      const isHarp = style === 'harp';
+      const peakCut = audioProfile === 'night' ? (isHarp ? 1650 : 1550) : (isHarp ? 2750 : 2550);
+      filter.frequency.setValueAtTime(isHarp ? 1100 : 860, time);
+      filter.frequency.linearRampToValueAtTime(peakCut, time + Math.min(0.045, safeDur * 0.25));
+      filter.frequency.exponentialRampToValueAtTime(audioProfile === 'night' ? 980 : 1480, time + safeDur);
+      filter.Q.setValueAtTime(isHarp ? 0.7 : 0.95, time);
+
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.linearRampToValueAtTime(level * 1.24, time + Math.min(0.018, safeDur * 0.16));
+      gain.gain.setValueAtTime(level * 1.02, time + safeDur * 0.68);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + safeDur);
+      filter.connect(gain);
+      gain.connect(dest);
+
+      const osc1 = c.createOscillator();
+      osc1.type = isHarp ? 'triangle' : 'sawtooth';
+      osc1.frequency.setValueAtTime(freq, time);
+      osc1.detune.setValueAtTime(-4, time);
+      osc1.connect(filter);
+      osc1.start(time);
+      osc1.stop(time + safeDur + 0.02);
+
+      const osc2 = c.createOscillator();
+      const subG = c.createGain();
+      osc2.type = isHarp ? 'sine' : 'triangle';
+      osc2.frequency.setValueAtTime(isHarp ? freq * 2 : freq, time);
+      osc2.detune.setValueAtTime(isHarp ? 2 : 5, time);
+      subG.gain.setValueAtTime(isHarp ? 0.24 : 0.58, time);
+      osc2.connect(subG);
+      subG.connect(filter);
+      osc2.start(time);
+      osc2.stop(time + safeDur + 0.02);
+    } catch (_) {}
+  }
+
+  // v36/v37/v38：逐槽位可替換音源介面（按需懶載入＋併發去重，僅於實際播放該槽位世代時抓取並自動對齊 gainTrim，失敗無縫退回 Web Audio）
   async function loadExternalAudioBuffer(url) {
     if (!url || !ctx) return null;
     if (externalBufferCache.has(url)) return externalBufferCache.get(url);
-    try {
-      const res = await fetch(url);
-      if (!res || !res.ok) return null;
-      const arr = await res.arrayBuffer();
-      const buf = await ctx.decodeAudioData(arr);
-      externalBufferCache.set(url, buf);
-      return buf;
-    } catch (_) {
-      return null;
-    }
+    if (externalPendingLoads.has(url)) return externalPendingLoads.get(url);
+    onDemandLoadCount += 1;
+    const reqPromise = (async () => {
+      try {
+        const res = await fetch(url);
+        if (!res || !res.ok) return null;
+        const arr = await res.arrayBuffer();
+        const buf = await ctx.decodeAudioData(arr);
+        externalBufferCache.set(url, buf);
+        return buf;
+      } catch (_) {
+        return null;
+      } finally {
+        externalPendingLoads.delete(url);
+      }
+    })();
+    externalPendingLoads.set(url, reqPromise);
+    return reqPromise;
   }
 
   function tryStartExternalLoop(mode, fadeInSec = 0.36) {
@@ -1566,7 +1660,11 @@ const RetroSFX = (() => {
 
       const leadNote = preset.lead && preset.lead[stepKey];
       if (leadNote) {
-        schedulePulseLead(ctx, bgmMidBus, nextNoteTime, leadNote.freq, leadNote.dur / tempoMult, leadNote.level, activeTier === '8bit');
+        if (activeTier === '16bit') {
+          schedule16BitLead(ctx, bgmMidBus, nextNoteTime, leadNote.freq, leadNote.dur / tempoMult, leadNote.level, preset.synth16Style || 'brass');
+        } else {
+          schedulePulseLead(ctx, bgmMidBus, nextNoteTime, leadNote.freq, leadNote.dur / tempoMult, leadNote.level, true);
+        }
       }
       const bassNote = preset.bass && preset.bass[stepKey];
       if (bassNote) {
@@ -1739,9 +1837,12 @@ const RetroSFX = (() => {
     } catch (_) {}
   }
 
-  // v36：3 組原創 8-bit Jingle（勝利凱旋／軍階晉升／新戰友入隊），全面支援可替換外部音檔＋自動退回合成
+  // v36/v38：3 組原創 Jingle（勝利凱旋／軍階晉升／新戰友入隊），隨世代切換 8-bit 晶片 / 16-bit 合奏並對齊 gainTrim
   function playSynthVictoryJingle(pan = 0, baseDelay = 0) {
     duckBgm(950, 0.28, baseDelay);
+    const slotCfg = resolveSlotConfig('victory');
+    const is16 = (slotCfg.tier === 'external' ? slotCfg.synthFallbackTier : slotCfg.tier) === '16bit';
+    const trim = slotCfg.gainTrim;
     const lead = [
       { f: 523.25, d: 0.11, t: 0.00 }, // C5
       { f: 523.25, d: 0.09, t: 0.12 }, // C5
@@ -1760,12 +1861,19 @@ const RetroSFX = (() => {
       { f: 261.63, d: 0.48, t: 1.30 }, // C4
       { f: 392.00, d: 0.46, t: 1.30 }  // G4 五度和聲
     ];
-    lead.forEach((n) => tone(n.f, n.d, 'square', 0.044, baseDelay + n.t, 'ui', pan));
-    bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', pan));
+    lead.forEach((n) => tone(n.f, n.d, is16 ? 'sawtooth' : 'square', 0.044 * trim, baseDelay + n.t, 'ui', pan));
+    bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056 * trim, baseDelay + n.t, 'ui', pan));
+    const uiDest = getBusFilter('ui');
+    if (is16 && ctx && uiDest) {
+      const nowT = ctx.currentTime + Math.max(0, baseDelay);
+      schedule16BitBrass(ctx, uiDest, nowT + 0.56, [207.65, 261.63, 311.13], 0.24, 0.022 * trim);
+      schedule16BitBrass(ctx, uiDest, nowT + 0.80, [233.08, 293.66, 349.23], 0.24, 0.022 * trim);
+      schedule16BitBrass(ctx, uiDest, nowT + 1.30, [261.63, 329.63, 392.00], 0.56, 0.028 * trim);
+    }
     if (ctx && bgmLowBus) {
       const nowT = ctx.currentTime + Math.max(0, baseDelay);
-      scheduleTaiko(ctx, bgmLowBus, nowT, 0.72, true);
-      scheduleTaiko(ctx, bgmLowBus, nowT + 1.30, 0.92, false);
+      scheduleTaiko(ctx, bgmLowBus, nowT, 0.72 * trim, true);
+      scheduleTaiko(ctx, bgmLowBus, nowT + 1.30, 0.92 * trim, false);
     }
   }
 
@@ -1775,6 +1883,9 @@ const RetroSFX = (() => {
     levelUpCount += 1;
     const synthFallback = () => {
       duckBgm(700, 0.34, baseDelay);
+      const slotCfg = resolveSlotConfig('levelUp');
+      const is16 = (slotCfg.tier === 'external' ? slotCfg.synthFallbackTier : slotCfg.tier) === '16bit';
+      const trim = slotCfg.gainTrim;
       const lead = [
         { f: 587.33, d: 0.08, t: 0.00 }, // D5
         { f: 739.99, d: 0.08, t: 0.085 }, // F#5
@@ -1789,8 +1900,13 @@ const RetroSFX = (() => {
         { f: 293.66, d: 0.38, t: 0.46 },
         { f: 440.00, d: 0.34, t: 0.46 }
       ];
-      lead.forEach((n) => tone(n.f, n.d, 'square', 0.042, baseDelay + n.t, 'ui', 0));
-      bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', 0));
+      lead.forEach((n) => tone(n.f, n.d, is16 ? 'triangle' : 'square', 0.042 * trim, baseDelay + n.t, 'ui', 0));
+      bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056 * trim, baseDelay + n.t, 'ui', 0));
+      const uiDest = getBusFilter('ui');
+      if (is16 && ctx && uiDest) {
+        const nowT = ctx.currentTime + Math.max(0, baseDelay);
+        schedule16BitHarpPad(ctx, uiDest, nowT + 0.46, [293.66, 369.99, 440.00, 587.33], 0.44, 0.026 * trim);
+      }
     };
     tryPlayExternalJingle('levelUp', baseDelay, synthFallback);
     return true;
@@ -1802,6 +1918,9 @@ const RetroSFX = (() => {
     recruitCount += 1;
     const synthFallback = () => {
       duckBgm(760, 0.32, baseDelay);
+      const slotCfg = resolveSlotConfig('recruit');
+      const is16 = (slotCfg.tier === 'external' ? slotCfg.synthFallbackTier : slotCfg.tier) === '16bit';
+      const trim = slotCfg.gainTrim;
       const lead = [
         { f: 523.25, d: 0.10, t: 0.00 }, // C5
         { f: 659.25, d: 0.10, t: 0.11 }, // E5
@@ -1816,8 +1935,13 @@ const RetroSFX = (() => {
         { f: 261.63, d: 0.40, t: 0.58 },
         { f: 392.00, d: 0.36, t: 0.58 }
       ];
-      lead.forEach((n) => tone(n.f, n.d, 'square', 0.042, baseDelay + n.t, 'ui', 0));
-      bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056, baseDelay + n.t, 'ui', 0));
+      lead.forEach((n) => tone(n.f, n.d, is16 ? 'triangle' : 'square', 0.042 * trim, baseDelay + n.t, 'ui', 0));
+      bass.forEach((n) => tone(n.f, n.d, 'triangle', 0.056 * trim, baseDelay + n.t, 'ui', 0));
+      const uiDest = getBusFilter('ui');
+      if (is16 && ctx && uiDest) {
+        const nowT = ctx.currentTime + Math.max(0, baseDelay);
+        schedule16BitHarpPad(ctx, uiDest, nowT + 0.58, [261.63, 329.63, 392.00, 523.25], 0.48, 0.026 * trim);
+      }
     };
     tryPlayExternalJingle('recruit', baseDelay, synthFallback);
     return true;
@@ -1892,7 +2016,7 @@ const RetroSFX = (() => {
   }
 
   function setAudioEra(era) {
-    const next = era === '8bit' ? '8bit' : 'hybrid';
+    const next = era === '8bit' ? '8bit' : era === '16bit' ? '16bit' : 'hybrid';
     audioEra = next;
     persistPref();
     if (enabled && !document.hidden && bgmMode !== 'none' && (schedulerTimer !== null || externalBgmSource !== null)) {
@@ -1910,6 +2034,10 @@ const RetroSFX = (() => {
     } else if (opts.tier === null || opts.tier === 'auto') {
       delete next.tier;
     }
+    if (opts.autoTierExternal !== undefined) {
+      if (opts.autoTierExternal) next.autoTierExternal = true;
+      else delete next.autoTierExternal;
+    }
     if (opts.gainTrim !== undefined) {
       if (opts.gainTrim === null) delete next.gainTrim;
       else if (Number.isFinite(Number(opts.gainTrim))) next.gainTrim = clampNum(Number(opts.gainTrim), 0.4, 1.5);
@@ -1921,6 +2049,27 @@ const RetroSFX = (() => {
         else externalManifest.loops[slotId] = next.externalUrl;
       } else {
         delete next.externalUrl;
+        if (SLOT_BASE_CONFIG[slotId].kind === 'jingle') delete externalManifest.jingles[slotId];
+        else delete externalManifest.loops[slotId];
+      }
+    }
+    if (opts.tierUrls !== undefined) {
+      if (opts.tierUrls === null) {
+        delete next.tierUrls;
+        delete externalTierUrls[slotId];
+      } else if (opts.tierUrls && typeof opts.tierUrls === 'object') {
+        const cleanMap = Object.create(null);
+        ['8bit', '16bit'].forEach((tKey) => {
+          const u = opts.tierUrls[tKey];
+          if (typeof u === 'string' && u.trim()) cleanMap[tKey] = u.trim();
+        });
+        if (Object.keys(cleanMap).length > 0) {
+          next.tierUrls = cleanMap;
+          externalTierUrls[slotId] = cleanMap;
+        } else {
+          delete next.tierUrls;
+          delete externalTierUrls[slotId];
+        }
       }
     }
     slotOverrides[slotId] = next;
@@ -1937,12 +2086,31 @@ const RetroSFX = (() => {
         const entry = groupObj[k];
         if (typeof entry === 'string' && entry.trim()) {
           targetMap[k] = entry.trim();
-        } else if (entry && typeof entry === 'object' && typeof entry.url === 'string' && entry.url.trim()) {
-          targetMap[k] = entry.url.trim();
-          const patch = { externalUrl: entry.url.trim() };
-          if (Number.isFinite(Number(entry.gainTrim))) patch.gainTrim = Number(entry.gainTrim);
-          if (entry.autoActivate) patch.tier = 'external';
-          configureSlot(k, patch);
+        } else if (entry && typeof entry === 'object') {
+          const patch = {};
+          let touched = false;
+          if (typeof entry.url === 'string' && entry.url.trim()) {
+            targetMap[k] = entry.url.trim();
+            patch.externalUrl = entry.url.trim();
+            touched = true;
+          }
+          if (entry.tierUrls && typeof entry.tierUrls === 'object') {
+            patch.tierUrls = entry.tierUrls;
+            touched = true;
+          }
+          if (Number.isFinite(Number(entry.gainTrim))) {
+            patch.gainTrim = Number(entry.gainTrim);
+            touched = true;
+          }
+          if (entry.autoActivate) {
+            patch.tier = 'external';
+            touched = true;
+          }
+          if (entry.autoTierExternal) {
+            patch.autoTierExternal = true;
+            touched = true;
+          }
+          if (touched) configureSlot(k, patch);
         }
       });
     };
@@ -1981,11 +2149,15 @@ const RetroSFX = (() => {
     return {
       source: audioSource,
       era: audioEra,
+      eraCatalog: [...ERA_CATALOG],
       loops: [...LOOP_CATALOG],
       jingles: [...JINGLE_CATALOG],
       slots: buildSlotManifestSnapshot(),
       registeredExternalLoops: Object.keys(externalManifest.loops),
-      registeredExternalJingles: Object.keys(externalManifest.jingles)
+      registeredExternalJingles: Object.keys(externalManifest.jingles),
+      registeredTierSlots: Object.keys(externalTierUrls),
+      onDemandLoadCount,
+      cachedExternalCount: externalBufferCache.size
     };
   }
 
@@ -2066,6 +2238,7 @@ const RetroSFX = (() => {
         enabled,
         bgmMode,
         audioEra,
+        eraCatalog: [...ERA_CATALOG],
         audioSource,
         activeSlotTier: activeSlot ? activeSlot.tier : 'none',
         activeSlotGainTrim: activeSlot ? activeSlot.gainTrim : 1,
@@ -2074,6 +2247,8 @@ const RetroSFX = (() => {
         slotManifest: buildSlotManifestSnapshot(),
         pendingGestureUnlock,
         externalFallbackCount,
+        onDemandLoadCount,
+        cachedExternalCount: externalBufferCache.size,
         externalLoopActive: externalBgmSource !== null,
         rageIntensity: isRageActive,
         tempoMultiplier,

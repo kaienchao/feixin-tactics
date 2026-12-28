@@ -379,13 +379,13 @@ body[data-crt="off"]::after {
 
 /* 精簡雙滑桿音量彈出面板（Top Layer Popover，不撐爆頂列也不受 .hud-bar overflow 裁切） */
 .audio-mixer-popover {
-  width: min(218px, calc(100vw - 16px));
+  width: min(234px, calc(100vw - 16px));
   padding: 8px 10px;
   color: var(--text-main);
   background: rgba(13, 19, 34, 0.98);
   border: 2px solid var(--border-white);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), inset 0 0 0 1px var(--border-inner);
-  gap: 7px;
+  gap: 6px;
   font-size: 11px;
 }
 
@@ -501,11 +501,31 @@ body[data-crt="off"]::after {
   text-overflow: ellipsis;
 }
 
+.audio-era-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding-top: 2px;
+}
+
+.audio-era-row .audio-profile-btn {
+  padding: 3px 2px;
+  font-size: 9.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.audio-era-row .audio-profile-btn.is-active {
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  background: rgba(77, 227, 255, 0.16);
+}
+
 .audio-profile-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 .audio-profile-btn {

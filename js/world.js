@@ -4309,7 +4309,7 @@ const CampHub = (() => {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
             <div class="setting-label">${curLang === 'en' ? '🔊 Sound & Volume' : curLang === 'ja' ? '🔊 サウンド＆音量' : curLang === 'ko' ? '🔊 사운드 및 음량' : '🔊 遊戲音樂與音效'}</div>
-            <div class="setting-sub">${curLang === 'en' ? 'Default ON · Toggle mute or adjust BGM/SFX anytime' : curLang === 'ja' ? '初期オン・いつでも消音やBGM/SFX音量を調整可能' : curLang === 'ko' ? '기본 켜짐 · 언제든 음소거 및 BGM/SFX 조절 가능' : '新局預設開音，可隨時靜音或微調 BGM／SFX（雙重整記憶）'}</div>
+            <div class="setting-sub">${curLang === 'en' ? 'Default MUTED · Unmute or adjust BGM/SFX anytime (persists across reloads)' : curLang === 'ja' ? '初期ミュート・いつでもオンやBGM/SFX音量を調整可能（再読込保持）' : curLang === 'ko' ? '기본 음소거 · 언제든 켜기 및 BGM/SFX 조절 가능 (새로고침 유지)' : '新局預設靜音（零背景排程），可隨時開音或調整 BGM／SFX（雙重整記憶）'}</div>
           </div>
           <div class="seg-group" id="seg-audio-enabled">
             <button type="button" class="seg-btn ${RetroSFX.isEnabled() ? 'is-active' : ''}" data-audio-on="true">${v34T.on}</button>
@@ -4328,14 +4328,15 @@ const CampHub = (() => {
             <span class="audio-slider-val" id="hub-val-sfx">${Math.round(RetroSFX.getVolumes().sfxVolume * 100)}%</span>
           </label>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.12);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.12);flex-wrap:wrap;">
           <div>
-            <div class="setting-label" style="font-size:11px;color:var(--accent-cyan);">${curLang === 'en' ? '🎼 Mix Era (Per-Slot)' : curLang === 'ja' ? '🎼 音源世代（スロット別）' : curLang === 'ko' ? '🎼 음원 세대 (슬롯별)' : '🎼 音源世代分層'}</div>
-            <div class="setting-sub">${curLang === 'en' ? 'Hybrid: 8-bit march/battle + 16-bit Camp & Boss' : curLang === 'ja' ? '混合：行軍・通常戦8-bit＋軍営・BOSS戦16-bit' : curLang === 'ko' ? '혼합: 행군·일반전 8-bit + 군영·보스전 16-bit' : '8+16 混合：行軍／一般戰 8-bit，城池軍營／BOSS 戰 16-bit'}</div>
+            <div class="setting-label" style="font-size:11px;color:var(--accent-cyan);">${curLang === 'en' ? '🎼 Mix Era (3-Tier)' : curLang === 'ja' ? '🎼 音源モード（3段階）' : curLang === 'ko' ? '🎼 음원 모드 (3단계)' : '🎼 音源世代三段切換'}</div>
+            <div class="setting-sub">${curLang === 'en' ? 'Loudness aligned: Pure 8-bit / 8+16 Hybrid / Pure 16-bit (on-demand slots)' : curLang === 'ja' ? '音量均一化：純8-bit／8+16混合／純16-bit（オンデマンド切替）' : curLang === 'ko' ? '음량 정렬: 8-bit / 8+16 혼합 / 16-bit (슬롯별 즉시 전환)' : '響度對齊：純 8-bit 晶片／8+16 混合分層／純 16-bit 合奏（按需切換）'}</div>
           </div>
           <div class="seg-group" id="seg-audio-era">
-            <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === 'hybrid' ? 'is-active' : ''}" data-audio-era="hybrid">${curLang === 'en' ? '8+16 Mix' : curLang === 'ja' ? '8+16混合' : curLang === 'ko' ? '8+16 혼합' : '8+16混合'}</button>
-            <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === '8bit' ? 'is-active' : ''}" data-audio-era="8bit">${curLang === 'en' ? 'Pure 8-bit' : curLang === 'ja' ? '純8-bit' : curLang === 'ko' ? '순수 8-bit' : '純8-bit'}</button>
+            <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === '8bit' ? 'is-active' : ''}" data-audio-era="8bit">${curLang === 'en' ? '8-bit' : curLang === 'ja' ? '純8-bit' : curLang === 'ko' ? '8-bit' : '純8-bit'}</button>
+            <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === 'hybrid' ? 'is-active' : ''}" data-audio-era="hybrid">${curLang === 'en' ? 'Hybrid' : curLang === 'ja' ? '8+16混合' : curLang === 'ko' ? '혼합' : '8+16混合'}</button>
+            <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === '16bit' ? 'is-active' : ''}" data-audio-era="16bit">${curLang === 'en' ? '16-bit' : curLang === 'ja' ? '純16-bit' : curLang === 'ko' ? '16-bit' : '純16-bit'}</button>
           </div>
         </div>
       </div>
@@ -10137,6 +10138,15 @@ if (DOM.sliderSfxVol) {
     if (RetroSFX.isEnabled()) RetroSFX.click();
   });
 });
+if (DOM.popoverAudioEra) {
+  DOM.popoverAudioEra.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-audio-era]');
+    if (!btn) return;
+    if (typeof RetroSFX.setAudioEra === 'function') RetroSFX.setAudioEra(btn.dataset.audioEra);
+    syncSfxButtonUi();
+    if (RetroSFX.isEnabled()) RetroSFX.click();
+  });
+}
 if (DOM.btnAudioVoice) {
   DOM.btnAudioVoice.addEventListener('click', () => {
     v2Prefs.voiceAnnounce = !v2Prefs.voiceAnnounce;
