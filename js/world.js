@@ -528,7 +528,8 @@ const MapExplorer = (() => {
 
   function showBanner(text, durationMs = 2100) {
     if (!DOM.mapBannerToast || !text) return;
-    DOM.mapBannerToast.textContent = text;
+    const locText = typeof localizeGameLine === 'function' ? localizeGameLine(text) : text;
+    DOM.mapBannerToast.textContent = locText;
     DOM.mapBannerToast.classList.add('show');
     clearTimeout(mapRuntime.bannerTimer);
     mapRuntime.bannerTimer = setTimeout(() => {
@@ -841,8 +842,23 @@ const MapExplorer = (() => {
   function applyBossConfirmVisual(visual, fightLabel, isDual = false, dualWave1Name = '', dualWave2Name = '') {
     const sig = visual || BOSS_VISUAL_SIGNATURES.bakukoshin;
     const preset = getBossVoxelPreset(sig);
+    const curLang = MuseCopy.getLang();
+    const bdT = (typeof V34_I18N !== 'undefined' && V34_I18N.bossDialog && V34_I18N.bossDialog[curLang]) || null;
+    const v34T = typeof getV34Text === 'function' ? getV34Text(curLang) : null;
+    const locUnitClass = curLang === 'zh'
+      ? sig.unitClass
+      : (typeof localizeGameLine === 'function' ? localizeGameLine(sig.unitClass, curLang) : sig.unitClass);
+    const locCornerTag = curLang === 'zh'
+      ? sig.cornerTag
+      : (typeof replaceV34Entities === 'function' ? replaceV34Entities(sig.cornerTag, curLang) : sig.cornerTag);
+    const locCornerClean = curLang === 'en' && /[\u4e00-\u9fff]/.test(locCornerTag) ? 'BOSS' : locCornerTag;
+    const locClassClean = curLang === 'en' && /[\u4e00-\u9fff]/.test(locUnitClass) ? 'Boss Unit' : locUnitClass;
+    const locW1 = curLang === 'zh' ? dualWave1Name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(dualWave1Name, curLang) : dualWave1Name);
+    const locW2 = curLang === 'zh' ? dualWave2Name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(dualWave2Name, curLang) : dualWave2Name);
     if (DOM.bossConfirmDialog) {
       DOM.bossConfirmDialog.style.setProperty('--boss-frame', sig.frameColor);
+      const cancelBtn = DOM.bossConfirmDialog.querySelector('button[value="cancel"]');
+      if (cancelBtn && v34T) cancelBtn.textContent = v34T.bossCancel;
     }
     if (DOM.bossConfirmPortrait) {
       DOM.bossConfirmPortrait.style.borderColor = sig.frameColor;
@@ -851,12 +867,12 @@ const MapExplorer = (() => {
     }
     if (DOM.bossConfirmBadges) {
       const dualChip = isDual
-        ? `<span class="boss-class-chip" style="--boss-frame:#ffd84d;">⚔ 雙連戰：${dualWave1Name} → ${dualWave2Name}</span>`
+        ? `<span class="boss-class-chip" style="--boss-frame:#ffd84d;">${bdT ? bdT.dualPrefix : '⚔ 雙連戰：'}${locW1} → ${locW2}</span>`
         : '';
-      DOM.bossConfirmBadges.innerHTML = `<span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">${sig.classIcon} ${sig.unitClass}</span><span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">【${sig.cornerTag}】</span>${dualChip}`;
+      DOM.bossConfirmBadges.innerHTML = `<span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">${sig.classIcon} ${locClassClean}</span><span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">${curLang === 'en' ? `[${locCornerClean}]` : `【${locCornerClean}】`}</span>${dualChip}`;
     }
     if (DOM.btnBossFight) {
-      DOM.btnBossFight.textContent = fightLabel || '立即迎戰！';
+      DOM.btnBossFight.textContent = fightLabel || (curLang === 'en' ? 'Engage!' : '立即迎戰！');
     }
     destroyBossDialogSprite();
     if (DOM.bossConfirmPortrait) {
@@ -873,7 +889,7 @@ const MapExplorer = (() => {
       const corner = document.createElement('span');
       corner.className = 'boss-portrait-corner';
       corner.id = 'boss-confirm-corner';
-      corner.textContent = `${sig.classIcon}${sig.cornerTag}`;
+      corner.textContent = `${sig.classIcon}${locCornerClean}`;
       corner.style.borderColor = sig.frameColor;
       corner.style.color = sig.frameColor;
       DOM.bossConfirmPortrait.appendChild(corner);
@@ -912,32 +928,57 @@ const MapExplorer = (() => {
     mapRuntime.dpadDirs.clear();
     mapRuntime.isMoving = false;
 
+    const curLang = MuseCopy.getLang();
+    const bdT = (typeof V34_I18N !== 'undefined' && V34_I18N.bossDialog && V34_I18N.bossDialog[curLang]) || null;
     const aliveCount = getLiving(state.allies).length;
     const leader = getMapLeaderUnit();
+    const locLeaderName = getLocCodex(leader.id, curLang).name || leader.name;
     const chestCount = syncCh1ChestsToMapState().length;
     const totalChests = (MAP_CONFIG.chests || []).length;
     const gateInfo = getDistanceToTargetGate();
     const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
     const isDiffRematch = Boolean(options.isDiffRematch);
-    const diffLabel = getDifficultyCfg().label;
+    const uiT = getUiText(curLang);
+    const diffLabel = (uiT.diffNames && uiT.diffNames[v2Prefs.difficulty]) || getDifficultyCfg().label;
 
-    DOM.bossConfirmTitle.textContent = isDiffRematch
-      ? `高難度制霸戰（${diffLabel}）・縛虎申`
-      : isRemote
-        ? '快速決戰・終點隘口守將縛虎申'
-        : '終點隘口守將・縛虎申';
-    DOM.bossConfirmQuote.textContent = DUEL_CONFIG.lines.open.enemy.bakukoshin;
-    DOM.bossConfirmDesc.textContent = isDiffRematch
-      ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊敗縛虎申將寫入本章【${diffLabel}】獨立制霸紀錄（已開寶箱與首通獎勵不重複發放）。🛡 守將首回合持有鐵壁護盾！`
-      : isRemote
-        ? `⚠ 快速決戰提醒：目前距東北隘口約 ${gateInfo.steps} 步，立即開戰將跳過沿途探索與未開金箱（已開 ${chestCount}/${totalChests}）！亦可按「暫緩」自行行軍尋寶後迎戰。🛡 守將首回合持有鐵壁護盾！`
-        : `隘口條件：擊敗縛虎申打通蛇甘平原並開啟後方「王騎令旗金箱」（建議 Lv.1・已開金箱 ${chestCount}/${totalChests}｜領隊「${leader.name}」${aliveCount}/${state.allies.length} 人）。🛡 守將首回合持有鐵壁護盾，善用火計／一騎討破盾！`;
-
-    applyBossConfirmVisual(
-      BOSS_VISUAL_SIGNATURES.bakukoshin,
-      isDiffRematch ? `迎戰【${diffLabel}】縛虎申！` : (isRemote ? '快速開戰（跳過探索）' : '迎戰縛虎申！'),
-      false
-    );
+    if (bdT) {
+      DOM.bossConfirmTitle.textContent = isDiffRematch
+        ? bdT.ch1TitleRematch.replace('{diff}', diffLabel)
+        : isRemote ? bdT.ch1TitleRemote : bdT.ch1TitleMain;
+      DOM.bossConfirmQuote.textContent = bdT.ch1Quote;
+      DOM.bossConfirmDesc.textContent = (isDiffRematch
+        ? bdT.ch1DescRematch
+        : isRemote ? bdT.ch1DescRemote : bdT.ch1DescMain)
+        .replace(/\{diff\}/g, diffLabel)
+        .replace(/\{steps\}/g, String(gateInfo.steps))
+        .replace(/\{c\}/g, String(chestCount))
+        .replace(/\{t\}/g, String(totalChests))
+        .replace(/\{leader\}/g, locLeaderName)
+        .replace(/\{a\}/g, String(aliveCount))
+        .replace(/\{ta\}/g, String(state.allies.length));
+      applyBossConfirmVisual(
+        BOSS_VISUAL_SIGNATURES.bakukoshin,
+        isDiffRematch ? bdT.ch1BtnRematch.replace('{diff}', diffLabel) : (isRemote ? bdT.ch1BtnRemote : bdT.ch1BtnMain),
+        false
+      );
+    } else {
+      DOM.bossConfirmTitle.textContent = isDiffRematch
+        ? `高難度制霸戰（${diffLabel}）・縛虎申`
+        : isRemote
+          ? '快速決戰・終點隘口守將縛虎申'
+          : '終點隘口守將・縛虎申';
+      DOM.bossConfirmQuote.textContent = DUEL_CONFIG.lines.open.enemy.bakukoshin;
+      DOM.bossConfirmDesc.textContent = isDiffRematch
+        ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊敗縛虎申將寫入本章【${diffLabel}】獨立制霸紀錄（已開寶箱與首通獎勵不重複發放）。🛡 守將首回合持有鐵壁護盾！`
+        : isRemote
+          ? `⚠ 快速決戰提醒：目前距東北隘口約 ${gateInfo.steps} 步，立即開戰將跳過沿途探索與未開金箱（已開 ${chestCount}/${totalChests}）！亦可按「暫緩」自行行軍尋寶後迎戰。🛡 守將首回合持有鐵壁護盾！`
+          : `隘口條件：擊敗縛虎申打通蛇甘平原並開啟後方「王騎令旗金箱」（建議 Lv.1・已開金箱 ${chestCount}/${totalChests}｜領隊「${leader.name}」${aliveCount}/${state.allies.length} 人）。🛡 守將首回合持有鐵壁護盾，善用火計／一騎討破盾！`;
+      applyBossConfirmVisual(
+        BOSS_VISUAL_SIGNATURES.bakukoshin,
+        isDiffRematch ? `迎戰【${diffLabel}】縛虎申！` : (isRemote ? '快速開戰（跳過探索）' : '迎戰縛虎申！'),
+        false
+      );
+    }
     DOM.bossConfirmDialog.returnValue = '';
     DOM.bossConfirmDialog.showModal();
   }
@@ -951,12 +992,15 @@ const MapExplorer = (() => {
     mapRuntime.dpadDirs.clear();
     mapRuntime.isMoving = false;
 
-    DOM.bossConfirmTitle.textContent = '二番戰・魏軍精銳本陣突襲';
-    DOM.bossConfirmQuote.textContent = '「縛虎申敗了？哼，讓魏軍精銳旗本領教飛信隊的斤兩！」';
-    DOM.bossConfirmDesc.textContent =
-      '高難度追加戰役（建議 Lv.2+）：縛虎申精銳再臨（兵力 +25%、武力 +6、雙階段護盾）！獲勝可獲得大量軍功並解鎖「🐉 天下大將軍」勳章！是否出戰？';
+    const curLang = MuseCopy.getLang();
+    const bdT = (typeof V34_I18N !== 'undefined' && V34_I18N.bossDialog && V34_I18N.bossDialog[curLang]) || null;
+    DOM.bossConfirmTitle.textContent = bdT ? bdT.eliteTitle : '二番戰・魏軍精銳本陣突襲';
+    DOM.bossConfirmQuote.textContent = bdT ? bdT.eliteQuote : '「縛虎申敗了？哼，讓魏軍精銳旗本領教飛信隊的斤兩！」';
+    DOM.bossConfirmDesc.textContent = bdT
+      ? bdT.eliteDesc
+      : '高難度追加戰役（建議 Lv.2+）：縛虎申精銳再臨（兵力 +25%、武力 +6、雙階段護盾）！獲勝可獲得大量軍功並解鎖「🐉 天下大將軍」勳章！是否出戰？';
 
-    applyBossConfirmVisual(BOSS_VISUAL_SIGNATURES.bakukoshin_elite, '迎戰精銳旗本！', false);
+    applyBossConfirmVisual(BOSS_VISUAL_SIGNATURES.bakukoshin_elite, bdT ? bdT.eliteBtn : '迎戰精銳旗本！', false);
     DOM.bossConfirmDialog.returnValue = '';
     DOM.bossConfirmDialog.showModal();
   }
@@ -977,14 +1021,19 @@ const MapExplorer = (() => {
 
   function openChapterNodeConfirm(node, options = {}) {
     if (!node || !DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
+    const curLang = MuseCopy.getLang();
+    const bdT = (typeof V34_I18N !== 'undefined' && V34_I18N.bossDialog && V34_I18N.bossDialog[curLang]) || null;
     const activeCh = CampaignEngine.getActiveChapter();
+    const locCh = getLocChapter(activeCh.id, curLang);
+    const locNodeLabel = locCh.nodeLabel(node.id, node.label);
     const rank = getCurrentRank();
     const totalNodes = (activeCh.nodes || []).length;
     const nodeIdx = Math.max(1, (activeCh.nodes || []).findIndex((n) => n.id === node.id) + 1);
     const gateInfo = getDistanceToTargetGate(node);
     const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
     const isDiffRematch = Boolean(options.isDiffRematch);
-    const diffLabel = getDifficultyCfg().label;
+    const uiT = getUiText(curLang);
+    const diffLabel = (uiT.diffNames && uiT.diffNames[v2Prefs.difficulty]) || getDifficultyCfg().label;
     bossDialogMode = 'chapter_node';
     pendingChapterNode = node;
     mapRuntime.moveTarget = null;
@@ -992,35 +1041,69 @@ const MapExplorer = (() => {
     mapRuntime.dpadDirs.clear();
     mapRuntime.isMoving = false;
 
-    const baseTitle = node.bossTitle || `${activeCh.shortTitle}・${node.label}`;
-    DOM.bossConfirmTitle.textContent = isDiffRematch
-      ? `高難度制霸戰（${diffLabel}）・${baseTitle}`
-      : (isRemote ? `快速攻關・${baseTitle}` : baseTitle);
-    DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
-    const baseDesc = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
-    DOM.bossConfirmDesc.textContent = isDiffRematch
-      ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）。🛡 守將首回合持有鐵壁護盾！`
-      : isRemote
-        ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）🛡 守將首回合持有鐵壁護盾！`
-        : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc} 🛡 守將首回合持有鐵壁護盾！`;
-
     const isDual = node.type === 'dual_battle' && Array.isArray(node.waves) && node.waves.length > 1;
     const flagshipSig = isDual
       ? (resolveBossVisual(node, 1) || resolveBossVisual(node, 0))
       : resolveBossVisual(node, 0);
-    const leadName = isDual ? node.waves[1].bossName : (node.bossName || node.label);
-    const fightLabel = isDiffRematch
-      ? (isDual ? `挑戰【${diffLabel}】雙連戰！` : `挑戰【${diffLabel}】${leadName}！`)
-      : isRemote
-        ? (isDual ? '快速開戰（雙連戰）' : '快速開戰（跳過行軍）')
-        : (isDual ? `迎戰雙連戰・${leadName}！` : `迎戰${leadName}！`);
-    applyBossConfirmVisual(
-      flagshipSig,
-      fightLabel,
-      isDual,
-      isDual ? node.waves[0].bossName : '',
-      isDual ? node.waves[1].bossName : ''
-    );
+    const rawLeadName = isDual ? node.waves[1].bossName : (node.bossName || node.label);
+    const locLeadName = curLang === 'zh'
+      ? rawLeadName
+      : (typeof replaceV34Entities === 'function' ? replaceV34Entities(rawLeadName, curLang) : rawLeadName);
+
+    if (bdT) {
+      const locBase = `${locCh.shortTitle} · ${locNodeLabel}`;
+      DOM.bossConfirmTitle.textContent = isDiffRematch
+        ? bdT.nodeTitleRematch.replace('{diff}', diffLabel).replace('{base}', locBase)
+        : (isRemote ? bdT.nodeTitleRemote.replace('{base}', locBase) : locBase);
+      DOM.bossConfirmQuote.textContent = bdT.nodeQuoteFallback;
+      DOM.bossConfirmDesc.textContent = (isDiffRematch
+        ? bdT.nodeDescRematch
+        : isRemote ? bdT.nodeDescRemote : bdT.nodeDescMain)
+        .replace(/\{diff\}/g, diffLabel)
+        .replace(/\{ch\}/g, locCh.shortTitle)
+        .replace(/\{node\}/g, locNodeLabel)
+        .replace(/\{steps\}/g, String(gateInfo.steps))
+        .replace(/\{idx\}/g, String(nodeIdx))
+        .replace(/\{tot\}/g, String(totalNodes))
+        .replace(/\{rec\}/g, String(activeCh.order))
+        .replace(/\{lv\}/g, String(rank.lv));
+      const fightLabel = isDiffRematch
+        ? (isDual ? bdT.nodeBtnRematchDual.replace('{diff}', diffLabel) : bdT.nodeBtnRematch.replace('{diff}', diffLabel).replace('{lead}', locLeadName))
+        : isRemote
+          ? (isDual ? bdT.nodeBtnRemoteDual : bdT.nodeBtnRemote)
+          : (isDual ? bdT.nodeBtnMainDual.replace('{lead}', locLeadName) : bdT.nodeBtnMain.replace('{lead}', locLeadName));
+      applyBossConfirmVisual(
+        flagshipSig,
+        fightLabel,
+        isDual,
+        isDual ? node.waves[0].bossName : '',
+        isDual ? node.waves[1].bossName : ''
+      );
+    } else {
+      const baseTitle = node.bossTitle || `${activeCh.shortTitle}・${node.label}`;
+      DOM.bossConfirmTitle.textContent = isDiffRematch
+        ? `高難度制霸戰（${diffLabel}）・${baseTitle}`
+        : (isRemote ? `快速攻關・${baseTitle}` : baseTitle);
+      DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
+      const baseDesc = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
+      DOM.bossConfirmDesc.textContent = isDiffRematch
+        ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）。🛡 守將首回合持有鐵壁護盾！`
+        : isRemote
+          ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）🛡 守將首回合持有鐵壁護盾！`
+          : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc} 🛡 守將首回合持有鐵壁護盾！`;
+      const fightLabel = isDiffRematch
+        ? (isDual ? `挑戰【${diffLabel}】雙連戰！` : `挑戰【${diffLabel}】${rawLeadName}！`)
+        : isRemote
+          ? (isDual ? '快速開戰（雙連戰）' : '快速開戰（跳過行軍）')
+          : (isDual ? `迎戰雙連戰・${rawLeadName}！` : `迎戰${rawLeadName}！`);
+      applyBossConfirmVisual(
+        flagshipSig,
+        fightLabel,
+        isDual,
+        isDual ? node.waves[0].bossName : '',
+        isDual ? node.waves[1].bossName : ''
+      );
+    }
     DOM.bossConfirmDialog.returnValue = '';
     DOM.bossConfirmDialog.showModal();
   }
@@ -3946,6 +4029,7 @@ const CampHub = (() => {
   function renderStickers() {
     destroyCodexSprite();
     const curLang = MuseCopy.getLang();
+    const v34T = getV34Text(curLang);
     const rank = getCurrentRank();
     const maxLv = getMaxLevel();
     const locRank = getLocRankTitle(rank.lv, rank.title, curLang);
@@ -3981,19 +4065,20 @@ const CampHub = (() => {
       <div class="setting-row">
         <div>
           <div class="setting-label" style="color:var(--accent-gold);">${rankHead}</div>
-          <div class="setting-sub">${xpLine}・標準勝 ${stdStats.wins}${bonusStats.wins > 0 || v2Progress.usedEasterEgg ? `・彩蛋勝 ${bonusStats.wins}` : ''}・暗寶 ${relics.foundCount}/${relics.totalCount}</div>
+          <div class="setting-sub">${xpLine} · ${v34T.stdWins} ${stdStats.wins}${bonusStats.wins > 0 || v2Progress.usedEasterEgg ? ` · ${v34T.bonusWins} ${bonusStats.wins}` : ''} · ${v34T.relics} ${relics.foundCount}/${relics.totalCount}</div>
         </div>
-        <button type="button" class="seg-btn is-active" id="btn-hub-share-card">📸 戰報卡</button>
+        <button type="button" class="seg-btn is-active" id="btn-hub-share-card">${v34T.shareBtn}</button>
       </div>
       <div class="sticker-grid">
         ${V2_CONFIG.stickers.map((s) => {
           const unlocked = v2Progress.stickers.includes(s.id);
+          const locS = getLocSticker(s, curLang);
           return `
             <div class="sticker-card ${unlocked ? 'is-unlocked' : ''}">
               <div class="sticker-icon">${s.icon}</div>
               <div style="min-width:0;">
-                <div class="sticker-name">${unlocked ? s.name : '未解鎖貼紙'}</div>
-                <div class="sticker-desc">${s.desc}</div>
+                <div class="sticker-name">${unlocked ? locS.name : v34T.lockedSticker}</div>
+                <div class="sticker-desc">${locS.desc}</div>
               </div>
             </div>`;
         }).join('')}
@@ -4013,8 +4098,14 @@ const CampHub = (() => {
     destroyCodexSprite();
     syncCh1ChestsToMapState();
     reconcileLegacyRelicsAndUnlocks(campaignState, v2Progress);
+    const curLang = MuseCopy.getLang();
+    const uiT = getUiText(curLang);
+    const pT = getPText(curLang);
+    const v34T = getV34Text(curLang);
     const pwCode = encodeRetroPassword();
     const rank = getCurrentRank();
+    const maxLv = getMaxLevel();
+    const locRank = getLocRankTitle(rank.lv, rank.title, curLang);
     const oukiStatus = getOukiUnlockStatus();
     const oukiActive = isOukiActiveInParty();
     const catalog = getRelicCatalog();
@@ -4035,35 +4126,37 @@ const CampHub = (() => {
         ? catalog.filter((it) => !it.found)
         : catalog.filter((it) => it.chapterId === relicFilter);
     const chapterPillsHtml = [
-      `<button type="button" class="relic-ch-pill ${relicFilter === 'all' ? 'is-active' : ''}" data-relic-filter="all">全部 ${relics.foundCount}/${relics.totalCount}</button>`,
-      `<button type="button" class="relic-ch-pill ${relicFilter === 'missing' ? 'is-active' : ''}" data-relic-filter="missing">未尋獲 ${relics.totalCount - relics.foundCount}</button>`,
+      `<button type="button" class="relic-ch-pill ${relicFilter === 'all' ? 'is-active' : ''}" data-relic-filter="all">${v34T.pillAll} ${relics.foundCount}/${relics.totalCount}</button>`,
+      `<button type="button" class="relic-ch-pill ${relicFilter === 'missing' ? 'is-active' : ''}" data-relic-filter="missing">${v34T.pillMissing} ${relics.totalCount - relics.foundCount}</button>`,
       ...CAMPAIGN_CHAPTERS.map((ch) => {
         const total = (ch.hiddenItems || []).length;
         const found = (CampaignEngine.getProgress(ch.id).foundItems || []).length;
         return `<button type="button" class="relic-ch-pill ${found >= total && total > 0 ? 'is-done' : ''} ${relicFilter === ch.id ? 'is-active' : ''}" data-relic-filter="${ch.id}">Ch.${ch.order} ${found}/${total}</button>`;
       })
     ].join('');
+    const oukiSubText = oukiStatus.unlocked
+      ? (curLang === 'zh'
+          ? `${oukiStatus.reason}｜${v34T.stdWins} ${stdStats.wins}・${v34T.bonusWins} ${bonusStats.wins}`
+          : v34T.oukiUnlockedFmt.replace('{sw}', String(stdStats.wins)).replace('{bw}', String(bonusStats.wins)))
+      : `🔒 ${curLang === 'zh' ? oukiStatus.reason : v34T.oukiLockedHint}`;
     const oukiToggleHtml = `
       <div class="setting-row">
         <div>
-          <div class="setting-label" style="color:var(--accent-gold);">👑 彩蛋模式：王騎參戰</div>
-          <div class="setting-sub">${oukiStatus.unlocked
-            ? `${oukiStatus.reason}｜標準勝 ${stdStats.wins}・彩蛋勝 ${bonusStats.wins}`
-            : `🔒 ${oukiStatus.reason}`}</div>
+          <div class="setting-label" style="color:var(--accent-gold);">${v34T.oukiTitle}</div>
+          <div class="setting-sub">${oukiSubText}</div>
         </div>
         <div class="seg-group" id="seg-ouki-toggle">
-          <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true" ${oukiStatus.unlocked ? '' : 'disabled'}>開（6人）</button>
-          <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false" ${oukiStatus.unlocked ? '' : 'disabled'}>關（5人）</button>
+          <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true" ${oukiStatus.unlocked ? '' : 'disabled'}>${v34T.oukiOn}</button>
+          <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false" ${oukiStatus.unlocked ? '' : 'disabled'}>${v34T.oukiOff}</button>
         </div>
       </div>`;
 
     const encModeNow = getEncounterModeCfg();
-    const curLang = MuseCopy.getLang();
-    const uiT = getUiText(curLang);
+    const encDescNow = (v34T.encDescs && v34T.encDescs[encModeNow.id]) || encModeNow.desc;
 
     DOM.hubBody.innerHTML = `
       <div class="setting-row">
-        <div><div class="setting-label">🌐 ${uiT.langLabel}</div><div class="setting-sub">繁中 / 日本語 / English / 한국어（標題、指令與戰報卡同步切換）</div></div>
+        <div><div class="setting-label">🌐 ${uiT.langLabel}</div><div class="setting-sub">${v34T.langSub}</div></div>
         <div class="seg-group" data-pref="lang" id="seg-ui-lang">
           <button type="button" class="seg-btn ${curLang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
           <button type="button" class="seg-btn ${curLang === 'ja' ? 'is-active' : ''}" data-val="ja">日本語</button>
@@ -4072,95 +4165,105 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">遊戲難度</div><div class="setting-sub">童子兵附單挑發光提示與戰後回血</div></div>
+        <div><div class="setting-label">${v34T.diffLabel}</div><div class="setting-sub">${v34T.diffSub}</div></div>
         <div class="seg-group" data-pref="difficulty">
-          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'kid' ? 'is-active' : ''}" data-val="kid">童子兵</button>
-          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'normal' ? 'is-active' : ''}" data-val="normal">伍長</button>
-          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'hard' ? 'is-active' : ''}" data-val="hard">千人將</button>
+          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'kid' ? 'is-active' : ''}" data-val="kid">${v34T.diffKid}</button>
+          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'normal' ? 'is-active' : ''}" data-val="normal">${v34T.diffNormal}</button>
+          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'hard' ? 'is-active' : ''}" data-val="hard">${v34T.diffHard}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">野地遇敵策略</div><div class="setting-sub" id="setting-enc-mode-desc">${encModeNow.desc}</div></div>
+        <div><div class="setting-label">${v34T.encLabel}</div><div class="setting-sub" id="setting-enc-mode-desc">${encDescNow}</div></div>
         <div class="seg-group" data-pref="encounterMode" id="seg-encounter-mode">
-          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'normal' ? 'is-active' : ''}" data-val="normal">⚔ 一般</button>
-          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'lure' ? 'is-active' : ''}" data-val="lure">🥁 引敵</button>
-          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'avoid' ? 'is-active' : ''}" data-val="avoid">🥷 避敵</button>
+          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'normal' ? 'is-active' : ''}" data-val="normal">${v34T.encNormal}</button>
+          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'lure' ? 'is-active' : ''}" data-val="lure">${v34T.encLure}</button>
+          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'avoid' ? 'is-active' : ''}" data-val="avoid">${v34T.encAvoid}</button>
         </div>
       </div>
       ${oukiToggleHtml}
       <div class="setting-row" id="hub-relic-audit" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="setting-label" style="color:var(--accent-cyan);">🎒 暗寶驗收對照表：已尋獲 ${relics.foundCount} / ${relics.totalCount}</span>
-          <span class="hud-tag">Lv.${rank.lv} ${rank.title}</span>
+          <span class="setting-label" style="color:var(--accent-cyan);">${v34T.relicAuditFmt.replace('{f}', String(relics.foundCount)).replace('{t}', String(relics.totalCount))}</span>
+          <span class="hud-tag">Lv.${rank.lv}/${maxLv} ${locRank}</span>
         </div>
         <div class="gear-stat-grid" id="hub-gear-summary">
-          <div class="gear-stat-chip"><span>信武力（基礎→實值）</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
-          <div class="gear-stat-chip"><span>信兵力（基礎→實值）</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
-          <div class="gear-stat-chip"><span>SP 上限</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
-          <div class="gear-stat-chip"><span>軍糧上限</span><strong>${rationsBase}→${rationsNow}</strong></div>
-          <div class="gear-stat-chip"><span>火計加成</span><strong>0→+${relics.fire}</strong></div>
-          <div class="gear-stat-chip"><span>行軍移速</span><strong>100%→${speedNow}%</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statShinStr}</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statShinHp}</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statSp}</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statRations}</span><strong>${rationsBase}→${rationsNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statFire}</span><strong>0→+${relics.fire}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statSpeed}</span><strong>100%→${speedNow}%</strong></div>
         </div>
         <div class="relic-ch-strip" id="hub-relic-filters">${chapterPillsHtml}</div>
         <div class="relic-list" id="hub-relic-list">
-          ${filteredCatalog.length > 0 ? filteredCatalog.map((it) => `
+          ${filteredCatalog.length > 0 ? filteredCatalog.map((it) => {
+            const locR = getLocRelic(it, curLang);
+            const locChShort = getLocChapter(it.chapterId, curLang).shortTitle || it.chapterShort;
+            const locSrcTag = it.sourceType === 'chest'
+              ? (pT.relicSourceChest || it.sourceLabel)
+              : (pT.relicSourceNode || it.sourceLabel);
+            const subLine = curLang === 'zh'
+              ? `${locR.effect}｜${v34T.sourcePrefix}：${locChShort}（${it.hint}）`
+              : `${locR.effect} · ${v34T.sourcePrefix}: ${locChShort}`;
+            return `
             <div class="relic-item ${it.found ? 'is-owned' : ''}" data-relic-id="${it.id}" data-chapter-id="${it.chapterId}">
               <div class="relic-item-head">
-                <span class="relic-item-name">${it.found ? '✓' : '◇'} [${it.chapterShort}] ${it.name}</span>
+                <span class="relic-item-name">${it.found ? '✓' : '◇'} [${locChShort}] ${locR.name}</span>
                 <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
-                  <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${it.sourceLabel}</span>
-                  <span class="relic-item-tag">${it.found ? '已尋獲' : '未尋獲'}</span>
+                  <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${locSrcTag}</span>
+                  <span class="relic-item-tag">${it.found ? v34T.foundTag : v34T.missingTag}</span>
                 </div>
               </div>
-              <div class="relic-item-sub">${it.effect}｜來源章節：${it.chapterShort}（${it.hint}）</div>
-            </div>`).join('') : '<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">🎉 恭喜！全 25 件暗寶已全數尋獲收齊！</div>'}
+              <div class="relic-item-sub">${subLine}</div>
+            </div>`;
+          }).join('') : `<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">${v34T.allRelicsDone}</div>`}
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">懷舊 CRT 濾鏡</div><div class="setting-sub">紅白機掃描線與暗角層次</div></div>
+        <div><div class="setting-label">${v34T.crtLabel}</div><div class="setting-sub">${v34T.crtSub}</div></div>
         <div class="seg-group" data-pref="crtMode">
-          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'classic' ? 'is-active' : ''}" data-val="classic">經典</button>
-          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'arcade' ? 'is-active' : ''}" data-val="arcade">濃彩</button>
-          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'off' ? 'is-active' : ''}" data-val="off">純淨</button>
+          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'classic' ? 'is-active' : ''}" data-val="classic">${v34T.crtClassic}</button>
+          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'arcade' ? 'is-active' : ''}" data-val="arcade">${v34T.crtArcade}</button>
+          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'off' ? 'is-active' : ''}" data-val="off">${v34T.crtOff}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">注音／白話小提示</div><div class="setting-sub">對話框顯示難字注音（如縛虎申、羌瘣）</div></div>
+        <div><div class="setting-label">${v34T.kidHelpLabel}</div><div class="setting-sub">${v34T.kidHelpSub}</div></div>
         <div class="seg-group" data-pref="kidHelper">
-          <button type="button" class="seg-btn ${v2Prefs.kidHelper ? 'is-active' : ''}" data-val="true">開</button>
-          <button type="button" class="seg-btn ${!v2Prefs.kidHelper ? 'is-active' : ''}" data-val="false">關</button>
+          <button type="button" class="seg-btn ${v2Prefs.kidHelper ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
+          <button type="button" class="seg-btn ${!v2Prefs.kidHelper ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">兒童大按鈕觸控</div><div class="setting-sub">放大方向鍵與戰鬥指令熱區</div></div>
+        <div><div class="setting-label">${v34T.bigBtnLabel}</div><div class="setting-sub">${v34T.bigBtnSub}</div></div>
         <div class="seg-group" data-pref="bigButtons">
-          <button type="button" class="seg-btn ${v2Prefs.bigButtons ? 'is-active' : ''}" data-val="true">開</button>
-          <button type="button" class="seg-btn ${!v2Prefs.bigButtons ? 'is-active' : ''}" data-val="false">關</button>
+          <button type="button" class="seg-btn ${v2Prefs.bigButtons ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
+          <button type="button" class="seg-btn ${!v2Prefs.bigButtons ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">音訊輸出預設</div><div class="setting-sub">深夜耳機 800ms 柔化高頻與動態，久聽不刺耳</div></div>
+        <div><div class="setting-label">${v34T.audioLabel}</div><div class="setting-sub">${v34T.audioSub}</div></div>
         <div class="seg-group" id="seg-audio-profile">
-          <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'standard' ? 'is-active' : ''}" data-profile="standard">標準音場</button>
-          <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'night' ? 'is-active' : ''}" data-profile="night">🌙 深夜耳機</button>
+          <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'standard' ? 'is-active' : ''}" data-profile="standard">${v34T.audioStd}</button>
+          <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'night' ? 'is-active' : ''}" data-profile="night">${v34T.audioNight}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">🗣 親子語音播報</div><div class="setting-sub">戰鬥開打／突擊／火攻四語朗讀（靜音與切背景自動零排程）</div></div>
+        <div><div class="setting-label">${v34T.voiceLabel}</div><div class="setting-sub">${v34T.voiceSub}</div></div>
         <div class="seg-group" data-pref="voiceAnnounce">
-          <button type="button" class="seg-btn ${v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="true">開</button>
-          <button type="button" class="seg-btn ${!v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="false">關</button>
+          <button type="button" class="seg-btn ${v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
+          <button type="button" class="seg-btn ${!v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">⚡ 一閃／見切即時判定</div><div class="setting-sub">手動普攻觸發黃金一閃（+25%・破盾+1）、敵將重擊觸發見切反震（AUTO 自動跳過）</div></div>
+        <div><div class="setting-label">${v34T.qteLabel}</div><div class="setting-sub">${v34T.qteSub}</div></div>
         <div class="seg-group" data-pref="activeTiming">
-          <button type="button" class="seg-btn ${v2Prefs.activeTiming !== false ? 'is-active' : ''}" data-val="true">開</button>
-          <button type="button" class="seg-btn ${v2Prefs.activeTiming === false ? 'is-active' : ''}" data-val="false">關</button>
+          <button type="button" class="seg-btn ${v2Prefs.activeTiming !== false ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
+          <button type="button" class="seg-btn ${v2Prefs.activeTiming === false ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">標語／戰報語系</div><div class="setting-sub">即時切換中／日／英／韓標語與分享戰報</div></div>
+        <div><div class="setting-label">${v34T.langAltLabel}</div><div class="setting-sub">${v34T.langAltSub}</div></div>
         <div class="seg-group" data-pref="lang">
           <button type="button" class="seg-btn ${v2Prefs.lang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
           <button type="button" class="seg-btn ${v2Prefs.lang === 'ja' ? 'is-active' : ''}" data-val="ja">日</button>
@@ -4169,37 +4272,37 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">震動／效能計／新手教學</div><div class="setting-sub">回饋、FPS 監測與地圖／戰鬥操作導引</div></div>
+        <div><div class="setting-label">${v34T.miscLabel}</div><div class="setting-sub">${v34T.miscSub}</div></div>
         <div class="seg-group">
-          <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">震動 ${v2Prefs.haptics ? '開' : '關'}</button>
-          <button type="button" class="seg-btn ${v2Prefs.showFps ? 'is-active' : ''}" id="btn-tog-fps">FPS ${v2Prefs.showFps ? '開' : '關'}</button>
-          <button type="button" class="seg-btn ${(!v2Prefs.battleTutorialDone || !v2Prefs.mapTutorialDone) ? 'is-active' : ''}" id="btn-reset-tut">${(v2Prefs.battleTutorialDone && v2Prefs.mapTutorialDone) ? '重看教學' : '教學開'}</button>
+          <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">${v34T.haptics} ${v2Prefs.haptics ? v34T.on : v34T.off}</button>
+          <button type="button" class="seg-btn ${v2Prefs.showFps ? 'is-active' : ''}" id="btn-tog-fps">FPS ${v2Prefs.showFps ? v34T.on : v34T.off}</button>
+          <button type="button" class="seg-btn ${(!v2Prefs.battleTutorialDone || !v2Prefs.mapTutorialDone) ? 'is-active' : ''}" id="btn-reset-tut">${(v2Prefs.battleTutorialDone && v2Prefs.mapTutorialDone) ? v34T.tutReplay : v34T.tutOn}</button>
         </div>
       </div>
       <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <span class="setting-label" style="color:var(--accent-gold);">📜 FC 懷舊密碼存檔／秘技輸入</span>
-          <button type="button" class="seg-btn is-active" id="btn-copy-pw">複製目前密碼</button>
+          <span class="setting-label" style="color:var(--accent-gold);">${v34T.pwLabel}</span>
+          <button type="button" class="seg-btn is-active" id="btn-copy-pw">${v34T.pwCopy}</button>
         </div>
-        <input type="text" class="pw-input" id="input-pw-code" value="${pwCode}" aria-label="FC 密碼或秘技輸入欄">
+        <input type="text" class="pw-input" id="input-pw-code" value="${pwCode}" aria-label="Password or Cheat Code">
         <div style="display:flex;gap:6px;">
-          <button type="button" class="seg-btn" id="btn-load-pw" style="flex:1;">套用密碼／秘技（試試輸入 OUKI）</button>
+          <button type="button" class="seg-btn" id="btn-load-pw" style="flex:1;">${v34T.pwApply}</button>
         </div>
         <div id="pw-status-msg" class="setting-sub" style="color:var(--accent-green);"></div>
       </div>
       <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <div class="setting-label" style="color:#ff9b9b;">🗑 清除存檔／重開新遊戲</div>
-            <div class="setting-sub">清空所有進度、暗寶、貼紙與新手教學狀態（回到 Lv.1 全新開局）</div>
+            <div class="setting-label" style="color:#ff9b9b;">${v34T.resetLabel}</div>
+            <div class="setting-sub">${v34T.resetSub}</div>
           </div>
-          <button type="button" class="seg-btn is-danger" id="btn-clear-save-arm">清除存檔</button>
+          <button type="button" class="seg-btn is-danger" id="btn-clear-save-arm">${v34T.resetArm}</button>
         </div>
         <div class="reset-confirm-box hidden" id="reset-confirm-box">
-          <div style="font-size:11px;color:#ffd0d0;line-height:1.4;">⚠ 二次確認：此操作會永久刪除本機所有章節進度、25 件暗寶、軍功與教學紀錄並重新載入遊戲，確定要全新開始嗎？</div>
+          <div style="font-size:11px;color:#ffd0d0;line-height:1.4;">${v34T.resetWarn}</div>
           <div style="display:flex;gap:6px;justify-content:flex-end;">
-            <button type="button" class="seg-btn" id="btn-clear-save-cancel">取消保留</button>
-            <button type="button" class="seg-btn is-danger" id="btn-clear-save-confirm">確定清除並重開</button>
+            <button type="button" class="seg-btn" id="btn-clear-save-cancel">${v34T.resetCancel}</button>
+            <button type="button" class="seg-btn is-danger" id="btn-clear-save-confirm">${v34T.resetConfirm}</button>
           </div>
         </div>
       </div>
@@ -4280,7 +4383,7 @@ const CampHub = (() => {
         RetroSFX.click();
         inputPw.select();
         try { navigator.clipboard && navigator.clipboard.writeText(inputPw.value); } catch (_) {}
-        if (msgEl) msgEl.textContent = '已複製軍令密碼！可傳給好友或換機延續軍功！';
+        if (msgEl) msgEl.textContent = v34T.pwCopied;
       });
     }
     const btnLoad = document.getElementById('btn-load-pw');
@@ -4297,7 +4400,7 @@ const CampHub = (() => {
         else RetroSFX.debuff();
         if (msgEl) {
           msgEl.style.color = res.ok ? 'var(--accent-green)' : '#ff8f8f';
-          msgEl.textContent = res.msg;
+          msgEl.textContent = typeof localizeGameLine === 'function' ? localizeGameLine(res.msg, curLang) : res.msg;
         }
       });
     }
@@ -4328,22 +4431,25 @@ const CampHub = (() => {
 
   function renderManual() {
     destroyCodexSprite();
-    const pg = MANUAL_PAGES[manualPage] || MANUAL_PAGES[0];
+    const curLang = MuseCopy.getLang();
+    const manPack = (typeof V34_I18N !== 'undefined' && V34_I18N.manual && V34_I18N.manual[curLang]) || V34_I18N.manual.zh;
+    const pages = (manPack && Array.isArray(manPack.pages) && manPack.pages.length) ? manPack.pages : MANUAL_PAGES;
+    const pg = pages[manualPage] || pages[0];
     DOM.hubBody.innerHTML = `
       <div class="manual-page">
         <h3>${pg.title}</h3>
         ${pg.html}
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <button type="button" class="seg-btn" id="btn-man-prev" ${manualPage === 0 ? 'disabled' : ''}>◂ 上一頁</button>
-        <span style="font-size:11px;font-family:var(--font-mono);color:var(--accent-gold);">第 ${manualPage + 1} / ${MANUAL_PAGES.length} 頁</span>
-        <button type="button" class="seg-btn" id="btn-man-next" ${manualPage === MANUAL_PAGES.length - 1 ? 'disabled' : ''}>下一頁 ▸</button>
+        <button type="button" class="seg-btn" id="btn-man-prev" ${manualPage === 0 ? 'disabled' : ''}>${manPack.prev}</button>
+        <span style="font-size:11px;font-family:var(--font-mono);color:var(--accent-gold);">${manPack.pageFmt.replace('{p}', String(manualPage + 1)).replace('{t}', String(pages.length))}</span>
+        <button type="button" class="seg-btn" id="btn-man-next" ${manualPage === pages.length - 1 ? 'disabled' : ''}>${manPack.next}</button>
       </div>
     `;
     const prev = document.getElementById('btn-man-prev');
     const next = document.getElementById('btn-man-next');
     if (prev) prev.addEventListener('click', () => { RetroSFX.click(); manualPage = Math.max(0, manualPage - 1); renderManual(); });
-    if (next) next.addEventListener('click', () => { RetroSFX.click(); manualPage = Math.min(MANUAL_PAGES.length - 1, manualPage + 1); renderManual(); });
+    if (next) next.addEventListener('click', () => { RetroSFX.click(); manualPage = Math.min(pages.length - 1, manualPage + 1); renderManual(); });
   }
 
   let selectedAtlasChId = null;

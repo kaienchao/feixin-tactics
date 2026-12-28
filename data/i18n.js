@@ -2856,3 +2856,1028 @@ function truncateMuseText(text, maxChars, policy = 'truncate_ellipsis') {
   return chars.slice(0, limit).join('');
 }
 
+/* =======================================================================
+   v34：全球四語零出戲包（戰報日誌／地圖橫幅／Boss 確認框／設定／貼紙／說明書）
+   ======================================================================= */
+const V34_I18N = {
+  stickers: {
+    ja: {
+      first_win:       { name: '初陣の勝利',   desc: '蛇甘平原の初戦に勝利する' },
+      duel_master:     { name: '一騎討ち名人', desc: '一騎討ちで敵将を累計2回撃破' },
+      treasure_hunter: { name: '平原のトレジャー王', desc: '隠し宝箱／暗宝を3個以上獲得' },
+      flawless:        { name: '無傷の奇跡',   desc: '味方全員生存で戦役に勝利する' },
+      rank_up:         { name: '飛信昇格',     desc: '軍功を積みLv.2什長以上に昇格' },
+      boss_slayer:     { name: '縛虎申撃破',   desc: '東北関所の守将・縛虎申を撃破' },
+      secret_code:     { name: '秘技発見者',   desc: '懐古秘技を入力または王騎令旗を獲得' },
+      great_general:   { name: '天下の大将軍', desc: '2人対戦または魏軍精鋭本陣を制覇' }
+    },
+    en: {
+      first_win:       { name: 'First Victory',    desc: 'Win your first battle on Dakan Plains' },
+      duel_master:     { name: 'Duel Master',      desc: 'Defeat enemy generals in 2 total duels' },
+      treasure_hunter: { name: 'Treasure Hunter',  desc: 'Collect 3 or more hidden relics or chests' },
+      flawless:        { name: 'Flawless Miracle', desc: 'Win a battle with every ally surviving' },
+      rank_up:         { name: 'Hi Shin Rank Up',  desc: 'Earn EXP to reach Lv.2 Ten-Man Commander' },
+      boss_slayer:     { name: 'Bakukoshin Slayer', desc: 'Defeat NE Gate guardian Bakukoshin' },
+      secret_code:     { name: 'Code Breaker',     desc: 'Enter the retro cheat code or claim Ouki Banner' },
+      great_general:   { name: 'Great General',    desc: 'Complete 2P Duel or defeat Wei Elite HQ' }
+    },
+    ko: {
+      first_win:       { name: '첫 승전고',    desc: '사감평원 첫 전투에서 승리' },
+      duel_master:     { name: '일기토 달인',  desc: '일기토로 적장을 누적 2회 격파' },
+      treasure_hunter: { name: '평원 보물왕',  desc: '숨겨진 보물/비보를 3개 이상 획득' },
+      flawless:        { name: '무손실 기적',  desc: '아군 전원 생존으로 전투 승리' },
+      rank_up:         { name: '비신대 승급',  desc: '군공을 쌓아 Lv.2 십장 이상 승급' },
+      boss_slayer:     { name: '박호신 격파',  desc: '동북 관문 수장 박호신 격파' },
+      secret_code:     { name: '비기 발견자',  desc: '레트로 비기 입력 또는 왕기 령기 획득' },
+      great_general:   { name: '천하대장군',   desc: '2인 대전 완료 또는 위군 정예 본진 제압' }
+    }
+  },
+  manual: {
+    zh: {
+      prev: '◂ 上一頁', next: '下一頁 ▸', pageFmt: '第 {p} / {t} 頁'
+    },
+    ja: {
+      prev: '◂ 前へ', next: '次へ ▸', pageFmt: '{p} / {t} ページ',
+      pages: [
+        {
+          title: '📖 壱・物語と操作（レトロ説明書）',
+          html: `
+            <p style="margin:0 0 6px;">戦国乱世、秦軍と魏軍が<strong>蛇甘平原</strong>で激突！少年隊長「信」と飛信隊を率い、八章の戦役を駆け抜けよ。</p>
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>マップ探索</strong>：WASD／矢印キー、タップ移動、<strong>🧭 自動移動</strong>ボタン、さらに <strong>Switch/Xbox コントローラー</strong>に対応！</li>
+              <li><strong>全25種の暗宝（宝箱＋突破証）</strong>：Ch.1の草むら4宝箱やCh.2–8の隠し宝箱で永続強化（「⚔ 編隊」と「⚙ 設定」で確認可能）。</li>
+              <li><strong>新戦友の合流</strong>：Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）制覇で合流し、「⚔ 編隊」で自由に入れ替え可能！</li>
+              <li><strong>本陣キャンプ</strong>：キャンプで兵力・士気・SP・兵糧を無料回復。</li>
+            </ul>`
+        },
+        {
+          title: '⚔ 弐・戦闘、固守、陣形と一騎討ち',
+          html: `
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>兵力＝火力</strong>：残兵力が高いほど強力。士気80以上で1.4倍<strong>突撃</strong>！<strong>総攻撃</strong>は80%威力・士気-5・1ターン冷却。</li>
+              <li><strong>🛡 固守で集中砲火を防御</strong>：被ダメ-55%・士気+10で敵の攻撃を引きつけ味方を守る！</li>
+              <li><strong>🐎 白馬陣＆解策計で破陣</strong>：Ch.4–8の敵陣に対し、<strong>白馬陣</strong>は沖方陣を二連撃破、<strong>火計</strong>は魚鱗陣を焼き払い、<strong>解策計</strong>は陣形破壊＆護盾-2！</li>
+              <li><strong>一騎討ち三すくみ</strong>：<strong>猛攻＞守勢＞突刺＞猛攻</strong>（2本先取でボス護盾を即破壊）。</li>
+              <li><strong>見習い難度／AUTO</strong>：見習い難度は単挑ヒント＋戦後回復付き。新戦開始時はAUTO自動一時停止で誤爆防止。</li>
+            </ul>`
+        },
+        {
+          title: '🎮 参・2人対戦＆懐古秘技',
+          html: `
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>2人ホットシート一騎討ち</strong>：タイトルの「⚔ 2P一騎討ち」で飛信隊＆歴代名将（輪虎・汗明・龐煖・李牧）が1台で激突！</li>
+              <li><strong>CRTフィルター</strong>：設定画面で「クラシック / アーケード / クリア」を切替可能。</li>
+              <li><strong>伝説の秘技</strong>：キーボードで <code>↑↑↓↓←→←→BA</code>、タイトル徽章を<strong>7回連打</strong>、または設定で <code>OUKI</code> 入力で【王騎】参戦（標準戦績と分離記録）！</li>
+            </ul>`
+        }
+      ]
+    },
+    en: {
+      prev: '◂ Prev', next: 'Next ▸', pageFmt: 'Page {p} / {t}',
+      pages: [
+        {
+          title: '📖 I. Story & Controls (Retro Manual)',
+          html: `
+            <p style="margin:0 0 6px;">Qin and Wei clash across <strong>Dakan Plains</strong>! Lead Captain <strong>Shin</strong> and the Hi Shin Unit across all 8 chapters to unite the realm.</p>
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>Map Exploration</strong>: Supports WASD/Arrows, click-to-walk, one-tap <strong>🧭 Auto-Walk</strong>, touch D-pad, and <strong>Switch/Xbox gamepads</strong>!</li>
+              <li><strong>All 25 Hidden Relics</strong>: Open field chests in Ch.1–Ch.8 and claim node tokens for permanent squad buffs (track them in Squad & Settings).</li>
+              <li><strong>Recruit Allies</strong>: Clear Ch.2 (Sosui), Ch.4 (Gakurai), and Ch.6 (Naki) to unlock new allies you can freely swap in <strong>Squad</strong>.</li>
+              <li><strong>Base Camp</strong>: Step onto camp to restore HP, Morale, SP, and Rations.</li>
+            </ul>`
+        },
+        {
+          title: '⚔ II. Combat, Guard, Formations & Duels',
+          html: `
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>Troops = Power</strong>: Higher HP hits harder; Morale 80+ triggers 1.4x <strong>Charge</strong>! <strong>All-Out</strong> deals 80% power (-5 Morale, 1-turn cooldown).</li>
+              <li><strong>🛡 Guard Counters Focus-Fire</strong>: Cuts damage taken by 55%, gains +10 Morale, and draws aggro to protect wounded allies!</li>
+              <li><strong>🐎 White Horse & Dispel Counters</strong>: Counter Ch.4–8 enemy formations—<strong>White Horse</strong> double-strikes Wedge, <strong>Fire</strong> burns Fish-Scale, <strong>Dispel</strong> shatters formations & strips 2 Shield stacks!</li>
+              <li><strong>Duel Triangle</strong>: <strong>Heavy &gt; Guard &gt; Thrust &gt; Heavy</strong> (Best of 3; winning shatters Boss Iron Shield).</li>
+              <li><strong>Story Mode & AUTO</strong>: Story mode adds duel hints & post-battle healing. AUTO pauses cleanly at the start of every new battle.</li>
+            </ul>`
+        },
+        {
+          title: '🎮 III. 2P Hotseat Duel & Retro Secrets',
+          html: `
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>2P Hotseat Duel</strong>: Tap <strong>2P Duel</strong> on the Title screen for pass-and-play clashes with Hi Shin heroes and legendary bosses (Rinko, Kanmei, Houken, Riboku)!</li>
+              <li><strong>CRT Filter</strong>: Switch between Classic CRT, Arcade, and Crisp Clean in Settings.</li>
+              <li><strong>Secret Cheat Code</strong>: Enter <code>↑↑↓↓←→←→BA</code>, tap the Title crest <strong>7 times</strong>, or type <code>OUKI</code> in Settings to summon Great General <strong>Ouki</strong> (tracked separately from Standard wins)!</li>
+            </ul>`
+        }
+      ]
+    },
+    ko: {
+      prev: '◂ 이전', next: '다음 ▸', pageFmt: '{p} / {t} 쪽',
+      pages: [
+        {
+          title: '📖 1. 스토리 및 조작법 (레트로 설명서)',
+          html: `
+            <p style="margin:0 0 6px;">전국 난세, 진군과 위군이 <strong>사감평원</strong>에서 격돌! 소년 대장 「신」과 비신대를 이끌고 8개 장을 정복하세요.</p>
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>맵 탐색</strong>: WASD/방향키, 클릭 이동, 원탭 <strong>🧭 자동이동</strong>, 터치 방향키 및 <strong>Switch/Xbox 게임패드</strong> 지원!</li>
+              <li><strong>전체 25종 비보</strong>: Ch.1–Ch.8 현장 금상자와 거점 보상으로 영구 강화 (「⚔ 편대」와 「⚙ 설정」에서 확인).</li>
+              <li><strong>동료 영입</strong>: Ch.2(초수), Ch.4(악뢰), Ch.6(나귀) 클리어 시 합류하여 「⚔ 편대」에서 자유롭게 교체 가능!</li>
+              <li><strong>본진 캠프</strong>: 캠프 휴식으로 병력, 사기, SP, 군량을 무료 회복합니다.</li>
+            </ul>`
+        },
+        {
+          title: '⚔ 2. 전투, 고수, 진형 및 일기토 요령',
+          html: `
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>병력 = 화력</strong>: 남은 병력이 많을수록 강하며, 사기 80 이상 시 1.4배 <strong>돌격</strong>! <strong>총공격</strong>은 80% 위력·사기-5·1턴 쿨타임.</li>
+              <li><strong>🛡 고수로 집중 포화 방어</strong>: 피해 -55%·사기 +10, 적 공격을 유도해 부상 동료를 보호!</li>
+              <li><strong>🐎 백마진 & 파책계 카운터</strong>: Ch.4–8 적 진형에 맞춰 <strong>백마진</strong>은 충방진 2연격파, <strong>화공</strong>은 어린진 격파, <strong>파책계</strong>는 진형 붕괴 + 보호막 2단 파괴!</li>
+              <li><strong>일기토 상성</strong>: <strong>맹공 &gt; 수세 &gt; 찌르기 &gt; 맹공</strong> (3판 2선승, 승리 시 보스 보호막 즉시 파괴).</li>
+              <li><strong>견습 난이도 / AUTO</strong>: 견습 난이도는 일기토 힌트 및 전후 회복 제공. 새 전투 시작 시 AUTO 자동 일시정지.</li>
+            </ul>`
+        },
+        {
+          title: '🎮 3. 2인 대전 및 레트로 비기',
+          html: `
+            <ul style="margin:0;padding-left:18px;">
+              <li><strong>2인 핫시트 일기토</strong>: 타이틀 「⚔ 2인 일기토」에서 비신대와 명장들(윤호·한명·방난·이목)로 한 화면 대결!</li>
+              <li><strong>CRT 필터</strong>: 설정에서 클래식 / 아케이드 / 선명 3종 화면 모드 전환.</li>
+              <li><strong>전설의 비기</strong>: 키보드 <code>↑↑↓↓←→←→BA</code> 입력, 타이틀 배지 <strong>7회 연타</strong>, 또는 설정에서 <code>OUKI</code> 입력 시 【왕기】 참전 (표준 전적과 분리 기록)!</li>
+            </ul>`
+        }
+      ]
+    }
+  },
+  settings: {
+    zh: {
+      stdWins: '標準勝', bonusWins: '彩蛋勝', relics: '暗寶', shareBtn: '📸 戰報卡', lockedSticker: '未解鎖貼紙',
+      langSub: '繁中 / 日本語 / English / 한국어（標題、指令、戰報與軍營同步切換）',
+      diffLabel: '遊戲難度', diffSub: '童子兵附單挑發光提示與戰後回血',
+      diffKid: '童子兵', diffNormal: '伍長', diffHard: '千人將',
+      encLabel: '野地遇敵策略', encNormal: '⚔ 一般', encLure: '🥁 引敵', encAvoid: '🥷 避敵',
+      encDescs: {
+        normal: '標準行軍：大道 9%（保底 20 步）／伏兵帶 14.5%（保底 12 步）',
+        lure: '鳴鼓刷等：遇敵顯著加快，伏兵戰勝軍功 +30% 並繳獲軍糧 +1',
+        avoid: '隱行趕路：大道免遇伏兵、高危伏兵帶大幅降低遇敵率'
+      },
+      oukiTitle: '👑 彩蛋模式：王騎參戰', oukiOn: '開（6人）', oukiOff: '關（5人）',
+      oukiUnlockedFmt: '已解鎖｜標準勝 {sw}・彩蛋勝 {bw}',
+      oukiLockedHint: '開啟 Ch.1 隘口後「王騎令旗金箱」或輸入秘技解鎖',
+      relicAuditFmt: '🎒 暗寶驗收對照表：已尋獲 {f} / {t}',
+      statShinStr: '信武力（基礎→實值）', statShinHp: '信兵力（基礎→實值）',
+      statSp: 'SP 上限', statRations: '軍糧上限', statFire: '火計加成', statSpeed: '行軍移速',
+      pillAll: '全部', pillMissing: '未尋獲', foundTag: '已尋獲', missingTag: '未尋獲',
+      sourcePrefix: '來源章節', allRelicsDone: '🎉 恭喜！全 25 件暗寶已全數尋獲收齊！',
+      crtLabel: '懷舊 CRT 濾鏡', crtSub: '紅白機掃描線與暗角層次', crtClassic: '經典', crtArcade: '濃彩', crtOff: '純淨',
+      kidHelpLabel: '注音／白話小提示', kidHelpSub: '對話框顯示難字注音（如縛虎申、羌瘣）',
+      bigBtnLabel: '兒童大按鈕觸控', bigBtnSub: '放大方向鍵與戰鬥指令熱區',
+      audioLabel: '音訊輸出預設', audioSub: '深夜耳機 800ms 柔化高頻與動態，久聽不刺耳', audioStd: '標準音場', audioNight: '🌙 深夜耳機',
+      voiceLabel: '🗣 親子語音播報', voiceSub: '戰鬥開打／突擊／火攻四語朗讀（靜音與切背景自動零排程）',
+      qteLabel: '⚡ 一閃／見切即時判定', qteSub: '手動普攻觸發黃金一閃（+25%・破盾+1）、敵將重擊觸發見切反震（AUTO 自動跳過）',
+      langAltLabel: '標語／戰報語系', langAltSub: '即時切換中／日／英／韓全介面、戰報與分享卡',
+      miscLabel: '震動／效能計／新手教學', miscSub: '回饋、FPS 監測與地圖／戰鬥操作導引',
+      haptics: '震動', on: '開', off: '關', tutReplay: '重看教學', tutOn: '教學開',
+      pwLabel: '📜 FC 懷舊密碼存檔／秘技輸入', pwCopy: '複製目前密碼', pwApply: '套用密碼／秘技（試試輸入 OUKI）',
+      pwCopied: '已複製軍令密碼！可傳給好友或換機延續軍功！',
+      resetLabel: '🗑 清除存檔／重開新遊戲', resetSub: '清空所有進度、暗寶、貼紙與新手教學狀態（回到 Lv.1 全新開局）',
+      resetArm: '清除存檔', resetWarn: '⚠ 二次確認：此操作會永久刪除本機所有章節進度、25 件暗寶、軍功與教學紀錄並重新載入遊戲，確定要全新開始嗎？',
+      resetCancel: '取消保留', resetConfirm: '確定清除並重開',
+      mixerMuted: '已靜音', mixerNight: '🌙 深夜', mixerOn: '啟用', mixerVoiceMuted: '靜音中',
+      mixerFootNight: '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳',
+      mixerFootStd: '4層：底鼓/Drone・軍鼓/號角・打擊・讓位',
+      tutHead: '🧭 新手快速操作導引', tutTag: '可隨時於設定重看',
+      tutS1: '<strong>行軍移動</strong>：直接點擊地圖自動尋路、按 <strong>🧭 導航</strong>，或使用鍵盤 WASD／方向鍵、右下虛擬方向鍵。',
+      tutS2: '<strong>尋寶強化</strong>：走到閃光<strong>金色寶箱／破關信物點</strong>自動領取 25 件永久強化暗寶；回起點營地可免費休整。',
+      tutS3: '<strong>攻克隘口</strong>：前往紅旗目標開戰，首場戰鬥將自動開啟「①選敵 → ②攻擊 → ③結束回合」三步教學！',
+      tutManualBtn: '📖 完整說明', tutCloseBtn: '開始行軍探索 ▸',
+      dlgSkip: '跳過 ✕', dlgNext: '▼ 點擊繼續', bossCancel: '暫緩撤步',
+      travSpar: '⚔ 切磋實戰', travStudy: '📜 請益兵法', travLeave: '暫別'
+    },
+    ja: {
+      stdWins: '標準勝', bonusWins: '特戦勝', relics: '暗宝', shareBtn: '📸 戦報カード', lockedSticker: '未獲得の勲章',
+      langSub: '繁中 / 日本語 / English / 한국어（UI・戦報・軍営を即時切替）',
+      diffLabel: 'ゲーム難易度', diffSub: '見習いは一騎討ちヒント＋戦後回復付き',
+      diffKid: '見習い', diffNormal: '伍長', diffHard: '千人将',
+      encLabel: '野戦エンカウント方針', encNormal: '⚔ 標準', encLure: '🥁 誘引', encAvoid: '🥷 回避',
+      encDescs: {
+        normal: '標準行軍：街道 9%（天井20歩）／伏兵帯 14.5%（天井12歩）',
+        lure: '鳴鼓稼ぎ：遭遇率アップ、伏兵戦勝利でEXP+30%＆兵糧+1',
+        avoid: '隠密行軍：街道エンカウント無効、伏兵帯の遭遇率大幅低下'
+      },
+      oukiTitle: '👑 隠し要素：王騎参戦', oukiOn: 'ON（6人）', oukiOff: 'OFF（5人）',
+      oukiUnlockedFmt: '解放済｜標準勝 {sw}・特戦勝 {bw}',
+      oukiLockedHint: 'Ch.1 関所後の「王騎令旗」または秘技 OUKI で解放',
+      relicAuditFmt: '🎒 暗宝チェックリスト：獲得 {f} / {t}',
+      statShinStr: '信の武力（基礎→実値）', statShinHp: '信の兵力（基礎→実値）',
+      statSp: 'SP 上限', statRations: '兵糧上限', statFire: '火計威力', statSpeed: '行軍速度',
+      pillAll: '全て', pillMissing: '未獲得', foundTag: '獲得済', missingTag: '未獲得',
+      sourcePrefix: '入手章', allRelicsDone: '🎉 全25種の暗宝をコンプリート！',
+      crtLabel: 'レトロ CRT フィルター', crtSub: '走査線とブラウン管風ビネット演出', crtClassic: '標準', crtArcade: '鮮明', crtOff: 'なし',
+      kidHelpLabel: 'ふりがな／親切ヒント', kidHelpSub: '会話欄に難しい漢字の補足を表示',
+      bigBtnLabel: '大きめタッチボタン', bigBtnSub: '十字キーと戦闘コマンドの判定を拡大',
+      audioLabel: 'オーディオ出力プリセット', audioSub: '深夜ヘッドホンは800msで高域と音圧を柔化', audioStd: '標準音場', audioNight: '🌙 深夜用',
+      voiceLabel: '🗣 音声アナウンス', voiceSub: '開戦・突撃・火計の四語読み上げ（消音時は完全停止）',
+      qteLabel: '⚡ 一閃／見切り QTE', qteSub: '手動攻撃で一閃(+25%・破盾+1)、敵強攻撃で見切り反撃（AUTO時は自動省略）',
+      langAltLabel: '表示・戦報の言語', langAltSub: '繁中 / 日本語 / EN / 한국어 を即時切替',
+      miscLabel: '振動／FPS表示／チュートリアル', miscSub: '触覚フィードバック・FPS監視・操作ガイド',
+      haptics: '振動', on: 'ON', off: 'OFF', tutReplay: '再表示', tutOn: '表示中',
+      pwLabel: '📜 FC 復活の呪文／秘技入力', pwCopy: '呪文をコピー', pwApply: '適用（OUKI を試そう）',
+      pwCopied: '復活の呪文をコピーしました！',
+      resetLabel: '🗑 セーブ消去／最初から', resetSub: '全進捗・暗宝・勲章・チュートリアルを初期化（Lv.1へ）',
+      resetArm: 'データ消去', resetWarn: '⚠ 最終確認：すべての戦役進捗・暗宝25種・軍功を削除して再起動します。よろしいですか？',
+      resetCancel: 'キャンセル', resetConfirm: '完全消去して再起動',
+      mixerMuted: '消音中', mixerNight: '🌙 深夜', mixerOn: '有効', mixerVoiceMuted: '消音中',
+      mixerFootNight: '深夜ヘッドホン：高域を柔化し長時間でも快適',
+      mixerFootStd: '4層：低音/ドローン・太鼓/角笛・打撃・ダッキング',
+      tutHead: '🧭 クイック操作ガイド', tutTag: '設定からいつでも再確認',
+      tutS1: '<strong>行軍移動</strong>：マップタップ、<strong>🧭 自動移動</strong>、WASD／矢印キー、右下十字キーで移動。',
+      tutS2: '<strong>宝箱回収</strong>：光る<strong>金箱／突破証</strong>に触れて全25種の暗宝を収集。本陣キャンプで無料回復。',
+      tutS3: '<strong>関所突破</strong>：赤旗目標へ進軍。初戦は「①敵選択 → ②攻撃 → ③ターン終了」3歩ガイド付き！',
+      tutManualBtn: '📖 説明書', tutCloseBtn: '探索スタート ▸',
+      dlgSkip: 'スキップ ✕', dlgNext: '▼ クリックで続行', bossCancel: '後で挑む',
+      travSpar: '⚔ 手合わせ', travStudy: '📜 兵法を学ぶ', travLeave: '立ち去る'
+    },
+    en: {
+      stdWins: 'Std Wins', bonusWins: 'Bonus Wins', relics: 'Relics', shareBtn: '📸 Share Card', lockedSticker: 'Locked Badge',
+      langSub: 'ZH / JA / EN / KO (Instantly updates UI, battle logs, camp & share cards)',
+      diffLabel: 'Difficulty', diffSub: 'Story mode includes duel hints & post-battle recovery',
+      diffKid: 'Story', diffNormal: 'Standard', diffHard: 'Grand Gen',
+      encLabel: 'Encounter Policy', encNormal: '⚔ Normal', encLure: '🥁 Lure', encAvoid: '🥷 Avoid',
+      encDescs: {
+        normal: 'Standard march: Road 9% (pity 20 steps) / Ambush 14.5% (pity 12 steps)',
+        lure: 'War drums: Faster ambushes, +30% EXP & +1 Ration on ambush wins',
+        avoid: 'Stealth march: Zero road ambushes, heavily reduced tall-grass encounters'
+      },
+      oukiTitle: '👑 Bonus Mode: General Ouki', oukiOn: 'ON (6)', oukiOff: 'OFF (5)',
+      oukiUnlockedFmt: 'Unlocked | Std Wins {sw} · Bonus Wins {bw}',
+      oukiLockedHint: 'Open the Ch.1 post-gate Ouki Banner chest or enter secret code OUKI',
+      relicAuditFmt: '🎒 Relic Audit Checklist: Found {f} / {t}',
+      statShinStr: 'Shin STR (Base→Now)', statShinHp: 'Shin HP (Base→Now)',
+      statSp: 'Max SP', statRations: 'Max Rations', statFire: 'Fire Bonus', statSpeed: 'March Speed',
+      pillAll: 'All', pillMissing: 'Missing', foundTag: 'Found', missingTag: 'Missing',
+      sourcePrefix: 'Chapter', allRelicsDone: '🎉 All 25 hidden relics collected!',
+      crtLabel: 'Retro CRT Filter', crtSub: 'Classic 16-bit scanlines & vignette', crtClassic: 'Classic', crtArcade: 'Vivid', crtOff: 'Clean',
+      kidHelpLabel: 'Reading Helper', kidHelpSub: 'Show simplified pronunciation hints in dialogues',
+      bigBtnLabel: 'Large Touch Controls', bigBtnSub: 'Enlarge D-pad and battle command buttons',
+      audioLabel: 'Audio Output Profile', audioSub: 'Night Headphones gently rolls off highs (800ms smooth transition)', audioStd: 'Standard', audioNight: '🌙 Night',
+      voiceLabel: '🗣 Voice Announcer', voiceSub: '4-lang battle callouts (zero-schedule when muted/backgrounded)',
+      qteLabel: '⚡ Active Timing QTE', qteSub: 'Golden Flash (+25% dmg, +1 break) on attack & Deflect counter on boss charges',
+      langAltLabel: 'UI & Report Language', langAltSub: 'Switch ZH / JA / EN / KO across all screens & logs',
+      miscLabel: 'Haptics / FPS / Tutorial', miscSub: 'Touch vibration, FPS counter & onboarding guide',
+      haptics: 'Haptics', on: 'ON', off: 'OFF', tutReplay: 'Replay Guide', tutOn: 'Guide ON',
+      pwLabel: '📜 Retro Password / Secret Code', pwCopy: 'Copy Code', pwApply: 'Apply Code (Try OUKI)',
+      pwCopied: 'Password copied! Share or resume progress anytime.',
+      resetLabel: '🗑 Reset Save / New Game', resetSub: 'Clear all chapters, 25 relics, badges & tutorials back to Lv.1',
+      resetArm: 'Clear Save', resetWarn: '⚠ Confirm Reset: Permanently erase all chapter progress, 25 relics, EXP & tutorials and reload?',
+      resetCancel: 'Keep Save', resetConfirm: 'Confirm & Restart',
+      mixerMuted: 'Muted', mixerNight: '🌙 Night', mixerOn: 'Active', mixerVoiceMuted: 'Muted',
+      mixerFootNight: 'Night Headphones: Soft highs & gentle dynamics for late-night play',
+      mixerFootStd: '4-Bus: Drone · Drums/Horn · SFX · Auto-Ducking',
+      tutHead: '🧭 Quick Controls Guide', tutTag: 'Replay anytime in Settings',
+      tutS1: '<strong>March</strong>: Tap the map, hit <strong>🧭 Auto-Walk</strong>, or use WASD/Arrows & D-pad.',
+      tutS2: '<strong>Treasure</strong>: Walk into glowing <strong>Gold Chests / Tokens</strong> to collect 25 permanent relics. Rest free at Camp.',
+      tutS3: '<strong>Siege Gates</strong>: Reach the red flag to fight. Your first battle includes a 3-step Target → Attack → End Turn guide!',
+      tutManualBtn: '📖 Full Guide', tutCloseBtn: 'Start Exploring ▸',
+      dlgSkip: 'Skip ✕', dlgNext: '▼ Continue', bossCancel: 'Hold Back',
+      travSpar: '⚔ Friendly Spar', travStudy: '📜 Study Tactics', travLeave: 'Farewell'
+    },
+    ko: {
+      stdWins: '표준 승', bonusWins: '특전 승', relics: '비보', shareBtn: '📸 전보 카드', lockedSticker: '미획득 훈장',
+      langSub: '繁中 / 日本語 / English / 한국어 (전 화면·전투 로그·군영 즉시 전환)',
+      diffLabel: '게임 난이도', diffSub: '견습 난이도는 일기토 힌트 및 전후 회복 지원',
+      diffKid: '견습', diffNormal: '오장', diffHard: '천인장',
+      encLabel: '야전 조우 전략', encNormal: '⚔ 일반', encLure: '🥁 유인', encAvoid: '🥷 회피',
+      encDescs: {
+        normal: '표준 행군: 대로 9% (천장 20보) / 복병대 14.5% (천장 12보)',
+        lure: '북소리 유인: 조우 속도 증가, 복병 승리 시 군공 +30% & 군량 +1',
+        avoid: '은밀 이동: 대로 조우 없음, 복병대 조우율 대폭 감소'
+      },
+      oukiTitle: '👑 특전 모드: 왕기 참전', oukiOn: 'ON(6인)', oukiOff: 'OFF(5인)',
+      oukiUnlockedFmt: '해금됨 | 표준 승 {sw} · 특전 승 {bw}',
+      oukiLockedHint: 'Ch.1 관문 뒤 「왕기 령기」 상자 또는 비기 OUKI로 해금',
+      relicAuditFmt: '🎒 비보 수집 점검표: 획득 {f} / {t}',
+      statShinStr: '신 무력 (기본→실치)', statShinHp: '신 병력 (기본→실치)',
+      statSp: '최대 SP', statRations: '군량 한도', statFire: '화공 위력', statSpeed: '행군 속도',
+      pillAll: '전체', pillMissing: '미획득', foundTag: '획득', missingTag: '미획득',
+      sourcePrefix: '출처 장', allRelicsDone: '🎉 전체 25종 비보를 모두 수집했습니다!',
+      crtLabel: '레트로 CRT 필터', crtSub: '스캔라인 및 클래식 브라운관 효과', crtClassic: '클래식', crtArcade: '선명', crtOff: '끄기',
+      kidHelpLabel: '읽기 도우미', kidHelpSub: '대화창에 쉬운 발음 힌트 표시',
+      bigBtnLabel: '큰 터치 버튼', bigBtnSub: '방향키와 전투 커맨드 버튼 확대',
+      audioLabel: '오디오 출력 프리셋', audioSub: '심야 헤드폰은 800ms로 고음을 부드럽게 완화', audioStd: '표준 음장', audioNight: '🌙 심야용',
+      voiceLabel: '🗣 음성 안내', voiceSub: '개전·돌격·화공 4개국어 안내 (음소거 시 완전 정지)',
+      qteLabel: '⚡ 일섬/간파 타이밍 QTE', qteSub: '수동 공격 시 황금 일섬(+25%·파방+1), 적 강공격 시 간파 반격 (AUTO 생략)',
+      langAltLabel: 'UI / 전보 언어', langAltSub: '繁中 / 日本語 / EN / 한국어 즉시 전환',
+      miscLabel: '진동 / FPS / 튜토리얼', miscSub: '진동 피드백, FPS 모니터, 조작 가이드',
+      haptics: '진동', on: '켜짐', off: '꺼짐', tutReplay: '가이드 재실행', tutOn: '가이드 켜짐',
+      pwLabel: '📜 레트로 암호 / 비기 입력', pwCopy: '암호 복사', pwApply: '적용 (OUKI 입력해 보기)',
+      pwCopied: '군령 암호를 복사했습니다!',
+      resetLabel: '🗑 저장 초기화 / 새 게임', resetSub: '모든 진행도·비보 25종·훈장·가이드를 Lv.1로 초기화',
+      resetArm: '저장 삭제', resetWarn: '⚠ 최종 확인: 모든 장 진행도, 비보 25종, 군공 및 가이드 기록을 영구 삭제하고 재시작할까요?',
+      resetCancel: '취소 유지', resetConfirm: '삭제 후 재시작',
+      mixerMuted: '음소거', mixerNight: '🌙 심야', mixerOn: '활성', mixerVoiceMuted: '음소거',
+      mixerFootNight: '심야 헤드폰: 고음 완화로 장시간 플레이에 편안함',
+      mixerFootStd: '4레이어: 드론 · 북/호각 · 타격 · 자동 덕킹',
+      tutHead: '🧭 빠른 조작 가이드', tutTag: '설정에서 언제든 다시 보기',
+      tutS1: '<strong>행군 이동</strong>: 맵 터치, <strong>🧭 자동이동</strong>, WASD/방향키, 우하단 방향키 사용.',
+      tutS2: '<strong>보물 강화</strong>: 빛나는 <strong>금상자/돌파 증표</strong>로 25종 영구 비보 획득. 캠프 무료 휴식.',
+      tutS3: '<strong>관문 돌파</strong>: 붉은 깃발 목표와 개전! 첫 전투는 3단계 타깃→공격→턴 종료 가이드 제공.',
+      tutManualBtn: '📖 전체 안내', tutCloseBtn: '탐색 시작 ▸',
+      dlgSkip: '건너뛰기 ✕', dlgNext: '▼ 계속', bossCancel: '잠시 후퇴',
+      travSpar: '⚔ 실전 대련', travStudy: '📜 병법 전수', travLeave: '작별'
+    }
+  },
+  bossDialog: {
+    ja: {
+      dualPrefix: '⚔ 二連戦：',
+      ch1TitleRematch: '高難度制覇戦（{diff}）・縛虎申',
+      ch1TitleRemote: '速攻決戦・東北関所 縛虎申',
+      ch1TitleMain: '東北関所守将・縛虎申',
+      ch1Quote: '「蛇甘平原の関所は一歩たりとも通さん！来い、飛信隊！」',
+      ch1DescRematch: '⚔ 【{diff}】高難度制覇戦：縛虎申を撃破すると独立した【{diff}】制覇記録を刻みます（宝箱は重複なし）。🛡 開幕鉄壁護盾あり！',
+      ch1DescRemote: '⚠ 速攻決戦確認：関所まで約 {steps} 歩。即時開戦すると道中の宝箱（{c}/{t}）を飛ばします。🛡 守将は鉄壁護盾を展開！',
+      ch1DescMain: '関所条件：縛虎申を撃破し後方の「王騎令旗」を開放（推奨 Lv.1・宝箱 {c}/{t}｜隊長「{leader}」{a}/{ta}人）。🛡 火計・一騎討ちで破盾せよ！',
+      ch1BtnRematch: '【{diff}】縛虎申に挑む！',
+      ch1BtnRemote: '速攻開戦（探索スキップ）',
+      ch1BtnMain: '縛虎申と開戦！',
+      eliteTitle: '二番戦・魏軍精鋭本陣突襲',
+      eliteQuote: '「縛虎申が敗れただと？魏軍精鋭旗本の底力を見せてやる！」',
+      eliteDesc: '高難度追加戦（推奨 Lv.2+）：縛虎申精鋭再臨（兵力+25%・武力+6・二段階護盾）！勝利で大量EXP＆「🐉 天下の大将軍」勲章獲得！',
+      eliteBtn: '精鋭旗本と開戦！',
+      nodeTitleRematch: '高難度制覇戦（{diff}）・{base}',
+      nodeTitleRemote: '速攻突入・{base}',
+      nodeQuoteFallback: '「飛信隊の行く手を阻む者は容赦せん！」',
+      nodeDescRematch: '⚔ 【{diff}】高難度制覇戦：撃破で独立した【{diff}】制覇記録を登録（推奨 Lv.{rec}・現在 Lv.{lv}）。🛡 守将は鉄壁護盾を展開！',
+      nodeDescRemote: '⚠ 速攻確認：【{node}】まで約 {steps} 歩。行軍と野戦を飛ばして開戦します（突破暗宝は獲得可｜拠点 {idx}/{tot}・推奨 Lv.{rec}）。🛡 鉄壁護盾に注意！',
+      nodeDescMain: '拠点 {idx}/{tot}（推奨 Lv.{rec}・現在 Lv.{lv}）｜【{ch}・{node}】へ突入しますか？🛡 守将は鉄壁護盾を展開！',
+      nodeBtnRematchDual: '【{diff}】二連戦に挑む！',
+      nodeBtnRematch: '【{diff}】{lead}に挑む！',
+      nodeBtnRemoteDual: '速攻開戦（二連戦）',
+      nodeBtnRemote: '速攻開戦（行軍スキップ）',
+      nodeBtnMainDual: '二連戦・{lead}と開戦！',
+      nodeBtnMain: '{lead}と開戦！'
+    },
+    en: {
+      dualPrefix: '⚔ 2-Wave Boss: ',
+      ch1TitleRematch: 'Mastery Challenge ({diff}) · Bakukoshin',
+      ch1TitleRemote: 'Quick Siege · NE Gate Bakukoshin',
+      ch1TitleMain: 'NE Gate Guardian · Bakukoshin',
+      ch1Quote: '"Not one step past Dakan Gate! Show me your steel, Hi Shin Unit!"',
+      ch1DescRematch: '⚔ [{diff}] Mastery Trial: Defeating Bakukoshin records an independent [{diff}] clear (chests do not re-drop). 🛡 Boss opens with Iron Shield!',
+      ch1DescRemote: '⚠ Quick Siege: ~{steps} steps from NE Gate. Engaging now skips exploration & unopened chests ({c}/{t}). 🛡 Boss opens with Iron Shield!',
+      ch1DescMain: 'Gate Objective: Defeat Bakukoshin to clear Dakan Plains and unlock Ouki Banner chest (Rec. Lv.1 · Chests {c}/{t} | Leader {leader} {a}/{ta}). 🛡 Break Iron Shield with Fire or Duels!',
+      ch1BtnRematch: 'Challenge [{diff}] Bakukoshin!',
+      ch1BtnRemote: 'Quick Battle (Skip March)',
+      ch1BtnMain: 'Engage Bakukoshin!',
+      eliteTitle: 'Rematch · Wei Elite HQ Assault',
+      eliteQuote: '"Bakukoshin fell? Then face the full might of Wei\'s elite guard!"',
+      eliteDesc: 'High-difficulty rematch (Rec. Lv.2+): Elite Bakukoshin returns (+25% HP, +6 STR, 2-phase shield)! Win massive EXP and unlock the Great General badge!',
+      eliteBtn: 'Engage Wei Elite HQ!',
+      nodeTitleRematch: 'Mastery Challenge ({diff}) · {base}',
+      nodeTitleRemote: 'Quick Siege · {base}',
+      nodeQuoteFallback: '"None shall pass the Hi Shin Unit\'s wrath—prepare for battle!"',
+      nodeDescRematch: '⚔ [{diff}] Mastery Trial: Clearing this finale logs an independent [{diff}] clear (Rec. Lv.{rec} · Now Lv.{lv}). 🛡 Boss opens with Iron Shield!',
+      nodeDescRemote: '⚠ Quick Siege: ~{steps} steps from [{node}]. Skips road march & ambushes (node relics still granted | Node {idx}/{tot} · Rec. Lv.{rec}). 🛡 Watch for Iron Shield!',
+      nodeDescMain: 'Node {idx}/{tot} (Rec. Lv.{rec} · Now Lv.{lv}) | Ready to storm [{ch} · {node}]? 🛡 Boss opens with Iron Shield!',
+      nodeBtnRematchDual: 'Challenge [{diff}] 2-Wave!',
+      nodeBtnRematch: 'Challenge [{diff}] {lead}!',
+      nodeBtnRemoteDual: 'Quick Battle (2-Wave)',
+      nodeBtnRemote: 'Quick Battle (Skip March)',
+      nodeBtnMainDual: 'Engage 2-Wave · {lead}!',
+      nodeBtnMain: 'Engage {lead}!'
+    },
+    ko: {
+      dualPrefix: '⚔ 2연전: ',
+      ch1TitleRematch: '고난도 제패전 ({diff}) · 박호신',
+      ch1TitleRemote: '속공 결전 · 동북 관문 박호신',
+      ch1TitleMain: '동북 관문 수장 · 박호신',
+      ch1Quote: '「사감평원 관문은 한 걸음도 못 지나간다! 덤벼라, 비신대!」',
+      ch1DescRematch: '⚔ 【{diff}】 고난도 제패전: 박호신 격파 시 독립된 【{diff}】 제패 기록이 저장됩니다 (상자 중복 없음). 🛡 수장은 철벽 보호막 보유!',
+      ch1DescRemote: '⚠ 속공 결전 알림: 관문까지 약 {steps}보. 즉시 개전 시 도중 탐색과 미개봉 상자({c}/{t})를 건너뜁니다. 🛡 철벽 보호막 주의!',
+      ch1DescMain: '관문 조건: 박호신을 격파해 사감평원을 돌파하고 후방 「왕기 령기」 상자 개방 (권장 Lv.1 · 상자 {c}/{t} | 선봉 {leader} {a}/{ta}). 🛡 화공/일기토로 파방!',
+      ch1BtnRematch: '【{diff}】 박호신 도전!',
+      ch1BtnRemote: '속공 개전 (탐색 생략)',
+      ch1BtnMain: '박호신과 개전!',
+      eliteTitle: '2차전 · 위군 정예 본진 돌습',
+      eliteQuote: '「박호신이 패했단 말인가? 위군 정예 기본의 위력을 맛보아라!」',
+      eliteDesc: '고난도 추가전 (권장 Lv.2+): 정예 박호신 재림 (병력+25%·무력+6·2단계 보호막)! 승리 시 대량 군공 및 「🐉 천하대장군」 훈장 해금!',
+      eliteBtn: '정예 본진과 개전!',
+      nodeTitleRematch: '고난도 제패전 ({diff}) · {base}',
+      nodeTitleRemote: '속공 돌입 · {base}',
+      nodeQuoteFallback: '「비신대를 막는 자는 용서치 않는다!」',
+      nodeDescRematch: '⚔ 【{diff}】 고난도 제패전: 보스 격파 시 독립 【{diff}】 제패 기록이 저장됩니다 (권장 Lv.{rec} · 현재 Lv.{lv}). 🛡 철벽 보호막 보유!',
+      nodeDescRemote: '⚠ 속공 알림: 【{node}】까지 약 {steps}보. 행군과 야전을 건너뛰고 개전합니다 (돌파 비보 정상 획득 | 거점 {idx}/{tot} · 권장 Lv.{rec}). 🛡 보호막 주의!',
+      nodeDescMain: '거점 {idx}/{tot} (권장 Lv.{rec} · 현재 Lv.{lv}) | 【{ch} · {node}】 공략을 시작할까요? 🛡 수장은 철벽 보호막 보유!',
+      nodeBtnRematchDual: '【{diff}】 2연전 도전!',
+      nodeBtnRematch: '【{diff}】 {lead} 도전!',
+      nodeBtnRemoteDual: '속공 개전 (2연전)',
+      nodeBtnRemote: '속공 개전 (행군 생략)',
+      nodeBtnMainDual: '2연전 · {lead} 개전!',
+      nodeBtnMain: '{lead}과(와) 개전!'
+    }
+  }
+};
+
+function getV34Text(lang) {
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : ((typeof v2Prefs !== 'undefined' && v2Prefs.lang) || 'zh');
+  return V34_I18N.settings[l] || V34_I18N.settings.zh;
+}
+
+function getLocSticker(sticker, lang) {
+  if (!sticker) return { name: '', desc: '' };
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : ((typeof v2Prefs !== 'undefined' && v2Prefs.lang) || 'zh');
+  if (l === 'zh') return { name: sticker.name, desc: sticker.desc };
+  const ov = V34_I18N.stickers[l] && V34_I18N.stickers[l][sticker.id];
+  return ov ? { name: ov.name, desc: ov.desc } : { name: sticker.name, desc: sticker.desc };
+}
+
+const _v34EntityCache = {};
+function getV34EntityPairs(lang) {
+  if (_v34EntityCache[lang]) return _v34EntityCache[lang];
+  const map = new Map();
+  const add = (zh, loc) => {
+    if (zh && loc && zh !== loc && /[\u4e00-\u9fff]/.test(zh)) map.set(zh, loc);
+  };
+  // Allies, enemies & bosses
+  const staticNames = {
+    ja: {
+      '飛信隊': '飛信隊', '河了貂': '河了貂', '縛虎申': '縛虎申', '王騎': '王騎',
+      '羌瘣': '羌瘣', '尾平': '尾平', '楚水': '楚水', '岳雷': '岳雷', '那貴': '那貴',
+      '趙莊': '趙荘', '輪虎': '輪虎', '臨武君': '臨武君', '汗明': '汗明', '堯雲': '尭雲',
+      '馬南慈': '馬南慈', '龐煖': '龐煖', '李牧': '李牧', '吳鳳明': '呉鳳明', '慶舍': '慶舎',
+      '紀慧': '紀慧', '司馬尚': '司馬尚', '馬呈': '馬呈', '馮忌': '馮忌', '萬極': '万極',
+      '魏重步兵甲': '魏重歩兵甲', '魏重步兵乙': '魏重歩兵乙', '魏弓手甲': '魏弓手甲', '魏弓手乙': '魏弓手乙',
+      '魏軍': '魏軍', '趙軍': '趙軍', '合縱軍': '合従軍', '敵軍': '敵軍', '秦軍': '秦軍',
+      '沖方陣': '沖方陣', '魚鱗陣': '魚鱗陣', '八卦陣': '八卦陣', '白馬陣': '白馬陣', '鶴翼陣': '鶴翼陣', '鋒矢陣': '鋒矢陣', '方圓陣': '方円陣',
+      '火計': '火計', '火攻': '火計', '解策計': '解策計', '鼓舞': '鼓舞', '回春計': '回春計', '疑心計': '疑心計', '激勵': '激励',
+      '行軍乾糧': '兵糧', '軍糧': '兵糧', '童子兵': '見習い', '伍長': '伍長', '千人將': '千人将',
+      '蛇甘平原': '蛇甘平原', '丘陵': '丘陵', '山道': '山道', '城壁': '城壁', '平原': '平原', '荒草': '草むら'
+    },
+    en: {
+      '飛信隊': 'Hi Shin Unit', '河了貂': 'Karyo Ten', '縛虎申': 'Bakukoshin', '王騎': 'Ouki',
+      '羌瘣': 'Kyoukai', '尾平': 'Bihei', '楚水': 'Sosui', '岳雷': 'Gakurai', '那貴': 'Naki',
+      '趙莊': 'Chousou', '輪虎': 'Rinko', '臨武君': 'Rinbukun', '汗明': 'Kanmei', '堯雲': 'Gyouun',
+      '馬南慈': 'Bananji', '龐煖': 'Houken', '李牧': 'Riboku', '吳鳳明': 'Gohoumei', '慶舍': 'Keisha',
+      '紀慧': 'Kisui', '司馬尚': 'Shibashou', '馬呈': 'Batei', '馮忌': 'Fuuki', '萬極': 'Mangoku',
+      '魏重步兵甲': 'Wei Heavy Inf A', '魏重步兵乙': 'Wei Heavy Inf B', '魏弓手甲': 'Wei Archer A', '魏弓手乙': 'Wei Archer B',
+      '魏精銳步兵': 'Wei Elite Inf', '魏連弩弓手': 'Wei Crossbow', '魏軍突騎長': 'Wei Raider Cpt',
+      '趙重步兵甲': 'Zhao Heavy Inf A', '趙重步兵乙': 'Zhao Heavy Inf B', '趙弓手甲': 'Zhao Archer A', '趙弓手乙': 'Zhao Archer B',
+      '趙前鋒': 'Zhao Vanguard', '先鋒馮忌': 'Vanguard Fuuki', '馮忌先鋒': 'Vanguard Fuuki',
+      '魏軍斥候伏兵': 'Wei Scout Ambush', '魏重盾巡邏隊': 'Wei Shield Patrol', '蛇甘平原游擊隊': 'Dakan Skirmishers',
+      '魏軍': 'Wei Army', '趙軍': 'Zhao Army', '合縱軍': 'Coalition Army', '敵軍': 'Enemy Army', '秦軍': 'Qin Army',
+      '沖方陣': 'Wedge Form.', '魚鱗陣': 'Fish-Scale Form.', '八卦陣': 'Eight-Trigram Form.',
+      '白馬陣': 'White Horse', '鶴翼陣': 'Crane Wing', '鋒矢陣': 'Arrowhead', '方圓陣': 'Square Guard', '散開陣': 'Scatter',
+      '火攻': 'Fire Tactic', '火計': 'Fire Tactic', '解策計': 'Dispel Tactic', '回春計': 'Recovery', '疑心計': 'Confusion', '激勵': 'Inspire', '軍師鼓舞': 'Tactician Rally',
+      '行軍乾糧': 'March Rations', '軍糧': 'Rations', '童子兵': 'Story', '伍長': 'Standard', '千人將': 'Grand Gen',
+      '蛇甘平原': 'Dakan Plains', '馬陽山谷': 'Bayou Valley', '函谷關': 'Kankoku Pass', '朱海平原': 'Shukai Plains', '洛陽': 'Luoyang',
+      '丘陵': 'Hills', '山道': 'Pass', '草叢': 'Grass', '晴空': 'Clear', '暴雨': 'Storm', '濃霧': 'Fog', '強風': 'Gale',
+      '鐵壁護盾': 'Iron Shield', '激昂護盾': 'Enraged Shield', '血戰狂怒': 'Blood Fury', '不屈飛信': 'Unbroken Hi Shin',
+      '雙連戰': '2-Wave Boss', '首戰勝利': 'Victory', '平手': 'Draw', '敵將勝': 'Enemy Win', '我方勝': 'Ally Win',
+      '信': 'Shin', '淵': 'En', '崇': 'Suugen'
+    },
+    ko: {
+      '飛信隊': '비신대', '河了貂': '하료초', '縛虎申': '박호신', '王騎': '왕기',
+      '羌瘣': '강외', '尾平': '미평', '楚水': '초수', '岳雷': '악뢰', '那貴': '나귀',
+      '趙莊': '조장', '輪虎': '윤호', '臨武君': '임무군', '汗明': '한명', '堯雲': '요운',
+      '馬南慈': '마남자', '龐煖': '방난', '李牧': '이목', '吳鳳明': '오봉명', '慶舍': '경사',
+      '紀慧': '기혜', '司馬尚': '사마상', '馬呈': '마정', '馮忌': '풍기', '萬極': '만극',
+      '魏重步兵甲': '위 중보병 갑', '魏重步兵乙': '위 중보병 을', '魏弓手甲': '위 궁수 갑', '魏弓手乙': '위 궁수 을',
+      '趙重步兵甲': '조 중보병 갑', '趙重步兵乙': '조 중보병 을', '趙弓手甲': '조 궁수 갑', '趙弓手乙': '조 궁수 을',
+      '魏軍': '위군', '趙軍': '조군', '合縱軍': '합종군', '敵軍': '적군', '秦軍': '진군',
+      '沖方陣': '충방진', '魚鱗陣': '어린진', '八卦陣': '팔괘진', '白馬陣': '백마진', '鶴翼陣': '학익진', '鋒矢陣': '봉시진', '方圓陣': '방원진',
+      '火攻': '화공', '火計': '화계', '解策計': '파책계', '回春計': '회춘계', '疑心計': '의심계', '激勵': '격려',
+      '行軍乾糧': '행군 건량', '軍糧': '군량', '童子兵': '견습', '伍長': '오장', '千人將': '천인장',
+      '蛇甘平原': '사감평원', '鐵壁護盾': '철벽 보호막', '激昂護盾': '격앙 보호막', '血戰狂怒': '혈전 광분',
+      '信': '신', '淵': '연', '崇': '숭'
+    }
+  };
+  const bucket = staticNames[lang] || {};
+  Object.keys(bucket).forEach((k) => add(k, bucket[k]));
+  // Merge dynamic data from V2_CONFIG.pI18n & CAMPAIGN_CHAPTERS
+  try {
+    const pCodex = V2_CONFIG.pI18n && V2_CONFIG.pI18n.codex && V2_CONFIG.pI18n.codex[lang];
+    if (pCodex && typeof GAME_CONFIG !== 'undefined') {
+      [...(GAME_CONFIG.allies || []), ...(GAME_CONFIG.enemies || []), ...(V2_CONFIG.chapterRecruits || [])].forEach((u) => {
+        if (u && pCodex[u.id] && pCodex[u.id].name) add(u.name, pCodex[u.id].name);
+      });
+    }
+    const pChs = V2_CONFIG.pI18n && V2_CONFIG.pI18n.chapters && V2_CONFIG.pI18n.chapters[lang];
+    if (pChs && typeof CAMPAIGN_CHAPTERS !== 'undefined') {
+      CAMPAIGN_CHAPTERS.forEach((ch) => {
+        const lch = pChs[ch.id];
+        if (!lch) return;
+        add(ch.title, lch.title);
+        add(ch.shortTitle, lch.shortTitle);
+        add(ch.faction, lch.faction);
+        if (lch.nodeLabels) {
+          (ch.nodes || []).forEach((nd) => {
+            if (lch.nodeLabels[nd.id]) add(nd.label, lch.nodeLabels[nd.id]);
+          });
+        }
+      });
+    }
+    const pRelics = V2_CONFIG.pI18n && V2_CONFIG.pI18n.relics && V2_CONFIG.pI18n.relics[lang];
+    if (pRelics && typeof CAMPAIGN_CHAPTERS !== 'undefined') {
+      CAMPAIGN_CHAPTERS.forEach((ch) => {
+        (ch.hiddenItems || []).forEach((it) => {
+          if (pRelics[it.id] && pRelics[it.id].n) add(it.name, pRelics[it.id].n);
+        });
+      });
+    }
+    const stMap = V34_I18N.stickers[lang];
+    if (stMap && V2_CONFIG.stickers) {
+      V2_CONFIG.stickers.forEach((s) => {
+        if (stMap[s.id]) add(s.name, stMap[s.id].name);
+      });
+    }
+  } catch (_) {}
+  // Sort longest Chinese key first so multi-char names beat 1-char names like 信/淵/崇
+  const pairs = [...map.entries()].sort((a, b) => b[0].length - a[0].length);
+  _v34EntityCache[lang] = pairs;
+  return pairs;
+}
+
+function replaceV34Entities(str, lang) {
+  let out = String(str || '');
+  const pairs = getV34EntityPairs(lang);
+  for (let i = 0; i < pairs.length; i += 1) {
+    const [k, v] = pairs[i];
+    if (out.includes(k)) out = out.split(k).join(v);
+  }
+  return out;
+}
+
+function localizeGameLine(rawText, lang) {
+  const s = String(rawText || '');
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : ((typeof v2Prefs !== 'undefined' && v2Prefs.lang) || 'zh');
+  if (l === 'zh' || !s) return s;
+
+  let t = s;
+
+  // 1. Structured battle-log & map-banner sentence templates FIRST (on untouched raw Chinese)
+  const rules = [
+    // Opening battle intro logs & terrain auras
+    [/^飛信隊強攻蛇甘平原東北隘口！.*$/, {
+      ja: '飛信隊が蛇甘平原・東北関所へ突入！魏軍猛将【縛虎申】と主力護衛を迎撃せよ！',
+      en: 'Hi Shin Unit storms Dakan Plains NE Gate! Engage Wei Boss [Bakukoshin] and his guard!',
+      ko: '비신대 사감평원 동북 관문 강공! 위군 맹장 【박호신】과 주력 호위를 격파하라!'
+    }],
+    [/^飛信隊強攻【(.+?)】！.*$/, (m) => ({
+      ja: `飛信隊が【${m[1]}】へ突入！敵守将を撃破し戦線を押し上げろ！`,
+      en: `Hi Shin Unit storms [${m[1]}]! Defeat the enemy commander to advance!`,
+      ko: `비신대 【${m[1]}】 강공! 적 수장을 격파하고 전선을 돌파하라!`
+    })],
+    [/^飛信隊主動截擊【(.+?)】！.*$/, (m) => ({
+      ja: `飛信隊が【${m[1]}】を先制迎撃！撃退してマップへ戻ろう。`,
+      en: `Hi Shin Unit intercepts [${m[1]}]! Defeat the ambush to return to the map.`,
+      ko: `비신대 【${m[1]}】 선제 요격! 복병을 물리치고 맵으로 복귀하세요.`
+    })],
+    [/^(🥁 鳴鼓誘敵成功！)?在(.+?)遭遇【(.+?)】伏擊！(.*)$/, (m) => ({
+      ja: `${m[1] ? '🥁 鳴鼓誘引成功！' : ''}${m[2]}で【${m[3]}】の伏兵に遭遇！${m[4] ? '（勝利時EXP+30%・兵糧+1）' : ''}`,
+      en: `${m[1] ? '🥁 War Drums! ' : ''}Ambushed by [${m[3]}] at ${m[2]}!${m[4] ? ' (+30% EXP & +1 Ration on win)' : ''}`,
+      ko: `${m[1] ? '🥁 북소리 유인 성공! ' : ''}${m[2]}에서 【${m[3]}】 복병과 조우!${m[4] ? ' (승리 시 군공+30%·군량+1)' : ''}`
+    })],
+    [/^🔥 終極二番戰.*$/, {
+      ja: '🔥 二番戦！魏軍精鋭本陣が突襲！二段階護盾の精鋭縛虎申を撃破せよ！',
+      en: '🔥 Rematch! Wei Elite HQ attacks—defeat Elite Bakukoshin and his 2-phase shield!',
+      ko: '🔥 2차전! 위군 정예 본진 돌습! 2단계 보호막의 정예 박호신을 격파하라!'
+    }],
+    [/^📅 每日戰國試煉 #(.+?)【(.+?)】開戰！.*$/, (m) => ({
+      ja: `📅 毎日戦国試練 #${m[1]}【${m[2]}】開戦！統一Lv.5で4ターン全員生存Sランクを狙え！`,
+      en: `📅 Daily Trial #${m[1]} [${m[2]}] begins! Fair Lv.5 squad—aim for 4-turn flawless S-Rank!`,
+      ko: `📅 일일 시련 #${m[1]} 【${m[2]}】 개전! 공정 Lv.5 편대로 4턴 전원 생존 S등급 도전!`
+    })],
+    [/^🔥 無盡名將連戰第 (\d+) 波【(.+?)】開戰！.*$/, (m) => ({
+      ja: `🔥 名将連戦 第${m[1]}波【${m[2]}】開戦！（兵力引継ぎ・祝福構築で突破せよ！）`,
+      en: `🔥 Boss Rush Wave ${m[1]} [${m[2]}] begins! (HP carries over—build blessing synergies!)`,
+      ko: `🔥 명장 연전 제${m[1]}파 【${m[2]}】 개전! (병력 계승 · 축복 공명으로 돌파!)`
+    })],
+    [/^🤝 好友軍團非同步切磋開戰！.*$/, {
+      ja: '🤝 フレンド軍団との非同期模擬戦が開戦！（本編セーブには一切影響なし）',
+      en: '🤝 Friend Squad Spar begins! (Zero impact on your main campaign save!)',
+      ko: '🤝 친구 군단 비동기 대련 개전! (메인 세이브 영향 없음!)'
+    }],
+    [/^(.+?) 地形光環【城關險隘】：.*$/, (m) => ({
+      ja: `${m[1]} 地形オーラ【城関険隘】：前衛被ダメ-12%、火計・解策計の破盾+1！`,
+      en: `${m[1]} Terrain Aura [Fortress Gate]: Front row takes -12% dmg; Fire & Dispel gain +1 Shield Break!`,
+      ko: `${m[1]} 지형 오라 【성관 험애】: 전열 피해 -12%, 화공·파책계 보호막 파괴 +1단!`
+    })],
+    [/^(.+?) 地形光環【密林火勢】：.*$/, (m) => ({
+      ja: `${m[1]} 地形オーラ【密林火勢】：火計威力+22%、挟撃ダメージ+8%！`,
+      en: `${m[1]} Terrain Aura [Dense Forest]: Fire Tactics +22% dmg; Flank strikes +8% dmg!`,
+      ko: `${m[1]} 지형 오라 【밀림 화세】: 화공 위력 +22%, 협공 피해 +8%!`
+    })],
+    [/^(.+?) 地形光環【狹谷伏擊】：.*$/, (m) => ({
+      ja: `${m[1]} 地形オーラ【狭谷伏撃】：後衛＆弓手火力+15%、毎ターンSP+3！`,
+      en: `${m[1]} Terrain Aura [Narrow Canyon]: Back row & archers +15% dmg; +3 extra SP per turn!`,
+      ko: `${m[1]} 지형 오라 【협곡 복병】: 후열·궁수 공격 +15%, 매 턴 SP +3 추가 회복!`
+    })],
+    [/^(.+?) 地形光環【馳騁原野】：.*$/, (m) => ({
+      ja: `${m[1]} 地形オーラ【馳騁原野】：白馬陣／鋒矢陣威力+12%、突撃倍率+10%！`,
+      en: `${m[1]} Terrain Aura [Open Plains]: White Horse & Arrowhead +12% dmg; Charge bonus +10%!`,
+      ko: `${m[1]} 지형 오라 【질주 평원】: 백마진·봉시진 위력 +12%, 돌격 배율 +10%!`
+    })],
+    [/^(.+?) 地形光環【高地優勢】：.*$/, (m) => ({
+      ja: `${m[1]} 地形オーラ【高地優勢】：味方通常攻撃+10%、突撃発動率+8%！`,
+      en: `${m[1]} Terrain Aura [High Ground]: Allies gain +10% attack dmg & +8% Charge rate!`,
+      ko: `${m[1]} 지형 오라 【고지 우세】: 아군 일반 공격 +10%, 돌격 발동률 +8%!`
+    })],
+    // Exact / fixed announcements
+    [/^⏸ 新戰開打已暫停 AUTO.*$/, {
+      ja: '⏸ 新戦開始につき AUTO を一時停止（右上の「AUTO」でいつでも再開可）。',
+      en: '⏸ AUTO paused for the new battle (tap "AUTO" anytime to resume).',
+      ko: '⏸ 새 전투 시작으로 AUTO 일시정지 (우상단 「AUTO」로 언제든 재개).'
+    }],
+    [/^🏳 敵軍群龍無首、殘兵望風潰逃！.*$/, {
+      ja: '🏳 敵軍は大将を失い総崩れ！残兵が潰走し大勝利！',
+      en: '🏳 Leaderless enemy remnants flee in panic! Swift victory!',
+      ko: '🏳 적군이 주장을 잃고 총붕괴! 잔병이 궤주하며 대승!'
+    }],
+    [/^💥 飛信軍氣已滿（100%）.*$/, {
+      ja: '💥 飛信軍気が満タン（100%）！【絆連携必殺技】（キー B）発動可能！',
+      en: '💥 Hi Shin Gauge FULL (100%)! Bond Combo Ultimate ready (Key B)!',
+      ko: '💥 비신 군기 최대치(100%)! 【유대 연계 필살기】(단축키 B) 발동 가능!'
+    }],
+    [/^🐎 【白馬陣】疾騎二連穿陣.*$/, {
+      ja: '🐎 【白馬陣】疾駆二連撃で敵の【沖方陣】を突き崩した！',
+      en: '🐎 [White Horse] Twin cavalry charge shatters the enemy [Wedge Formation]!',
+      ko: '🐎 【백마진】 질풍 2연격으로 적의 【충방진】을 돌파 붕괴!'
+    }],
+    [/^⏳ 「總攻擊」整軍冷卻中.*$/, {
+      ja: '⏳ 「総攻撃」は次ターンまで冷却中。通常攻撃・計策・【🛡 固守】を選択！',
+      en: '⏳ All-Out Attack is cooling down (ready next turn). Use Attack, Tactics, or Guard!',
+      ko: '⏳ 「총공격」 재정비 쿨타임 중 (다음 턴 가능). 공격·계책·【🛡 고수】를 선택하세요!'
+    }],
+    [/^⏳ 今日試煉詞條【絕糧背水】.*$/, {
+      ja: '⏳ 本日の試練条件【絶糧背水】：本戦は兵糧使用不可！',
+      en: '⏳ Daily Trial Modifier [No Rations]: Rations disabled for this battle!',
+      ko: '⏳ 오늘의 시련 조건 【절량배수】: 이번 전투는 군량 사용 불가!'
+    }],
+    [/^⚠ 突發軍情【糧道受阻】.*$/, {
+      ja: '⚠ 突発軍情【糧道寸断】：このターンは兵糧補給不可（次ターン回復）！',
+      en: '⚠ Field Event [Supply Raided]: Rations unavailable this turn (restores next turn)!',
+      ko: '⚠ 돌발 군정 【군량로 차단】: 이번 턴 군량 보급 불가 (다음 턴 회복)!'
+    }],
+    [/^⚡ 突發軍情【士氣爆發】.*$/, {
+      ja: '⚡ 突発軍情【士気高揚】：戦鼓が響き渡り全軍士気 +12！',
+      en: '⚡ Field Event [Morale Surge]: War drums roar—all allies gain +12 Morale!',
+      ko: '⚡ 돌발 군정 【사기 폭발】: 전장의 북소리에 아군 전체 사기 +12!'
+    }],
+    [/^已取消一騎討，保留本場單挑次數。$/, {
+      ja: '一騎討ちをキャンセルしました（回数は消費されません）。',
+      en: 'Duel canceled—your duel charge has been kept.',
+      ko: '일기토를 취소했습니다 (사용 횟수 유지).'
+    }],
+    [/^🎮【懷舊秘技發動】.*$/, {
+      ja: '🎮【懐古秘技発動】天下の大将軍【王騎】参戦！全軍兵力＆士気全快！',
+      en: '🎮 [Secret Cheat] Great General Ouki joins the fray! Full HP & Morale!',
+      ko: '🎮 【레트로 비기 발동】 천하대장군 【왕기】 참전! 전군 병력·사기 완치!'
+    }],
+    [/^🎮 秘技發動！.*$/, {
+      ja: '🎮 秘技発動！天下の大将軍【王騎】が飛信隊に参戦！',
+      en: '🎮 Secret Code! Great General Ouki joins the Hi Shin Unit!',
+      ko: '🎮 비기 발동! 천하대장군 【왕기】가 비신대에 합류!'
+    }],
+    [/^進入前進營地.*$/, {
+      ja: '前進キャンプに入った（安全地帯・無料休養可）',
+      en: 'Entered Base Camp (Safe Zone · Free Rest)',
+      ko: '전진 캠프 진입 (안전 구역 · 무료 휴식 가능)'
+    }],
+    [/^暫緩攻關.*$/, {
+      ja: '突入を見送った。キャンプ休養や宝箱探索を続けよう！',
+      en: 'Held back from engaging. Rest at camp or explore for chests first!',
+      ko: '공략을 보류했습니다. 캠프 휴식이나 보물 탐색을 계속하세요!'
+    }],
+    // Parameterized battle logs
+    [/^第 1 回合開始，請指揮飛信隊迎戰(.+)！$/, (m) => ({
+      ja: `第1ターン開始！飛信隊を指揮し ${m[1]} を迎え撃て！`,
+      en: `Turn 1 begins! Lead the Hi Shin Unit against ${m[1]}!`,
+      ko: `1턴 개시! 비신대를 지휘해 ${m[1]}을(를) 격퇴하라!`
+    })],
+    [/^第 (\d+) 回合開始！(.+?) 回復 (\d+) SP（目前 (\d+)\/(\d+)）。$/, (m) => ({
+      ja: `第${m[1]}ターン開始！${m[2]}が SP +${m[3]} 回復（${m[4]}/${m[5]}）。`,
+      en: `Turn ${m[1]} begins! ${m[2]} restores +${m[3]} SP (${m[4]}/${m[5]}).`,
+      ko: `${m[1]}턴 개시! ${m[2]} SP +${m[3]} 회복 (현재 ${m[4]}/${m[5]}).`
+    })],
+    [/^已讀取 R\.(\d+) 存檔，戰役繼續！$/, (m) => ({
+      ja: `R.${m[1]} のセーブデータを再開しました！`,
+      en: `Loaded Round ${m[1]} save—battle resumes!`,
+      ko: `R.${m[1]} 저장 데이터를 불러왔습니다. 전투를 이어갑니다!`
+    })],
+    [/^🛡 守將【(.+?)】開啟「鐵壁護盾」.*$/, (m) => ({
+      ja: `🛡 守将【${m[1]}】が「鉄壁護盾」を展開（被ダメ-60%・火計/突撃/一騎討ちで破盾）！`,
+      en: `🛡 Boss [${m[1]}] raises Iron Shield (-60% dmg; break fast with Fire, Charge, or Duel)!`,
+      ko: `🛡 수장 【${m[1]}】이(가) 「철벽 보호막」 전개 (피해-60%, 화공/돌격/일기토로 파방)!`
+    })],
+    [/^🚩 敵軍擺出【(.+?)】！(.*)$/, (m) => ({
+      ja: `🚩 敵軍が【${m[1]}】を展開！`,
+      en: `🚩 Enemy deploys [${m[1]}]! Counter with White Horse / Fire / Dispel!`,
+      ko: `🚩 적군이 【${m[1]}】 진형을 전개!`
+    })],
+    [/^🚩 終戰布陣：敵軍擺出【(.+?)】！(.*)$/, (m) => ({
+      ja: `🚩 最終布陣：敵軍が【${m[1]}】を展開！`,
+      en: `🚩 Final Wave Formation: Enemy deploys [${m[1]}]!`,
+      ko: `🚩 최종 진형: 적군이 【${m[1]}】 전개!`
+    })],
+    [/^🚩 守將【(.+?)】號令全軍重整【(.+?)】！(.*)$/, (m) => ({
+      ja: `🚩 守将【${m[1]}】の号令で【${m[2]}】を再編！`,
+      en: `🚩 Boss [${m[1]}] rallies the enemy into [${m[2]}]!`,
+      ko: `🚩 수장 【${m[1]}】의 호령으로 【${m[2]}】 재편성!`
+    })],
+    [/^☯ 敵軍【(.+?)】運轉不息，敵方全體士氣 \+(\d+)！$/, (m) => ({
+      ja: `☯ 敵軍【${m[1]}】が機能し敵全体士気 +${m[2]}！`,
+      en: `☯ Enemy [${m[1]}] resonates—all enemies gain +${m[2]} Morale!`,
+      ko: `☯ 적군 【${m[1]}】 운용으로 적 전체 사기 +${m[2]}!`
+    })],
+    [/^— (.+?)反擊開始 —$/, (m) => ({
+      ja: `— ${m[1]}の反撃ターン —`,
+      en: `— ${m[1]} Counterattack —`,
+      ko: `— ${m[1]} 반격 개시 —`
+    })],
+    [/^⚔ 飛信隊發動「總攻擊」（出陣：(.+?)｜.*$/, (m) => ({
+      ja: `⚔ 飛信隊「総攻撃」発動（出撃：${m[1]}｜80%威力・士気-5・次ターン冷却）！`,
+      en: `⚔ Hi Shin Unit launches ALL-OUT ATTACK (${m[1]} | 80% power, -5 Morale, 1T CD)!`,
+      ko: `⚔ 비신대 「총공격」 발동 (출진: ${m[1]} | 80% 위력·사기 -5·다음 턴 쿨타임)!`
+    })],
+    [/^🛡 (.+?) 展開【固守】姿態（本回合受擊減傷 55%、士氣 \+(\d+).*$/, (m) => ({
+      ja: `🛡 ${m[1]} が【固守】を展開（被ダメ-55%・士気+${m[2]}・軍気+14%・味方援護）！`,
+      en: `🛡 ${m[1]} takes [Guard] stance (-55% dmg, Morale +${m[2]}, Gauge +14%, shields allies)!`,
+      ko: `🛡 ${m[1]} 【고수】 태세 전개 (피해-55%·사기+${m[2]}·군기+14%·아군 엄호)!`
+    })],
+    [/^🛡【見切格擋】(.+?) 精準看破 (.+?) 攻勢！受擊減至 (\d+)(.*)$/, (m) => ({
+      ja: `🛡【見切り】${m[1]}が${m[2]}の攻撃を見切った！被ダメ${m[3]}${m[4].replace(/ 並反震 (\d+) 傷/, '・反撃$1傷')}`,
+      en: `🛡 [Deflect!] ${m[1]} parries ${m[2]}! Damage cut to ${m[3]}${m[4].replace(/ 並反震 (\d+) 傷/, ' & counters for $1')}`,
+      ko: `🛡 【간파 방어】 ${m[1]}이(가) ${m[2]} 공세 간파! 피해 ${m[3]}${m[4].replace(/ 並反震 (\d+) 傷/, ' 및 반격 $1 피해')}`
+    })],
+    [/^💢【蓄力大招】(.+?) 釋放蓄力重斬擊中 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `💢【強攻撃】${m[1]}の渾身撃が${m[2]}に命中！${m[3]}ダメージ${m[4]}`,
+      en: `💢 [Charged Strike] ${m[1]} unleashes heavy blow on ${m[2]} for ${m[3]} dmg${m[4]}`,
+      ko: `💢 【차지 강격】 ${m[1]}의 필살 일격이 ${m[2]}에게 ${m[3]} 피해${m[4]}`
+    })],
+    [/^⚡【完美一閃】(.+?) 抓準黃金瞬機劈向 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `⚡【完璧一閃】${m[1]}が黄金の一撃で${m[2]}に${m[3]}ダメージ${m[4]}`,
+      en: `⚡ [Golden Flash!] ${m[1]} strikes ${m[2]} with perfect timing for ${m[3]} dmg${m[4]}`,
+      ko: `⚡ 【완벽 일섬】 ${m[1]}이(가) 황금 타이밍으로 ${m[2]}에게 ${m[3]} 피해${m[4]}`
+    })],
+    [/^⚡【斷招反制】(.+?) 精準擊潰 (.+?) 的蓄力架勢.*$/, (m) => ({
+      ja: `⚡【割り込み反撃】${m[1]}が${m[2]}の溜めを粉砕！敵は行動不能（軍気+22%）！`,
+      en: `⚡ [Interrupt!] ${m[1]} shatters ${m[2]}'s charge! Enemy stunned (+22% Gauge)!`,
+      ko: `⚡ 【차지 차단】 ${m[1]}이(가) ${m[2]}의 기 모으기 격파! 적 기절 (군기+22%)!`
+    })],
+    [/^(.+?) 士氣低落，攻擊 (.+?) 造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `${m[1]}（士気低）が${m[2]}を攻撃、${m[3]}ダメージ${m[4]}`,
+      en: `${m[1]} (low morale) hits ${m[2]} for ${m[3]} dmg${m[4]}`,
+      ko: `${m[1]}(사기 저하)이(가) ${m[2]}에게 ${m[3]} 피해${m[4]}`
+    })],
+    [/^(.+?) 發動突擊(?:衝向|猛攻) (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `🔥 ${m[1]}の突撃！${m[2]}に${m[3]}ダメージ${m[4]}`,
+      en: `🔥 ${m[1]} CHARGES ${m[2]} for ${m[3]} dmg${m[4]}`,
+      ko: `🔥 ${m[1]}의 돌격! ${m[2]}에게 ${m[3]} 피해${m[4]}`
+    })],
+    [/^(.+?) 攻擊 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `${m[1]}が${m[2]}に攻撃、${m[3]}ダメージ${m[4]}`,
+      en: `${m[1]} attacks ${m[2]} for ${m[3]} dmg${m[4]}`,
+      ko: `${m[1]}이(가) ${m[2]} 공격, ${m[3]} 피해${m[4]}`
+    })],
+    [/^(.+?) 兵力潰散，退出戰線！$/, (m) => ({
+      ja: `${m[1]}は兵力壊滅、戦線離脱！`,
+      en: `${m[1]} is routed from the battlefield!`,
+      ko: `${m[1]} 병력 궤멸, 전선 이탈!`
+    })],
+    [/^(.+?) 在火勢中全滅！$/, (m) => ({
+      ja: `${m[1]}は業火に飲まれ全滅！`,
+      en: `${m[1]} is engulfed by flames and defeated!`,
+      ko: `${m[1]} 화염 속에서 전멸!`
+    })],
+    [/^(.+?) 在覺醒一擊下潰滅！$/, (m) => ({
+      ja: `${m[1]}は覚醒一撃で撃破された！`,
+      en: `${m[1]} falls to the Awakened Strike!`,
+      ko: `${m[1]} 각성 일격에 궤멸!`
+    })],
+    [/^⚡ 主將【(.+?)】陣亡！.*$/, (m) => ({
+      ja: `⚡ 敵将【${m[1]}】討ち取り！敵軍士気大崩落(-35)、残兵潰散状態（被ダメ+50%）！`,
+      en: `⚡ Enemy Boss [${m[1]}] falls! Enemy morale collapses (-35) and minions rout (+50% dmg taken)!`,
+      ko: `⚡ 적장 【${m[1]}】 전사! 적 사기 대붕괴(-35), 잔병 궤산 상태 (피해+50%)!`
+    })],
+    [/^🚩 主將陣亡，敵軍【(.+?)】隨即瓦解！$/, (m) => ({
+      ja: `🚩 大将討死により敵の【${m[1]}】が崩壊！`,
+      en: `🚩 With their leader fallen, enemy [${m[1]}] collapses!`,
+      ko: `🚩 주장 전사로 적의 【${m[1]}】이(가) 붕괴!`
+    })],
+    [/^(.+?) 策應軍師 (.+?) 施放【(.+?)】焚燒 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `${m[1]}が軍師${m[2]}と【${m[3]}】を発動！${m[4]}に${m[5]}ダメージ${m[6]}`,
+      en: `${m[1]} & ${m[2]} unleash [${m[3]}] on ${m[4]} for ${m[5]} dmg${m[6]}`,
+      ko: `${m[1]}·군사 ${m[2]} 【${m[3]}】 발동! ${m[4]}에게 ${m[5]} 피해${m[6]}`
+    })],
+    [/^(.+?) 策應軍師 (.+?) 發動【(.+?)】！我方全體回復約 (\d+) 兵力(.*)，士氣 \+(\d+)！$/, (m) => ({
+      ja: `${m[1]}＆${m[2]}が【${m[3]}】発動！味方全体約${m[4]}回復・士気+${m[6]}！`,
+      en: `${m[1]} & ${m[2]} cast [${m[3]}]! All allies recover ~${m[4]} HP & +${m[6]} Morale!`,
+      ko: `${m[1]}·${m[2]} 【${m[3]}】 발동! 아군 전체 약 ${m[4]} 회복 · 사기 +${m[6]}!`
+    })],
+    [/^(.+?) 策應軍師 (.+?) 施展【(.+?)】！(.+?)全體軍心大亂.*$/, (m) => ({
+      ja: `${m[1]}＆${m[2]}が【${m[3]}】を放つ！${m[4]}全体の士気が激減！`,
+      en: `${m[1]} & ${m[2]} cast [${m[3]}]! ${m[4]} morale plummets!`,
+      ko: `${m[1]}·${m[2]} 【${m[3]}】 시전! ${m[4]} 전체 사기 급락!`
+    })],
+    [/^(.+?) 策應軍師 (.+?) 施展【(.+?)】！(.*)$/, (m) => ({
+      ja: `${m[1]}＆${m[2]}が【${m[3]}】を発動！敵陣形を破り護盾を削った！`,
+      en: `${m[1]} & ${m[2]} cast [${m[3]}]! Enemy formation shattered & shield stripped!`,
+      ko: `${m[1]}·${m[2]} 【${m[3]}】 시전! 적 진형 파훼 및 보호막 약화!`
+    })],
+    [/^變換陣型為【(.+?)】（(.+?)）！$/, (m) => ({
+      ja: `陣形を【${m[1]}】（${m[2]}）へ変更！`,
+      en: `Switched formation to [${m[1]}] (${m[2]})!`,
+      ko: `진형을 【${m[1]}】(${m[2]})으로 전환!`
+    })],
+    [/^(.+?) 使用【(.+?)】，(.+?) 回復 (\d+) 兵力並提升士氣 \+(\d+)！$/, (m) => ({
+      ja: `${m[1]}が【${m[2]}】を使用！${m[3]}の兵力+${m[4]}・士気+${m[5]}！`,
+      en: `${m[1]} uses [${m[2]}]—${m[3]} recovers ${m[4]} HP & +${m[5]} Morale!`,
+      ko: `${m[1]}이(가) 【${m[2]}】 사용! ${m[3]} 병력 +${m[4]}, 사기 +${m[5]}!`
+    })],
+    [/^💫 (.+?) 蓄力已遭我軍打斷.*$/, (m) => ({
+      ja: `💫 ${m[1]}は溜めを潰され行動不能！`,
+      en: `💫 ${m[1]}'s charge was broken—stunned this turn!`,
+      ko: `💫 ${m[1]}의 차지가 차단되어 이번 턴 행동 불가!`
+    })],
+    [/^🛡 (.+?) 依預告發動【結陣回防】.*$/, (m) => ({
+      ja: `🛡 ${m[1]}が【結陣防御】を実行（被ダメ-20%・士気+8）！`,
+      en: `🛡 ${m[1]} executes [Fortify] (-20% dmg taken, +8 Morale)!`,
+      ko: `🛡 ${m[1]} 예고대로 【결진 방어】 발동 (피해-20%·사기+8)!`
+    })],
+    [/^(.+?) 見陣前已滿，改採【守備整陣】.*$/, (m) => ({
+      ja: `${m[1]}は【守備整陣】を選択（防御態勢・士気+5）！`,
+      en: `${m[1]} switches to [Defensive Regroup] (Guard stance, +5 Morale)!`,
+      ko: `${m[1]} 【수비 정돈】 전환 (방어 태세 · 사기 +5)!`
+    })],
+    [/^💥 【一騎討破盾】(.+?) 單挑勝出，直接擊碎 (.+?) 的鐵壁護盾！$/, (m) => ({
+      ja: `💥【一騎討ち破盾】${m[1]}が勝利し${m[2]}の鉄壁護盾を粉砕！`,
+      en: `💥 [Duel Break!] ${m[1]} wins the duel and shatters ${m[2]}'s Iron Shield!`,
+      ko: `💥 【일기토 파방】 ${m[1]} 승리로 ${m[2]}의 철벽 보호막 분쇄!`
+    })],
+    [/^【一騎討・(.+?)】(.+?) vs (.+?)（(\d+:\d+)）｜(.+?) 兵力 (\d+)→(\d+)、(.+?) 兵力 (\d+)→(\d+).*$/, (m) => ({
+      ja: `【一騎討ち・${m[1]}】${m[2]} vs ${m[3]}（${m[4]}）｜${m[5]} ${m[6]}→${m[7]}、${m[8]} ${m[9]}→${m[10]}！`,
+      en: `[Duel · ${m[1]}] ${m[2]} vs ${m[3]} (${m[4]}) | ${m[5]} HP ${m[6]}→${m[7]}, ${m[8]} HP ${m[9]}→${m[10]}!`,
+      ko: `【일기토 · ${m[1]}】 ${m[2]} vs ${m[3]} (${m[4]}) | ${m[5]} ${m[6]}→${m[7]}, ${m[8]} ${m[9]}→${m[10]}!`
+    })],
+    [/^(.+?) 在一騎討中重創潰散.*$/, (m) => ({
+      ja: `${m[1]}は一騎討ちで重傷を負い戦線離脱！`,
+      en: `${m[1]} is defeated in the duel and exits battle!`,
+      ko: `${m[1]} 일기토에서 중상으로 전선 이탈!`
+    })],
+    [/^(.+?) 在一騎討中力竭退場！$/, (m) => ({
+      ja: `${m[1]}は一騎討ちで力尽きた！`,
+      en: `${m[1]} falls exhausted in the duel!`,
+      ko: `${m[1]} 일기토에서 탈진 퇴장!`
+    })],
+    [/^🌦 戰場天象變化：【(.+?)】—(.*)$/, (m) => ({
+      ja: `🌦 戦場天候変化：【${m[1]}】`,
+      en: `🌦 Battlefield Weather shifts: [${m[1]}]`,
+      ko: `🌦 전장 기상 변화: 【${m[1]}】`
+    })],
+    [/^🏅 解鎖(?:戰功)?貼紙【(.+?)】！$/, (m) => ({
+      ja: `🏅 戦功勲章【${m[1]}】を解放！`,
+      en: `🏅 Badge Unlocked: [${m[1]}]!`,
+      ko: `🏅 전공 훈장 【${m[1]}】 해금!`
+    })],
+    [/^⭐ 飛信隊晉升【Lv\.(\d+)\/(\d+) (.+?)】！.*$/, (m) => ({
+      ja: `⭐ 飛信隊昇格【Lv.${m[1]}/${m[2]} ${m[3]}】！全軍武力＆兵力上限アップ！`,
+      en: `⭐ Hi Shin Unit Rank Up! [Lv.${m[1]}/${m[2]} ${m[3]}] All STR & Max HP increased!`,
+      ko: `⭐ 비신대 승급! 【Lv.${m[1]}/${m[2]} ${m[3]}】 전군 무력·최대 병력 상승!`
+    })],
+    [/^🗺 已解鎖下一章【(.+?)】！.*$/, (m) => ({
+      ja: `🗺 次章【${m[1]}】が解放されました！左上の天下輿図から進軍可能！`,
+      en: `🗺 Next Chapter Unlocked: [${m[1]}]! Open the World Atlas to advance!`,
+      ko: `🗺 다음 장 【${m[1]}】 해금! 좌상단 천하여도에서 이동 가능!`
+    })],
+    [/^🎖 新戰友【(.+?)】正式加入飛信隊！.*$/, (m) => ({
+      ja: `🎖 新戦友【${m[1]}】が飛信隊に加入！「⚔ 編隊」から出陣切替可能！`,
+      en: `🎖 New Ally [${m[1]}] joins the Hi Shin Unit! Swap roster in Squad tab!`,
+      ko: `🎖 새 동료 【${m[1]}】 비신대 합류! 「⚔ 편대」에서 출전 교체 가능!`
+    })],
+    [/^🔥 (.+?) 1\/2 突破！強敵【(.+?)】.*$/, (m) => ({
+      ja: `🔥 ${m[1]} 1/2 突破！強敵【${m[2]}】が鉄壁護盾で本陣出撃（2/2最終戦・SP+15・士気+8）！`,
+      en: `🔥 ${m[1]} Wave 1/2 cleared! Boss [${m[2]}] enters with Iron Shield (Wave 2/2 · SP +15, Morale +8)!`,
+      ko: `🔥 ${m[1]} 1/2 돌파! 강적 【${m[2]}】 철벽 보호막 전개하며 본진 출격 (2/2 최종전 · SP+15 · 사기+8)!`
+    })],
+    [/^🏆 每日戰國試煉 #(.+?) 通關！評級【(.+?)】（R\.(\d+)・存活 (\d+)\/(\d+)）！$/, (m) => ({
+      ja: `🏆 毎日戦国試練 #${m[1]} クリア！評価【${m[2]}】（R.${m[3]}・生存 ${m[4]}/${m[5]}）！`,
+      en: `🏆 Daily Trial #${m[1]} Cleared! Grade [${m[2]}] (R.${m[3]} · Alive ${m[4]}/${m[5]})!`,
+      ko: `🏆 일일 시련 #${m[1]} 클리어! 등급 【${m[2]}】 (R.${m[3]} · 생존 ${m[4]}/${m[5]})!`
+    })],
+    [/^營地休整完成！.*×(\d+).*$/, (m) => ({
+      ja: `キャンプ休養完了！兵力・士気・SP・兵糧（×${m[1]}）全回復！`,
+      en: `Camp rest complete! HP, Morale, SP & Rations (×${m[1]}) fully restored!`,
+      ko: `캠프 휴식 완료! 병력·사기·SP·군량(×${m[1]}) 모두 회복!`
+    })],
+    [/^🥁 鳴鼓引敵！遭遇 (.+?)（軍功 \+30%）$/, (m) => ({
+      ja: `🥁 鳴鼓誘引！${m[1]}と遭遇（EXP +30%）`,
+      en: `🥁 War Drums! Ambush: ${m[1]} (+30% EXP)`,
+      ko: `🥁 북소리 유인! ${m[1]} 조우 (군공 +30%)`
+    })],
+    [/^遭遇 (.+?)！$/, (m) => ({
+      ja: `${m[1]}と遭遇！`,
+      en: `Encountered ${m[1]}!`,
+      ko: `${m[1]} 조우!`
+    })],
+    [/^(?:🎁 開啟|✨ 領取破關信物|🎁 開啟實地金箱)【(.+?)】！.*$/, (m) => ({
+      ja: `🎁 【${m[1]}】を獲得！飛信隊が永続強化された！`,
+      en: `🎁 Obtained [${m[1]}]! Permanent squad bonus activated!`,
+      ko: `🎁 【${m[1]}】 획득! 비신대 영구 강화 적용!`
+    })],
+    [/^🔒 隘口條件：須先突破【(.+?)】才可挑戰【(.+?)】！$/, (m) => ({
+      ja: `🔒 解放条件：先に【${m[1]}】を突破してから【${m[2]}】へ挑めます！`,
+      en: `🔒 Locked: Clear [${m[1]}] first before challenging [${m[2]}]!`,
+      ko: `🔒 돌파 조건: 먼저 【${m[1]}】을(를) 격파해야 【${m[2]}】 도전 가능!`
+    })],
+    [/^(.+?)開戰（(.+?)難度）！.*$/, (m) => ({
+      ja: `${m[1]} 開戦（${m[2]}）！敵列タップでロックオン、味方列で隊列調整。`,
+      en: `${m[1]} begins (${m[2]})! Tap enemies to target; tap allies to toggle row.`,
+      ko: `${m[1]} 개전 (${m[2]})! 적을 탭해 조준하고 아군 열을 조정하세요.`
+    })],
+    [/^💥【羈絆連攜・(.+?)】(.+?)×(.+?) 聯手爆發：(.+)！$/, (m) => ({
+      ja: `💥【絆連携・${m[1]}】${m[2]}×${m[3]} 連携爆発：${m[4]}！`,
+      en: `💥 [Bond Combo · ${m[1]}] ${m[2]}×${m[3]} strike: ${m[4]}!`,
+      ko: `💥 【유대 연계 · ${m[1]}】 ${m[2]}×${m[3]} 합동 폭발: ${m[4]}!`
+    })],
+    [/^⚡ 【轉職覺醒技】(.+?) 施展 (.+?)（T(\d+)）貫穿 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `⚡【覚醒技】${m[1]}の${m[2]}（T${m[3]}）が${m[4]}を貫通！${m[5]}ダメージ${m[6]}`,
+      en: `⚡ [Awakened Skill] ${m[1]} casts ${m[2]} (T${m[3]}) through ${m[4]} for ${m[5]} dmg${m[6]}`,
+      ko: `⚡ 【각성기】 ${m[1]} ${m[2]}(T${m[3]}) 발동! ${m[4]}에게 ${m[5]} 피해${m[6]}`
+    })],
+    [/^🏆 (.+?)！擊潰【(.+?)】（軍功 \+(\d+).*$/, (m) => ({
+      ja: `🏆 ${m[1]}！【${m[2]}】撃破（EXP +${m[3]}）！`,
+      en: `🏆 Victory! Cleared [${m[2]}] (+${m[3]} EXP)!`,
+      ko: `🏆 ${m[1]}! 【${m[2]}】 격파 (군공 +${m[3]})!`
+    })]
+  ];
+
+  for (let i = 0; i < rules.length; i += 1) {
+    const [rx, tpl] = rules[i];
+    const match = t.match(rx);
+    if (match) {
+      const resolved = typeof tpl === 'function' ? tpl(match) : tpl;
+      if (resolved && resolved[l]) {
+        t = resolved[l];
+        break;
+      }
+    }
+  }
+
+  // 2. Translate inline combat modifier tags AFTER structured sentences matched
+  const inlineNotes = {
+    ja: [
+      ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
+      ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['固守減傷', '固守減傷'],
+      ['火勢增強', '火勢増強'], ['雨勢減弱', '雨勢減弱'], ['強風助燃', '強風助燃'], ['霧中失準', '霧中減衰'],
+      ['已行動減半', '行動済半減'], ['連攜增傷', '連携増強'], ['白馬陣二連', '白馬二連'],
+      ['主將陣亡潰散+50%', '大将討死・潰散+50%'], ['剩 ', '残'], [' 段', '段']
+    ],
+    en: [
+      ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
+      ['破盾！', 'Shield Break!'], ['護盾-60%', 'Shield -60%'], ['護盾-50%', 'Shield -50%'],
+      ['固守減傷-55%', 'Guard -55%'], ['固守減傷', 'Guard'], ['結陣回防-20%', 'Fortify -20%'],
+      ['暴擊', 'CRIT'], ['突擊', 'CHARGE'], ['夾擊', 'FLANK'], ['破防', 'BREAK'], ['弱點', 'WEAK'],
+      ['火勢增強', 'Fire Boost'], ['雨勢減弱', 'Rain Dampened'], ['強風助燃', 'Gale Boost'], ['霧中失準', 'Fog Grazing'],
+      ['已行動減半', 'Acted 50%'], ['連攜增傷', 'Bond Boost'], ['白馬陣二連', 'White Horse 2x'],
+      ['主將陣亡潰散+50%', 'Routed +50%'], ['（剩 ', ' ('], [' 段）', ' hits left)'],
+      ['剩 ', ''], [' 段', ' hits left'], ['破盾+2', 'Break +2'], ['破盾+1', 'Break +1'],
+      ['軍氣+', 'Gauge +'], ['士氣+', 'Morale +'], ['士氣 ', 'Morale '], ['兵力', 'HP'], ['全滿', 'FULL']
+    ],
+    ko: [
+      ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
+      ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['固守減傷', '고수 감경'],
+      ['暴擊', '치명'], ['突擊', '돌격'], ['夾擊', '협공'], ['破防', '파방'],
+      ['火勢增強', '화세 강화'], ['雨勢減弱', '우천 약화'], ['強風助燃', '강풍 화력↑'], ['霧中失準', '안개 명중↓'],
+      ['已行動減半', '행동완료 반감'], ['白馬陣二連', '백마진 2연격'],
+      ['主將陣亡潰散+50%', '주장 전사 붕괴+50%'], ['剩 ', '잔여 '], [' 段', '단']
+    ]
+  };
+  const noteList = inlineNotes[l] || [];
+  for (let i = 0; i < noteList.length; i += 1) {
+    if (t.includes(noteList[i][0])) t = t.split(noteList[i][0]).join(noteList[i][1]);
+  }
+
+  // 3. Entity name replacement pass (allies, bosses, chapters, formations, tactics, relics)
+  t = replaceV34Entities(t, l);
+
+  // 4. Residual English safety glossary so zero stray Chinese leaks on dynamic lines
+  if (l === 'en' && /[\u4e00-\u9fff]/.test(t)) {
+    const fallbackPairs = [
+      ['血戰狂怒！', 'Blood Fury! '], ['激昂護盾展開', 'Enraged Shield raised'],
+      ['地形光環', 'Terrain Aura'], ['生效', 'Active'], ['傷害', ' dmg'],
+      ['軍功', 'EXP'], ['士氣', 'Morale'], ['兵力', 'HP'], ['全軍', 'All Allies'],
+      ['我方', 'Allies'], ['敵方', 'Enemies'], ['回復', 'Recovers'], ['提升', 'Boosts'],
+      ['破盾', 'Shield Break'], ['減傷', 'DMG Cut'], ['回合', 'Turn'], ['連戰', 'Waves'],
+      ['第 ', 'No. '], ['波', ' Wave'], ['勝出', 'Wins'], ['勝利', 'Victory'], ['敗北', 'Defeat'],
+      ['切磋', 'Spar'], ['旅將', 'Wanderer'], ['暗寶', 'Relics'], ['寶箱', 'Chest'],
+      ['觸發', 'Triggers'], ['陣型', 'Formation'], ['護盾', 'Shield'], ['突擊', 'Charge'],
+      ['計策', 'Tactic'], ['總攻擊', 'All-Out'], ['固守', 'Guard'], ['一騎討', 'Duel'],
+      ['突破', 'Cleared'], ['擊破', 'Defeated'], ['退場', 'Down'], ['潰散', 'Routed'],
+      ['開戰', 'Battle Start'], ['存檔', 'Save'], ['難度', 'Mode'], ['反擊', 'Counter'],
+      ['進入', 'Entered '], ['安全區', 'Safe Zone'], ['高危伏兵帶', 'Ambush Zone'],
+      ['（', ' ('], ['）', ')'], ['【', '['], ['】', ']'], ['：', ': '], ['！', '!'], ['，', ', '], ['。', '.'], ['、', ', ']
+    ];
+    for (let i = 0; i < fallbackPairs.length; i += 1) {
+      if (t.includes(fallbackPairs[i][0])) t = t.split(fallbackPairs[i][0]).join(fallbackPairs[i][1]);
+    }
+  }
+  return t;
+}
+
+

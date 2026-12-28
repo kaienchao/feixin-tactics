@@ -177,6 +177,8 @@ if (!exists('index.html')) {
     ['data/campaign.js', /id:\s*'ch8'/, 'Ch.1–Ch.8 campaign table present'],
     ['data/i18n.js', /maxLevel:\s*20/, 'Lv.20 maxLevel cap present'],
     ['data/i18n.js', /const MUSE2_COPY\s*=/, '4-lang MUSE2_COPY present'],
+    ['data/i18n.js', /const V34_I18N\s*=/, 'v34 4-lang pack (V34_I18N) present'],
+    ['data/i18n.js', /function localizeGameLine/, '4-lang battle log/banner localizer present'],
     ['voxel.js', /class ShinVoxelSprite\b/, 'ShinVoxelSprite renderer present'],
     ['audio.js', /const RetroSFX\s*=/, 'RetroSFX 4-bus audio engine present'],
     ['audio.js', /map_march:\s*\{/, 'Ch.4-8 map_march exploration BGM present'],

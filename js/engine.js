@@ -2668,7 +2668,47 @@ function applyV2VisualPrefs(summary = null) {
   }
   if (state.gamePhase === 'battle' && typeof updateHeaderAndHints === 'function') {
     updateHeaderAndHints();
+    updateCommandButtons();
     renderUnitsStateOnly();
+    renderLogs();
+    if (typeof BattleTutorial !== 'undefined') BattleTutorial.sync();
+  }
+
+  // v34：地圖教學覆蓋層、FC 對話框、Boss 確認取消鍵、旅將按鈕與混音器四語同步
+  const v34T = typeof getV34Text === 'function' ? getV34Text(curLang) : null;
+  if (v34T) {
+    const tutHead = document.querySelector('#map-tutorial-overlay .map-tut-head');
+    if (tutHead) {
+      const spans = tutHead.querySelectorAll('span');
+      if (spans[0]) spans[0].textContent = v34T.tutHead;
+      if (spans[1]) spans[1].textContent = v34T.tutTag;
+    }
+    const tutSteps = document.querySelectorAll('#map-tutorial-overlay .map-tut-steps li');
+    if (tutSteps[0]) tutSteps[0].innerHTML = v34T.tutS1;
+    if (tutSteps[1]) tutSteps[1].innerHTML = v34T.tutS2;
+    if (tutSteps[2]) tutSteps[2].innerHTML = v34T.tutS3;
+    const btnTutMan = document.getElementById('btn-map-tut-manual');
+    const btnTutCls = document.getElementById('btn-map-tut-close');
+    if (btnTutMan) btnTutMan.textContent = v34T.tutManualBtn;
+    if (btnTutCls) btnTutCls.textContent = v34T.tutCloseBtn;
+    const btnDlgSkip = document.getElementById('btn-fc-dlg-skip');
+    const elDlgNext = document.getElementById('fc-dlg-next');
+    if (btnDlgSkip) btnDlgSkip.textContent = v34T.dlgSkip;
+    if (elDlgNext) elDlgNext.textContent = v34T.dlgNext;
+    const bossCancelBtn = document.querySelector('#boss-confirm-dialog button[value="cancel"]');
+    if (bossCancelBtn) bossCancelBtn.textContent = v34T.bossCancel;
+    const btnTSpar = document.getElementById('btn-traveler-spar');
+    const btnTStudy = document.getElementById('btn-traveler-study');
+    const btnTLeave = document.getElementById('btn-traveler-leave');
+    if (btnTSpar) btnTSpar.textContent = v34T.travSpar;
+    if (btnTStudy) btnTStudy.textContent = v34T.travStudy;
+    if (btnTLeave) btnTLeave.textContent = v34T.travLeave;
+    if (DOM.saveToast) {
+      DOM.saveToast.textContent = curLang === 'en' ? 'Autosaved' : curLang === 'ja' ? '自動セーブ済' : curLang === 'ko' ? '자동 저장됨' : '已自動存檔';
+    }
+    if (typeof syncSfxButtonUi === 'function' && typeof RetroSFX !== 'undefined') {
+      syncSfxButtonUi();
+    }
   }
 
   if (DOM.resultMuseTagline && v2Progress.lastBattleOutcome) {
@@ -3838,10 +3878,31 @@ function initNewMapAdventure(clearOldSave = true) {
    ======================================================================= */
 const BattleTutorial = (() => {
   let step = 0; // 0 = inactive/done, 1 = select enemy, 2 = attack, 3 = check log & finish round
-  const PROMPTS = {
-    1: '① 點敵軍列切換鎖定目標',
-    2: '② 點「攻擊」或「總攻擊」下令進攻',
-    3: '③ 派完剩餘將領或點「總攻擊」結束回合，看戰報結算'
+  const PROMPTS_BY_LANG = {
+    zh: {
+      1: '① 點敵軍列切換鎖定目標',
+      2: '② 點「攻擊」或「總攻擊」下令進攻',
+      3: '③ 派完剩餘將領或點「總攻擊」結束回合，看戰報結算',
+      done: '完成', skip: '跳過'
+    },
+    ja: {
+      1: '① 敵列をタップして攻撃目標をロック',
+      2: '② 「攻撃」または「総攻撃」で進撃開始',
+      3: '③ 残り武将を動かすか「総攻撃」でターン終了',
+      done: '完了', skip: 'スキップ'
+    },
+    en: {
+      1: '① Tap an enemy row to lock target',
+      2: '② Tap "Attack" or "All-Out" to strike',
+      3: '③ Act with remaining allies or tap "All-Out" to end turn',
+      done: 'Done', skip: 'Skip'
+    },
+    ko: {
+      1: '① 적 열을 탭해 공격 대상을 조준하세요',
+      2: '② 「공격」 또는 「총공격」으로 진격!',
+      3: '③ 남은 장수를 행동하거나 「총공격」으로 턴 종료',
+      done: '완료', skip: '건너뛰기'
+    }
   };
 
   function clearFocus() {
@@ -3864,6 +3925,9 @@ const BattleTutorial = (() => {
     DOM.battleTutBar.classList.toggle('hidden', !active);
     if (!active) return;
 
+    const curLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+    const pack = PROMPTS_BY_LANG[curLang] || PROMPTS_BY_LANG.zh;
+
     if (DOM.battleTutSteps) {
       DOM.battleTutSteps.querySelectorAll('.tut-pill').forEach((pill) => {
         const n = Number(pill.dataset.tutStep || 0);
@@ -3872,10 +3936,10 @@ const BattleTutorial = (() => {
       });
     }
     if (DOM.battleTutPrompt) {
-      DOM.battleTutPrompt.textContent = PROMPTS[step] || '';
+      DOM.battleTutPrompt.textContent = pack[step] || '';
     }
     if (DOM.btnTutSkip) {
-      DOM.btnTutSkip.textContent = step === 3 ? '完成' : '跳過';
+      DOM.btnTutSkip.textContent = step === 3 ? pack.done : pack.skip;
     }
     if (step === 1 && DOM.enemyPanel) {
       DOM.enemyPanel.classList.add('is-tut-focus');
@@ -4771,7 +4835,9 @@ function returnToTitle() {
    七、核心戰鬥公式與動畫演出
    ======================================================================= */
 function addLog(text, type = '') {
-  state.logs.push({ text, type });
+  const raw = String(text || '');
+  const loc = typeof localizeGameLine === 'function' ? localizeGameLine(raw) : raw;
+  state.logs.push({ raw, text: loc, type });
   if (state.logs.length > GAME_CONFIG.stage.maxLogEntries) state.logs.shift();
   renderLogs();
 }
@@ -8359,8 +8425,9 @@ async function handleAllyGuard() {
   if (typeof BattleClashStage !== 'undefined') BattleClashStage.playGuard(ally);
   RetroSFX.formation();
   triggerUnitAnimation(ally.id, 'is-healed', 360);
-  spawnFloatingText(ally.id, '🛡 固守', 'morale-up');
-  triggerCenterFx('固守！', 'form');
+  const gLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+  spawnFloatingText(ally.id, gLang === 'en' ? '🛡 Guard' : gLang === 'ko' ? '🛡 고수' : '🛡 固守', 'morale-up');
+  triggerCenterFx(gLang === 'en' ? 'GUARD!' : gLang === 'ko' ? '고수!' : '固守！', 'form');
   addLog(`🛡 ${ally.name} 展開【固守】姿態（本回合受擊減傷 55%、士氣 +${mGain}、軍氣 +14%，並挺身掩護友軍）！`, 'heal');
   updateUnitRowDom(ally);
   updateHeaderAndHints();
@@ -9559,8 +9626,10 @@ function getDuelEntryStatus() {
   const challenger = getDuelChallenger();
   const remaining = Math.max(0, DUEL_CONFIG.maxUsesPerBattle - duelState.usedCount);
 
+  const curLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+  const locNm = (u) => (!u ? '' : (curLang === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, curLang) : u.name)));
   if (duelState.active) {
-    return { canStart: false, challenger, target, remaining, subText: '單挑進行中' };
+    return { canStart: false, challenger, target, remaining, subText: curLang === 'en' ? 'Duel in progress' : curLang === 'ja' ? '一騎討ち進行中' : curLang === 'ko' ? '일기토 진행 중' : '單挑進行中' };
   }
   if (remaining <= 0) {
     return {
@@ -9568,24 +9637,36 @@ function getDuelEntryStatus() {
       challenger,
       target,
       remaining,
-      subText: `本戰役已達上限 (${duelState.usedCount}/${DUEL_CONFIG.maxUsesPerBattle})`
+      subText: curLang === 'en'
+        ? `Used (${duelState.usedCount}/${DUEL_CONFIG.maxUsesPerBattle})`
+        : curLang === 'ja'
+          ? `回数上限 (${duelState.usedCount}/${DUEL_CONFIG.maxUsesPerBattle})`
+          : curLang === 'ko'
+            ? `횟수 소진 (${duelState.usedCount}/${DUEL_CONFIG.maxUsesPerBattle})`
+            : `本戰役已達上限 (${duelState.usedCount}/${DUEL_CONFIG.maxUsesPerBattle})`
     };
   }
   if (!isDuelEligibleEnemy(target)) {
-    return { canStart: false, challenger, target, remaining, subText: '請鎖定敵將（如縛虎申）' };
+    return { canStart: false, challenger, target, remaining, subText: curLang === 'en' ? 'Lock an enemy Boss' : curLang === 'ja' ? '敵将をロック' : curLang === 'ko' ? '적장을 조준하세요' : '請鎖定敵將（如縛虎申）' };
   }
   if (!challenger) {
-    return { canStart: false, challenger, target, remaining, subText: '我方無可用武將' };
+    return { canStart: false, challenger, target, remaining, subText: curLang === 'en' ? 'No ready ally' : curLang === 'ja' ? '行動可能な味方なし' : curLang === 'ko' ? '행동 가능 아군 없음' : '我方無可用武將' };
   }
   if (state.isResolving || state.phase !== 'player') {
-    return { canStart: false, challenger, target, remaining, subText: '行動結算中' };
+    return { canStart: false, challenger, target, remaining, subText: curLang === 'en' ? 'Resolving...' : curLang === 'ja' ? '行動中' : curLang === 'ko' ? '정산 중' : '行動結算中' };
   }
   return {
     canStart: true,
     challenger,
     target,
     remaining,
-    subText: `${challenger.name} vs ${target.name}・剩 ${remaining}/${DUEL_CONFIG.maxUsesPerBattle}`
+    subText: curLang === 'en'
+      ? `${locNm(challenger)} vs ${locNm(target)} · ${remaining}/${DUEL_CONFIG.maxUsesPerBattle}`
+      : curLang === 'ja'
+        ? `${locNm(challenger)} vs ${locNm(target)}・残 ${remaining}/${DUEL_CONFIG.maxUsesPerBattle}`
+        : curLang === 'ko'
+          ? `${locNm(challenger)} vs ${locNm(target)} · 잔여 ${remaining}/${DUEL_CONFIG.maxUsesPerBattle}`
+          : `${challenger.name} vs ${target.name}・剩 ${remaining}/${DUEL_CONFIG.maxUsesPerBattle}`
   };
 }
 
@@ -10968,24 +11049,43 @@ function updateUnitRowDom(unit) {
     }
   }
 
+  const curLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+  const nameEl = row.querySelector('.unit-name');
+  if (nameEl) {
+    nameEl.textContent = curLang === 'zh'
+      ? unit.name
+      : (typeof replaceV34Entities === 'function' ? replaceV34Entities(unit.name, curLang) : unit.name);
+  }
   const bossPill = row.querySelector('.boss-corner-pill');
   if (bossPill && unit.side === 'enemy') {
     const bossSig = resolveBossVisual(unit);
-    const baseTag = bossSig ? bossSig.cornerTag : '守將';
+    const rawTag = bossSig ? bossSig.cornerTag : '守將';
+    const baseTag = curLang === 'zh'
+      ? rawTag
+      : (() => {
+          const r = typeof replaceV34Entities === 'function' ? replaceV34Entities(rawTag, curLang) : rawTag;
+          return curLang === 'en' && /[\u4e00-\u9fff]/.test(r) ? 'BOSS' : r;
+        })();
     const mitPct = Math.round((typeof unit.bossShieldMitigation === 'number' ? unit.bossShieldMitigation : 0.6) * 100);
     const shieldTitle = unit.bossPhase2Triggered ? '激昂護盾' : '鐵壁護盾';
     const isBroken = !isDead && !isShielded && Number(unit.bossShieldBrokenRound) > 0;
     bossPill.classList.toggle('is-shield-on', isShielded);
     bossPill.textContent = isShielded
-      ? (unit.bossPhase2Triggered ? '🔥盾' : '🛡盾')
+      ? (curLang === 'en' ? (unit.bossPhase2Triggered ? '🔥SHD' : '🛡SHD') : curLang === 'ko' ? (unit.bossPhase2Triggered ? '🔥방' : '🛡방') : (unit.bossPhase2Triggered ? '🔥盾' : '🛡盾'))
       : isBroken
-        ? (unit.bossPhase2Triggered ? '🔥破防' : '⚡破防')
+        ? (curLang === 'en' ? (unit.bossPhase2Triggered ? '🔥BRK' : '⚡BRK') : curLang === 'ko' ? (unit.bossPhase2Triggered ? '🔥파방' : '⚡파방') : (unit.bossPhase2Triggered ? '🔥破防' : '⚡破防'))
         : baseTag;
-    bossPill.title = isShielded
-      ? `${baseTag}・${shieldTitle}啟動中（剩 ${unit.bossShieldHitsLeft || 1} 擊破盾・減傷 ${mitPct}%${unit.bossPhase2Reason ? `・${unit.bossPhase2Reason}` : ''}）`
-      : isBroken
-        ? `${baseTag}・破防生效中（全額受擊，無護盾減傷${unit.bossPhase2Ready ? '；HP ≤ 50% 觸發二階狂怒' : (unit.bossPhase2Reason ? `；二階由 ${unit.bossPhase2Reason} 觸發` : '')}）`
-        : `${bossSig ? bossSig.unitClass : '守將'}${unit.bossPhase2Ready ? '（HP ≤ 50% 觸發二階狂怒）' : ''}`;
+    bossPill.title = curLang === 'en'
+      ? (isShielded
+          ? `Boss Shield active (${unit.bossShieldHitsLeft || 1} hits to break · -${mitPct}% dmg)`
+          : isBroken
+            ? 'Shield Broken! Full damage taken'
+            : `${baseTag}${unit.bossPhase2Ready ? ' (Phase 2 at ≤50% HP)' : ''}`)
+      : isShielded
+        ? `${baseTag}・${shieldTitle}啟動中（剩 ${unit.bossShieldHitsLeft || 1} 擊破盾・減傷 ${mitPct}%${unit.bossPhase2Reason ? `・${unit.bossPhase2Reason}` : ''}）`
+        : isBroken
+          ? `${baseTag}・破防生效中（全額受擊，無護盾減傷${unit.bossPhase2Ready ? '；HP ≤ 50% 觸發二階狂怒' : (unit.bossPhase2Reason ? `；二階由 ${unit.bossPhase2Reason} 觸發` : '')}）`
+          : `${bossSig ? bossSig.unitClass : '守將'}${unit.bossPhase2Ready ? '（HP ≤ 50% 觸發二階狂怒）' : ''}`;
   }
 
   const cursorEl = row.querySelector('.unit-cursor');
@@ -10998,7 +11098,10 @@ function updateUnitRowDom(unit) {
   fillEl.classList.toggle('low', hpPct <= 25);
   row.querySelector('.hp-text').textContent = `${unit.hp}/${unit.maxHp}`;
   const strEl = row.querySelector('.stat-str');
-  if (strEl) strEl.textContent = `武${unit.str}`;
+  if (strEl) {
+    const strPfx = curLang === 'en' ? 'ATK' : curLang === 'ko' ? '무' : '武';
+    strEl.textContent = `${strPfx}${unit.str}`;
+  }
 
   const moraleEl = row.querySelector('.morale-badge');
   const isHighM = !isDead && !isRouting && unit.morale >= GAME_CONFIG.combat.chargeMoraleThreshold;
@@ -11006,14 +11109,18 @@ function updateUnitRowDom(unit) {
   moraleEl.classList.toggle('high', isHighM);
   moraleEl.classList.toggle('low', isLowM);
   moraleEl.classList.toggle('is-routing', isRouting);
-  moraleEl.textContent = isRouting ? `士${unit.morale}潰` : isHighM ? `士${unit.morale}★` : isLowM ? `士${unit.morale}▼` : `士${unit.morale}`;
-  moraleEl.title = isRouting
-    ? '敵將陣亡、軍心潰散！即將投降'
-    : isHighM
-      ? '高昂士氣（≥80）：普攻機率觸發 1.4 倍突擊！'
-      : isLowM
-        ? '士氣低落（<40）：普攻傷害下降'
-        : '士氣值：達 80（★）觸發突擊，低於 40（▼）降傷';
+  const mPfx = curLang === 'en' ? 'M' : curLang === 'ko' ? '사' : '士';
+  const routTag = curLang === 'en' ? '!' : curLang === 'ko' ? '붕' : '潰';
+  moraleEl.textContent = isRouting ? `${mPfx}${unit.morale}${routTag}` : isHighM ? `${mPfx}${unit.morale}★` : isLowM ? `${mPfx}${unit.morale}▼` : `${mPfx}${unit.morale}`;
+  moraleEl.title = curLang === 'en'
+    ? (isRouting ? 'Enemy routed! Morale collapsed' : isHighM ? 'High Morale (≥80): chance for 1.4x Charge!' : isLowM ? 'Low Morale (<40): reduced attack dmg' : 'Morale: 80+ (★) Charge, <40 (▼) Weakened')
+    : isRouting
+      ? '敵將陣亡、軍心潰散！即將投降'
+      : isHighM
+        ? '高昂士氣（≥80）：普攻機率觸發 1.4 倍突擊！'
+        : isLowM
+          ? '士氣低落（<40）：普攻傷害下降'
+          : '士氣值：達 80（★）觸發突擊，低於 40（▼）降傷';
 }
 
 function renderUnitsStateOnly() {
@@ -11053,7 +11160,9 @@ function updateHeaderAndHints() {
             ? CampaignEngine.getEnemyFactionLabel()
             : (v23T.factionWei || '魏軍');
 
-  DOM.hudGameTitle.textContent = GAME_CONFIG.stage.gameTitle;
+  const curLang = MuseCopy.getLang();
+  const locUnit = (u) => (!u ? '' : (curLang === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, curLang) : u.name)));
+  DOM.hudGameTitle.textContent = curLang === 'en' ? 'Feixin Tactics' : curLang === 'ja' ? '吞食戦国：飛信伝' : curLang === 'ko' ? '천하통일: 비신전' : GAME_CONFIG.stage.gameTitle;
   DOM.hudStage.textContent =
     isTravelerSpar ? (v23T.stageSpar || '旅將切磋') :
     isSquadVs ? `VS ${state.squadChallengeCode || ''}`.trim() :
@@ -11063,14 +11172,17 @@ function updateHeaderAndHints() {
     state.battleContext === 'boss' ? (v23T.stageBoss || '隘口戰') :
     state.battleContext === 'elite' ? (v23T.stageElite || '精銳戰') :
     (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
-      ? CampaignEngine.getMapTheme().hudShort
-      : GAME_CONFIG.stage.stageName;
+      ? (getLocChapter(activeCh.id, curLang).hudShort || CampaignEngine.getMapTheme().hudShort)
+      : (getLocChapter('ch1', curLang).hudShort || GAME_CONFIG.stage.stageName);
   DOM.hudRound.textContent = `R.${state.round}`;
-  const terrainName = state.currentBattleTerrain || GAME_CONFIG.stage.terrain;
-  DOM.hudTerrain.textContent = `${terrainAura ? terrainAura.icon : ''}${terrainName}·${activeW.icon}${weatherLabel}`;
+  const rawTerrainName = state.currentBattleTerrain || GAME_CONFIG.stage.terrain;
+  const terrainName = curLang === 'zh' ? rawTerrainName : (typeof replaceV34Entities === 'function' ? replaceV34Entities(rawTerrainName, curLang) : rawTerrainName);
+  const terrainShortLoc = (terrainAura && deepT.terrainShort && deepT.terrainShort[terrainAura.id]) || terrainName;
+  DOM.hudTerrain.textContent = `${terrainAura ? terrainAura.icon : ''}${curLang === 'en' && /[\u4e00-\u9fff]/.test(terrainName) ? terrainShortLoc.split('·')[0].trim() : terrainName}·${activeW.icon}${weatherLabel}`;
   DOM.hudTerrain.dataset.weather = activeW.id || 'clear';
-  DOM.hudTerrain.title = `${terrainAura ? `地形光環【${terrainAura.name}】：${terrainAura.desc}` : terrainName}｜天氣【${activeW.icon}${weatherLabel}】：${activeW.desc || ''}`;
-  DOM.hudStrategist.textContent = GAME_CONFIG.strategist.shortName;
+  DOM.hudTerrain.title = `${terrainAura ? `${terrainAura.icon} ${terrainShortLoc}` : terrainName}｜${activeW.icon}${weatherLabel}`;
+  const locStratShort = curLang === 'en' ? 'Ten' : curLang === 'ko' ? '초' : GAME_CONFIG.strategist.shortName;
+  DOM.hudStrategist.textContent = locStratShort;
   DOM.hudSpVal.textContent = `SP ${state.sp}/${state.maxSp}`;
 
   if (DOM.centerTerrainAura && terrainAura) {
@@ -11126,9 +11238,9 @@ function updateHeaderAndHints() {
   if (DOM.enemyFormPill) {
     const activeEF = getEnemyFormation();
     if (activeEF) {
-      DOM.enemyFormPill.textContent = activeEF.shortTag;
+      DOM.enemyFormPill.textContent = curLang === 'zh' ? activeEF.shortTag : (typeof replaceV34Entities === 'function' ? replaceV34Entities(activeEF.shortTag, curLang) : activeEF.shortTag);
       DOM.enemyFormPill.style.setProperty('--ef-color', activeEF.color);
-      DOM.enemyFormPill.title = `敵軍當前陣型【${activeEF.name}】：${activeEF.counterHint}`;
+      DOM.enemyFormPill.title = curLang === 'zh' ? `敵軍當前陣型【${activeEF.name}】：${activeEF.counterHint}` : replaceV34Entities(activeEF.name, curLang);
       DOM.enemyFormPill.classList.remove('hidden');
     } else {
       DOM.enemyFormPill.textContent = '';
@@ -11151,12 +11263,12 @@ function updateHeaderAndHints() {
     setTextWithSword(DOM.btnResultRestart, isTravelerSpar
       ? (v23T.resultRetrySpar || '⚔ 再次切磋')
       : isSquadVs
-        ? '⚔ 再戰好友軍團'
+        ? (curLang === 'en' ? '⚔ Rematch Squad' : curLang === 'ja' ? '⚔ 再戦' : curLang === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
         : isBossRush
-          ? '🔥 再開新輪 (W.1)'
+          ? (curLang === 'en' ? '🔥 New Run (W.1)' : curLang === 'ja' ? '🔥 新規挑戦 (W.1)' : curLang === 'ko' ? '🔥 새 도전 (W.1)' : '🔥 再開新輪 (W.1)')
           : isDaily
-            ? '再戰今日試煉'
-          : (activeCh ? `再戰${activeCh.mapTitle}` : '再戰蛇甘平原'));
+            ? (curLang === 'en' ? 'Retry Daily' : curLang === 'ja' ? '試練再挑戦' : curLang === 'ko' ? '시련 재도전' : '再戰今日試煉')
+            : (curLang === 'en' ? `Retry ${getLocChapter(activeCh ? activeCh.id : 'ch1', 'en').hudShort}` : curLang === 'ja' ? `${getLocChapter(activeCh ? activeCh.id : 'ch1', 'ja').hudShort}へ再戦` : curLang === 'ko' ? `${getLocChapter(activeCh ? activeCh.id : 'ch1', 'ko').hudShort} 재전` : (activeCh ? `再戰${activeCh.mapTitle}` : '再戰蛇甘平原')));
   }
 
   DOM.enemyCountTag.textContent = `${getLiving(state.enemies).length}/${state.enemies.length}`;
@@ -11166,24 +11278,35 @@ function updateHeaderAndHints() {
   DOM.centerFormationEffect.textContent = locForm ? locForm.short : form.shortEffect;
   DOM.formationMiniGrid.innerHTML = form.dots.map((d) => `<span class="f-dot ${d ? 'on' : ''}"></span>`).join('');
 
+  const locActiveAlly = locUnit(activeAlly);
+  const locLockedEnemy = locUnit(locked);
   DOM.centerTurnPill.textContent =
-    state.phase === 'enemy' ? `${enemyFaction}進攻中` :
-    state.phase === 'victory' ? '我軍大勝' :
-    state.phase === 'defeat' ? '全軍撤退' :
-    activeAlly ? `輪到：${activeAlly.name}` : '結算中';
+    state.phase === 'enemy' ? (curLang === 'en' ? `${enemyFaction} Turn` : curLang === 'ja' ? `${enemyFaction}の反撃` : curLang === 'ko' ? `${enemyFaction} 반격` : `${enemyFaction}進攻中`) :
+    state.phase === 'victory' ? (curLang === 'en' ? 'Victory!' : curLang === 'ja' ? '我軍大勝' : curLang === 'ko' ? '아군 대승' : '我軍大勝') :
+    state.phase === 'defeat' ? (curLang === 'en' ? 'Retreat' : curLang === 'ja' ? '全軍撤退' : curLang === 'ko' ? '전군 철수' : '全軍撤退') :
+    activeAlly ? (curLang === 'en' ? `Turn: ${locActiveAlly}` : curLang === 'ja' ? `行動：${locActiveAlly}` : curLang === 'ko' ? `차례: ${locActiveAlly}` : `輪到：${activeAlly.name}`) :
+    (curLang === 'en' ? 'Resolving...' : curLang === 'ja' ? '結算中' : curLang === 'ko' ? '정산 중' : '結算中');
 
-  DOM.logTargetHint.textContent = locked ? `鎖定：${locked.name}` : '鎖定：無';
-  DOM.cmdAttackTarget.textContent = locked ? `打 ${locked.name}` : '無目標';
-  DOM.cmdSpHint.textContent = `${GAME_CONFIG.strategist.shortName} SP ${state.sp}`;
+  const logHeadTitle = document.querySelector('.log-panel .log-header span:first-child');
+  if (logHeadTitle) {
+    logHeadTitle.textContent = curLang === 'en' ? 'Battle Log' : curLang === 'ja' ? '戦報ログ' : curLang === 'ko' ? '전투 기록' : '戰報紀錄';
+  }
+  DOM.logTargetHint.textContent = locked
+    ? (curLang === 'en' ? `Target: ${locLockedEnemy}` : curLang === 'ja' ? `標的：${locLockedEnemy}` : curLang === 'ko' ? `조준: ${locLockedEnemy}` : `鎖定：${locked.name}`)
+    : (curLang === 'en' ? 'Target: None' : curLang === 'ja' ? '標的：なし' : curLang === 'ko' ? '조준: 없음' : '鎖定：無');
+  DOM.cmdAttackTarget.textContent = locked
+    ? (curLang === 'en' ? `Hit ${locLockedEnemy}` : curLang === 'ja' ? `${locLockedEnemy}へ` : curLang === 'ko' ? `${locLockedEnemy}` : `打 ${locked.name}`)
+    : (curLang === 'en' ? 'No Target' : curLang === 'ja' ? '標的なし' : curLang === 'ko' ? '대상 없음' : '無目標');
+  DOM.cmdSpHint.textContent = `${locStratShort} SP ${state.sp}`;
   DOM.cmdFormHint.textContent = locForm ? locForm.name : form.name;
 
   const rations = GAME_CONFIG.items[0];
   DOM.cmdItemHint.textContent = state.rationsBlockedRound === state.round
-    ? '⚠ 糧道受阻'
+    ? (curLang === 'en' ? '⚠ Blocked' : curLang === 'ja' ? '⚠ 糧道寸断' : curLang === 'ko' ? '⚠ 보급 차단' : '⚠ 糧道受阻')
     : `${deepT.rationsName || rations.name} ×${state.items[rations.id] ?? 0}`;
   if (DOM.cmdRetreatSub) {
     DOM.cmdRetreatSub.textContent = isSquadVs
-      ? '退出切磋'
+      ? (curLang === 'en' ? 'Exit Spar' : curLang === 'ja' ? '切磋終了' : curLang === 'ko' ? '대련 종료' : '退出切磋')
       : isBossRush
         ? deepT.rushRetreatSub
         : (isDaily ? uiT.retreatDailySub : uiT.retreatMapSub);
@@ -11191,13 +11314,16 @@ function updateHeaderAndHints() {
 }
 
 function updateCommandButtons() {
+  const curLang = MuseCopy.getLang();
   const disabled = state.isResolving || state.phase !== 'player' || duelState.active;
   const allOutBlocked = state.allOutCooldown > 0;
   DOM.cmdGrid.querySelectorAll('.cmd-btn').forEach((btn) => {
     btn.disabled = disabled || (btn.dataset.cmd === 'allout' && allOutBlocked);
   });
   if (DOM.cmdAlloutSub) {
-    DOM.cmdAlloutSub.textContent = allOutBlocked ? '冷卻中(下回合)' : '80%威・士-5';
+    DOM.cmdAlloutSub.textContent = allOutBlocked
+      ? (curLang === 'en' ? 'Cooldown (1T)' : curLang === 'ja' ? '冷却中(次T)' : curLang === 'ko' ? '쿨타임(1턴)' : '冷卻中(下回合)')
+      : (curLang === 'en' ? '80% Pwr · -5 Mor' : curLang === 'ja' ? '80%威・士-5' : curLang === 'ko' ? '80%위력·사-5' : '80%威・士-5');
   }
   if (DOM.btnAllyGuard) {
     DOM.btnAllyGuard.disabled = disabled || !getActiveAlly();
@@ -11212,7 +11338,12 @@ function updateCommandButtons() {
 }
 
 function renderLogs() {
-  DOM.logList.innerHTML = state.logs.map((entry) => `<div class="log-line ${entry.type}">${entry.text}</div>`).join('');
+  const curLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+  DOM.logList.innerHTML = state.logs.map((entry) => {
+    const src = entry.raw || entry.text || '';
+    const line = typeof localizeGameLine === 'function' ? localizeGameLine(src, curLang) : src;
+    return `<div class="log-line ${entry.type}">${line}</div>`;
+  }).join('');
   DOM.logList.scrollTop = DOM.logList.scrollHeight;
 }
 
@@ -11226,12 +11357,13 @@ function syncSfxButtonUi() {
 
   const uiT = getUiText();
   const langNow = MuseCopy.getLang();
+  const v34T = typeof getV34Text === 'function' ? getV34Text(langNow) : null;
   const muteLabel = langNow === 'en' ? 'OFF' : (langNow === 'ko' ? '음✕' : '靜');
   DOM.btnSfxToggle.textContent = on ? uiT.hudSfx : muteLabel;
   DOM.btnSfxToggle.style.opacity = on ? '1' : '0.55';
   DOM.btnSfxToggle.title = on
-    ? (isNight ? '音效啟用中（🌙 深夜耳機模式）— 點擊靜音' : '切換靜音／啟用音效')
-    : '已靜音 — 點擊啟用音效';
+    ? (isNight ? (v34T ? v34T.audioNight : '🌙 深夜耳機') : uiT.hudSfx)
+    : (v34T ? v34T.mixerMuted : '已靜音');
   if (DOM.btnMapSfx) {
     DOM.btnMapSfx.textContent = on ? uiT.hudSfx : muteLabel;
     DOM.btnMapSfx.style.opacity = on ? '1' : '0.55';
@@ -11243,23 +11375,33 @@ function syncSfxButtonUi() {
     DOM.btnAudioMixer.style.color = on && isNight ? '#a9d6ff' : '';
   }
   if (DOM.audioMixerState) {
-    DOM.audioMixerState.textContent = !on ? '已靜音' : (isNight ? '🌙 深夜' : '啟用');
+    DOM.audioMixerState.textContent = !on
+      ? (v34T ? v34T.mixerMuted : '已靜音')
+      : (isNight ? (v34T ? v34T.mixerNight : '🌙 深夜') : (v34T ? v34T.mixerOn : '啟用'));
     DOM.audioMixerState.classList.toggle('is-muted', !on);
     DOM.audioMixerState.classList.toggle('is-night', on && isNight);
   }
-  if (DOM.btnAudioProfileStd) DOM.btnAudioProfileStd.classList.toggle('is-active', !isNight);
-  if (DOM.btnAudioProfileNight) DOM.btnAudioProfileNight.classList.toggle('is-active', isNight);
+  if (DOM.btnAudioProfileStd) {
+    DOM.btnAudioProfileStd.classList.toggle('is-active', !isNight);
+    if (v34T) DOM.btnAudioProfileStd.textContent = v34T.audioStd;
+  }
+  if (DOM.btnAudioProfileNight) {
+    DOM.btnAudioProfileNight.classList.toggle('is-active', isNight);
+    if (v34T) DOM.btnAudioProfileNight.textContent = v34T.audioNight;
+  }
   if (DOM.btnAudioVoice) {
     const voiceOn = Boolean(v2Prefs.voiceAnnounce);
     DOM.btnAudioVoice.classList.toggle('is-active', voiceOn && on);
     DOM.btnAudioVoice.setAttribute('aria-pressed', String(voiceOn));
-    DOM.btnAudioVoice.textContent = voiceOn ? (on ? '開' : '靜音中') : '關';
-    DOM.btnAudioVoice.title = '親子語音播報（跟隨靜音與背景分頁零排程）';
+    DOM.btnAudioVoice.textContent = voiceOn
+      ? (on ? (v34T ? v34T.on : '開') : (v34T ? v34T.mixerVoiceMuted : '靜音中'))
+      : (v34T ? v34T.off : '關');
+    DOM.btnAudioVoice.title = v34T ? v34T.voiceLabel : '親子語音播報';
   }
   if (DOM.audioMixerFoot) {
     DOM.audioMixerFoot.textContent = isNight
-      ? '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳'
-      : '4層：底鼓/Drone・軍鼓/號角・打擊・讓位';
+      ? (v34T ? v34T.mixerFootNight : '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳')
+      : (v34T ? v34T.mixerFootStd : '4層：底鼓/Drone・軍鼓/號角・打擊・讓位');
   }
   if (DOM.sliderBgmVol && Number(DOM.sliderBgmVol.value) !== bgmPct) {
     DOM.sliderBgmVol.value = String(bgmPct);
