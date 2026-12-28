@@ -195,6 +195,28 @@ const RetroSFX = (() => {
         '2:6': { freq: 220.00, dur: 0.60, level: 0.060 }, // A3
         '3:0': { freq: 293.66, dur: 1.05, level: 0.066 }  // D4
       }
+    },
+    // v33：Ch.4–Ch.8 秦軍東征豪邁行軍曲（沉穩五度進行曲＋輕快馬蹄軍鼓，嚴守靜音／切頁零排程）
+    map_march: {
+      stepSec: 0.33,
+      tight: false,
+      targetGain: 0.94,
+      droneLevel: 0.042,
+      droneFreqs: [65.41, 98.00], // C2 + G2 雄渾行軍五度
+      drums: [0.84, 0, 0.44, 0, 0.78, 0, 0.48, 0.34],
+      snare: [0, 0.28, 0.38, 0, 0, 0.30, 0.42, 0.34],
+      hornCycleBars: 4,
+      horns: {
+        '0:0': { freq: 261.63, dur: 0.64, level: 0.062 }, // C4
+        '0:4': { freq: 311.13, dur: 0.56, level: 0.058 }, // Eb4
+        '0:6': { freq: 392.00, dur: 0.58, level: 0.062 }, // G4
+        '1:0': { freq: 349.23, dur: 0.84, level: 0.062 }, // F4
+        '1:4': { freq: 311.13, dur: 0.62, level: 0.058 }, // Eb4
+        '2:0': { freq: 293.66, dur: 0.64, level: 0.060 }, // D4
+        '2:4': { freq: 261.63, dur: 0.58, level: 0.058 }, // C4
+        '2:6': { freq: 196.00, dur: 0.60, level: 0.060 }, // G3
+        '3:0': { freq: 261.63, dur: 1.05, level: 0.066 }  // C4
+      }
     }
   };
 
@@ -1113,7 +1135,7 @@ const RetroSFX = (() => {
     const normalized = BGM_PRESETS[nextMode] ? nextMode : 'none';
     const prevMode = bgmMode;
     bgmMode = normalized;
-    if (normalized === 'none' || normalized === 'map') {
+    if (normalized === 'none' || normalized === 'map' || normalized === 'map_march') {
       rageIntensity = false;
     }
 

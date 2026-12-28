@@ -1306,6 +1306,8 @@ const mapRuntime = {
   keysDown: new Set(),
   dpadDirs: new Set(),
   moveTarget: null,
+  navQueue: [],
+  autoNavLabel: '',
   pointerDown: false,
   isMoving: false,
   stepAccumPx: 0,
@@ -1511,6 +1513,7 @@ const DOM = {
   mapPartyCount: document.getElementById('map-party-count'),
   mapPartyPips: document.getElementById('map-party-pips'),
   mapHintText: document.getElementById('map-hint-text'),
+  btnMapAutoNav: document.getElementById('btn-map-autonav'),
   btnMapCampHeal: document.getElementById('btn-map-camp-heal'),
   mapDpad: document.getElementById('map-dpad'),
 
@@ -4155,7 +4158,7 @@ function enterMapPhase(options = {}) {
   state.battleEventTriggered = false;
   destroyShinRowSprite();
   destroyTitleHeroSprites();
-  RetroSFX.setBgmMode('map');
+  RetroSFX.setBgmMode(resolveMapBgmMode());
 
   if (grantSafe) grantMapSafeBuffer();
   ensurePartyInitialized();
@@ -4170,6 +4173,12 @@ function enterMapPhase(options = {}) {
   }
   syncSfxButtonUi();
   if (saveNow) saveProgress(false);
+}
+
+function resolveMapBgmMode() {
+  const ch = (typeof CampaignEngine !== 'undefined' && CampaignEngine.getActiveChapter) ? CampaignEngine.getActiveChapter() : null;
+  const order = ch ? (Number(ch.order) || 1) : 1;
+  return order >= 4 ? 'map_march' : 'map';
 }
 
 function resolveBattleBgmMode() {
@@ -10020,7 +10029,7 @@ function cancelDuelModal() {
   if (DOM.duelDialog && DOM.duelDialog.open) DOM.duelDialog.close();
   resetDuelState(false);
   if (state.gamePhase === 'battle') syncBattleBgmWithRage();
-  else RetroSFX.setBgmMode(state.gamePhase === 'map' ? 'map' : 'none');
+  else RetroSFX.setBgmMode(state.gamePhase === 'map' ? resolveMapBgmMode() : 'none');
   if (wasBattle) {
     updateCommandButtons();
     addLog('已取消一騎討，保留本場單挑次數。', 'sys');
@@ -10576,7 +10585,7 @@ async function settleAndCloseDuel() {
     if (DOM.duelDialog.open) DOM.duelDialog.close();
     resetDuelState(false);
     if (state.gamePhase === 'battle') syncBattleBgmWithRage();
-  else RetroSFX.setBgmMode(state.gamePhase === 'map' ? 'map' : 'none');
+  else RetroSFX.setBgmMode(state.gamePhase === 'map' ? resolveMapBgmMode() : 'none');
     refreshTitleSaveState();
     return;
   }

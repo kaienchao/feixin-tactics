@@ -155,7 +155,7 @@
       <div class="map-stage retro-box" id="map-stage">
         <canvas id="map-canvas" tabindex="0" aria-label="蛇甘平原探索地圖，可使用方向鍵、WASD 或點擊移動"></canvas>
         <div class="map-overlay-pills">
-          <span class="map-chip" id="map-objective-chip">目標：東北隘口・縛虎申</span>
+          <button type="button" class="map-chip is-nav-btn" id="map-objective-chip" title="點擊一鍵自動尋路前往下一個關卡目標">目標：東北隘口・縛虎申</button>
           <div class="map-overlay-right">
             <span class="map-chip is-safe" id="map-encounter-chip">安全區</span>
             <button type="button" class="map-chip map-enc-mode-btn" id="btn-map-enc-mode" title="點擊切換野地遇敵策略：一般／引敵（刷等+30%軍功）／避敵（趕路免騷擾）">⚔ 一般</button>
@@ -191,7 +191,10 @@
           <div class="map-party-pips" id="map-party-pips"></div>
           <div class="map-hint-row">
             <span class="map-hint-text" id="map-hint-text">點擊地圖／WASD 行軍・尋找金寶箱</span>
-            <button type="button" class="map-camp-btn hidden" id="btn-map-camp-heal">營地休整</button>
+            <div class="map-hint-actions">
+              <button type="button" class="map-nav-btn" id="btn-map-autonav" title="一鍵自動行軍前往最近的寶箱或目標（再點或手動移動可取消）">🧭 導航</button>
+              <button type="button" class="map-camp-btn hidden" id="btn-map-camp-heal">營地休整</button>
+            </div>
           </div>
         </div>
         <div class="map-dpad" id="map-dpad" role="group" aria-label="方向鍵移動">

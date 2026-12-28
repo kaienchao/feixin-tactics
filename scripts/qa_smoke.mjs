@@ -179,10 +179,13 @@ if (!exists('index.html')) {
     ['data/i18n.js', /const MUSE2_COPY\s*=/, '4-lang MUSE2_COPY present'],
     ['voxel.js', /class ShinVoxelSprite\b/, 'ShinVoxelSprite renderer present'],
     ['audio.js', /const RetroSFX\s*=/, 'RetroSFX 4-bus audio engine present'],
+    ['audio.js', /map_march:\s*\{/, 'Ch.4-8 map_march exploration BGM present'],
     ['js/engine.js', /isChapterUnlocked/, 'Sequential unlock gate present'],
     ['js/engine.js', /calcOverlevelXpFactor/, 'Anti-overleveling XP decay present'],
     ['js/engine.js', /const AllyBondRelations\s*=/, 'AllyBondRelations system present'],
     ['js/world.js', /const MapExplorer\s*=/, 'MapExplorer present'],
+    ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
+    ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present']
   ];
   for (const [file, rx, desc] of domainChecks) {
