@@ -959,7 +959,7 @@ class ShinVoxelSprite {
     let sliceStart = performance.now();
     for (let pIdx = 0; pIdx < allPresets.length; pIdx += 1) {
       const preset = allPresets[pIdx];
-      const key = `${preset.id}:row:${targetPx}`;
+      const key = `${preset.id}:row:${targetPx}:${preset.facing || -1}`;
       let bucket = ShinVoxelSprite._frameCache.get(key);
       if (!bucket) {
         bucket = new Array(ShinVoxelSprite.CACHE_FRAMES);
@@ -1329,7 +1329,7 @@ class ShinVoxelSprite {
       const cycle = ShinVoxelSprite.CACHE_CYCLE_SEC;
       const phase = ((elapsed % cycle) + cycle) % cycle;
       const slot = Math.floor((phase / cycle) * ShinVoxelSprite.CACHE_FRAMES) % ShinVoxelSprite.CACHE_FRAMES;
-      const key = `${this.characterId}:row:${this.canvas.width}`;
+      const key = `${this.characterId}:row:${this.canvas.width}:${facing}`;
       let bucket = ShinVoxelSprite._frameCache.get(key);
       if (bucket && bucket[slot]) {
         outCtx.setTransform(1, 0, 0, 1, 0, 0);

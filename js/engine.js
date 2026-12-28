@@ -5535,7 +5535,8 @@ const BattleClashStage = (() => {
       basePreset = enemyRosterPresets[key] || allyRosterPresets[key] || enemyRosterPresets.bakukoshin;
     }
     if (!basePreset) basePreset = side === 'ally' ? allyRosterPresets.shin : enemyRosterPresets.bakukoshin;
-    const preset = { ...basePreset, facing: side === 'ally' ? -1 : 1 };
+    // 戰場左敵右我：左方敵軍需朝右 (-1)、右方我軍需朝左 (+1)，面對面交鋒
+    const preset = { ...basePreset, facing: side === 'ally' ? 1 : -1 };
     const sp = new ShinVoxelSprite(null, {
       characterId: preset.id,
       preset,
@@ -10772,7 +10773,8 @@ function buildUnitRowsOnce() {
     const ltPreset = !bossSig && unit.lieutenantPreset
       ? (enemyRosterPresets[unit.lieutenantPreset] || allyRosterPresets[unit.lieutenantPreset])
       : null;
-    const preset = bossSig ? getBossVoxelPreset(bossSig) : (ltPreset || enemyRosterPresets[unitId]);
+    const basePreset = bossSig ? getBossVoxelPreset(bossSig) : (ltPreset || enemyRosterPresets[unitId]);
+    const preset = basePreset ? { ...basePreset, facing: -1 } : null;
     if (preset) {
       const slot = row.querySelector(`[data-voxel-slot="${unitId}-row"]`);
       if (slot) {
@@ -10809,7 +10811,8 @@ function buildUnitRowsOnce() {
       toggleAllyLinePos(unitId);
     });
     DOM.allyList.appendChild(row);
-    const preset = allyRosterPresets[unit.id];
+    const basePreset = allyRosterPresets[unit.id];
+    const preset = basePreset ? { ...basePreset, facing: 1 } : null;
     if (preset) {
       const slot = row.querySelector(`[data-voxel-slot="${unit.id}-row"]`);
       if (slot) {
