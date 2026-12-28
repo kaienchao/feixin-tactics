@@ -10,6 +10,20 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0f19'/%3E%3Crect x='2' y='2' width='28' height='28' rx='3' fill='%23182a4d' stroke='%23ffd84d' stroke-width='2'/%3E%3Crect x='20' y='6' width='4' height='4' fill='%23ffd84d'/%3E%3Crect x='16' y='10' width='4' height='4' fill='%23f0f6ff'/%3E%3Crect x='12' y='14' width='4' height='4' fill='%23c7dcff'/%3E%3Crect x='7' y='19' width='5' height='5' fill='%23ff5454'/%3E%3C/svg%3E">
+  <meta name="description" content="16-bit 復古戰國戰棋 RPG《吞食戰國：飛信傳》— 全八章史詩戰役、即時體素交鋒、一閃見切格擋、雙人 3v3 熱座單挑、每日同題踢館賽與四語支援，手機電腦免安裝即開即玩！">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="吞食戰國：飛信傳">
+  <meta property="og:title" content="吞食戰國：飛信傳｜16-bit 戰國體素戰棋 RPG（免安裝即玩）">
+  <meta property="og:description" content="全八章戰國史詩＋即時體素對峙＋一閃見切格擋＋3v3 雙人單挑＋全球每日同題踢館賽！支援中／日／英／韓四語，手機直橫與電腦一開就玩。">
+  <meta property="og:url" content="https://kaienchao.github.io/feixin-tactics/">
+  <meta property="og:image" content="https://kaienchao.github.io/feixin-tactics/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="吞食戰國：飛信傳 16-bit 像素體素戰國戰棋對決封面">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="吞食戰國：飛信傳｜16-bit Warring States Tactical RPG">
+  <meta name="twitter:description" content="8-Chapter Campaign, Live Voxel Clashes, Active Strike/Parry QTE, 3v3 Hotseat Duels & Global Daily Seed PK — play instantly in browser!">
+  <meta name="twitter:image" content="https://kaienchao.github.io/feixin-tactics/og-banner.png">
   <title>吞食戰國：飛信傳</title>
   <style>
     /* =====================================================================
@@ -5696,6 +5710,196 @@
       filter: brightness(1.12);
     }
 
+    /* ======================== v26 (v3.0 第一彈)：即時體素交鋒舞台＋一閃/見切格擋 QTE＋踢館戰書 ======================== */
+    .battle-clash-wrap {
+      position: relative;
+      width: 82px;
+      height: 26px;
+      flex: 0 0 auto;
+      border: 1px solid rgba(255, 216, 77, 0.45);
+      background: linear-gradient(180deg, #0d162c 0%, #1b243c 62%, #2c241b 62%, #181411 100%);
+      overflow: hidden;
+      border-radius: 2px;
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.65);
+    }
+    #battle-clash-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    @media (orientation: landscape) {
+      .battlefield {
+        grid-template-columns: minmax(0, 1fr) clamp(78px, 12vw, 108px) minmax(0, 1fr);
+      }
+      .battle-center {
+        gap: 4px;
+        padding: 5px 4px;
+      }
+      .battle-clash-wrap {
+        width: 100%;
+        flex: 1 1 84px;
+        min-height: 76px;
+        max-height: 152px;
+        margin: auto 0;
+        height: auto;
+      }
+    }
+    @media (min-width: 1024px) and (orientation: landscape) {
+      .battlefield {
+        grid-template-columns: minmax(0, 1fr) clamp(142px, 12.6vw, 170px) minmax(0, 1fr);
+        gap: 6px;
+      }
+      .battle-clash-wrap {
+        min-height: 142px;
+        max-height: 228px;
+        margin: auto 0;
+        border-color: rgba(255, 216, 77, 0.58);
+      }
+    }
+    @media (max-width: 480px) and (orientation: portrait) {
+      .battle-center { gap: 4px; padding: 2px 5px; }
+      .battle-center .formation-effect { display: none; }
+      .battle-center .terrain-aura-pill { max-width: 108px; }
+      .battle-clash-wrap { width: 68px; height: 24px; }
+    }
+
+    /* 一閃連斬 / 見切格擋 即時判定疊層（不撐開版面、AUTO 自動跳過、支援點按/空白鍵） */
+    .qte-timing-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 64;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      background: rgba(5, 8, 16, 0.36);
+      pointer-events: auto;
+    }
+    .qte-card {
+      width: min(92vw, 310px);
+      padding: 10px 12px;
+      border: 2px solid var(--accent-gold);
+      background: linear-gradient(180deg, rgba(16, 24, 46, 0.96), rgba(9, 13, 24, 0.98));
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 216, 77, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      text-align: center;
+    }
+    .qte-card.is-parry {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72), 0 0 18px rgba(77, 227, 255, 0.3);
+    }
+    .qte-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--accent-gold);
+    }
+    .qte-card.is-parry .qte-head { color: var(--accent-cyan); }
+    .qte-sub {
+      font-size: 10.5px;
+      color: var(--text-dim);
+    }
+    .qte-track {
+      position: relative;
+      width: 100%;
+      height: 22px;
+      border: 1px solid rgba(240, 244, 255, 0.45);
+      background: #070b14;
+      overflow: hidden;
+    }
+    .qte-zone-good {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(77, 227, 255, 0.24);
+      border-left: 1px dashed rgba(77, 227, 255, 0.6);
+      border-right: 1px dashed rgba(77, 227, 255, 0.6);
+    }
+    .qte-zone-perfect {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, rgba(255, 216, 77, 0.35), rgba(255, 240, 145, 0.85), rgba(255, 216, 77, 0.35));
+      border-left: 2px solid #ffe885;
+      border-right: 2px solid #ffe885;
+    }
+    .qte-card.is-parry .qte-zone-perfect {
+      background: linear-gradient(90deg, rgba(77, 227, 255, 0.35), rgba(164, 247, 255, 0.9), rgba(77, 227, 255, 0.35));
+      border-color: #aef4ff;
+    }
+    .qte-cursor {
+      position: absolute;
+      top: -1px;
+      bottom: -1px;
+      width: 6px;
+      margin-left: -3px;
+      left: 0%;
+      background: #ffffff;
+      box-shadow: 0 0 10px #ffffff, 0 0 16px var(--accent-gold);
+    }
+    .qte-tap-btn {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 2px solid var(--accent-gold);
+      background: linear-gradient(180deg, #523b12, #2b1d08);
+      color: #fff4c2;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+    .qte-card.is-parry .qte-tap-btn {
+      border-color: var(--accent-cyan);
+      background: linear-gradient(180deg, #114357, #082330);
+      color: #dcf9ff;
+    }
+    .qte-result-pop {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      min-height: 18px;
+      color: var(--accent-gold);
+    }
+    .qte-result-pop.is-perfect { color: #ffe875; text-shadow: 0 0 10px rgba(255, 216, 77, 0.85); }
+    .qte-result-pop.is-parry-perfect { color: #7ef2ff; text-shadow: 0 0 10px rgba(77, 227, 255, 0.85); }
+    .qte-result-pop.is-good { color: #8ff5a5; }
+    .qte-result-pop.is-miss { color: var(--text-dim); }
+
+    /* 每日試煉好友踢館戰書橫幅 */
+    .daily-rival-banner {
+      padding: 7px 9px;
+      border: 1.5px solid #ff7070;
+      background: linear-gradient(135deg, rgba(112, 22, 30, 0.82), rgba(28, 16, 44, 0.92));
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+    }
+    .daily-rival-banner strong { color: #ffe17d; font-size: 12px; }
+    .result-rival-banner {
+      grid-column: 1 / -1;
+      padding: 6px 8px;
+      border: 1.5px solid var(--accent-gold);
+      background: linear-gradient(135deg, rgba(118, 74, 16, 0.82), rgba(24, 34, 62, 0.9));
+      color: #fff3c4;
+      font-size: 11.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .result-rival-banner.is-lose {
+      border-color: #ff8585;
+      background: linear-gradient(135deg, rgba(96, 24, 32, 0.82), rgba(24, 22, 42, 0.9));
+      color: #ffd7d7;
+    }
+
     /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
     @media (prefers-reduced-motion: reduce) {
       #app.is-screen-shake,
@@ -5949,6 +6153,9 @@
             </div>
           </div>
           <div class="terrain-aura-pill" id="center-terrain-aura" title="戰場地形光環效果">🏔 高地・攻+10%</div>
+          <div class="battle-clash-wrap" id="battle-clash-wrap">
+            <canvas id="battle-clash-canvas" aria-hidden="true"></canvas>
+          </div>
           <div class="center-fx-stage">
             <span class="center-fx-badge" id="center-fx-badge">斬！</span>
           </div>
@@ -6046,6 +6253,24 @@
         <div class="boss-ko-slash"></div>
         <div class="boss-ko-stamp" id="boss-ko-stamp">討取！</div>
         <div class="boss-ko-sub" id="boss-ko-sub"></div>
+      </div>
+
+      <!-- v26：回合「一閃連斬／見切格擋」即時判定疊層（AUTO 自動略過，支援點按/空白鍵） -->
+      <div id="qte-timing-overlay" class="qte-timing-overlay hidden" role="region" aria-label="即時一閃與見切格擋判定">
+        <div class="qte-card" id="qte-card">
+          <div class="qte-head">
+            <span id="qte-title">⚡ 一閃連斬判定</span>
+            <span id="qte-key-hint">SPACE / 點擊</span>
+          </div>
+          <div class="qte-sub" id="qte-sub">光標進入黃金區時立刻出刀！</div>
+          <div class="qte-track" id="qte-track">
+            <div class="qte-zone-good" id="qte-zone-good"></div>
+            <div class="qte-zone-perfect" id="qte-zone-perfect"></div>
+            <div class="qte-cursor" id="qte-cursor"></div>
+          </div>
+          <div class="qte-result-pop" id="qte-result-pop"></div>
+          <button type="button" class="qte-tap-btn" id="btn-qte-tap">⚡ 抓準時機點擊 / 空白鍵！</button>
+        </div>
       </div>
 
       <!-- 16-bit 武將必殺／奧義／雙人連攜 Cut-in 橫幅 -->
@@ -14434,6 +14659,7 @@
       oukiEnabled: true,
       encounterMode: 'normal', // 'normal' | 'lure' | 'avoid'
       voiceAnnounce: false,    // 提案 H：親子語音播報（Web Speech API，靜音與背景零觸發）
+      activeTiming: true,      // v26：回合「一閃連斬／見切格擋」即時判定（AUTO 自動略過）
       showFps: /[?&]debug=1\b/.test(window.location.search)
     };
 
@@ -14455,6 +14681,7 @@
           if (typeof p.mapTutorialDone === 'boolean') v2Prefs.mapTutorialDone = p.mapTutorialDone;
           if (typeof p.oukiEnabled === 'boolean') v2Prefs.oukiEnabled = p.oukiEnabled;
           if (typeof p.voiceAnnounce === 'boolean') v2Prefs.voiceAnnounce = p.voiceAnnounce;
+          if (typeof p.activeTiming === 'boolean') v2Prefs.activeTiming = p.activeTiming;
           if (MAP_CONFIG.encounterModes && MAP_CONFIG.encounterModes[p.encounterMode]) {
             v2Prefs.encounterMode = p.encounterMode;
           }
@@ -15874,6 +16101,18 @@
       bondFillBar: document.getElementById('bond-fill-bar'),
       battleCutinPortrait2: document.getElementById('battle-cutin-portrait-2'),
       battleVfxCanvas: document.getElementById('battle-vfx-canvas'),
+      battleClashWrap: document.getElementById('battle-clash-wrap'),
+      battleClashCanvas: document.getElementById('battle-clash-canvas'),
+      qteTimingOverlay: document.getElementById('qte-timing-overlay'),
+      qteCard: document.getElementById('qte-card'),
+      qteTitle: document.getElementById('qte-title'),
+      qteKeyHint: document.getElementById('qte-key-hint'),
+      qteSub: document.getElementById('qte-sub'),
+      qteZoneGood: document.getElementById('qte-zone-good'),
+      qteZonePerfect: document.getElementById('qte-zone-perfect'),
+      qteCursor: document.getElementById('qte-cursor'),
+      qteResultPop: document.getElementById('qte-result-pop'),
+      btnQteTap: document.getElementById('btn-qte-tap'),
       bossKoOverlay: document.getElementById('boss-ko-overlay'),
       bossKoStamp: document.getElementById('boss-ko-stamp'),
       bossKoSub: document.getElementById('boss-ko-sub'),
@@ -18264,6 +18503,8 @@
       BattleTutorial.hide();
       if (typeof BattleCutin !== 'undefined') BattleCutin.hide();
       if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.clear();
+      if (typeof ActiveTimingQTE !== 'undefined') ActiveTimingQTE.cancel();
+      if (typeof BattleClashStage !== 'undefined') BattleClashStage.stop();
       if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.restoreCampaignIfNeeded();
       if (typeof BossRushEngine !== 'undefined') BossRushEngine.restoreCampaignIfNeeded();
       if (typeof SquadChallengeArena !== 'undefined') SquadChallengeArena.restoreCampaignIfNeeded();
@@ -18779,6 +19020,8 @@
       if (typeof FCDialogue !== 'undefined') FCDialogue.close();
       if (typeof BattleCutin !== 'undefined') BattleCutin.hide();
       if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.clear();
+      if (typeof ActiveTimingQTE !== 'undefined') ActiveTimingQTE.cancel();
+      if (typeof BattleClashStage !== 'undefined') BattleClashStage.stop();
       if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.restoreCampaignIfNeeded();
       if (typeof BossRushEngine !== 'undefined') BossRushEngine.restoreCampaignIfNeeded();
       if (typeof SquadChallengeArena !== 'undefined') SquadChallengeArena.restoreCampaignIfNeeded();
@@ -19526,6 +19769,809 @@
     })();
     window[GAME_CONFIG.namespace].BattleVfxEngine = BattleVfxEngine;
 
+    /* =======================================================================
+       v26（v3.0 第一彈）：即時體素交鋒舞台 BattleClashStage（閒置自動停 rAF、背景零排程）
+       ======================================================================= */
+    const BattleClashStage = (() => {
+      let rafId = null;
+      let viewW = 160;
+      let viewH = 128;
+      let dpr = 1;
+      let roBound = false;
+      const spriteCache = new Map();
+      let standbyAllyId = 'shin';
+      let standbyEnemyKey = 'bakukoshin';
+      let activeAnim = null;
+      let playedCount = 0;
+
+      function resolveUnitSpriteKey(unit, side) {
+        if (!unit) return side === 'enemy' ? 'bakukoshin' : 'shin';
+        if (side === 'ally') {
+          return allyRosterPresets[unit.id] ? unit.id : 'shin';
+        }
+        const bossSig = resolveBossVisual(unit);
+        if (bossSig) return `boss:${bossSig.key || unit.bossKey || unit.id}`;
+        if (unit.lieutenantPreset && (enemyRosterPresets[unit.lieutenantPreset] || allyRosterPresets[unit.lieutenantPreset])) {
+          return `lt:${unit.lieutenantPreset}`;
+        }
+        if (enemyRosterPresets[unit.id]) return `en:${unit.id}`;
+        if (allyRosterPresets[unit.id]) return `al:${unit.id}`;
+        return 'en:bakukoshin';
+      }
+
+      function getOrCreateSprite(key, side) {
+        const cacheKey = `${side}:${key}`;
+        const existing = spriteCache.get(cacheKey);
+        if (existing && !existing.destroyed) return existing;
+
+        let basePreset = null;
+        if (side === 'ally') {
+          basePreset = allyRosterPresets[key] || allyRosterPresets.shin;
+        } else if (key.startsWith('boss:')) {
+          const bKey = key.slice(5);
+          basePreset = getBossVoxelPreset(BOSS_VISUAL_SIGNATURES[bKey] || bKey);
+        } else if (key.startsWith('lt:')) {
+          const ltId = key.slice(3);
+          basePreset = enemyRosterPresets[ltId] || allyRosterPresets[ltId];
+        } else if (key.startsWith('en:')) {
+          basePreset = enemyRosterPresets[key.slice(3)];
+        } else if (key.startsWith('al:')) {
+          basePreset = allyRosterPresets[key.slice(3)];
+        } else {
+          basePreset = enemyRosterPresets[key] || allyRosterPresets[key] || enemyRosterPresets.bakukoshin;
+        }
+        if (!basePreset) basePreset = side === 'ally' ? allyRosterPresets.shin : enemyRosterPresets.bakukoshin;
+        const preset = { ...basePreset, facing: side === 'ally' ? -1 : 1 };
+        const sp = new ShinVoxelSprite(null, {
+          characterId: preset.id,
+          preset,
+          size: 64,
+          autoSize: false,
+          variant: 'row',
+          supersample: 1.35,
+          maxScale: 2.0,
+          maxBackingPx: 96,
+          fpsLimit: 12
+        });
+        if (spriteCache.size > 24) {
+          const firstKey = spriteCache.keys().next().value;
+          const old = spriteCache.get(firstKey);
+          if (old && !old.destroyed) old.destroy();
+          spriteCache.delete(firstKey);
+        }
+        spriteCache.set(cacheKey, sp);
+        return sp;
+      }
+
+      function resizeCanvas() {
+        const cvs = DOM.battleClashCanvas;
+        const wrap = DOM.battleClashWrap;
+        if (!cvs || !wrap) return false;
+        const r = wrap.getBoundingClientRect();
+        if (r.width < 12 || r.height < 12) return false;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = Math.round(r.width);
+        viewH = Math.round(r.height);
+        const bw = Math.max(1, Math.round(viewW * dpr));
+        const bh = Math.max(1, Math.round(viewH * dpr));
+        if (cvs.width !== bw || cvs.height !== bh) {
+          cvs.width = bw;
+          cvs.height = bh;
+        }
+        return true;
+      }
+
+      function getBackdropPalette() {
+        const terr = String(state.currentBattleTerrain || '');
+        if (/洛陽|城|關|壁|垛/.test(terr)) {
+          return { skyTop: '#0d0c1f', skyBot: '#38202c', hill: '#1c1728', ground: '#2d2522', road: '#463932', kind: 'wall' };
+        }
+        if (/峽|谷|山/.test(terr)) {
+          return { skyTop: '#0b1826', skyBot: '#2d323e', hill: '#172330', ground: '#2a261f', road: '#443a2c', kind: 'canyon' };
+        }
+        if (/林|森/.test(terr)) {
+          return { skyTop: '#0a1c1c', skyBot: '#1d362d', hill: '#122820', ground: '#1c2b1c', road: '#393224', kind: 'forest' };
+        }
+        return { skyTop: '#0d152b', skyBot: '#462b2b', hill: '#192338', ground: '#262e1e', road: '#4a3a26', kind: 'hills' };
+      }
+
+      function drawBackdrop(ctx, w, h, progress) {
+        const pal = getBackdropPalette();
+        const horiz = Math.round(h * 0.62);
+        const sg = ctx.createLinearGradient(0, 0, 0, horiz);
+        sg.addColorStop(0, pal.skyTop);
+        sg.addColorStop(1, pal.skyBot);
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, w, horiz);
+
+        ctx.fillStyle = pal.hill;
+        if (pal.kind === 'wall') {
+          const wallTop = Math.max(4, horiz - Math.round(h * 0.22));
+          ctx.fillRect(0, wallTop + 5, w, horiz - wallTop - 5);
+          for (let cx = 2; cx < w; cx += 14) {
+            ctx.fillRect(cx, wallTop, 8, 6);
+          }
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(0, horiz);
+          ctx.lineTo(w * 0.22, horiz - h * 0.22);
+          ctx.lineTo(w * 0.45, horiz - h * 0.08);
+          ctx.lineTo(w * 0.72, horiz - h * 0.26);
+          ctx.lineTo(w, horiz - h * 0.06);
+          ctx.lineTo(w, horiz);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.fillStyle = pal.ground;
+        ctx.fillRect(0, horiz, w, h - horiz);
+        ctx.fillStyle = pal.road;
+        ctx.fillRect(0, horiz + Math.round((h - horiz) * 0.25), w, Math.max(6, Math.round((h - horiz) * 0.52)));
+
+        const wId = (typeof WeatherAndEvents !== 'undefined' && WeatherAndEvents.getWeather)
+          ? WeatherAndEvents.getWeather().id
+          : 'clear';
+        if (wId === 'rain') {
+          ctx.strokeStyle = 'rgba(130, 200, 255, 0.34)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 10; i += 1) {
+            const rx = ((i * 23 + progress * 90) % (w + 16)) - 8;
+            const ry = ((i * 17 + progress * 120) % h);
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 4, ry + 10);
+            ctx.stroke();
+          }
+        } else if (wId === 'fog') {
+          ctx.fillStyle = 'rgba(205, 222, 240, 0.14)';
+          ctx.fillRect(0, horiz - 8, w, 14);
+        } else if (wId === 'wind') {
+          ctx.fillStyle = 'rgba(255, 196, 98, 0.42)';
+          for (let i = 0; i < 6; i += 1) {
+            const ex = (w - ((i * 31 + progress * 130) % (w + 20)));
+            const ey = 8 + ((i * 19) % Math.max(12, h - 14));
+            ctx.fillRect(ex, ey, 3, 2);
+          }
+        }
+      }
+
+      function drawFrame(nowMs) {
+        if (!DOM.battleClashCanvas || state.gamePhase !== 'battle') return;
+        if (!resizeCanvas()) return;
+        const ctx = DOM.battleClashCanvas.getContext('2d');
+        if (!ctx) return;
+
+        const w = viewW;
+        const h = viewH;
+        const compact = h < 42;
+        const reduced = prefersReducedMotion();
+        const anim = activeAnim;
+        let p = 0;
+        if (anim) {
+          p = clamp((nowMs - anim.startMs) / Math.max(120, anim.durMs), 0, 1);
+        }
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+
+        drawBackdrop(ctx, w, h, p);
+
+        const allyId = (anim && anim.allyId) || standbyAllyId;
+        const enemyKey = (anim && anim.enemyKey) || standbyEnemyKey;
+        const allySp = getOrCreateSprite(allyId, 'ally');
+        const enemySp = getOrCreateSprite(enemyKey, 'enemy');
+
+        const spriteSize = compact
+          ? clamp(Math.round(h * 0.92), 20, 28)
+          : clamp(Math.round(Math.min(w * 0.44, h * 0.56)), 32, 70);
+        const baseY = compact ? Math.round(h * 0.92) : Math.round(h * 0.84);
+        let ex = Math.round(w * 0.25);
+        let ey = baseY;
+        let ax = Math.round(w * 0.75);
+        let ay = baseY;
+        let enemyFlash = false;
+        let allyFlash = false;
+
+        if (anim && !reduced) {
+          if (anim.type === 'ally_attack') {
+            if (p < 0.35) {
+              const k = p / 0.35;
+              ax = Math.round(w * (0.75 - 0.36 * k));
+              ay = baseY - Math.round(Math.sin(k * Math.PI) * (compact ? 4 : 12));
+            } else if (p < 0.62) {
+              ax = Math.round(w * 0.39);
+              const recoil = Math.sin(((p - 0.35) / 0.27) * Math.PI);
+              ex = Math.round(w * 0.25 - recoil * (compact ? 6 : 14));
+              enemyFlash = (p < 0.52);
+            } else {
+              const k = (p - 0.62) / 0.38;
+              ax = Math.round(w * (0.39 + 0.36 * k));
+            }
+          } else if (anim.type === 'enemy_attack') {
+            if (p < 0.36) {
+              const k = p / 0.36;
+              ex = Math.round(w * (0.25 + 0.36 * k));
+              ey = baseY - Math.round(Math.sin(k * Math.PI) * (compact ? 3 : 10));
+            } else if (p < 0.68) {
+              const sub = (p - 0.36) / 0.32;
+              if (anim.parryResult === 'perfect') {
+                ex = Math.round(w * (0.61 - 0.44 * sub));
+                ax = Math.round(w * 0.72);
+                enemyFlash = sub < 0.55;
+              } else {
+                ex = Math.round(w * 0.61);
+                const recoil = Math.sin(sub * Math.PI);
+                ax = Math.round(w * 0.75 + recoil * (compact ? 5 : 12));
+                allyFlash = sub < 0.55;
+              }
+            } else {
+              const k = (p - 0.68) / 0.32;
+              ex = Math.round(w * (anim.parryResult === 'perfect' ? (0.17 + 0.08 * k) : (0.61 - 0.36 * k)));
+            }
+          } else if (anim.type === 'fire') {
+            if (p > 0.25 && p < 0.82) {
+              ex = Math.round(w * 0.25 + Math.sin(p * 42) * 3);
+              enemyFlash = Math.floor(p * 16) % 2 === 0;
+            }
+          } else if (anim.type === 'awaken' || anim.type === 'dual_bond') {
+            if (p < 0.45) {
+              const k = p / 0.45;
+              ax = Math.round(w * (0.75 - 0.38 * k));
+              ay = baseY - Math.round(Math.sin(k * Math.PI) * (compact ? 4 : 14));
+            } else if (p < 0.78) {
+              ax = Math.round(w * 0.37);
+              ex = Math.round(w * 0.25 - Math.sin(((p - 0.45) / 0.33) * Math.PI) * (compact ? 7 : 16));
+              enemyFlash = p < 0.68;
+            } else {
+              const k = (p - 0.78) / 0.22;
+              ax = Math.round(w * (0.37 + 0.38 * k));
+            }
+          }
+        }
+
+        if (anim && (anim.type === 'dual_bond' || anim.type === 'awaken') && p > 0.12 && p < 0.85) {
+          ctx.fillStyle = anim.type === 'dual_bond' ? 'rgba(255, 216, 77, 0.20)' : 'rgba(77, 227, 255, 0.18)';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = anim.type === 'dual_bond' ? 'rgba(255, 232, 128, 0.65)' : 'rgba(130, 240, 255, 0.6)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 6; i += 1) {
+            const sy = 6 + ((i * 21) % Math.max(14, h - 10));
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.lineTo(w, sy - 4);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(ex, baseY, spriteSize * 0.34, Math.max(2, spriteSize * 0.1), 0, 0, Math.PI * 2);
+        ctx.ellipse(ax, baseY, spriteSize * 0.34, Math.max(2, spriteSize * 0.1), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (enemySp && enemySp.canvas) {
+          ctx.save();
+          if (enemyFlash) ctx.filter = 'brightness(2.2)';
+          ctx.drawImage(enemySp.canvas, Math.round(ex - spriteSize * 0.5), Math.round(ey - spriteSize * 0.94), spriteSize, spriteSize);
+          ctx.restore();
+        }
+        if (anim && anim.type === 'dual_bond' && anim.ally2Id) {
+          const ally2Sp = getOrCreateSprite(anim.ally2Id, 'ally');
+          if (ally2Sp && ally2Sp.canvas) {
+            const a2x = Math.min(w - spriteSize * 0.35, ax + Math.round(spriteSize * 0.46));
+            ctx.drawImage(ally2Sp.canvas, Math.round(a2x - spriteSize * 0.5), Math.round(ay - spriteSize * 0.92), Math.round(spriteSize * 0.92), Math.round(spriteSize * 0.92));
+          }
+        }
+        if (allySp && allySp.canvas) {
+          ctx.save();
+          if (allyFlash) ctx.filter = 'brightness(2.2)';
+          ctx.drawImage(allySp.canvas, Math.round(ax - spriteSize * 0.5), Math.round(ay - spriteSize * 0.94), spriteSize, spriteSize);
+          ctx.restore();
+        }
+
+        if (anim && p >= 0.30 && p <= 0.85) {
+          const ep = (p - 0.30) / 0.55;
+          if (anim.type === 'ally_attack' || anim.type === 'dual_bond') {
+            ctx.save();
+            ctx.strokeStyle = anim.isPerfect ? '#7ef6ff' : (anim.isCrit || anim.type === 'dual_bond' ? '#ffe066' : '#ffffff');
+            ctx.lineWidth = anim.isPerfect ? 4 : (anim.isCrit ? 3.2 : 2.2);
+            ctx.beginPath();
+            ctx.arc(ex + spriteSize * 0.15, ey - spriteSize * 0.48, spriteSize * (0.35 + ep * 0.25), -1.1, 1.3);
+            ctx.stroke();
+            if (anim.isPerfect || anim.type === 'dual_bond') {
+              ctx.strokeStyle = '#ffd84d';
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(ex - spriteSize * 0.35, ey - spriteSize * 0.8);
+              ctx.lineTo(ex + spriteSize * 0.42, ey - spriteSize * 0.15);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (anim.type === 'enemy_attack') {
+            if (anim.parryResult === 'perfect' || anim.parryResult === 'good') {
+              ctx.save();
+              ctx.strokeStyle = anim.parryResult === 'perfect' ? '#68f2ff' : '#8ff5a5';
+              ctx.lineWidth = anim.parryResult === 'perfect' ? 3.5 : 2.2;
+              ctx.beginPath();
+              ctx.arc(ax - spriteSize * 0.26, ay - spriteSize * 0.45, spriteSize * (0.28 + ep * 0.42), Math.PI * 0.65, Math.PI * 1.35);
+              ctx.stroke();
+              if (anim.parryResult === 'perfect') {
+                ctx.fillStyle = '#ffe875';
+                for (let s = 0; s < 6; s += 1) {
+                  const ang = (s / 6) * Math.PI * 2 + ep * 2;
+                  const dist = 8 + ep * 24;
+                  ctx.fillRect(ax - spriteSize * 0.28 + Math.cos(ang) * dist, ay - spriteSize * 0.45 + Math.sin(ang) * dist, 3, 3);
+                }
+              }
+              ctx.restore();
+            } else {
+              ctx.save();
+              ctx.strokeStyle = anim.isHeavy ? '#ff4757' : '#ff9f43';
+              ctx.lineWidth = anim.isHeavy ? 3.8 : 2.2;
+              ctx.beginPath();
+              ctx.arc(ax - spriteSize * 0.1, ay - spriteSize * 0.48, spriteSize * 0.38, Math.PI * 0.75, Math.PI * 1.45);
+              ctx.stroke();
+              ctx.restore();
+            }
+          } else if (anim.type === 'fire') {
+            for (let i = 0; i < 5; i += 1) {
+              const fx = ex - spriteSize * 0.45 + i * (spriteSize * 0.22);
+              const fh = (spriteSize * 0.55 + Math.sin(ep * 12 + i) * 8) * (1 - ep * 0.35);
+              ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 108, 36, 0.85)' : 'rgba(255, 214, 72, 0.9)';
+              ctx.fillRect(fx, baseY - fh, Math.max(4, spriteSize * 0.16), fh);
+            }
+          } else if (anim.type === 'awaken') {
+            ctx.save();
+            if (anim.branchId === 'tactician') {
+              ctx.strokeStyle = '#54f078';
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.arc(w * 0.5, h * 0.52, spriteSize * (0.3 + ep * 0.7), 0, Math.PI * 2);
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = 'rgba(255, 232, 112, 0.88)';
+              ctx.fillRect(ex - 5, 0, 10, baseY);
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(ex - 2, 0, 4, baseY);
+            }
+            ctx.restore();
+          }
+        } else if (anim && anim.type === 'guard') {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(77, 227, 255, 0.82)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(ax, ay - spriteSize * 0.46, spriteSize * 0.48, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (!compact) {
+          ctx.fillStyle = 'rgba(255, 216, 77, 0.78)';
+          ctx.font = 'bold 9px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('VS', w * 0.5, Math.max(12, Math.round(h * 0.22)));
+        }
+
+        ctx.restore();
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function tick(nowMs) {
+        rafId = null;
+        if (document.hidden || state.gamePhase !== 'battle') {
+          activeAnim = null;
+          return;
+        }
+        drawFrame(nowMs);
+        if (activeAnim && (nowMs - activeAnim.startMs) < activeAnim.durMs) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          activeAnim = null;
+          drawFrame(nowMs);
+        }
+      }
+
+      function startAnim(payload) {
+        if (state.gamePhase !== 'battle' || document.hidden) return;
+        playedCount += 1;
+        activeAnim = {
+          startMs: performance.now(),
+          durMs: prefersReducedMotion() ? 220 : (v2Prefs.battleSpeed === 2 ? 400 : 580),
+          ...payload
+        };
+        if (rafId === null) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function syncStandby() {
+        if (state.gamePhase !== 'battle') {
+          stopLoop();
+          activeAnim = null;
+          return;
+        }
+        const activeAlly = (typeof getActiveAlly === 'function' ? getActiveAlly() : null) || getLiving(state.allies)[0] || state.allies[0];
+        const lockedEnemy = (typeof getLockedEnemy === 'function' ? getLockedEnemy() : null) || getLiving(state.enemies)[0] || state.enemies[0];
+        standbyAllyId = resolveUnitSpriteKey(activeAlly, 'ally');
+        standbyEnemyKey = resolveUnitSpriteKey(lockedEnemy, 'enemy');
+        if (!roBound && typeof ResizeObserver !== 'undefined' && DOM.battleClashWrap) {
+          roBound = true;
+          const ro = new ResizeObserver(() => {
+            if (state.gamePhase === 'battle' && !activeAnim) drawFrame(performance.now());
+          });
+          ro.observe(DOM.battleClashWrap);
+        }
+        if (!activeAnim && !document.hidden) {
+          drawFrame(performance.now());
+        }
+      }
+
+      function playAllyAttack(ally, enemy, opts = {}) {
+        startAnim({
+          type: 'ally_attack',
+          allyId: resolveUnitSpriteKey(ally, 'ally'),
+          enemyKey: resolveUnitSpriteKey(enemy, 'enemy'),
+          isCrit: Boolean(opts.isCrit),
+          isPerfect: Boolean(opts.isPerfect)
+        });
+      }
+
+      function playEnemyAttack(enemy, ally, opts = {}) {
+        startAnim({
+          type: 'enemy_attack',
+          allyId: resolveUnitSpriteKey(ally, 'ally'),
+          enemyKey: resolveUnitSpriteKey(enemy, 'enemy'),
+          isHeavy: Boolean(opts.isHeavy),
+          parryResult: opts.parryResult || 'miss'
+        });
+      }
+
+      function playFire(enemy) {
+        const ally = (typeof getActiveAlly === 'function' ? getActiveAlly() : null) || getLiving(state.allies)[0];
+        startAnim({
+          type: 'fire',
+          allyId: resolveUnitSpriteKey(ally, 'ally'),
+          enemyKey: resolveUnitSpriteKey(enemy, 'enemy')
+        });
+      }
+
+      function playAwaken(branchId, ally, enemy) {
+        startAnim({
+          type: 'awaken',
+          branchId: branchId || 'vanguard',
+          allyId: resolveUnitSpriteKey(ally, 'ally'),
+          enemyKey: resolveUnitSpriteKey(enemy, 'enemy'),
+          durMs: prefersReducedMotion() ? 240 : (v2Prefs.battleSpeed === 2 ? 480 : 680)
+        });
+      }
+
+      function playDualBond(ally1, ally2, enemy) {
+        startAnim({
+          type: 'dual_bond',
+          allyId: resolveUnitSpriteKey(ally1, 'ally'),
+          ally2Id: resolveUnitSpriteKey(ally2, 'ally'),
+          enemyKey: resolveUnitSpriteKey(enemy, 'enemy'),
+          durMs: prefersReducedMotion() ? 260 : (v2Prefs.battleSpeed === 2 ? 520 : 720)
+        });
+      }
+
+      function playGuard(ally) {
+        const enemy = (typeof getLockedEnemy === 'function' ? getLockedEnemy() : null) || getLiving(state.enemies)[0];
+        startAnim({
+          type: 'guard',
+          allyId: resolveUnitSpriteKey(ally, 'ally'),
+          enemyKey: resolveUnitSpriteKey(enemy, 'enemy'),
+          durMs: 420
+        });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopLoop();
+          activeAnim = null;
+        } else if (state.gamePhase === 'battle') {
+          syncStandby();
+        }
+      });
+
+      return {
+        syncStandby,
+        playAllyAttack,
+        playEnemyAttack,
+        playFire,
+        playAwaken,
+        playDualBond,
+        playGuard,
+        stop: () => { stopLoop(); activeAnim = null; },
+        getState: () => ({
+          standbyAllyId,
+          standbyEnemyKey,
+          animating: Boolean(activeAnim),
+          playedCount,
+          viewW,
+          viewH
+        })
+      };
+    })();
+    window[GAME_CONFIG.namespace].BattleClashStage = BattleClashStage;
+
+    /* =======================================================================
+       v26（v3.0 第一彈）：回合「一閃連斬／見切格擋」即時判定 ActiveTimingQTE
+       ======================================================================= */
+    const ActiveTimingQTE = (() => {
+      const SWEET_SPOT = 0.72;
+      let activeRun = null;
+      let rafId = null;
+      let closeTimer = null;
+      let perfectCount = 0;
+      let parryPerfectCount = 0;
+
+      const COPY = {
+        zh: {
+          strikeTitle: '⚡ 一閃連斬判定',
+          strikeSub: '光標進入黃金區時立刻出刀（+25% 傷・破盾+1）！',
+          strikeBtn: '⚡ 抓準時機點擊 / 空白鍵！',
+          parryTitle: '🛡 見切格擋判定',
+          parrySub: '敵將襲來！光標進入青金區立刻見切（-45% 傷＋反震）！',
+          parryBtn: '🛡 立刻見切格擋 / 空白鍵！',
+          keyHint: 'SPACE / 點擊',
+          strikePerfect: '⚡ 完美一閃！+25% 傷・破盾+1・軍氣+10%',
+          strikeGood: '✓ 連斬命中！+10% 傷害',
+          strikeMiss: '普通出刀',
+          parryPerfect: '🛡 見切格擋！-45% 傷・反震敵將・軍氣+12%',
+          parryGood: '✓ 順利格擋！-20% 傷害',
+          parryMiss: '直接承受'
+        },
+        ja: {
+          strikeTitle: '⚡ 一閃連斬タイミング',
+          strikeSub: '黄金ゾーンでタップ／Space（威力+25%・破盾+1）！',
+          strikeBtn: '⚡ 狙ってタップ / SPACE！',
+          parryTitle: '🛡 見切りガード判定',
+          parrySub: '敵の攻撃！青金ゾーンで弾き返せ（被弾-45%＋反撃）！',
+          parryBtn: '🛡 今だ！見切り / SPACE！',
+          keyHint: 'SPACE / タップ',
+          strikePerfect: '⚡ 完璧な一閃！+25%・破盾+1・軍気+10%',
+          strikeGood: '✓ 連斬ヒット！+10% 威力',
+          strikeMiss: '通常攻撃',
+          parryPerfect: '🛡 見切り成功！-45% 軽減・反撃・軍気+12%',
+          parryGood: '✓ ガード成功！-20% 軽減',
+          parryMiss: '直撃'
+        },
+        en: {
+          strikeTitle: '⚡ Instant Flash Timing',
+          strikeSub: 'Tap / Space in the gold zone (+25% DMG · +1 Break)!',
+          strikeBtn: '⚡ STRIKE NOW (Tap / SPACE)!',
+          parryTitle: '🛡 Perfect Parry Timing',
+          parrySub: 'Incoming strike! Hit the cyan zone (-45% DMG + Counter)!',
+          parryBtn: '🛡 PARRY NOW (Tap / SPACE)!',
+          keyHint: 'SPACE / TAP',
+          strikePerfect: '⚡ PERFECT FLASH! +25% DMG · +1 Break · +10% Bond',
+          strikeGood: '✓ GOOD STRIKE! +10% DMG',
+          strikeMiss: 'Normal Strike',
+          parryPerfect: '🛡 PERFECT PARRY! -45% DMG · Counter · +12% Bond',
+          parryGood: '✓ GUARDED! -20% DMG',
+          parryMiss: 'Direct Hit'
+        },
+        ko: {
+          strikeTitle: '⚡ 일섬 연참 타이밍',
+          strikeSub: '황금 구간에서 탭 / Space (피해 +25% · 방패파괴 +1)!',
+          strikeBtn: '⚡ 지금 일섬! (탭 / SPACE)',
+          parryTitle: '🛡 간파 패링 타이밍',
+          parrySub: '적장 공격! 청금 구간에서 간파하라 (피해 -45% + 반격)!',
+          parryBtn: '🛡 지금 간파! (탭 / SPACE)',
+          keyHint: 'SPACE / 탭',
+          strikePerfect: '⚡ 완벽한 일섬! +25% 피해 · 파방+1 · 군기+10%',
+          strikeGood: '✓ 연참 성공! +10% 피해',
+          strikeMiss: '일반 공격',
+          parryPerfect: '🛡 완벽 간파! -45% 피해 · 반격 · 군기+12%',
+          parryGood: '✓ 가드 성공! -20% 피해',
+          parryMiss: '직격'
+        }
+      };
+
+      function getCopy() {
+        const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+        return COPY[l] || COPY.zh;
+      }
+
+      function cleanupListeners() {
+        if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+        if (closeTimer !== null) { clearTimeout(closeTimer); closeTimer = null; }
+        window.removeEventListener('keydown', onKeyDown, true);
+      }
+
+      function hideOverlay() {
+        if (DOM.qteTimingOverlay) DOM.qteTimingOverlay.classList.add('hidden');
+      }
+
+      function finishRun(grade, silent = false) {
+        if (!activeRun || activeRun.settled) return;
+        const run = activeRun;
+        run.settled = true;
+        cleanupListeners();
+
+        const c = getCopy();
+        const isParry = run.kind === 'parry';
+        if (grade === 'perfect') {
+          if (isParry) parryPerfectCount += 1;
+          else perfectCount += 1;
+        }
+
+        if (!silent && DOM.qteResultPop && DOM.qteTimingOverlay && !DOM.qteTimingOverlay.classList.contains('hidden')) {
+          if (isParry) {
+            DOM.qteResultPop.textContent = grade === 'perfect' ? c.parryPerfect : grade === 'good' ? c.parryGood : c.parryMiss;
+            DOM.qteResultPop.className = `qte-result-pop ${grade === 'perfect' ? 'is-parry-perfect' : grade === 'good' ? 'is-good' : 'is-miss'}`;
+          } else {
+            DOM.qteResultPop.textContent = grade === 'perfect' ? c.strikePerfect : grade === 'good' ? c.strikeGood : c.strikeMiss;
+            DOM.qteResultPop.className = `qte-result-pop ${grade === 'perfect' ? 'is-perfect' : grade === 'good' ? 'is-good' : 'is-miss'}`;
+          }
+          if (grade === 'perfect') {
+            RetroSFX.playDuelStrike(isParry ? 'guard' : 'heavy', 'player');
+            triggerHaptic([18, 16, 26]);
+          } else if (grade === 'good') {
+            RetroSFX.target();
+            triggerHaptic(10);
+          }
+          closeTimer = setTimeout(() => {
+            closeTimer = null;
+            hideOverlay();
+            if (activeRun === run) activeRun = null;
+            run.resolve({ grade, progress: run.progress });
+          }, grade === 'miss' ? 90 : 210);
+        } else {
+          hideOverlay();
+          if (activeRun === run) activeRun = null;
+          run.resolve({ grade, progress: run.progress });
+        }
+      }
+
+      function evaluateCurrentTap() {
+        if (!activeRun || activeRun.settled) return;
+        const delta = Math.abs(activeRun.progress - SWEET_SPOT);
+        const grade = delta <= activeRun.perfectHalf
+          ? 'perfect'
+          : delta <= activeRun.goodHalf
+            ? 'good'
+            : 'miss';
+        finishRun(grade, false);
+      }
+
+      function onKeyDown(e) {
+        if (!activeRun || activeRun.settled) return;
+        if (e.code === 'Space' || e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          evaluateCurrentTap();
+        }
+      }
+
+      function cancel() {
+        if (activeRun && !activeRun.settled) {
+          finishRun('skip', true);
+        } else {
+          cleanupListeners();
+          hideOverlay();
+          activeRun = null;
+        }
+      }
+
+      function prompt({ kind = 'strike', actorName = '', targetName = '' } = {}) {
+        if (
+          !v2Prefs.activeTiming ||
+          v2Prefs.autoBattle ||
+          document.hidden ||
+          duelState.active ||
+          state.gamePhase !== 'battle' ||
+          !DOM.qteTimingOverlay
+        ) {
+          return Promise.resolve({ grade: 'skip', progress: 0 });
+        }
+
+        cancel();
+        const isParry = kind === 'parry';
+        const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
+        const perfectHalf = isKid ? 0.16 : 0.105;
+        const goodHalf = isKid ? 0.28 : 0.20;
+        const baseDur = isKid ? 880 : 740;
+        const durMs = v2Prefs.battleSpeed === 2 ? Math.round(baseDur * 0.82) : baseDur;
+        const c = getCopy();
+
+        if (DOM.qteCard) DOM.qteCard.classList.toggle('is-parry', isParry);
+        if (DOM.qteTitle) DOM.qteTitle.textContent = isParry ? c.parryTitle : c.strikeTitle;
+        if (DOM.qteKeyHint) DOM.qteKeyHint.textContent = c.keyHint;
+        if (DOM.qteSub) {
+          const vsTag = actorName && targetName ? `${actorName} → ${targetName}｜` : '';
+          DOM.qteSub.textContent = `${vsTag}${isParry ? c.parrySub : c.strikeSub}`;
+        }
+        if (DOM.btnQteTap) DOM.btnQteTap.textContent = isParry ? c.parryBtn : c.strikeBtn;
+        if (DOM.qteResultPop) {
+          DOM.qteResultPop.textContent = '';
+          DOM.qteResultPop.className = 'qte-result-pop';
+        }
+        if (DOM.qteZoneGood) {
+          DOM.qteZoneGood.style.left = `${Math.max(0, (SWEET_SPOT - goodHalf) * 100)}%`;
+          DOM.qteZoneGood.style.width = `${Math.min(100, goodHalf * 200)}%`;
+        }
+        if (DOM.qteZonePerfect) {
+          DOM.qteZonePerfect.style.left = `${Math.max(0, (SWEET_SPOT - perfectHalf) * 100)}%`;
+          DOM.qteZonePerfect.style.width = `${Math.min(100, perfectHalf * 200)}%`;
+        }
+        if (DOM.qteCursor) DOM.qteCursor.style.left = '0%';
+        DOM.qteTimingOverlay.classList.remove('hidden');
+
+        return new Promise((resolve) => {
+          const sessionId = state.sessionId;
+          const run = {
+            kind,
+            sessionId,
+            startMs: performance.now(),
+            durMs,
+            perfectHalf,
+            goodHalf,
+            progress: 0,
+            settled: false,
+            resolve
+          };
+          activeRun = run;
+          window.addEventListener('keydown', onKeyDown, true);
+
+          const step = (nowMs) => {
+            rafId = null;
+            if (!activeRun || activeRun !== run || run.settled) return;
+            if (document.hidden || state.sessionId !== sessionId || state.gamePhase !== 'battle' || duelState.active) {
+              finishRun('skip', true);
+              return;
+            }
+            const p = clamp((nowMs - run.startMs) / run.durMs, 0, 1);
+            run.progress = p;
+            if (DOM.qteCursor) DOM.qteCursor.style.left = `${(p * 100).toFixed(1)}%`;
+            if (p >= 1) {
+              finishRun('miss', false);
+            } else {
+              rafId = requestAnimationFrame(step);
+            }
+          };
+          rafId = requestAnimationFrame(step);
+        });
+      }
+
+      if (DOM.qteTimingOverlay) {
+        DOM.qteTimingOverlay.addEventListener('pointerdown', (e) => {
+          if (!activeRun || activeRun.settled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          evaluateCurrentTap();
+        });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) cancel();
+      });
+
+      return {
+        prompt,
+        cancel,
+        triggerNow: (forceGrade = null) => {
+          if (!activeRun || activeRun.settled) return false;
+          if (forceGrade && ['perfect', 'good', 'miss'].includes(forceGrade)) {
+            finishRun(forceGrade, false);
+          } else {
+            evaluateCurrentTap();
+          }
+          return true;
+        },
+        isActive: () => Boolean(activeRun && !activeRun.settled),
+        getStats: () => ({ enabled: Boolean(v2Prefs.activeTiming), perfectCount, parryPerfectCount })
+      };
+    })();
+    window[GAME_CONFIG.namespace].ActiveTimingQTE = ActiveTimingQTE;
+
     // 提案 K＋M：本戰 MVP 戰績統計、高光時刻快照＋四語 8 枚可配戴大將軍稱號印章（單場統計僅記憶體，稱號寫入 tstd_feixin_v1_meta）
     const BattleMvpAndTitles = (() => {
       function resetBattleStats() {
@@ -20088,6 +21134,9 @@
           sub: combo.desc,
           theme: combo.theme === 'fire' ? 'fire' : 'dual'
         });
+        if (typeof BattleClashStage !== 'undefined') {
+          BattleClashStage.playDualBond(p1Unit, p2Unit, locked);
+        }
         RetroSFX.playDuelHit(true);
         triggerScreenShake();
         triggerHaptic([32, 26, 48]);
@@ -20266,7 +21315,7 @@
       if (!attacker || attacker.hp <= 0 || !defender || defender.hp <= 0) return;
 
       const rules = GAME_CONFIG.combat;
-      const { damageMult = 1, isAllOut = false, isFollowUp = false, followUpTag = '', isHeavyCharge = false } = options;
+      const { damageMult = 1, isAllOut = false, isFollowUp = false, followUpTag = '', isHeavyCharge = false, qteGrade = 'skip', parryGrade = 'skip' } = options;
       const {
         damage: baseDamage,
         isCharge,
@@ -20280,13 +21329,19 @@
       const flank = (attacker.side === 'ally' && defender.side === 'enemy' && !isFollowUp)
         ? getFlankStatusForEnemy(defender.id, atkLine, isAllOut)
         : { isPincer: false, isChain: false, mult: 1, extraBreak: 0, moraleGain: 0, label: '' };
-      const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1)));
+      const qteStrikeMult = (attacker.side === 'ally' && defender.side === 'enemy')
+        ? (qteGrade === 'perfect' ? 1.25 : qteGrade === 'good' ? 1.10 : 1)
+        : 1;
+      const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1) * qteStrikeMult));
       let damage = rawDamage;
       let shielded = false;
       let allyGuarded = false;
+      let parryCounterDmg = 0;
       let appliedEnemy = null;
       const modNotes = [];
       if (isHeavyCharge) modNotes.push('💢蓄力斬×1.65');
+      if (qteGrade === 'perfect' && attacker.side === 'ally') modNotes.push('⚡完美一閃×1.25');
+      else if (qteGrade === 'good' && attacker.side === 'ally') modNotes.push('連斬×1.1');
       if (followUpTag) modNotes.push(followUpTag);
       if (isAllOut) modNotes.push('總攻×0.8');
       if (flank.label) modNotes.push(flank.label);
@@ -20304,18 +21359,22 @@
         const extraBreak = (promo && promo.extraBreak ? promo.extraBreak : 0)
           + (isCharge && dailyMod && dailyMod.extraBreak ? dailyMod.extraBreak : 0)
           + (rushMod.extraBreak || 0)
-          + (flank.extraBreak || 0);
+          + (flank.extraBreak || 0)
+          + (qteGrade === 'perfect' ? 1 : 0);
         const postBreakMult = (!defender.bossShieldActive && defender.isBossUnit && defender.bossShieldBrokenRound > 0 && dailyMod && dailyMod.postBreakMult)
           ? dailyMod.postBreakMult
           : 1;
         const dmgInput = postBreakMult > 1 ? Math.round(rawDamage * postBreakMult) : rawDamage;
         if (postBreakMult > 1) modNotes.push(`鐵壁破防×${postBreakMult}`);
-        appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: (isCharge ? 2 : 1) + extraBreak, isCrit: isCharge || flank.isPincer });
+        appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: (isCharge ? 2 : 1) + extraBreak, isCrit: isCharge || flank.isPincer || qteGrade === 'perfect' });
         damage = appliedEnemy.damage;
         shielded = appliedEnemy.shielded;
         if (attacker.side === 'ally') {
           BattleMvpAndTitles.recordDamage(attacker, damage, { shieldBroken: appliedEnemy.shieldBrokenNow, killed: defender.hp === 0 });
-          BondComboSystem.addGauge((isCharge || flank.isPincer) ? 18 : (isAllOut ? 7 : 12));
+          BondComboSystem.addGauge(((isCharge || flank.isPincer) ? 18 : (isAllOut ? 7 : 12)) + (qteGrade === 'perfect' ? 10 : 0));
+          if (qteGrade === 'perfect' && typeof BattleMvpAndTitles !== 'undefined') {
+            BattleMvpAndTitles.recordHighlight('⚡', `${attacker.name} 完美一閃 ${defender.name} (-${damage})`);
+          }
         }
         if (attacker.side === 'ally' && !isAllOut && !isFollowUp) {
           recordEnemyRoundHit(defender.id, atkLine, attacker.id);
@@ -20348,17 +21407,56 @@
           allyGuarded = true;
           modNotes.push('固守-55%');
         }
+        if (parryGrade === 'perfect') {
+          damage = Math.max(rules.minDamage, Math.round(damage * 0.55));
+          allyGuarded = true;
+          modNotes.push('🛡見切格擋-45%');
+          BondComboSystem.addGauge(12);
+          if (attacker.side === 'enemy' && attacker.hp > 0) {
+            const counterRaw = Math.max(24, Math.round((defender.str || 80) * 0.65));
+            const counterRes = applyDamageToEnemy(attacker, counterRaw, { breakTicks: 1, isCrit: true });
+            parryCounterDmg = counterRes.damage;
+            if (typeof BattleMvpAndTitles !== 'undefined') {
+              BattleMvpAndTitles.recordDamage(defender, parryCounterDmg, { shieldBroken: counterRes.shieldBrokenNow, killed: attacker.hp === 0 });
+              BattleMvpAndTitles.recordHighlight('🛡', `${defender.name} 見切反震 ${attacker.name} (-${parryCounterDmg})`);
+            }
+            spawnFloatingText(attacker.id, `🛡反震 -${parryCounterDmg}`, 'crit');
+            updateUnitRowDom(attacker);
+            if (attacker.hp === 0) {
+              handleBossFallCollapse(attacker);
+              ensureValidLockedTarget();
+            }
+          }
+        } else if (parryGrade === 'good') {
+          damage = Math.max(rules.minDamage, Math.round(damage * 0.80));
+          allyGuarded = true;
+          modNotes.push('格擋-20%');
+        }
         defender.hp = Math.max(0, defender.hp - damage);
         BattleMvpAndTitles.recordAllyTaken(damage, defender.hp === 0);
         BondComboSystem.addGauge(isHeavyCharge ? 14 : 8);
       }
 
+      if (typeof BattleClashStage !== 'undefined') {
+        if (attacker.side === 'ally' && defender.side === 'enemy') {
+          BattleClashStage.playAllyAttack(attacker, defender, {
+            isCrit: isCharge || flank.isPincer || qteGrade === 'perfect',
+            isPerfect: qteGrade === 'perfect'
+          });
+        } else if (attacker.side === 'enemy' && defender.side === 'ally') {
+          BattleClashStage.playEnemyAttack(attacker, defender, {
+            isHeavy: isHeavyCharge,
+            parryResult: parryGrade === 'perfect' ? 'perfect' : parryGrade === 'good' ? 'good' : 'miss'
+          });
+        }
+      }
+
       triggerUnitAnimation(attacker.id, attacker.side === 'ally' ? 'is-attacking-ally' : 'is-attacking-enemy', 260);
-      triggerUnitAnimation(defender.id, (isCharge || flank.isPincer || isHeavyCharge) ? 'is-crit-hit' : 'is-hit', (isCharge || flank.isPincer || isHeavyCharge) ? 440 : 360);
+      triggerUnitAnimation(defender.id, (isCharge || flank.isPincer || isHeavyCharge || qteGrade === 'perfect') ? 'is-crit-hit' : 'is-hit', (isCharge || flank.isPincer || isHeavyCharge || qteGrade === 'perfect') ? 440 : 360);
       if (typeof BattleVfxEngine !== 'undefined') {
         const vfxKind = (appliedEnemy && appliedEnemy.shieldBrokenNow)
           ? 'shield_break'
-          : ((isCharge || flank.isPincer || isHeavyCharge) ? 'crit' : 'slash');
+          : ((isCharge || flank.isPincer || isHeavyCharge || qteGrade === 'perfect') ? 'crit' : 'slash');
         BattleVfxEngine.burst(defender.id, vfxKind);
       }
       if (attacker.side === 'ally' && defender.side === 'enemy' && flank.isPincer && typeof BattleMvpAndTitles !== 'undefined') {
@@ -20370,27 +21468,40 @@
       if (defRowSprite && !defRowSprite.destroyed) defRowSprite.setAnimState('hit');
 
       const noteSuffix = modNotes.length > 0 ? `（${modNotes.join('・')}）` : '';
-      const floatPrefix = isHeavyCharge
-        ? '💢蓄力! '
-        : isBaguaDeflect ? '☯偏斜 ' : (flank.isPincer ? '⚡夾擊! ' : ((shielded || allyGuarded) ? '🛡' : (followUpTag ? '🐎' : '')));
-      if (isHeavyCharge) {
+      const floatPrefix = parryGrade === 'perfect'
+        ? '🛡見切! '
+        : qteGrade === 'perfect'
+          ? '⚡一閃! '
+          : isHeavyCharge
+            ? '💢蓄力! '
+            : isBaguaDeflect ? '☯偏斜 ' : (flank.isPincer ? '⚡夾擊! ' : ((shielded || allyGuarded) ? '🛡' : (followUpTag ? '🐎' : '')));
+      if (parryGrade === 'perfect' && attacker.side === 'enemy') {
+        RetroSFX.formation();
+        triggerScreenShake();
+        triggerHaptic([20, 18, 28]);
+        spawnFloatingText(defender.id, `${floatPrefix}-${damage}`, 'morale-up');
+        triggerCenterFx('🛡 見切反震！', 'crit');
+        addLog(`🛡【見切格擋】${defender.name} 精準看破 ${attacker.name} 攻勢！受擊減至 ${damage}${parryCounterDmg ? ` 並反震 ${parryCounterDmg} 傷` : ''}${noteSuffix}！`, 'crit');
+      } else if (isHeavyCharge) {
         RetroSFX.playDuelHit(true);
         triggerScreenShake();
         triggerHaptic([28, 22, 36]);
         spawnFloatingText(defender.id, `${floatPrefix}-${damage}`, 'crit');
         triggerCenterFx('💢 蓄力重斬！', 'crit');
         addLog(`💢【蓄力大招】${attacker.name} 釋放蓄力重斬擊中 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`, 'enemy');
-      } else if (isCharge || flank.isPincer) {
+      } else if (isCharge || flank.isPincer || qteGrade === 'perfect') {
         RetroSFX.crit();
         triggerScreenShake();
         triggerHaptic([24, 24, 34]);
         spawnFloatingText(defender.id, isCharge ? `${floatPrefix}突擊! -${damage}` : `${floatPrefix}-${damage}`, 'crit');
-        triggerCenterFx(flank.isPincer ? '側翼夾擊！' : (followUpTag ? '白馬突擊！' : '突擊！'), 'crit');
+        triggerCenterFx(qteGrade === 'perfect' ? '⚡ 完美一閃！' : (flank.isPincer ? '側翼夾擊！' : (followUpTag ? '白馬突擊！' : '突擊！')), 'crit');
         if (isCharge) adjustMorale(attacker, rules.moraleGainOnCharge);
         addLog(
-          flank.isPincer
-            ? `⚡【側翼夾擊】${attacker.name} 配合陣位前後合擊 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`
-            : `【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`,
+          qteGrade === 'perfect'
+            ? `⚡【完美一閃】${attacker.name} 抓準黃金瞬機劈向 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`
+            : flank.isPincer
+              ? `⚡【側翼夾擊】${attacker.name} 配合陣位前後合擊 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`
+              : `【突擊】${attacker.name} 士氣高昂猛衝 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`,
           'crit'
         );
       } else {
@@ -21000,7 +22111,11 @@
         const dailyBadgeHtml = isWin && lastRec
           ? `<div class="result-mode-pill" style="grid-column:1 / -1;">🏆 評級 ${lastRec.grade}｜${lastRec.gridEmoji.replace(/\n/g, ' ')}</div>`
           : `<div class="result-mode-pill" style="grid-column:1 / -1;">📅 公平標準賽（Lv.5 統編・不影響主線存檔）</div>`;
+        const rivalBannerHtml = (isWin && lastRec && lastRec.rivalVerdict && typeof DailyTrialEngine.formatRivalVerdictHtml === 'function')
+          ? DailyTrialEngine.formatRivalVerdictHtml(lastRec.rivalVerdict)
+          : '';
         DOM.resultStats.innerHTML = `
+          ${rivalBannerHtml}
           ${dailyBadgeHtml}
           ${mvpStripHtml}
           <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
@@ -21172,7 +22287,14 @@
       closeDrawer(false);
       updateCommandButtons();
 
-      await executeNormalAttack(ally, target);
+      let qteGrade = 'skip';
+      if (typeof ActiveTimingQTE !== 'undefined' && v2Prefs.activeTiming && !v2Prefs.autoBattle) {
+        const qteRes = await ActiveTimingQTE.prompt({ kind: 'strike', actorName: ally.name, targetName: target.name });
+        if (sessionId !== state.sessionId) return;
+        qteGrade = (qteRes && qteRes.grade) || 'skip';
+      }
+
+      await executeNormalAttack(ally, target, { qteGrade });
       await sleep(getBattleDelay(GAME_CONFIG.stage.actionDelayMs));
       await completeAllyAction(ally, sessionId);
     }
@@ -21191,6 +22313,7 @@
       ally.isGuarding = true;
       const mGain = adjustMorale(ally, 10);
       if (typeof BondComboSystem !== 'undefined') BondComboSystem.addGauge(14);
+      if (typeof BattleClashStage !== 'undefined') BattleClashStage.playGuard(ally);
       RetroSFX.formation();
       triggerUnitAnimation(ally.id, 'is-healed', 360);
       spawnFloatingText(ally.id, '🛡 固守', 'morale-up');
@@ -21313,6 +22436,9 @@
           triggerUnitAnimation(target.id, 'is-crit-hit', 440);
           if (typeof BattleVfxEngine !== 'undefined') {
             BattleVfxEngine.burst(target.id, applied.shieldBrokenNow ? 'shield_break' : 'fire');
+          }
+          if (typeof BattleClashStage !== 'undefined') {
+            BattleClashStage.playFire(target);
           }
           const fireRowSprite = enemyRowSprites.get(target.id);
           if (fireRowSprite && !fireRowSprite.destroyed) fireRowSprite.setAnimState('hit');
@@ -21547,6 +22673,9 @@
           if (typeof BattleVfxEngine !== 'undefined') {
             BattleVfxEngine.burst(target.id, applied.shieldBrokenNow ? 'shield_break' : 'bond');
           }
+          if (typeof BattleClashStage !== 'undefined') {
+            BattleClashStage.playAwaken('vanguard', ally, target);
+          }
           const eSp = enemyRowSprites.get(target.id);
           if (eSp && !eSp.destroyed) eSp.setAnimState('hit');
           spawnFloatingText(target.id, `⚡覺醒 -${dmg}`, 'crit');
@@ -21582,6 +22711,9 @@
 
         RetroSFX.formation();
         RetroSFX.fire();
+        if (typeof BattleClashStage !== 'undefined') {
+          BattleClashStage.playAwaken('tactician', ally, ensureValidLockedTarget() || getLiving(state.enemies)[0]);
+        }
         triggerScreenShake();
         triggerHaptic([24, 24, 38]);
         triggerCenterFx(skill.locName, 'fire');
@@ -21739,7 +22871,9 @@
       addLog(`— ${enemyPhaseFaction}反擊開始 —`, 'enemy');
       await sleep(getBattleDelay(240));
 
-      for (const enemy of livingEnemies) {
+      let parryPromptedThisRound = false;
+      for (let eIdx = 0; eIdx < livingEnemies.length; eIdx += 1) {
+        const enemy = livingEnemies[eIdx];
         if (sessionId !== state.sessionId) return;
         const livingAllies = getLiving(state.allies);
         if (livingAllies.length === 0) break;
@@ -21780,10 +22914,25 @@
 
         if (target) {
           focusHitsThisRound.set(target.id, (focusHitsThisRound.get(target.id) || 0) + 1);
-          if (intent && intent.type === 'heavy_charge') {
-            await executeNormalAttack(enemy, target, { damageMult: 1.65, isHeavyCharge: true });
+          const isHeavyNow = Boolean(intent && intent.type === 'heavy_charge');
+          let parryGrade = 'skip';
+          const shouldOfferParry = Boolean(
+            !parryPromptedThisRound &&
+            !v2Prefs.autoBattle &&
+            v2Prefs.activeTiming &&
+            typeof ActiveTimingQTE !== 'undefined' &&
+            (isHeavyNow || enemy.isBossUnit || enemy.isGeneral || eIdx === 0)
+          );
+          if (shouldOfferParry) {
+            parryPromptedThisRound = true;
+            const pRes = await ActiveTimingQTE.prompt({ kind: 'parry', actorName: enemy.name, targetName: target.name });
+            if (sessionId !== state.sessionId) return;
+            parryGrade = (pRes && pRes.grade) || 'skip';
+          }
+          if (isHeavyNow) {
+            await executeNormalAttack(enemy, target, { damageMult: 1.65, isHeavyCharge: true, parryGrade });
           } else {
-            await executeNormalAttack(enemy, target);
+            await executeNormalAttack(enemy, target, { parryGrade });
           }
           if (checkBattleOutcome()) return;
         } else {
@@ -24048,6 +25197,7 @@
       updateHeaderAndHints();
       updateCommandButtons();
       renderLogs();
+      if (typeof BattleClashStage !== 'undefined') BattleClashStage.syncStandby();
     }
 
     /* =======================================================================
@@ -27769,6 +28919,13 @@
             </div>
           </div>
           <div class="setting-row">
+            <div><div class="setting-label">⚡ 一閃／見切即時判定</div><div class="setting-sub">手動普攻觸發黃金一閃（+25%・破盾+1）、敵將重擊觸發見切反震（AUTO 自動跳過）</div></div>
+            <div class="seg-group" data-pref="activeTiming">
+              <button type="button" class="seg-btn ${v2Prefs.activeTiming !== false ? 'is-active' : ''}" data-val="true">開</button>
+              <button type="button" class="seg-btn ${v2Prefs.activeTiming === false ? 'is-active' : ''}" data-val="false">關</button>
+            </div>
+          </div>
+          <div class="setting-row">
             <div><div class="setting-label">標語／戰報語系</div><div class="setting-sub">即時切換中／日／英／韓標語與分享戰報</div></div>
             <div class="seg-group" data-pref="lang">
               <button type="button" class="seg-btn ${v2Prefs.lang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
@@ -27838,6 +28995,9 @@
             }
             if (key === 'voiceAnnounce' && !v2Prefs.voiceAnnounce && typeof VoiceAnnouncer !== 'undefined') {
               VoiceAnnouncer.cancel();
+            }
+            if (key === 'activeTiming' && !v2Prefs.activeTiming && typeof ActiveTimingQTE !== 'undefined') {
+              ActiveTimingQTE.cancel();
             }
             saveV2Prefs();
             applyV2VisualPrefs();
@@ -30175,6 +31335,39 @@
       let dialogSprite = null;
       let lastRun = null;
       let campaignBackup = null;
+      let activeRival = null;
+
+      function escapeRivalHtml(raw) {
+        return String(raw || '').replace(/[&<>"']/g, (ch) => (
+          ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '"' ? '&quot;' : '&#39;'
+        ));
+      }
+
+      function sanitizeRivalName(raw) {
+        const cleaned = String(raw || '').replace(/[\r\n\t<>~"'&]/g, '').trim();
+        return cleaned ? cleaned.slice(0, 16) : '飛信戰友';
+      }
+
+      function parseRivalToken(raw, dateKeyHint = null) {
+        if (typeof raw !== 'string' || !raw.trim()) return null;
+        const parts = raw.trim().split('~');
+        if (parts.length < 3) return null;
+        const name = sanitizeRivalName(parts[0]);
+        const rounds = clamp(Math.floor(Number(parts[1]) || 0), 1, 30);
+        const gradeRaw = String(parts[2] || '').trim().toUpperCase();
+        const grade = GRADE_ORDER[gradeRaw] ? gradeRaw : 'B';
+        const totalAllies = clamp(Math.floor(Number(parts[4]) || 5), 1, 6);
+        const survivors = clamp(Math.floor(Number(parts[3]) || totalAllies), 1, totalAllies);
+        if (!Number.isFinite(Number(parts[1])) || Number(parts[1]) < 1) return null;
+        return {
+          name,
+          rounds,
+          grade,
+          survivors,
+          totalAllies,
+          dateKey: dateKeyHint ? normalizeDateKey(dateKeyHint) : null
+        };
+      }
 
       function getTodayKey() {
         const d = new Date();
@@ -30198,6 +31391,135 @@
           if (raw && /^\d{8}$/.test(raw.trim())) return raw.trim();
         } catch (_) {}
         return null;
+      }
+
+      function getUrlRival() {
+        try {
+          const sp = new URLSearchParams(window.location.search);
+          const raw = sp.get('rival');
+          if (!raw) return null;
+          const dateKeyHint = getUrlDailyKey() || getTodayKey();
+          return parseRivalToken(raw, dateKeyHint);
+        } catch (_) {}
+        return null;
+      }
+
+      function setActiveRival(rivalObj, dateKeyHint = null) {
+        if (!rivalObj) {
+          activeRival = null;
+          return null;
+        }
+        if (typeof rivalObj === 'string') {
+          activeRival = parseRivalToken(rivalObj, dateKeyHint);
+        } else if (typeof rivalObj === 'object' && rivalObj.rounds) {
+          const totalAllies = clamp(Math.floor(Number(rivalObj.totalAllies) || 5), 1, 6);
+          activeRival = {
+            name: sanitizeRivalName(rivalObj.name),
+            rounds: clamp(Math.floor(Number(rivalObj.rounds) || 4), 1, 30),
+            grade: GRADE_ORDER[rivalObj.grade] ? rivalObj.grade : 'B',
+            survivors: clamp(Math.floor(Number(rivalObj.survivors) || totalAllies), 1, totalAllies),
+            totalAllies,
+            dateKey: dateKeyHint ? normalizeDateKey(dateKeyHint) : (rivalObj.dateKey ? normalizeDateKey(rivalObj.dateKey) : null)
+          };
+        }
+        return activeRival;
+      }
+
+      function getRivalForDate(dateKey) {
+        if (!activeRival) return null;
+        if (activeRival.dateKey && activeRival.dateKey !== normalizeDateKey(dateKey)) return null;
+        return activeRival;
+      }
+
+      function compareAgainstRival(run, rival) {
+        if (!run || !rival) return null;
+        const myG = GRADE_ORDER[run.grade] || 0;
+        const rvG = GRADE_ORDER[rival.grade] || 0;
+        let beat = false;
+        let tied = false;
+        if (myG !== rvG) {
+          beat = myG > rvG;
+        } else if (run.rounds !== rival.rounds) {
+          beat = run.rounds < rival.rounds;
+        } else if (run.survivors !== rival.survivors) {
+          beat = run.survivors > rival.survivors;
+        } else {
+          tied = true;
+        }
+        return { rival: { ...rival }, beat, tied };
+      }
+
+      function formatRivalBannerHtml(rival, myBest) {
+        if (!rival) return '';
+        const lang = MuseCopy.getLang();
+        const safeName = escapeRivalHtml(rival.name);
+        const titleLine = lang === 'en'
+          ? `⚔ Rival Challenge from [${safeName}]`
+          : lang === 'ja'
+            ? `⚔ 【${safeName}】からの試練挑戦状`
+            : lang === 'ko'
+              ? `⚔ [${safeName}]의 일일 시련 도전장`
+              : `⚔ 好友踢館戰書：來自【${safeName}】`;
+        const targetLine = lang === 'en'
+          ? `Target to beat: ★${rival.grade} · R.${rival.rounds} Clear · ${rival.survivors}/${rival.totalAllies} Alive`
+          : lang === 'ja'
+            ? `目標記録：★${rival.grade}・R.${rival.rounds} 撃破・生存 ${rival.survivors}/${rival.totalAllies}`
+            : lang === 'ko'
+              ? `목표 기록: ★${rival.grade} · R.${rival.rounds} 돌파 · 생존 ${rival.survivors}/${rival.totalAllies}`
+              : `踢館門檻：★${rival.grade} 評級・R.${rival.rounds} 破陣・存活 ${rival.survivors}/${rival.totalAllies}（敢不敢更快破關？）`;
+        let statusSub = '';
+        if (myBest && myBest.grade) {
+          const cmp = compareAgainstRival(myBest, rival);
+          if (cmp) {
+            statusSub = cmp.beat
+              ? (lang === 'en' ? `✅ You already beat [${safeName}] (★${myBest.grade} R.${myBest.rounds})!` : lang === 'ja' ? `✅ 撃破済み（あなた：★${myBest.grade} R.${myBest.rounds}）！` : lang === 'ko' ? `✅ 이미 돌파 성공 (내 기록: ★${myBest.grade} R.${myBest.rounds})!` : `✅ 你已刷新戰績（★${myBest.grade}・R.${myBest.rounds}）壓過對手！`)
+              : cmp.tied
+                ? (lang === 'en' ? `🤝 Tied at ★${myBest.grade} R.${myBest.rounds} — 1 faster turn wins!` : lang === 'ja' ? `🤝 互角（★${myBest.grade} R.${myBest.rounds}）— あと1ターン縮めよう！` : lang === 'ko' ? `🤝 동률 (★${myBest.grade} R.${myBest.rounds}) — 1턴만 더 단축해 보세요!` : `🤝 目前平手（★${myBest.grade}・R.${myBest.rounds}），快 1 回合就踢館成功！`)
+                : (lang === 'en' ? `🔥 Your best: ★${myBest.grade} R.${myBest.rounds} — push harder to beat [${safeName}]!` : lang === 'ja' ? `🔥 自己最高：★${myBest.grade} R.${myBest.rounds} — 記録更新を狙え！` : lang === 'ko' ? `🔥 내 최고 기록: ★${myBest.grade} R.${myBest.rounds} — 반격해 보세요!` : `🔥 目前紀錄 ★${myBest.grade}・R.${myBest.rounds}，換陣拚一波翻盤！`);
+          }
+        }
+        return `
+          <div class="daily-rival-banner" id="daily-rival-banner">
+            <strong>${titleLine}</strong>
+            <div style="color:#ffd8d8;">${targetLine}</div>
+            ${statusSub ? `<div style="font-size:10px;color:#b8f0d8;">${statusSub}</div>` : ''}
+          </div>
+        `;
+      }
+
+      function formatRivalVerdictHtml(verdict) {
+        if (!verdict || !verdict.rival) return '';
+        const lang = MuseCopy.getLang();
+        const r = verdict.rival;
+        const safeName = escapeRivalHtml(r.name);
+        let msg = '';
+        if (verdict.beat) {
+          msg = lang === 'en'
+            ? `🏆 RIVAL DEFEATED! You beat [${safeName}]'s ★${r.grade} R.${r.rounds} record!`
+            : lang === 'ja'
+              ? `🏆 挑戦状撃破！【${safeName}】の ★${r.grade}・R.${r.rounds} を上回った！`
+              : lang === 'ko'
+                ? `🏆 도전 성공! [${safeName}]의 ★${r.grade} R.${r.rounds} 기록을 격파했습니다!`
+                : `🏆 踢館成功！你擊敗【${safeName}】的 ★${r.grade}・R.${r.rounds} 紀錄！`;
+        } else if (verdict.tied) {
+          msg = lang === 'en'
+            ? `🤝 DEAD HEAT! Tied with [${safeName}] at ★${r.grade} R.${r.rounds}!`
+            : lang === 'ja'
+              ? `🤝 互角の決着！【${safeName}】と同率 ★${r.grade}・R.${r.rounds}！`
+              : lang === 'ko'
+                ? `🤝 호각지세! [${safeName}]와 ★${r.grade} R.${r.rounds} 동률!`
+                : `🤝 旗鼓相當！與【${safeName}】同為 ★${r.grade}・R.${r.rounds}，再快一回合就能超車！`;
+        } else {
+          msg = lang === 'en'
+            ? `⚔ So close! [${safeName}] holds ★${r.grade} R.${r.rounds} — rematch to overtake!`
+            : lang === 'ja'
+              ? `⚔ あと一歩！【${safeName}】は ★${r.grade}・R.${r.rounds} — 再戦で超えよう！`
+              : lang === 'ko'
+                ? `⚔ 아쉽습니다! [${safeName}] 기록은 ★${r.grade} R.${r.rounds} — 재도전으로 역전!`
+                : `⚔ 差一點點！【${safeName}】的紀錄為 ★${r.grade}・R.${r.rounds}，換陣再戰翻盤！`;
+        }
+        const cls = (verdict.beat || verdict.tied) ? 'result-rival-banner' : 'result-rival-banner is-lose';
+        return `<div class="${cls}" id="result-rival-banner">${msg}</div>`;
       }
 
       function hashDateSeed(dateKey) {
@@ -30380,9 +31702,25 @@
         return `${row1}\n${row2}`;
       }
 
-      function getChallengeUrl(dateKey) {
+      function getChallengeUrl(dateKey, rec = null) {
         const key = normalizeDateKey(dateKey);
-        return `https://kaienchao.github.io/feixin-tactics/?daily=${key}`;
+        const base = `https://kaienchao.github.io/feixin-tactics/?daily=${key}`;
+        if (rec && rec.grade && rec.rounds) {
+          const equipped = (typeof BattleMvpAndTitles !== 'undefined' && typeof BattleMvpAndTitles.getEquippedTitle === 'function')
+            ? BattleMvpAndTitles.getEquippedTitle()
+            : null;
+          const lang = MuseCopy.getLang();
+          const fallbackName = lang === 'en' ? 'HiShinCmdr' : lang === 'ko' ? '비신대장' : '飛信隊長';
+          const rawLabel = (equipped && equipped.name) ? equipped.name : fallbackName;
+          const safeName = sanitizeRivalName(rawLabel).slice(0, 12);
+          const safeRounds = clamp(Math.floor(Number(rec.rounds) || 4), 1, 30);
+          const safeGrade = GRADE_ORDER[rec.grade] ? rec.grade : 'B';
+          const safeTotal = clamp(Math.floor(Number(rec.totalAllies) || 5), 1, 6);
+          const safeSurv = clamp(Math.floor(Number(rec.survivors) || safeTotal), 1, safeTotal);
+          const token = `${encodeURIComponent(safeName)}~${safeRounds}~${safeGrade}~${safeSurv}~${safeTotal}`;
+          return `${base}&rival=${token}`;
+        }
+        return base;
       }
 
       function buildWordleShareText(recordOrKey) {
@@ -30394,7 +31732,7 @@
         const rec = (recordOrKey && typeof recordOrKey === 'object' && recordOrKey.grade)
           ? recordOrKey
           : (dc.bestByDate && dc.bestByDate[dateKey]) || null;
-        const url = getChallengeUrl(dateKey);
+        const url = getChallengeUrl(dateKey, rec);
         const lang = MuseCopy.getLang();
         const hdr = lang === 'en'
           ? `⚔ Hi Shin Tactics · Daily Trial #${dateKey}`
@@ -30545,6 +31883,11 @@
         }
         syncTitleBadge();
 
+        const rivalForDate = getRivalForDate(dateKey);
+        const rivalVerdict = rivalForDate
+          ? compareAgainstRival({ grade, rounds: safeRounds, survivors: safeSurv }, rivalForDate)
+          : null;
+
         lastRun = {
           dateKey,
           grade,
@@ -30556,7 +31899,8 @@
           gridEmoji,
           isFirstClearToday,
           xpGained: xpResult.gained,
-          xpResult
+          xpResult,
+          rivalVerdict
         };
         return lastRun;
       }
@@ -30578,6 +31922,8 @@
         const trial = buildTrial(dateKey);
         const dc = v2Progress.dailyChallenge || normalizeDailyChallenge(null);
         const bestRec = dc.bestByDate && dc.bestByDate[dateKey];
+        const rival = getRivalForDate(dateKey);
+        const rivalBannerHtml = formatRivalBannerHtml(rival, bestRec);
         const sharePreview = buildWordleShareText(bestRec ? { ...bestRec, dateKey } : dateKey);
 
         if (DOM.dailyDialogTitle) {
@@ -30585,6 +31931,7 @@
         }
 
         DOM.dailyDialogBody.innerHTML = `
+          ${rivalBannerHtml}
           <div class="daily-hero-banner">
             <div class="daily-boss-slot" id="daily-boss-slot"></div>
             <div style="min-width:0;display:flex;flex-direction:column;gap:3px;">
@@ -30739,6 +32086,10 @@
       return {
         getTodayKey,
         getUrlDailyKey,
+        getUrlRival,
+        setActiveRival,
+        getActiveRival: () => activeRival,
+        formatRivalVerdictHtml,
         buildTrial,
         open,
         close,
@@ -30752,6 +32103,7 @@
         discardCampaignBackup
       };
     })();
+    window[GAME_CONFIG.namespace].DailyTrialEngine = DailyTrialEngine;
 
     /* =======================================================================
        十之八、無盡名將車輪戰（Boss Rush ＋ 3 選 1 Roguelite 祝福構築）
@@ -32908,6 +34260,7 @@
         if (state.gamePhase === 'battle') {
           DOM.logList.scrollTop = DOM.logList.scrollHeight;
           if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
+          if (typeof BattleClashStage !== 'undefined') BattleClashStage.syncStandby();
         }
         if (state.gamePhase === 'map') MapExplorer.resize();
         ShinVoxelSprite.resizeAll();
@@ -32994,11 +34347,14 @@
     syncSfxButtonUi();
     refreshTitleSaveState();
 
-    // 若連結附帶 ?daily=YYYYMMDD 或 ?duel=XXXXXX，啟動後自動開啟對應挑戰大廳
+    // 若連結附帶 ?daily=YYYYMMDD（可選 &rival=名~回合~評級~存活~總數）或 ?duel=XXXXXX，啟動後自動開啟對應挑戰大廳
     const urlDailyKey = DailyTrialEngine.getUrlDailyKey();
-    const urlDuelCode = !urlDailyKey ? SquadChallengeArena.getUrlDuelCode() : null;
-    if (urlDailyKey) {
-      requestAnimationFrame(() => DailyTrialEngine.open(urlDailyKey));
+    const urlRival = DailyTrialEngine.getUrlRival();
+    const urlDuelCode = (!urlDailyKey && !urlRival) ? SquadChallengeArena.getUrlDuelCode() : null;
+    if (urlDailyKey || urlRival) {
+      const targetDailyKey = urlDailyKey || DailyTrialEngine.getTodayKey();
+      if (urlRival) DailyTrialEngine.setActiveRival(urlRival, targetDailyKey);
+      requestAnimationFrame(() => DailyTrialEngine.open(targetDailyKey));
     } else if (urlDuelCode) {
       requestAnimationFrame(() => PvpSetup.open('squad_code', urlDuelCode));
     }
