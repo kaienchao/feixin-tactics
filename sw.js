@@ -1,9 +1,11 @@
-const CACHE_VERSION = 'feixin-tactics-v27';
+const CACHE_VERSION = 'feixin-tactics-v28';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon.svg'
+  './icon.svg',
+  './icon-192.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {

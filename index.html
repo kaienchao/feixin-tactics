@@ -8,13 +8,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="canonical" href="https://kaienchao.github.io/feixin-tactics/">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0f19'/%3E%3Crect x='2' y='2' width='28' height='28' rx='3' fill='%23182a4d' stroke='%23ffd84d' stroke-width='2'/%3E%3Crect x='20' y='6' width='4' height='4' fill='%23ffd84d'/%3E%3Crect x='16' y='10' width='4' height='4' fill='%23f0f6ff'/%3E%3Crect x='12' y='14' width='4' height='4' fill='%23c7dcff'/%3E%3Crect x='7' y='19' width='5' height='5' fill='%23ff5454'/%3E%3C/svg%3E">
-  <meta name="description" content="16-bit 復古戰國戰棋 RPG《吞食戰國：飛信傳》— 全八章史詩戰役、即時體素交鋒、一閃見切格擋、雙人 3v3 熱座單挑、每日同題踢館賽與四語支援，手機電腦免安裝即開即玩！">
+  <meta name="description" content="16-bit 復古戰國戰棋 RPG《吞食戰國：飛信傳》— 全八章史詩戰役、即時體素交鋒、一閃見切格擋、雙人 3v3 熱座單挑、每日同題踢館賽與無盡名將連戰，支援中/日/英/韓四語免安裝即玩！">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="吞食戰國：飛信傳">
   <meta property="og:title" content="吞食戰國：飛信傳｜16-bit 戰國體素戰棋 RPG（免安裝即玩）">
-  <meta property="og:description" content="全八章戰國史詩＋即時體素對峙＋一閃見切格擋＋3v3 雙人單挑＋全球每日同題踢館賽！支援中／日／英／韓四語，手機直橫與電腦一開就玩。">
+  <meta property="og:description" content="全八章戰國史詩＋即時體素對峙＋一閃見切格擋＋3v3 雙人單挑＋全球每日／週賽踢館！支援中／日／英／韓四語，手機直橫與電腦一開就玩。">
   <meta property="og:url" content="https://kaienchao.github.io/feixin-tactics/">
   <meta property="og:image" content="https://kaienchao.github.io/feixin-tactics/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -22,8 +25,30 @@
   <meta property="og:image:alt" content="吞食戰國：飛信傳 16-bit 像素體素戰國戰棋對決封面">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="吞食戰國：飛信傳｜16-bit Warring States Tactical RPG">
-  <meta name="twitter:description" content="8-Chapter Campaign, Live Voxel Clashes, Active Strike/Parry QTE, 3v3 Hotseat Duels & Global Daily Seed PK — play instantly in browser!">
+  <meta name="twitter:description" content="8-Chapter Campaign, Live Voxel Clashes, Active Strike/Parry QTE, 3v3 Hotseat Duels, Endless Boss Rush 2.0 & Global Seed PK — play instantly in browser!">
   <meta name="twitter:image" content="https://kaienchao.github.io/feixin-tactics/og-banner.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "吞食戰國：飛信傳",
+    "alternateName": ["Hi Shin Tactics", "吞食戦国：飛信伝", "비신전"],
+    "url": "https://kaienchao.github.io/feixin-tactics/",
+    "image": "https://kaienchao.github.io/feixin-tactics/og-banner.png",
+    "description": "16-bit retro Warring States voxel tactical RPG with 8 chapters, live Battle Clash diorama, Active Strike/Parry QTE, 3v3 Hotseat Duel, Daily Seed PK & Roguelite Boss Rush 2.0.",
+    "genre": ["Turn-Based RPG", "Tactical RPG", "Roguelite"],
+    "playMode": ["SinglePlayer", "MultiPlayer"],
+    "applicationCategory": "Game",
+    "operatingSystem": "Web Browser (iOS, Android, Windows, macOS, Linux)",
+    "inLanguage": ["zh-Hant", "ja", "en", "ko"],
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <title>吞食戰國：飛信傳</title>
   <style>
     /* =====================================================================
@@ -7820,6 +7845,259 @@
           }
         }
       ],
+
+      // v28：無盡名將車輪戰（Boss Rush 2.0）全 4 語在地化字典（zh/ja/en/ko）
+      rushI18n: {
+        ui: {
+          zh: {
+            lobbySub: '八大名將無盡車輪戰（Roguelite 週賽同種子）',
+            lobbyRules: '⚖ 統一 Lv.5 起跑・週賽同種子祝福＆抉擇・雙祝福湊對即覺醒「神裝共鳴」・主線存檔零污染！',
+            seasonLabel: '賽季',
+            weekBest: '本週最高',
+            modLabel: '詞條',
+            codexHead: '🏆 歷史戰績＆神裝共鳴圖鑑',
+            runsLabel: '累計',
+            runsUnit: '輪',
+            peakLabel: '討伐',
+            noneYet: '尚無',
+            unlocked: '✓ 已解鎖',
+            locked: '◇ 未解鎖',
+            noBuildYet: '尚未留下祝福構築紀錄，立即挑戰第 1 波解鎖神裝共鳴！',
+            btnStart: '🔥 開始週賽連戰 (W.1)',
+            btnCert: '📸 連戰證書',
+            btnCopy: '📋 複製約戰碼',
+            lobbyTip: '全球同週抽到相同祝福與波間抉擇，複製連結即可發起週賽踢館！',
+            copyOk: '✅ 已複製週賽連戰戰報與 ?rush= 踢館連結，快貼給好友 PK！',
+            copyFallback: 'ℹ 可按「📸 連戰證書」下載圖片分享！',
+            draftTitle: '🔥 第 {w} 波突破！擇 1 項戰場祝福',
+            nextWave: '下一波',
+            dilemmaHead: '波間軍情抉擇：',
+            dilemmaBadge: '2 選 1 戰術事件',
+            dilemmaDone: '✅ 已決斷',
+            pickBtn: '擇此出擊',
+            synergyTrigger: '✨觸發',
+            synergyDescPrefix: '✨共鳴：',
+            cashoutBtn: '🚪 見好就收・結算撤離',
+            hudBlessing: '🔥祝福',
+            resPillBuild: '🔥 祝福構築',
+            resPillNone: '尚未構築祝福',
+            resPillSyn: '✨共鳴',
+            resPillDil: '🃏決斷'
+          },
+          ja: {
+            lobbySub: '八大名将・無限連戦（週間同一シード）',
+            lobbyRules: '⚖ 公平 Lv.5 開始・週間同一シードの祝福＆二択イベント・2種揃えて「神装共鳴」発動・本編セーブ無傷！',
+            seasonLabel: '週間',
+            weekBest: '今週最高',
+            modLabel: 'ルール',
+            codexHead: '🏆 戦績＆神装共鳴図鑑',
+            runsLabel: '挑戦',
+            runsUnit: '回',
+            peakLabel: '最高討伐',
+            noneYet: 'なし',
+            unlocked: '✓ 解放済',
+            locked: '◇ 未解放',
+            noBuildYet: 'まだ祝福構築の記録がありません。第 1 波に挑んで共鳴を解放しよう！',
+            btnStart: '🔥 週間連戦を開始 (W.1)',
+            btnCert: '📸 戦績カード',
+            btnCopy: '📋 挑戦リンク',
+            lobbyTip: '同じ週は全世界で同じ祝福＆イベント抽選。リンク共有でフレンドと記録対決！',
+            copyOk: '✅ 週間連戦レポートと ?rush= 挑戦リンクをコピーしました！',
+            copyFallback: 'ℹ 「📸 戦績カード」から画像を保存して共有できます！',
+            draftTitle: '🔥 第 {w} 波突破！戦場祝福を 1 つ選択',
+            nextWave: '次の波',
+            dilemmaHead: '幕間イベント：',
+            dilemmaBadge: '2択戦術イベント',
+            dilemmaDone: '✅ 決断済',
+            pickBtn: 'これを選ぶ',
+            synergyTrigger: '✨発動',
+            synergyDescPrefix: '✨共鳴：',
+            cashoutBtn: '🚪 ここで撤退・戦績確定',
+            hudBlessing: '🔥祝福',
+            resPillBuild: '🔥 祝福構築',
+            resPillNone: '祝福なし',
+            resPillSyn: '✨共鳴',
+            resPillDil: '🃏決断'
+          },
+          en: {
+            lobbySub: 'Endless Boss Rush 2.0 (Weekly Shared Seed)',
+            lobbyRules: '⚖ Fair Lv.5 Start · Same weekly draft & dilemmas globally · Pair blessings for Synergies · Main save safe!',
+            seasonLabel: 'Week',
+            weekBest: 'Week Best',
+            modLabel: 'Mod',
+            codexHead: '🏆 Records & Synergy Codex',
+            runsLabel: 'Runs',
+            runsUnit: '',
+            peakLabel: 'Peak',
+            noneYet: 'None',
+            unlocked: '✓ Unlocked',
+            locked: '◇ Locked',
+            noBuildYet: 'No build recorded yet — clear Wave 1 to draft blessings & unlock Synergies!',
+            btnStart: '🔥 Start Weekly Rush (W.1)',
+            btnCert: '📸 Share Card',
+            btnCopy: '📋 Copy PK Link',
+            lobbyTip: 'Same weekly seed gives every player the exact same drafts & dilemmas — share your link to PK!',
+            copyOk: '✅ Copied Boss Rush report & ?rush= Rival PK link!',
+            copyFallback: 'ℹ Tap Share Card to save and share your run!',
+            draftTitle: '🔥 Wave {w} Cleared! Pick 1 Blessing',
+            nextWave: 'Next',
+            dilemmaHead: 'Camp Dilemma: ',
+            dilemmaBadge: '2-Choice Event',
+            dilemmaDone: '✅ Chosen',
+            pickBtn: 'Pick',
+            synergyTrigger: '✨Synergy',
+            synergyDescPrefix: '✨Synergy: ',
+            cashoutBtn: '🚪 Cash Out & Finish Run',
+            hudBlessing: '🔥Buffs',
+            resPillBuild: '🔥 Build',
+            resPillNone: 'No blessings',
+            resPillSyn: '✨Synergy',
+            resPillDil: '🃏Oath'
+          },
+          ko: {
+            lobbySub: '무한 명장 보스러시 2.0 (주간 동일 시드)',
+            lobbyRules: '⚖ 공정 Lv.5 출발 · 주간 동일 축복＆이택 이벤트 · 조합 시「신장 공명」발동 · 본편 세이브 무손실!',
+            seasonLabel: '주간',
+            weekBest: '주간 최고',
+            modLabel: '규칙',
+            codexHead: '🏆 기록 및 신장 공명 도감',
+            runsLabel: '도전',
+            runsUnit: '회',
+            peakLabel: '최고 토벌',
+            noneYet: '없음',
+            unlocked: '✓ 해금',
+            locked: '◇ 미해금',
+            noBuildYet: '아직 축복 기록이 없습니다. 1파를 돌파해 공명을 해금하세요!',
+            btnStart: '🔥 주간 보스러시 시작 (W.1)',
+            btnCert: '📸 전적 카드',
+            btnCopy: '📋 도전 링크',
+            lobbyTip: '같은 주에는 전 세계 동일 축복·이벤트가 등장! 링크를 공유해 친구와 대결하세요!',
+            copyOk: '✅ 보스러시 전보와 ?rush= 도전 링크가 복사되었습니다!',
+            copyFallback: 'ℹ 전적 카드 버튼으로 이미지를 저장해 공유할 수 있습니다!',
+            draftTitle: '🔥 {w}파 돌파! 전장 축복 1개 선택',
+            nextWave: '다음 웨이브',
+            dilemmaHead: '막간 군정 결단: ',
+            dilemmaBadge: '양자택일 이벤트',
+            dilemmaDone: '✅ 결단 완료',
+            pickBtn: '선택 출격',
+            synergyTrigger: '✨공명',
+            synergyDescPrefix: '✨공명: ',
+            cashoutBtn: '🚪 여기서 결산 및 철수',
+            hudBlessing: '🔥축복',
+            resPillBuild: '🔥 축복 구축',
+            resPillNone: '축복 없음',
+            resPillSyn: '✨공명',
+            resPillDil: '🃏결단'
+          }
+        },
+        blessings: {
+          ja: {
+            blood_edge:       { name: '修羅の刃', desc: '全軍通常攻撃 +12%（重複可）' },
+            iron_bastion:     { name: '不動如山', desc: '最大兵力 +120・即時 35% 回復' },
+            pincer_master:    { name: '挟撃奇兵', desc: '前後挟撃ダメ +20%・追加破盾 +1' },
+            flame_god:        { name: '火神連営', desc: '火計威力 +35%・計略消費SP -15%' },
+            morale_banner:    { name: '飛信軍旗', desc: '各波開幕士気 +15・突撃倍率 +15%' },
+            field_medic:      { name: '従軍医官', desc: '全員 55% 回復（戦闘不能復活）＋兵糧 +2' },
+            strategist_surge: { name: '軍師無双', desc: '最大SP +20・毎ターンSP +6（即時全回復）' },
+            vanguard_break:   { name: '破甲先鋒', desc: '前衛攻撃 +15%・攻撃毎に追加破盾 +1' },
+            swift_horse:      { name: '赤兎疾駆', desc: '陣形変更回数無制限・被ダメ -10%' }
+          },
+          en: {
+            blood_edge:       { name: 'Asura Blade', desc: 'Allies Normal ATK +12% (stackable)' },
+            iron_bastion:     { name: 'Iron Bastion', desc: 'Max HP +120 & heal 35% immediately' },
+            pincer_master:    { name: 'Pincer Ambush', desc: 'Flank DMG +20% & +1 Shield Break' },
+            flame_god:        { name: 'Blaze Camp', desc: 'Fire Tactic +35% & SP cost -15%' },
+            morale_banner:    { name: 'Hi Shin Banner', desc: '+15 Morale per wave & Crit DMG +15%' },
+            field_medic:      { name: 'Field Medic', desc: 'Heal 55% HP (revive KO allies) & Rations +2' },
+            strategist_surge: { name: 'Master Tactician', desc: 'Max SP +20, +6 SP/turn & refill SP now' },
+            vanguard_break:   { name: 'Armor Breaker', desc: 'Front-line ATK +15% & +1 Shield Break/hit' },
+            swift_horse:      { name: 'Red Hare Dash', desc: 'Unlimited formation shifts & -10% DMG taken' }
+          },
+          ko: {
+            blood_edge:       { name: '수라의 칼날', desc: '아군 일반 공격 +12% (중첩 가능)' },
+            iron_bastion:     { name: '부동여산', desc: '최대 병력 +120 및 즉시 35% 회복' },
+            pincer_master:    { name: '협공 기병', desc: '전후 협공 피해 +20% · 추가 파방 +1' },
+            flame_god:        { name: '화신 연영', desc: '화계 위력 +35% · 계략 SP 소모 -15%' },
+            morale_banner:    { name: '비신 군기', desc: '매 웨이브 사기 +15 · 돌격 배율 +15%' },
+            field_medic:      { name: '종군 의관', desc: '전원 55% 회복 (전투불능 부활) + 군량 +2' },
+            strategist_surge: { name: '군사 무쌍', desc: '최대 SP +20 · 매 턴 SP +6 (즉시 완충)' },
+            vanguard_break:   { name: '파갑 선봉', desc: '전열 공격 +15% · 공격마다 추가 파방 +1' },
+            swift_horse:      { name: '적토 질주', desc: '진형 변경 무제한 · 받는 피해 -10%' }
+          }
+        },
+        synergies: {
+          ja: {
+            blazing_strat:    { name: '爆炎連環', reqLabel: '火神連営＋軍師無双', desc: '火計さらに +25%・火計破盾 +1' },
+            crimson_breaker:  { name: '破軍血刃', reqLabel: '修羅の刃＋破甲先鋒', desc: '全軍通常攻撃 +15%・突撃倍率 +15%' },
+            gale_pincer:      { name: '疾風包囲', reqLabel: '挟撃奇兵＋赤兎疾駆', desc: '挟撃ダメ +20%・被ダメ軽減 +10%' },
+            unyielding_feixin:{ name: '不屈飛信', reqLabel: '飛信軍旗＋従軍医官', desc: '毎ターン終了時 兵力 6% 回復・士気 +5' }
+          },
+          en: {
+            blazing_strat:    { name: 'Inferno Chain', reqLabel: 'Blaze Camp + Master Tactician', desc: 'Fire DMG +25% & Fire Shield Break +1' },
+            crimson_breaker:  { name: 'Blood Shatter', reqLabel: 'Asura Blade + Armor Breaker', desc: 'Allies Normal ATK +15% & Crit DMG +15%' },
+            gale_pincer:      { name: 'Gale Pincer', reqLabel: 'Pincer Ambush + Red Hare Dash', desc: 'Flank DMG +20% & DMG Taken -10%' },
+            unyielding_feixin:{ name: 'Unyielding Hi Shin', reqLabel: 'Hi Shin Banner + Field Medic', desc: 'End of turn: Heal 6% HP & Morale +5' }
+          },
+          ko: {
+            blazing_strat:    { name: '폭염 연환', reqLabel: '화신 연영 + 군사 무쌍', desc: '화계 추가 +25% · 화계 파방 +1' },
+            crimson_breaker:  { name: '파군 혈인', reqLabel: '수라의 칼날 + 파갑 선봉', desc: '아군 일반 공격 +15% · 돌격 배율 +15%' },
+            gale_pincer:      { name: '질풍 포위', reqLabel: '협공 기병 + 적토 질주', desc: '협공 피해 +20% · 받는 피해 -10%' },
+            unyielding_feixin:{ name: '불굴 비신', reqLabel: '비신 군기 + 종군 의관', desc: '매 턴 종료 시 생존 아군 6% 회복 · 사기 +5' }
+          }
+        },
+        weekly: {
+          ja: {
+            crimson_week:   { name: '血戦の週', desc: '味方通常攻撃 +10%・敵将兵力 +10%' },
+            wildfire_week:  { name: '火攻の週', desc: '火計威力 +25%・計略消費SP -10%' },
+            iron_week:      { name: '鉄壁の週', desc: '味方被ダメ -10%・名将シールド +1 層' },
+            pincer_week:    { name: '挟撃の週', desc: '前後挟撃 +25%・挟撃破盾 +1' },
+            charge_week:    { name: '突撃の週', desc: '突撃ダメ +20%・各波開幕士気 +10' },
+            tactician_week: { name: '軍師の週', desc: '毎ターンSP +5・陣形変更無制限' }
+          },
+          en: {
+            crimson_week:   { name: 'Blood Week', desc: 'Ally Normal ATK +10% · Enemy Boss HP +10%' },
+            wildfire_week:  { name: 'Wildfire Week', desc: 'Fire DMG +25% · Tactic SP cost -10%' },
+            iron_week:      { name: 'Iron Wall Week', desc: 'Ally DMG Taken -10% · Boss Shield +1' },
+            pincer_week:    { name: 'Pincer Week', desc: 'Flank DMG +25% · Flank Shield Break +1' },
+            charge_week:    { name: 'Charge Week', desc: 'Crit DMG +20% · +10 Start Morale/wave' },
+            tactician_week: { name: 'Tactician Week', desc: '+5 SP/turn · Unlimited formation shifts' }
+          },
+          ko: {
+            crimson_week:   { name: '혈전의 주', desc: '아군 일반 공격 +10% · 적장 병력 +10%' },
+            wildfire_week:  { name: '화공의 주', desc: '화계 위력 +25% · 계략 SP 소모 -10%' },
+            iron_week:      { name: '철벽의 주', desc: '아군 받는 피해 -10% · 보스 실드 +1' },
+            pincer_week:    { name: '포위의 주', desc: '전후 협공 +25% · 협공 파방 +1' },
+            charge_week:    { name: '돌격의 주', desc: '돌격 피해 +20% · 웨이브 시작 사기 +10' },
+            tactician_week: { name: '군사의 주', desc: '매 턴 SP +5 · 진형 변경 무제한' }
+          }
+        },
+        dilemmas: {
+          ja: {
+            blood_oath:    { title: '軍営血誓：決死か休養か？', desc: '連戦を経て士気が高まる前衛が血誓を願い出た。', aTag: '血誓', aLabel: '⚔ 血誓を結ぶ（リスク）', aDesc: '現兵力 -18% → 本挑戦中 攻撃 +18%・次波開幕軍気 +35%', bTag: '休養', bLabel: '🍙 陣中で休養（安定）', bDesc: '生存全員 28% 回復・士気 +12' },
+            night_raid:    { title: '夜襲奇襲：兵糧奪取か温存か？', desc: '次波の敵輜重営に隙あり。奇襲をかけるか？', aTag: '奇襲', aLabel: '⚡ 輜重を夜襲（リスク）', aDesc: '次波敵将シールド -1 層・兵糧 +2（味方士気 -8）', bTag: '温存', bLabel: '📜 英気を養う（安定）', bDesc: 'SP 全回復・生存全員 22% 回復' },
+            field_forge:   { title: '従軍鍛冶：研刃か修甲か？', desc: '炉火が燃え盛る。鍛冶師は一組しか仕上げられない。', aTag: '研刃', aLabel: '🔥 破甲刃を急鍛（リスク）', aDesc: '兵糧 1 消費（無ければ SP-15）→ 突撃 +20%・火計 +20%', bTag: '修甲', bLabel: '🛡 玄鉄甲を補強（安定）', bDesc: '本挑戦中 被ダメ軽減 +8%・全員 15% 回復' },
+            scout_intel:   { title: '斥候密報：弱点看破か鼓舞か？', desc: '敵側翼の綻びを発見したが軍師の調整が必要だ。', aTag: '看破', aLabel: '⚡ 側翼弱点を突く（リスク）', aDesc: 'SP -18 → 本挑戦中 挟撃 +22%・挟撃破盾 +1', bTag: '鼓舞', bLabel: '🚩 戦鼓で士気高揚（安定）', bDesc: '全軍士気 +16・次波開幕軍気 +25%' },
+            medic_caravan: { title: '行商遭遇：軍医か烈酒か？', desc: '乱世の隊商が秘薬か烈酒のいずれかを譲るという。', aTag: '烈酒', aLabel: '🔥 烈酒で奮起（攻勢）', aDesc: '本挑戦中 攻撃 +14%・毎ターンSP +4（兵糧 -1 あれば）', bTag: '軍医', bLabel: '🍙 従軍医を徴用（回復）', bDesc: '戦闘不能を 40% で復活＋生存全員 30% 回復' },
+            drum_pact:     { title: '戦鼓盟約：強行軍か固本か？', desc: '強敵迫る。先手を打つか基盤を固めるか。', aTag: '強襲', aLabel: '💥 急行強襲陣（リスク）', aDesc: '現兵力 -12% → 本挑戦中 攻撃 +15%・最大SP +15', bTag: '固本', bLabel: '🛡 陣地を固める（安定）', bDesc: '最大兵力 +80・兵糧 +1' }
+          },
+          en: {
+            blood_oath:    { title: 'Blood Oath: All-In or Rest?', desc: 'Your vanguard offers a fierce blood oath before the next boss.', aTag: 'Oath', aLabel: '⚔ Swear Blood Oath (Risk)', aDesc: '-18% current HP → +18% ATK all run & +35% Bond next wave', bTag: 'Rest', bLabel: '🍙 Camp Rest (Safe)', bDesc: 'Heal surviving allies +28% HP & +12 Morale' },
+            night_raid:    { title: 'Night Raid: Ambush or Regroup?', desc: 'Scouts spotted an opening in the enemy supply camp.', aTag: 'Raid', aLabel: '⚡ Raid Supplies (Risk)', aDesc: 'Next Boss Shield -1 layer & Rations +2 (Allies Morale -8)', bTag: 'Regroup', bLabel: '📜 Regroup (Safe)', bDesc: 'Refill SP to full & heal surviving allies +22% HP' },
+            field_forge:   { title: 'Field Forge: Hone or Reinforce?', desc: 'Only enough coals remain for one urgent battlefield upgrade.', aTag: 'Forge', aLabel: '🔥 Temper Blades (Risk)', aDesc: 'Spend 1 Ration (or 15 SP) → Crit +20% & Fire +20% all run', bTag: 'Armor', bLabel: '🛡 Reinforce Armor (Safe)', bDesc: 'DMG Taken -8% all run & heal +15% HP' },
+            scout_intel:   { title: 'Scout Report: Exploit or Rally?', desc: 'Scouts mapped enemy flank gaps, requiring heavy planning.', aTag: 'Flank', aLabel: '⚡ Exploit Flanks (Risk)', aDesc: 'Spend 18 SP → Flank DMG +22% & Flank Break +1 all run', bTag: 'Rally', bLabel: '🚩 Rally Drums (Safe)', bDesc: 'Allies Morale +16 & +25% Bond next wave' },
+            medic_caravan: { title: 'Wandering Caravan: Wine or Medic?', desc: 'A wartime merchant offers bold war-wine or battlefield medicine.', aTag: 'Wine', aLabel: '🔥 Drink War-Wine (Aggro)', aDesc: '+14% ATK & +4 SP/turn all run (-1 Ration if held)', bTag: 'Medic', bLabel: '🍙 Hire Medics (Sustain)', bDesc: 'Revive all KO allies at 40% HP & heal living +30% HP' },
+            drum_pact:     { title: 'War Drum Pact: Blitz or Fortify?', desc: 'A stronger general approaches. Strike fast or dig in?', aTag: 'Blitz', aLabel: '💥 Forced March (Risk)', aDesc: '-12% current HP → +15% ATK & Max SP +15 all run', bTag: 'Fortify', bLabel: '🛡 Fortify Camp (Safe)', bDesc: 'Allies Max HP +80 & Rations +1' }
+          },
+          ko: {
+            blood_oath:    { title: '군영 혈서: 결사전인가 휴식인가?', desc: '연전 끝에 선봉이 결사의 혈서를 청했습니다.', aTag: '혈서', aLabel: '⚔ 혈서 결의 (리스크)', aDesc: '현재 병력 -18% → 공격 +18% · 다음 웨이브 군기 +35%', bTag: '휴식', bLabel: '🍙 진영 휴식 (안정)', bDesc: '생존 아군 28% 회복 · 사기 +12' },
+            night_raid:    { title: '야습 기습: 군량 탈취인가 정비인가?', desc: '척후가 다음 적장 보급대의 빈틈을 포착했습니다.', aTag: '기습', aLabel: '⚡ 보급대 야습 (리스크)', aDesc: '다음 보스 실드 -1층 · 군량 +2 (아군 사기 -8)', bTag: '정비', bLabel: '📜 재정비 (안정)', bDesc: 'SP 완전 회복 · 생존 아군 22% 회복' },
+            field_forge:   { title: '종군 대장간: 연마인가 보강인가?', desc: '화로에 남은 시간은 장비 한 벌분뿐입니다.', aTag: '연마', aLabel: '🔥 파갑도 급조 (리스크)', aDesc: '군량 1 소모 (없으면 SP-15) → 돌격 +20% · 화계 +20%', bTag: '보강', bLabel: '🛡 현철갑 보강 (안정)', bDesc: '받는 피해 -8% · 생존 아군 15% 회복' },
+            scout_intel:   { title: '척후 밀보: 측면 간파인가 고무인가?', desc: '적 측면 허점을 찾았으나 군사의 배치가 필요합니다.', aTag: '간파', aLabel: '⚡ 측면 약점 공략 (리스크)', aDesc: 'SP -18 → 전후 협공 +22% · 협공 파방 +1', bTag: '고무', bLabel: '🚩 전고 사기 진작 (안정)', bDesc: '아군 사기 +16 · 다음 웨이브 군기 +25%' },
+            medic_caravan: { title: '상단 조우: 군의인가 독주인가?', desc: '난세의 행상이 영약 또는 독주를 내놓았습니다.', aTag: '독주', aLabel: '🔥 호쾌한 독주 (공세)', aDesc: '아군 공격 +14% · 매 턴 SP +4 (군량 -1 보유 시)', bTag: '군의', bLabel: '🍙 종군 의관 영입 (지속)', bDesc: '전투불능 아군 40% 부활 + 생존 아군 30% 회복' },
+            drum_pact:     { title: '전고 맹약: 강습인가 축성인가?', desc: '강적이 다가옵니다. 선제 강습할지 본진을 다질지 선택하세요.', aTag: '강습', aLabel: '💥 급행 강습진 (리스크)', aDesc: '현재 병력 -12% → 공격 +15% · 최대 SP +15', bTag: '축성', bLabel: '🛡 본진 보강 (안정)', bDesc: '최대 병력 +80 · 군량 +1' }
+          }
+        }
+      },
 
       // 輕量天氣系統 MVP（4 種天氣：僅存於戰鬥記憶體，絕不污染永久存檔）
       weathers: {
@@ -15706,6 +15984,47 @@
       return zero;
     }
 
+    function getRushUiText(lang) {
+      const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+      const map = (V2_CONFIG.rushI18n && V2_CONFIG.rushI18n.ui) || {};
+      return map[l] || map.zh || {};
+    }
+
+    function locRushBlessing(b, lang) {
+      if (!b) return null;
+      const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+      const ov = V2_CONFIG.rushI18n && V2_CONFIG.rushI18n.blessings && V2_CONFIG.rushI18n.blessings[l] && V2_CONFIG.rushI18n.blessings[l][b.id];
+      return ov ? { ...b, name: ov.name || b.name, desc: ov.desc || b.desc } : b;
+    }
+
+    function locRushSynergy(s, lang) {
+      if (!s) return null;
+      const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+      const ov = V2_CONFIG.rushI18n && V2_CONFIG.rushI18n.synergies && V2_CONFIG.rushI18n.synergies[l] && V2_CONFIG.rushI18n.synergies[l][s.id];
+      return ov ? { ...s, name: ov.name || s.name, reqLabel: ov.reqLabel || s.reqLabel, desc: ov.desc || s.desc } : s;
+    }
+
+    function locRushWeekly(w, lang) {
+      if (!w) return null;
+      const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+      const ov = V2_CONFIG.rushI18n && V2_CONFIG.rushI18n.weekly && V2_CONFIG.rushI18n.weekly[l] && V2_CONFIG.rushI18n.weekly[l][w.id];
+      return ov ? { ...w, name: ov.name || w.name, desc: ov.desc || w.desc } : w;
+    }
+
+    function locRushDilemma(d, lang) {
+      if (!d) return null;
+      const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+      const ov = V2_CONFIG.rushI18n && V2_CONFIG.rushI18n.dilemmas && V2_CONFIG.rushI18n.dilemmas[l] && V2_CONFIG.rushI18n.dilemmas[l][d.id];
+      if (!ov) return d;
+      return {
+        ...d,
+        title: ov.title || d.title,
+        desc: ov.desc || d.desc,
+        optionA: { ...d.optionA, tag: ov.aTag || d.optionA.tag, label: ov.aLabel || d.optionA.label, desc: ov.aDesc || d.optionA.desc },
+        optionB: { ...d.optionB, tag: ov.bTag || d.optionB.tag, label: ov.bLabel || d.optionB.label, desc: ov.bDesc || d.optionB.desc }
+      };
+    }
+
     function getEffectiveTacticSpCost(tactic) {
       if (!tactic) return 0;
       const base = Number(tactic.spCost || 0);
@@ -22430,15 +22749,20 @@
           ? `本輪止步第 ${run.wave} 波（最高討伐：${run.peakBossName || '—'}），累計構築 ${bDefs.length} 項祝福！主線存檔完整保留。`
           : `第 1 波【${run.lastBossName || '縛虎申'}】攻勢猛烈！可先點我方切前／後排發動夾擊破盾，隨時再戰！`;
         if (DOM.btnResultMap) DOM.btnResultMap.textContent = '🔥 檢視名將大廳';
+        const rUi = getRushUiText();
         const blessingSummary = bDefs.length > 0
           ? bDefs.slice(0, 6).map((b) => `${b.icon}${b.name}`).join('・')
-          : '尚未構築祝福';
+          : (rUi.resPillNone || '尚未構築祝福');
         const rSyns = BossRushEngine.getActiveSynergies ? BossRushEngine.getActiveSynergies() : [];
         const rDilTags = BossRushEngine.getResolvedDilemmaTags ? BossRushEngine.getResolvedDilemmaTags() : [];
-        const synSuffix = rSyns.length > 0 ? `｜✨共鳴：${rSyns.map((s) => `${s.icon}${s.name}`).join('・')}` : '';
-        const dilSuffix = rDilTags.length > 0 ? `｜🃏決斷：${rDilTags.slice(0, 4).join('・')}` : '';
+        const synSuffix = rSyns.length > 0 ? `｜${rUi.resPillSyn || '✨共鳴'}：${rSyns.map((s) => `${s.icon}${s.name}`).join('・')}` : '';
+        const dilSuffix = rDilTags.length > 0 ? `｜${rUi.resPillDil || '🃏決斷'}：${rDilTags.slice(0, 4).join('・')}` : '';
+        const rushRivalHtml = (run.rivalVerdict && typeof BossRushEngine.formatRivalVerdictHtml === 'function')
+          ? BossRushEngine.formatRivalVerdictHtml(run.rivalVerdict)
+          : '';
         DOM.resultStats.innerHTML = `
-          <div class="result-mode-pill" style="grid-column:1 / -1;">🔥 祝福構築（${bDefs.length}）：${blessingSummary}${synSuffix}${dilSuffix}</div>
+          ${rushRivalHtml}
+          <div class="result-mode-pill" style="grid-column:1 / -1;">${rUi.resPillBuild || '🔥 祝福構築'}（${bDefs.length}）：${blessingSummary}${synSuffix}${dilSuffix}</div>
           ${mvpStripHtml}
           <div><span class="result-stat-label">本輪連破</span>W.${run.clearedWaves}</div>
           <div><span class="result-stat-label">歷史最高</span>W.${rec.bestStreak}</div>
@@ -25407,6 +25731,7 @@
           const rSyns = BossRushEngine.getActiveSynergies ? BossRushEngine.getActiveSynergies() : [];
           const rDilTags = BossRushEngine.getResolvedDilemmaTags ? BossRushEngine.getResolvedDilemmaTags() : [];
           const rWeekly = BossRushEngine.getWeeklyModifier ? BossRushEngine.getWeeklyModifier() : null;
+          const rUi = getRushUiText();
           const chips = [];
           rSyns.slice(0, 2).forEach((s) => {
             chips.push(`<span class="rush-hud-chip is-synergy">✨${s.icon}${s.name}</span>`);
@@ -25415,16 +25740,16 @@
             chips.push(`<span class="rush-hud-chip is-dilemma">🃏${rDilTags[rDilTags.length - 1]}${rDilTags.length > 1 ? `×${rDilTags.length}` : ''}</span>`);
           }
           if (rDefs.length > 0) {
-            chips.push(`<span class="rush-hud-chip">🔥祝福×${rDefs.length}</span>`);
+            chips.push(`<span class="rush-hud-chip">${rUi.hudBlessing || '🔥祝福'}×${rDefs.length}</span>`);
           } else if (rWeekly) {
             chips.push(`<span class="rush-hud-chip">${rWeekly.icon}${rWeekly.name}</span>`);
           }
           if (chips.length > 0) {
             const tipLines = [];
-            if (rWeekly) tipLines.push(`賽季：${rWeekly.name}（${rWeekly.desc}）`);
-            if (rSyns.length > 0) tipLines.push(`共鳴：${rSyns.map((s) => `${s.name}(${s.desc})`).join('／')}`);
-            if (rDefs.length > 0) tipLines.push(`祝福：${rDefs.map((b) => b.name).join('・')}`);
-            if (rDilTags.length > 0) tipLines.push(`決斷：${rDilTags.join('・')}`);
+            if (rWeekly) tipLines.push(`${rUi.seasonLabel || '賽季'}：${rWeekly.name}（${rWeekly.desc}）`);
+            if (rSyns.length > 0) tipLines.push(`${rUi.resPillSyn || '✨共鳴'}：${rSyns.map((s) => `${s.name}(${s.desc})`).join('／')}`);
+            if (rDefs.length > 0) tipLines.push(`${rUi.hudBlessing || '🔥祝福'}：${rDefs.map((b) => b.name).join('・')}`);
+            if (rDilTags.length > 0) tipLines.push(`${rUi.resPillDil || '🃏決斷'}：${rDilTags.join('・')}`);
             DOM.rushHudStrip.innerHTML = chips.join('');
             DOM.rushHudStrip.title = tipLines.join('\n');
             DOM.rushHudStrip.classList.remove('hidden');
@@ -31794,7 +32119,10 @@
         try {
           const sp = new URLSearchParams(window.location.search);
           const raw = sp.get('daily');
-          if (raw && /^\d{8}$/.test(raw.trim())) return raw.trim();
+          if (!raw) return null;
+          const trimmed = raw.trim().toLowerCase();
+          if (trimmed === 'today') return getTodayKey();
+          if (/^\d{8}$/.test(trimmed)) return trimmed;
         } catch (_) {}
         return null;
       }
@@ -31802,6 +32130,7 @@
       function getUrlRival() {
         try {
           const sp = new URLSearchParams(window.location.search);
+          if (sp.get('rush') && !sp.get('daily')) return null;
           const raw = sp.get('rival');
           if (!raw) return null;
           const dateKeyHint = getUrlDailyKey() || getTodayKey();
@@ -32562,9 +32891,12 @@
       let dialogSprite = null;
       let campaignBackup = null;
       let closingForTransition = false;
+      let activeWeekKey = null;
+      let activeRushRival = null;
       const runState = {
         active: false,
         draftMode: false,
+        weekKey: '',
         wave: 1,
         clearedWaves: 0,
         lastBossName: '',
@@ -32573,13 +32905,45 @@
         draftChoices: [],
         dilemmaMods: [],
         dilemmaTags: [],
+        dilemmaHistory: [],
         pendingDilemma: null,
         resolvedDilemmaSummary: '',
         lastDilemmaId: '',
         nextWaveBondBonus: 0,
         nextWaveShieldBreak: 0,
+        rivalVerdict: null,
         endedReason: ''
       };
+
+      function escapeRushHtml(raw) {
+        return String(raw || '').replace(/[&<>"']/g, (ch) => (
+          ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '"' ? '&quot;' : '&#39;'
+        ));
+      }
+
+      function sanitizeRushRivalName(raw) {
+        const cleaned = String(raw || '').replace(/[\r\n\t<>~"'&]/g, '').trim();
+        return cleaned ? cleaned.slice(0, 16) : '飛信戰友';
+      }
+
+      function hashWeekSeed(str) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i += 1) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return h >>> 0;
+      }
+
+      function mulberry32Rush(seed) {
+        let a = seed >>> 0;
+        return function nextRand() {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
 
       function getBossMetaForWave(waveNum) {
         const w = Math.max(1, Math.floor(Number(waveNum) || 1));
@@ -32612,20 +32976,197 @@
         return `${d.getUTCFullYear()}W${String(weekNo).padStart(2, '0')}`;
       }
 
-      function getWeeklyModifier(weekKey = getCurrentWeekKey()) {
+      function normalizeWeekKey(raw) {
+        if (typeof raw === 'string') {
+          const t = raw.trim().toUpperCase();
+          if (t === 'WEEKLY' || t === 'CURRENT') return getCurrentWeekKey();
+          if (/^\d{4}W\d{2}$/.test(t)) return t;
+        }
+        return getCurrentWeekKey();
+      }
+
+      function getUrlRushKey() {
+        try {
+          const sp = new URLSearchParams(window.location.search);
+          const raw = sp.get('rush');
+          if (!raw) return null;
+          const t = raw.trim().toUpperCase();
+          if (t === 'WEEKLY' || t === 'CURRENT') return getCurrentWeekKey();
+          if (/^\d{4}W\d{2}$/.test(t)) return t;
+        } catch (_) {}
+        return null;
+      }
+
+      function parseRushRivalToken(raw, weekKeyHint = null) {
+        if (typeof raw !== 'string' || !raw.trim()) return null;
+        const parts = raw.trim().split('~');
+        if (parts.length < 2) return null;
+        const name = sanitizeRushRivalName(parts[0]);
+        const rawWaves = Number(parts[1]);
+        if (!Number.isFinite(rawWaves) || rawWaves < 1) return null;
+        const waves = clamp(Math.floor(rawWaves), 1, 99);
+        const synCount = clamp(Math.floor(Number(parts[2]) || 0), 0, 8);
+        return {
+          name,
+          waves,
+          synCount,
+          weekKey: weekKeyHint ? normalizeWeekKey(weekKeyHint) : null
+        };
+      }
+
+      function getUrlRushRival() {
+        try {
+          const sp = new URLSearchParams(window.location.search);
+          if (!sp.get('rush')) return null;
+          const raw = sp.get('rival');
+          if (!raw) return null;
+          return parseRushRivalToken(raw, getUrlRushKey() || getCurrentWeekKey());
+        } catch (_) {}
+        return null;
+      }
+
+      function setActiveRushRival(rivalObj, weekKeyHint = null) {
+        if (!rivalObj) {
+          activeRushRival = null;
+          return null;
+        }
+        if (typeof rivalObj === 'string') {
+          activeRushRival = parseRushRivalToken(rivalObj, weekKeyHint);
+        } else if (typeof rivalObj === 'object' && rivalObj.waves) {
+          activeRushRival = {
+            name: sanitizeRushRivalName(rivalObj.name),
+            waves: clamp(Math.floor(Number(rivalObj.waves) || 1), 1, 99),
+            synCount: clamp(Math.floor(Number(rivalObj.synCount) || 0), 0, 8),
+            weekKey: weekKeyHint ? normalizeWeekKey(weekKeyHint) : (rivalObj.weekKey ? normalizeWeekKey(rivalObj.weekKey) : null)
+          };
+        }
+        return activeRushRival;
+      }
+
+      function getRushRivalForWeek(weekKey) {
+        if (!activeRushRival) return null;
+        if (activeRushRival.weekKey && activeRushRival.weekKey !== normalizeWeekKey(weekKey)) return null;
+        return activeRushRival;
+      }
+
+      function compareAgainstRushRival(clearedWaves, synCount, rival) {
+        if (!rival) return null;
+        let beat = false;
+        let tied = false;
+        if (clearedWaves !== rival.waves) {
+          beat = clearedWaves > rival.waves;
+        } else if (synCount !== rival.synCount) {
+          beat = synCount > rival.synCount;
+        } else {
+          tied = true;
+        }
+        return { rival: { ...rival }, beat, tied };
+      }
+
+      function getRushChallengeUrl(weekKeyInput, stats = null) {
+        const wk = normalizeWeekKey(weekKeyInput || activeWeekKey || getCurrentWeekKey());
+        const base = `https://kaienchao.github.io/feixin-tactics/?rush=${wk}`;
+        if (stats && stats.waves >= 1) {
+          const equipped = (typeof BattleMvpAndTitles !== 'undefined' && typeof BattleMvpAndTitles.getEquippedTitle === 'function')
+            ? BattleMvpAndTitles.getEquippedTitle()
+            : null;
+          const lang = MuseCopy.getLang();
+          const fallbackName = lang === 'en' ? 'HiShinCmdr' : lang === 'ko' ? '비신대장' : '飛信隊長';
+          const safeName = sanitizeRushRivalName((equipped && equipped.name) ? equipped.name : fallbackName).slice(0, 12);
+          const safeWaves = clamp(Math.floor(Number(stats.waves) || 1), 1, 99);
+          const safeSyn = clamp(Math.floor(Number(stats.synCount) || 0), 0, 8);
+          return `${base}&rival=${encodeURIComponent(safeName)}~${safeWaves}~${safeSyn}`;
+        }
+        return base;
+      }
+
+      function formatRushRivalBannerHtml(rival, myBestWaves) {
+        if (!rival) return '';
+        const lang = MuseCopy.getLang();
+        const safeName = escapeRushHtml(rival.name);
+        const titleLine = lang === 'en'
+          ? `⚔ Weekly Rush Challenge from [${safeName}]`
+          : lang === 'ja'
+            ? `⚔ 【${safeName}】からの週間連戦挑戦状`
+            : lang === 'ko'
+              ? `⚔ [${safeName}]의 주간 보스러시 도전장`
+              : `⚔ 週賽連戰踢館書：來自【${safeName}】`;
+        const targetLine = lang === 'en'
+          ? `Target: W.${rival.waves} Cleared · ${rival.synCount} Synergies (Same Weekly Seed!)`
+          : lang === 'ja'
+            ? `目標記録：W.${rival.waves} 突破・共鳴 ${rival.synCount} 組（同一シード対決！）`
+            : lang === 'ko'
+              ? `목표 기록: W.${rival.waves} 돌파 · 공명 ${rival.synCount}개 (동일 주간 시드!)`
+              : `踢館門檻：連破 W.${rival.waves} 波・神裝共鳴 ${rival.synCount} 組（同週完全相同祝福與抉擇！）`;
+        let statusSub = '';
+        if (myBestWaves > 0) {
+          if (myBestWaves > rival.waves) {
+            statusSub = lang === 'en' ? `✅ Your weekly best (W.${myBestWaves}) already beats [${safeName}]!` : lang === 'ja' ? `✅ 今週最高 W.${myBestWaves} で撃破済み！` : lang === 'ko' ? `✅ 주간 최고 W.${myBestWaves}로 이미 돌파했습니다!` : `✅ 你本週最高 W.${myBestWaves} 已壓過對手紀錄！`;
+          } else if (myBestWaves === rival.waves) {
+            statusSub = lang === 'en' ? `🤝 Tied at W.${myBestWaves} — clear 1 more wave to win!` : lang === 'ja' ? `🤝 W.${myBestWaves} で互角 — あと1波超えよう！` : lang === 'ko' ? `🤝 W.${myBestWaves} 동률 — 1웨이브만 더 넘기세요!` : `🤝 目前同為 W.${myBestWaves} 平手，多破 1 波即勝！`;
+          } else {
+            statusSub = lang === 'en' ? `🔥 Your weekly best: W.${myBestWaves} — push past W.${rival.waves}!` : lang === 'ja' ? `🔥 今週最高 W.${myBestWaves} — W.${rival.waves} 超えを狙え！` : lang === 'ko' ? `🔥 주간 최고 W.${myBestWaves} — W.${rival.waves} 돌파 도전!` : `🔥 目前本週最高 W.${myBestWaves}，衝破 W.${rival.waves} 翻盤！`;
+          }
+        }
+        return `
+          <div class="daily-rival-banner" id="rush-rival-banner">
+            <strong>${titleLine}</strong>
+            <div style="color:#ffd8d8;">${targetLine}</div>
+            ${statusSub ? `<div style="font-size:10px;color:#b8f0d8;">${statusSub}</div>` : ''}
+          </div>
+        `;
+      }
+
+      function formatRivalVerdictHtml(verdict) {
+        if (!verdict || !verdict.rival) return '';
+        const lang = MuseCopy.getLang();
+        const r = verdict.rival;
+        const safeName = escapeRushHtml(r.name);
+        let msg = '';
+        if (verdict.beat) {
+          msg = lang === 'en'
+            ? `🏆 RUSH RIVAL DEFEATED! You beat [${safeName}]'s W.${r.waves} streak!`
+            : lang === 'ja'
+              ? `🏆 連戦挑戦状撃破！【${safeName}】の W.${r.waves} を上回った！`
+              : lang === 'ko'
+                ? `🏆 연전 도전 성공! [${safeName}]의 W.${r.waves} 기록을 돌파했습니다!`
+                : `🏆 連戰踢館成功！你擊敗【${safeName}】的 W.${r.waves} 連破紀錄！`;
+        } else if (verdict.tied) {
+          msg = lang === 'en'
+            ? `🤝 TIED AT W.${r.waves} with [${safeName}] — push 1 wave deeper!`
+            : lang === 'ja'
+              ? `🤝 【${safeName}】と W.${r.waves} 同率！あと1波で勝ち越し！`
+              : lang === 'ko'
+                ? `🤝 [${safeName}]와 W.${r.waves} 동률! 1웨이브만 더 돌파해 보세요!`
+                : `🤝 旗鼓相當！與【${safeName}】同為 W.${r.waves}，再多破 1 波就能奪魁！`;
+        } else {
+          msg = lang === 'en'
+            ? `⚔ Close run! [${safeName}] reached W.${r.waves} — rematch same seed!`
+            : lang === 'ja'
+              ? `⚔ あと一歩！【${safeName}】は W.${r.waves} — 同シード再戦だ！`
+              : lang === 'ko'
+                ? `⚔ 아쉽습니다! [${safeName}] 기록은 W.${r.waves} — 동일 시드 재도전!`
+                : `⚔ 差一點！【${safeName}】連破紀錄為 W.${r.waves}，同週種子再拚翻盤！`;
+        }
+        const cls = (verdict.beat || verdict.tied) ? 'result-rival-banner' : 'result-rival-banner is-lose';
+        return `<div class="${cls}" id="rush-result-rival-banner">${msg}</div>`;
+      }
+
+      function getWeeklyModifier(weekKey = activeWeekKey || getCurrentWeekKey()) {
         const mods = V2_CONFIG.rushWeeklyMods || [];
         if (mods.length === 0) return null;
-        const m = /^(\d{4})W(\d{2})$/.exec(String(weekKey || ''));
+        const wk = normalizeWeekKey(weekKey);
+        const m = /^(\d{4})W(\d{2})$/.exec(wk);
         const seed = m ? (Number(m[1]) * 53 + Number(m[2])) : 0;
         const picked = mods[Math.abs(seed) % mods.length];
-        return { ...picked, weekKey: String(weekKey || getCurrentWeekKey()) };
+        return locRushWeekly({ ...picked, weekKey: wk });
       }
 
       function getActiveSynergies(ids = runState.blessings) {
         const set = new Set(Array.isArray(ids) ? ids : []);
-        return (V2_CONFIG.rushSynergies || []).filter((syn) =>
-          Array.isArray(syn.requires) && syn.requires.every((req) => set.has(req))
-        );
+        return (V2_CONFIG.rushSynergies || [])
+          .filter((syn) => Array.isArray(syn.requires) && syn.requires.every((req) => set.has(req)))
+          .map((syn) => locRushSynergy(syn));
       }
 
       function buildWaveEnemies(waveNum) {
@@ -32795,18 +33336,21 @@
       }
 
       function getBlessingById(id) {
-        return (V2_CONFIG.rushBlessings || []).find((b) => b.id === id) || null;
+        const raw = (V2_CONFIG.rushBlessings || []).find((b) => b.id === id) || null;
+        return raw ? locRushBlessing(raw) : null;
       }
 
       function getActiveBlessingDefs() {
         return runState.blessings.map(getBlessingById).filter(Boolean);
       }
 
-      function rollDraftChoices() {
+      function rollDraftChoices(waveNum = runState.wave) {
         const pool = (V2_CONFIG.rushBlessings || []).slice();
+        const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
+        const rng = mulberry32Rush(hashWeekSeed(`FEIXIN_RUSH_DRAFT_${wk}_W${Math.max(1, waveNum)}`));
         const picked = [];
         while (picked.length < 3 && pool.length > 0) {
-          const i = Math.floor(Math.random() * pool.length);
+          const i = Math.floor(rng() * pool.length);
           picked.push(pool.splice(i, 1)[0].id);
         }
         return picked;
@@ -32879,11 +33423,13 @@
         });
       }
 
-      function rollDilemmaEvent() {
+      function rollDilemmaEvent(waveNum = runState.wave) {
         const pool = (V2_CONFIG.rushDilemmas || []).filter((d) => d.id !== runState.lastDilemmaId);
         const src = pool.length > 0 ? pool : (V2_CONFIG.rushDilemmas || []);
         if (src.length === 0) return null;
-        const picked = src[Math.floor(Math.random() * src.length)];
+        const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
+        const rng = mulberry32Rush(hashWeekSeed(`FEIXIN_RUSH_DILEMMA_${wk}_W${Math.max(1, waveNum)}`));
+        const picked = src[Math.floor(rng() * src.length)];
         runState.lastDilemmaId = picked.id;
         return picked;
       }
@@ -32893,6 +33439,14 @@
       }
 
       function getResolvedDilemmaTags() {
+        if (Array.isArray(runState.dilemmaHistory) && runState.dilemmaHistory.length > 0) {
+          return runState.dilemmaHistory.map((h) => {
+            const raw = (V2_CONFIG.rushDilemmas || []).find((d) => d.id === h.id);
+            const loc = raw ? locRushDilemma(raw) : null;
+            if (!loc) return h.fallbackTag || '';
+            return h.side === 'B' ? loc.optionB.tag : loc.optionA.tag;
+          }).filter(Boolean);
+        }
         return Array.isArray(runState.dilemmaTags) ? runState.dilemmaTags.slice() : [];
       }
 
@@ -32908,12 +33462,14 @@
 
       function resolveDilemma(choiceKey) {
         if (!runState.active || !runState.draftMode || !runState.pendingDilemma) return null;
-        const ev = runState.pendingDilemma;
-        const opt = (choiceKey === 'B' || choiceKey === 'safe') ? ev.optionB : ev.optionA;
+        const ev = locRushDilemma(runState.pendingDilemma);
+        const side = (choiceKey === 'B' || choiceKey === 'safe') ? 'B' : 'A';
+        const opt = side === 'B' ? ev.optionB : ev.optionA;
         if (!opt) return null;
 
         runState.pendingDilemma = null;
         if (opt.tag) runState.dilemmaTags.push(opt.tag);
+        runState.dilemmaHistory.push({ id: ev.id, side, fallbackTag: opt.tag || '' });
         if (opt.mod && typeof opt.mod === 'object') {
           runState.dilemmaMods.push({ ...opt.mod });
         }
@@ -32976,7 +33532,8 @@
           runState.nextWaveShieldBreak = Math.min(2, (runState.nextWaveShieldBreak || 0) + opt.nextWaveShieldBreak);
         }
 
-        runState.resolvedDilemmaSummary = `✅ 已決斷【${opt.label}】：${opt.desc}`;
+        const rUi = getRushUiText();
+        runState.resolvedDilemmaSummary = `${rUi.dilemmaDone || '✅ 已決斷'}【${opt.label}】：${opt.desc}`;
         if (RetroSFX.isEnabled()) {
           if (opt.key === 'risk') RetroSFX.formation();
           else RetroSFX.heal();
@@ -32985,13 +33542,16 @@
         return { eventId: ev.id, choice: opt.key, tag: opt.tag, summary: runState.resolvedDilemmaSummary };
       }
 
-      function startRun() {
+      function startRun(weekKeyInput) {
         closingForTransition = true;
         close();
         closingForTransition = false;
         snapshotCampaignState();
+        const wk = normalizeWeekKey(weekKeyInput || activeWeekKey || getCurrentWeekKey());
+        activeWeekKey = wk;
         runState.active = true;
         runState.draftMode = false;
+        runState.weekKey = wk;
         runState.wave = 1;
         runState.clearedWaves = 0;
         runState.lastBossName = GAUNTLET_BOSSES[0].name;
@@ -33000,11 +33560,13 @@
         runState.draftChoices = [];
         runState.dilemmaMods = [];
         runState.dilemmaTags = [];
+        runState.dilemmaHistory = [];
         runState.pendingDilemma = null;
         runState.resolvedDilemmaSummary = '';
         runState.lastDilemmaId = '';
         runState.nextWaveBondBonus = 0;
         runState.nextWaveShieldBreak = 0;
+        runState.rivalVerdict = null;
         runState.endedReason = '';
         persistBestRecord(true);
         const squad = buildRushStartSquad();
@@ -33017,8 +33579,8 @@
         runState.clearedWaves = Math.max(runState.clearedWaves, clearedWave);
         runState.peakBossName = meta.base.name;
         runState.draftMode = true;
-        runState.draftChoices = rollDraftChoices();
-        runState.pendingDilemma = rollDilemmaEvent();
+        runState.draftChoices = rollDraftChoices(clearedWave);
+        runState.pendingDilemma = rollDilemmaEvent(clearedWave);
         runState.resolvedDilemmaSummary = '';
         persistBestRecord(false);
         const xpResult = grantPartyXp(30);
@@ -33093,81 +33655,93 @@
         runState.active = false;
         runState.draftMode = false;
         runState.endedReason = reason;
+        const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
+        const rival = getRushRivalForWeek(wk);
+        const synCount = getActiveSynergies(runState.blessings).length;
+        runState.rivalVerdict = rival ? compareAgainstRushRival(runState.clearedWaves || 0, synCount, rival) : null;
         persistBestRecord(false);
       }
 
       function buildShareText() {
         const rec = v2Progress.bossRush || normalizeBossRush(null);
+        const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
         const streak = Math.max(runState.clearedWaves || 0, rec.bestStreak || 0);
         const peak = runState.peakBossName || rec.bestWaveBoss || '縛虎申';
-        const weekly = getWeeklyModifier();
+        const weekly = getWeeklyModifier(wk);
         const bIds = runState.blessings.length > 0 ? runState.blessings : (rec.bestBlessings || []);
         const activeSyns = getActiveSynergies(bIds);
         const synStr = activeSyns.length > 0 ? ` [${activeSyns.map((s) => `${s.icon}${s.name}`).join('/')}]` : '';
+        const rUi = getRushUiText();
         const bIcons = bIds.map((id) => {
           const d = getBlessingById(id);
           return d ? `${d.icon}${d.name}` : '';
-        }).filter(Boolean).slice(0, 6).join('・') || '純粹武藝';
+        }).filter(Boolean).slice(0, 6).join('・') || (rUi.resPillNone || '純粹武藝');
+        const pkUrl = getRushChallengeUrl(wk, streak > 0 ? { waves: streak, synCount: activeSyns.length } : null);
         const lang = MuseCopy.getLang();
         if (lang === 'en') {
-          return `🔥 Hi Shin Tactics · Endless Boss Rush (${weekly ? weekly.weekKey : ''})\n🏆 Best Streak: W.${streak} | Peak Boss: ${peak}\n✨ Build: ${bIcons}${synStr}\n👉 https://kaienchao.github.io/feixin-tactics/`;
+          return `🔥 Hi Shin Tactics · Boss Rush (${wk} ${weekly ? weekly.name : ''})\n🏆 Best Streak: W.${streak} | Peak Boss: ${peak}\n✨ Build: ${bIcons}${synStr}\n👉 Beat my seed: ${pkUrl}`;
         }
         if (lang === 'ja') {
-          return `🔥 吞食戦国：飛信伝｜無限名将連戦（${weekly ? weekly.name : ''}）\n🏆 最高連破：W.${streak}｜討伐：${peak}\n✨ 祝福構築：${bIcons}${synStr}\n👉 https://kaienchao.github.io/feixin-tactics/`;
+          return `🔥 吞食戦国：飛信伝｜週間名将連戦（${wk} ${weekly ? weekly.name : ''}）\n🏆 最高連破：W.${streak}｜討伐：${peak}\n✨ 祝福構築：${bIcons}${synStr}\n👉 同シード挑戦：${pkUrl}`;
         }
         if (lang === 'ko') {
-          return `🔥 비신전｜무한 명장 보스러시 (${weekly ? weekly.weekKey : ''})\n🏆 최고 연파: W.${streak} | 최고 토벌: ${peak}\n✨ 축복 구축: ${bIcons}${synStr}\n👉 https://kaienchao.github.io/feixin-tactics/`;
+          return `🔥 비신전｜주간 명장 보스러시 (${wk} ${weekly ? weekly.name : ''})\n🏆 최고 연파: W.${streak} | 최고 토벌: ${peak}\n✨ 축복 구축: ${bIcons}${synStr}\n👉 동일 시드 도전: ${pkUrl}`;
         }
-        return `🔥 吞食戰國：飛信傳｜無盡名將車輪戰（${weekly ? `${weekly.weekKey} ${weekly.icon}${weekly.name}` : ''}）\n🏆 最高連破：W.${streak} 波｜最高討伐：${peak}\n✨ 祝福構築：${bIcons}${synStr}\n👉 https://kaienchao.github.io/feixin-tactics/`;
+        return `🔥 吞食戰國：飛信傳｜週賽名將連戰（${wk} ${weekly ? `${weekly.icon}${weekly.name}` : ''}）\n🏆 最高連破：W.${streak} 波｜最高討伐：${peak}\n✨ 祝福構築：${bIcons}${synStr}\n👉 同週種子踢館：${pkUrl}`;
       }
 
-      function renderLobbyDialog() {
+      function renderLobbyDialog(weekKeyInput) {
         if (!DOM.rushDialogBody) return;
         destroyDialogSprite();
         const deepT = getDeepText();
+        const rUi = getRushUiText();
         const rec = v2Progress.bossRush || normalizeBossRush(null);
         const w1 = getBossMetaForWave(1);
-        const weekly = getWeeklyModifier();
-        const weekKey = getCurrentWeekKey();
+        const weekKey = normalizeWeekKey(weekKeyInput || activeWeekKey || getCurrentWeekKey());
+        activeWeekKey = weekKey;
+        const weekly = getWeeklyModifier(weekKey);
         const weeklyBest = rec.weeklyKey === weekKey ? (rec.weeklyBest || 0) : 0;
         const bestDefs = (rec.bestBlessings || []).map(getBlessingById).filter(Boolean);
         const unlockedSynSet = new Set(Array.isArray(rec.unlockedSynergies) ? rec.unlockedSynergies : []);
-        const allSyns = V2_CONFIG.rushSynergies || [];
+        const allSyns = (V2_CONFIG.rushSynergies || []).map((s) => locRushSynergy(s));
+        const rival = getRushRivalForWeek(weekKey);
+        const rivalBannerHtml = formatRushRivalBannerHtml(rival, weeklyBest);
 
         if (DOM.rushDialogTitle) {
           DOM.rushDialogTitle.textContent = deepT.rushTitle || '🔥 無盡名將車輪戰';
         }
 
         DOM.rushDialogBody.innerHTML = `
+          ${rivalBannerHtml}
           ${weekly ? `
           <div class="rush-weekly-banner" id="rush-weekly-banner">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong style="color:var(--accent-cyan);">📅 賽季 ${weekKey}｜${weekly.icon} ${weekly.name}</strong>
-              <span class="hud-tag">本週最高 W.${weeklyBest}</span>
+              <strong style="color:var(--accent-cyan);">📅 ${rUi.seasonLabel || '賽季'} ${weekKey}｜${weekly.icon} ${weekly.name}</strong>
+              <span class="hud-tag">${rUi.weekBest || '本週最高'} W.${weeklyBest}</span>
             </div>
-            <div style="color:#d6f0ff;">詞條：${weekly.desc}</div>
+            <div style="color:#d6f0ff;">${rUi.modLabel || '詞條'}：${weekly.desc}</div>
           </div>` : ''}
 
           <div class="rush-wave-banner">
             <div class="daily-boss-slot" id="rush-boss-slot"></div>
             <div style="min-width:0;display:flex;flex-direction:column;gap:3px;">
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                <strong style="font-size:12.5px;color:var(--accent-gold);">八大名將無盡車輪戰（Roguelite 共鳴構築）</strong>
+                <strong style="font-size:12.5px;color:var(--accent-gold);">${rUi.lobbySub || '八大名將無盡車輪戰（Roguelite 週賽同種子）'}</strong>
                 <span class="hud-tag">BEST W.${rec.bestStreak || 0}</span>
               </div>
               <div style="font-size:10px;color:#ffd0be;">
-                縛虎申 → 趙莊 → 輪虎 → 汗明 → 堯雲 → 馬南慈 → 龐煖 → 李牧 → 無盡周目
+                縛虎申 → 趙莊 → 輪虎 → 汗明 → 堯雲 → 馬南慈 → 龐煖 → 李牧 → ∞
               </div>
               <div style="font-size:9.5px;color:#b8f0d8;">
-                ⚖ 統一 Lv.5 起跑・兵力 SP 延續・雙祝福湊對即觸發「神裝共鳴」・主線存檔零污染！
+                ${rUi.lobbyRules || '⚖ 統一 Lv.5 起跑・週賽同種子祝福＆抉擇・雙祝福湊對即觸發「神裝共鳴」・主線存檔零污染！'}
               </div>
             </div>
           </div>
 
           <div class="daily-mod-box" style="padding:7px 9px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong style="font-size:11px;color:#ffab85;">🏆 歷史戰績＆神裝共鳴圖鑑 (${unlockedSynSet.size}/${allSyns.length})</strong>
-              <span style="font-size:10px;color:var(--accent-gold);">累計 ${rec.totalRuns || 0} 輪｜討伐 ${rec.bestWaveBoss || '尚無'}</span>
+              <strong style="font-size:11px;color:#ffab85;">${rUi.codexHead || '🏆 歷史戰績＆神裝共鳴圖鑑'} (${unlockedSynSet.size}/${allSyns.length})</strong>
+              <span style="font-size:10px;color:var(--accent-gold);">${rUi.runsLabel || '累計'} ${rec.totalRuns || 0}${rUi.runsUnit || ''}｜${rUi.peakLabel || '討伐'} ${rec.bestWaveBoss || (rUi.noneYet || '尚無')}</span>
             </div>
             <div class="rush-codex-grid" id="rush-synergy-codex">
               ${allSyns.map((syn) => {
@@ -33176,7 +33750,7 @@
                   <div class="rush-codex-item ${isOpen ? 'is-unlocked' : ''}" data-synergy-id="${syn.id}">
                     <div class="rush-codex-head">
                       <span>${syn.icon} ${syn.name}</span>
-                      <span>${isOpen ? '✓ 已解鎖' : '◇ 未解鎖'}</span>
+                      <span>${isOpen ? (rUi.unlocked || '✓ 已解鎖') : (rUi.locked || '◇ 未解鎖')}</span>
                     </div>
                     <div class="rush-codex-desc">${syn.reqLabel}：${syn.desc}</div>
                   </div>
@@ -33186,23 +33760,23 @@
             <div class="rush-active-tags" style="margin-top:4px;">
               ${bestDefs.length > 0
                 ? bestDefs.slice(0, 6).map((b) => `<span class="rush-tag-pill">${b.icon}${b.name}</span>`).join('')
-                : '<span style="font-size:9.5px;color:var(--text-dim);">尚未留下祝福構築紀錄，立即挑戰第 1 波解鎖神裝共鳴！</span>'}
+                : `<span style="font-size:9.5px;color:var(--text-dim);">${rUi.noBuildYet || '尚未留下祝福構築紀錄，立即挑戰第 1 波解鎖神裝共鳴！'}</span>`}
             </div>
           </div>
 
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             <button type="button" class="title-btn is-rush-cta" id="btn-rush-start" style="flex:1.35;min-height:36px;">
-              🔥 開始無盡連戰 (W.1)
+              ${rUi.btnStart || '🔥 開始週賽連戰 (W.1)'}
             </button>
             <button type="button" class="title-mini-btn is-codex" id="btn-rush-cert" style="flex:0.85;min-height:36px;">
-              📸 連戰證書
+              ${rUi.btnCert || '📸 連戰證書'}
             </button>
             <button type="button" class="title-mini-btn" id="btn-rush-copy" style="flex:0.8;min-height:36px;">
-              📋 複製戰報
+              ${rUi.btnCopy || '📋 複製約戰碼'}
             </button>
           </div>
           <div id="rush-dialog-status" style="font-size:10px;color:var(--text-dim);text-align:center;">
-            每通 1 波立即 +30 軍功並抽取 3 選 1 祝福，湊齊指定雙祝福立即覺醒【神裝共鳴】！
+            ${rUi.lobbyTip || '全球同週抽到相同祝福與波間抉擇，複製連結即可發起週賽踢館！'}
           </div>
         `;
 
@@ -33225,7 +33799,7 @@
         }
 
         const btnStart = document.getElementById('btn-rush-start');
-        if (btnStart) btnStart.addEventListener('click', () => { RetroSFX.click(); startRun(); });
+        if (btnStart) btnStart.addEventListener('click', () => { RetroSFX.click(); startRun(weekKey); });
 
         const btnCert = document.getElementById('btn-rush-cert');
         if (btnCert) {
@@ -33244,7 +33818,9 @@
             const ok = await ShareCard.copyTextSafe(buildShareText());
             if (statusEl) {
               statusEl.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
-              statusEl.textContent = ok ? '✅ 已複製無盡名將連戰戰績，快貼給好友挑戰！' : 'ℹ 可按「📸 連戰證書」下載圖片分享！';
+              statusEl.textContent = ok
+                ? (rUi.copyOk || '✅ 已複製週賽連戰戰報與 ?rush= 踢館連結，快貼給好友 PK！')
+                : (rUi.copyFallback || 'ℹ 可按「📸 連戰證書」下載圖片分享！');
             }
           });
         }
@@ -33253,6 +33829,7 @@
       function openBlessingDraft() {
         if (!DOM.rushDialogBody) return;
         destroyDialogSprite();
+        const rUi = getRushUiText();
         const nextMeta = getBossMetaForWave(runState.wave + 1);
         const choices = runState.draftChoices.map(getBlessingById).filter(Boolean);
         const activeDefs = getActiveBlessingDefs();
@@ -33261,16 +33838,16 @@
         const aliveCnt = getLiving(state.allies).length;
 
         if (DOM.rushDialogTitle) {
-          DOM.rushDialogTitle.textContent = `🔥 第 ${runState.clearedWaves} 波突破！擇 1 項戰場祝福`;
+          DOM.rushDialogTitle.textContent = (rUi.draftTitle || '🔥 第 {w} 波突破！擇 1 項戰場祝福').replace('{w}', String(runState.clearedWaves));
         }
 
-        const pendingEv = runState.pendingDilemma;
+        const pendingEv = runState.pendingDilemma ? locRushDilemma(runState.pendingDilemma) : null;
         const dilemmaHtml = pendingEv
           ? `
             <div class="rush-dilemma-box" id="rush-dilemma-box" data-dilemma-id="${pendingEv.id}">
               <div class="rush-dilemma-head">
-                <span>${pendingEv.icon} 波間軍情抉擇：${pendingEv.title}</span>
-                <span class="hud-tag">2 選 1 戰術事件</span>
+                <span>${pendingEv.icon} ${rUi.dilemmaHead || '波間軍情抉擇：'}${pendingEv.title}</span>
+                <span class="hud-tag">${rUi.dilemmaBadge || '2 選 1 戰術事件'}</span>
               </div>
               <div class="rush-dilemma-desc">${pendingEv.desc}</div>
               <div class="rush-dilemma-actions">
@@ -33294,17 +33871,17 @@
             <div class="daily-boss-slot" id="rush-next-boss-slot"></div>
             <div style="min-width:0;display:flex;flex-direction:column;gap:3px;">
               <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                <strong style="font-size:12.5px;color:var(--accent-gold);">下一波 W.${nextMeta.wave}：${nextMeta.base.title}</strong>
+                <strong style="font-size:12.5px;color:var(--accent-gold);">${rUi.nextWave || '下一波'} W.${nextMeta.wave}：${nextMeta.base.title}</strong>
                 <span class="hud-tag">${nextMeta.sig.cornerTag}</span>
               </div>
               <div style="font-size:10.5px;color:#ffd0be;">
-                地形：${nextMeta.base.terrain}｜敵陣：${nextMeta.enemyFormation ? nextMeta.enemyFormation.name : '散陣'}｜我軍存活 ${aliveCnt}/${state.allies.length}・SP ${state.sp}/${state.maxSp}・軍糧 ×${state.items.rations || 0}
+                ${nextMeta.base.terrain}｜${nextMeta.enemyFormation ? nextMeta.enemyFormation.name : '—'}｜${aliveCnt}/${state.allies.length}・SP ${state.sp}/${state.maxSp}・🍙×${state.items.rations || 0}
               </div>
               <div class="rush-active-tags">
                 ${activeSyns.map((s) => `<span class="rush-synergy-pill">✨${s.icon}${s.name}</span>`).join('')}
                 ${activeDefs.length > 0
                   ? activeDefs.map((b) => `<span class="rush-tag-pill">${b.icon}${b.name}</span>`).join('')
-                  : '<span style="font-size:9.5px;color:#b8f0d8;">波間自動整補 +18% HP・+25 SP，請先決斷軍情或直接點選下方 1 項祝福強化流派！</span>'}
+                  : '<span style="font-size:9.5px;color:#b8f0d8;">+18% HP · +25 SP</span>'}
               </div>
             </div>
           </div>
@@ -33318,9 +33895,9 @@
               <button type="button" class="rush-blessing-card" data-blessing-id="${b.id}">
                 <span class="rush-blessing-head">
                   <span>${b.icon} ${b.name}<span class="kbd-hint">${idx + 1}</span></span>
-                  <span class="hud-tag">${unlockedByPick.length > 0 ? `✨觸發【${unlockedByPick[0].name}】` : '擇此出擊'}</span>
+                  <span class="hud-tag">${unlockedByPick.length > 0 ? `${rUi.synergyTrigger || '✨觸發'}【${unlockedByPick[0].name}】` : (rUi.pickBtn || '擇此出擊')}</span>
                 </span>
-                <span class="rush-blessing-desc">${b.desc}${unlockedByPick.length > 0 ? `｜✨共鳴：${unlockedByPick[0].desc}` : ''}</span>
+                <span class="rush-blessing-desc">${b.desc}${unlockedByPick.length > 0 ? `｜${rUi.synergyDescPrefix || '✨共鳴：'}${unlockedByPick[0].desc}` : ''}</span>
               </button>
             `;
             }).join('')}
@@ -33328,7 +33905,7 @@
 
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="title-mini-btn" id="btn-rush-cashout" style="flex:1;min-height:34px;">
-              🚪 見好就收・結算撤離 (W.${runState.clearedWaves})
+              ${rUi.cashoutBtn || '🚪 見好就收・結算撤離'} (W.${runState.clearedWaves})
             </button>
           </div>
         `;
@@ -33389,8 +33966,8 @@
         }
       }
 
-      function open() {
-        renderLobbyDialog();
+      function open(weekKeyInput) {
+        renderLobbyDialog(weekKeyInput);
         if (DOM.rushDialog && !DOM.rushDialog.open) {
           DOM.rushDialog.returnValue = '';
           DOM.rushDialog.showModal();
@@ -33422,13 +33999,19 @@
         getActiveBlessingDefs,
         getActiveSynergies,
         getCurrentWeekKey,
+        getUrlRushKey,
+        getUrlRushRival,
+        setActiveRushRival,
+        getActiveRushRival: () => activeRushRival,
+        getRushChallengeUrl,
+        formatRivalVerdictHtml,
         getWeeklyModifier,
         getBossMetaForWave,
         getRunState: () => ({
           ...runState,
           blessings: runState.blessings.slice(),
           draftChoices: runState.draftChoices.slice(),
-          dilemmaTags: runState.dilemmaTags.slice()
+          dilemmaTags: getResolvedDilemmaTags()
         }),
         buildShareText,
         restoreCampaignIfNeeded,
@@ -34922,11 +35505,17 @@
     syncSfxButtonUi();
     refreshTitleSaveState();
 
-    // 若連結附帶 ?daily=YYYYMMDD（可選 &rival=名~回合~評級~存活~總數）或 ?duel=XXXXXX，啟動後自動開啟對應挑戰大廳
+    // 若連結附帶 ?daily=YYYYMMDD|today、?rush=YYYYWww|weekly（可選 &rival=...）或 ?duel=XXXXXX，啟動後自動開啟對應挑戰大廳
     const urlDailyKey = DailyTrialEngine.getUrlDailyKey();
     const urlRival = DailyTrialEngine.getUrlRival();
-    const urlDuelCode = (!urlDailyKey && !urlRival) ? SquadChallengeArena.getUrlDuelCode() : null;
-    if (urlDailyKey || urlRival) {
+    const urlRushKey = BossRushEngine.getUrlRushKey();
+    const urlRushRival = BossRushEngine.getUrlRushRival();
+    const urlDuelCode = (!urlDailyKey && !urlRival && !urlRushKey && !urlRushRival) ? SquadChallengeArena.getUrlDuelCode() : null;
+    if (urlRushKey || urlRushRival) {
+      const targetWeekKey = urlRushKey || BossRushEngine.getCurrentWeekKey();
+      if (urlRushRival) BossRushEngine.setActiveRushRival(urlRushRival, targetWeekKey);
+      requestAnimationFrame(() => BossRushEngine.open(targetWeekKey));
+    } else if (urlDailyKey || urlRival) {
       const targetDailyKey = urlDailyKey || DailyTrialEngine.getTodayKey();
       if (urlRival) DailyTrialEngine.setActiveRival(urlRival, targetDailyKey);
       requestAnimationFrame(() => DailyTrialEngine.open(targetDailyKey));
