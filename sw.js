@@ -1,7 +1,14 @@
-const CACHE_VERSION = 'feixin-tactics-v30';
+const CACHE_VERSION = 'feixin-tactics-v31';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './data/campaign.js',
+  './data/i18n.js',
+  './voxel.js',
+  './audio.js',
+  './js/engine.js',
+  './js/world.js',
   './manifest.webmanifest',
   './icon.svg',
   './icon-192.png',
@@ -40,8 +47,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML 導覽採用 NetworkFirst（確保最新版本，離線則秒開快取）
-  if (req.mode === 'navigate' || req.destination === 'document') {
+  // HTML、CSS 與 JS 模組採用 NetworkFirst（確保新版同步、離線則秒開快取）
+  if (
+    req.mode === 'navigate' ||
+    req.destination === 'document' ||
+    req.destination === 'script' ||
+    req.destination === 'style'
+  ) {
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -51,12 +63,12 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((hit) => hit || (req.destination === 'document' ? caches.match('./index.html') : undefined)))
     );
     return;
   }
 
-  // 靜態資源採用 CacheFirst
+  // 圖示與其餘靜態資源採用 CacheFirst
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;

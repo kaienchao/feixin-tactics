@@ -1,0 +1,9858 @@
+'use strict';
+/* 吞食戰國：飛信傳 — 地圖探索、機關解謎、軍營中心、每日試煉、名將連戰與啟動器 (v31) */
+/* =======================================================================
+   十之二、蛇甘平原地圖探索、靜態層離屏快取、寶箱、隊列拖曳、遇敵與守門 BOSS
+   直接複用 allyRosterPresets／enemyRosterPresets ＋ ShinVoxelSprite 離屏畫布
+   ======================================================================= */
+const MapExplorer = (() => {
+  const ctx = DOM.mapCanvas ? DOM.mapCanvas.getContext('2d') : null;
+  let bossDialogMode = 'boss'; // 'boss' | 'elite' | 'chapter_node'
+  let pendingChapterNode = null;
+  let resizeRafId = null;
+
+  function inRect(x, y, r, pad = 0) {
+    return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
+  }
+
+  function getAmbushZoneAt(x, y) {
+    const zones = CampaignEngine.getMapAmbushZones();
+    for (let i = 0; i < zones.length; i += 1) {
+      if (inRect(x, y, zones[i])) return zones[i];
+    }
+    return null;
+  }
+
+  function getZoneAt(x, y) {
+    if (inRect(x, y, CampaignEngine.getMapCampZone())) return 'camp';
+    if (CampaignEngine.isNodeChapter()) {
+      const ch = CampaignEngine.getActiveChapter();
+      for (let i = 0; i < ch.nodes.length; i += 1) {
+        const nd = ch.nodes[i];
+        if (Math.hypot(x - nd.x, y - nd.y) <= 46) return 'boss_gate';
+      }
+      if (getAmbushZoneAt(x, y)) return 'tallgrass';
+      return 'hills';
+    }
+    const bg = MAP_CONFIG.bossGate;
+    if (inRect(x, y, bg) || Math.hypot(x - bg.bossX, y - bg.bossY) <= bg.triggerRadius + 8) {
+      return 'boss_gate';
+    }
+    if (getAmbushZoneAt(x, y)) return 'tallgrass';
+    return 'hills';
+  }
+
+  function canStandAt(x, y) {
+    const r = MAP_CONFIG.playerRadius;
+    if (x < r + 8 || x > MAP_CONFIG.width - r - 8 || y < r + 8 || y > MAP_CONFIG.height - r - 8) {
+      return false;
+    }
+    if (CampaignEngine.isNodeChapter()) {
+      return true;
+    }
+    for (let i = 0; i < MAP_CONFIG.obstacles.length; i += 1) {
+      if (inRect(x, y, MAP_CONFIG.obstacles[i], r - 2)) return false;
+    }
+    if (!mapState.bossCleared) {
+      const bg = MAP_CONFIG.bossGate;
+      if (Math.hypot(x - bg.bossX, y - bg.bossY) < 26) return false;
+    }
+    return true;
+  }
+
+  // 離屏快取靜態地形層（Ch.1 蛇甘平原／Ch.2–Ch.8 各章獨立地形配置共用同一離屏快取，省下每幀 70% 繪製）
+  function bakeStaticLayer() {
+    try { if (performance.mark) performance.mark('feixin:map-bake-start'); } catch (_) {}
+    if (!mapRuntime.staticLayerCanvas) {
+      mapRuntime.staticLayerCanvas = document.createElement('canvas');
+      mapRuntime.staticLayerCanvas.width = MAP_CONFIG.width;
+      mapRuntime.staticLayerCanvas.height = MAP_CONFIG.height;
+    }
+    const sctx = mapRuntime.staticLayerCanvas.getContext('2d');
+    sctx.clearRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
+
+    const cz = CampaignEngine.getMapCampZone();
+    const drawTent = (tx, ty) => {
+      sctx.fillStyle = '#1e355c';
+      sctx.beginPath();
+      sctx.moveTo(tx, ty - 18); sctx.lineTo(tx + 22, ty + 6); sctx.lineTo(tx - 22, ty + 6); sctx.closePath();
+      sctx.fill();
+      sctx.strokeStyle = '#ffd84d';
+      sctx.lineWidth = 1.2;
+      sctx.stroke();
+      sctx.fillStyle = '#0c1324';
+      sctx.fillRect(tx - 5, ty - 4, 10, 10);
+    };
+
+    if (CampaignEngine.isNodeChapter()) {
+      const activeCh = CampaignEngine.getActiveChapter();
+      const theme = CampaignEngine.getMapTheme(activeCh.id);
+      const layout = CampaignEngine.getMapLayout(activeCh.id) || {};
+      const spawnPt = CampaignEngine.getMapSpawn(activeCh.id);
+
+      // 1. 章節專屬地形底圖與地格
+      const bgGrad = sctx.createLinearGradient(0, MAP_CONFIG.height, MAP_CONFIG.width, 0);
+      bgGrad.addColorStop(0, theme.bgStops[0]);
+      bgGrad.addColorStop(0.52, theme.bgStops[1]);
+      bgGrad.addColorStop(1, theme.bgStops[2]);
+      sctx.fillStyle = bgGrad;
+      sctx.fillRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
+
+      sctx.strokeStyle = 'rgba(255, 224, 175, 0.05)';
+      sctx.lineWidth = 1;
+      for (let gx = 0; gx <= MAP_CONFIG.width; gx += 40) {
+        sctx.beginPath(); sctx.moveTo(gx, 0); sctx.lineTo(gx, MAP_CONFIG.height); sctx.stroke();
+      }
+      for (let gy = 0; gy <= MAP_CONFIG.height; gy += 40) {
+        sctx.beginPath(); sctx.moveTo(0, gy); sctx.lineTo(MAP_CONFIG.width, gy); sctx.stroke();
+      }
+
+      // 1b. 章節專屬峽谷峭壁（Ch.7 等）
+      (layout.gorges || []).forEach((g) => {
+        sctx.fillStyle = 'rgba(10, 6, 16, 0.72)';
+        sctx.fillRect(g.x + 5, g.y + 6, g.w, g.h);
+        sctx.fillStyle = '#33202d';
+        sctx.fillRect(g.x, g.y, g.w, g.h);
+        sctx.fillStyle = '#4c3040';
+        sctx.fillRect(g.x + 5, g.y + 5, g.w - 10, 16);
+        sctx.strokeStyle = '#180d18';
+        sctx.lineWidth = 2;
+        sctx.strokeRect(g.x, g.y, g.w, g.h);
+      });
+
+      // 1c. 章節專屬蜿蜒河川
+      (layout.rivers || []).forEach((rv) => {
+        sctx.save();
+        sctx.lineCap = 'round';
+        sctx.lineJoin = 'round';
+        sctx.strokeStyle = 'rgba(8, 22, 34, 0.65)';
+        sctx.lineWidth = (rv.width || 28) + 8;
+        sctx.beginPath();
+        rv.pts.forEach(([px, py], i) => (i === 0 ? sctx.moveTo(px, py) : sctx.lineTo(px, py)));
+        sctx.stroke();
+
+        sctx.strokeStyle = rv.color || '#1b4e68';
+        sctx.lineWidth = rv.width || 28;
+        sctx.stroke();
+
+        sctx.strokeStyle = rv.foam || 'rgba(168, 228, 255, 0.35)';
+        sctx.lineWidth = 3;
+        sctx.setLineDash([12, 14]);
+        sctx.stroke();
+        sctx.setLineDash([]);
+        sctx.restore();
+      });
+
+      // 1d. 章節專屬像素山脈（致敬經典 FC 層疊山巒）
+      (layout.mountains || []).forEach((m) => {
+        const r = m.r || 42;
+        sctx.fillStyle = 'rgba(6, 10, 14, 0.42)';
+        sctx.beginPath();
+        sctx.ellipse(m.x + 4, m.y + r * 0.42, r * 0.92, r * 0.34, 0, 0, Math.PI * 2);
+        sctx.fill();
+
+        sctx.fillStyle = '#4c3f34';
+        sctx.beginPath();
+        sctx.moveTo(m.x, m.y - r * 0.82);
+        sctx.lineTo(m.x + r * 0.88, m.y + r * 0.45);
+        sctx.lineTo(m.x - r * 0.88, m.y + r * 0.45);
+        sctx.closePath();
+        sctx.fill();
+
+        sctx.fillStyle = '#75624e';
+        sctx.beginPath();
+        sctx.moveTo(m.x, m.y - r * 0.82);
+        sctx.lineTo(m.x + r * 0.16, m.y + r * 0.45);
+        sctx.lineTo(m.x - r * 0.88, m.y + r * 0.45);
+        sctx.closePath();
+        sctx.fill();
+
+        sctx.fillStyle = '#c4ae8c';
+        sctx.beginPath();
+        sctx.moveTo(m.x, m.y - r * 0.82);
+        sctx.lineTo(m.x + r * 0.24, m.y - r * 0.34);
+        sctx.lineTo(m.x - r * 0.24, m.y - r * 0.34);
+        sctx.closePath();
+        sctx.fill();
+
+        sctx.strokeStyle = '#1b1512';
+        sctx.lineWidth = 1.6;
+        sctx.beginPath();
+        sctx.moveTo(m.x, m.y - r * 0.82);
+        sctx.lineTo(m.x + r * 0.88, m.y + r * 0.45);
+        sctx.lineTo(m.x - r * 0.88, m.y + r * 0.45);
+        sctx.closePath();
+        sctx.stroke();
+      });
+
+      // 1e. 章節專屬樹林／密林叢
+      (layout.forests || []).forEach((f) => {
+        const r = f.r || 32;
+        const treeOffsets = [[-r * 0.38, -r * 0.14], [r * 0.34, -r * 0.18], [0, r * 0.16], [-r * 0.26, r * 0.28], [r * 0.3, r * 0.24]];
+        treeOffsets.forEach(([ox, oy], idx) => {
+          const tx = f.x + ox;
+          const ty = f.y + oy;
+          const tr = (r * 0.38) * (idx === 2 ? 1.15 : 0.92);
+          sctx.fillStyle = 'rgba(4, 12, 8, 0.45)';
+          sctx.beginPath(); sctx.arc(tx + 2, ty + 4, tr, 0, Math.PI * 2); sctx.fill();
+          sctx.fillStyle = activeCh.id === 'ch6' ? '#6d5c28' : activeCh.id === 'ch3' ? '#5e4526' : '#245736';
+          sctx.beginPath(); sctx.arc(tx, ty, tr, 0, Math.PI * 2); sctx.fill();
+          sctx.fillStyle = activeCh.id === 'ch6' ? '#9c8238' : activeCh.id === 'ch3' ? '#8c6132' : '#3b824f';
+          sctx.beginPath(); sctx.arc(tx - tr * 0.2, ty - tr * 0.22, tr * 0.56, 0, Math.PI * 2); sctx.fill();
+        });
+      });
+
+      // 1f. 章節專屬長城／關牆城垛（函谷關、洛陽皇城等）
+      (layout.walls || []).forEach((w) => {
+        sctx.fillStyle = 'rgba(8, 6, 12, 0.55)';
+        sctx.fillRect(w.x + 4, w.y + 5, w.w, w.h);
+        sctx.fillStyle = '#5c4d49';
+        sctx.fillRect(w.x, w.y, w.w, w.h);
+        sctx.fillStyle = '#7e6b64';
+        sctx.fillRect(w.x + 2, w.y + 2, Math.max(4, w.w - 4), Math.min(8, w.h - 4));
+        sctx.strokeStyle = '#1e1619';
+        sctx.lineWidth = 1.6;
+        sctx.strokeRect(w.x, w.y, w.w, w.h);
+        // 城垛齒口
+        sctx.fillStyle = '#99847b';
+        if (w.h > w.w) {
+          for (let cy = w.y + 6; cy < w.y + w.h - 10; cy += 18) {
+            sctx.fillRect(w.x - 2, cy, 4, 8);
+            sctx.fillRect(w.x + w.w - 2, cy, 4, 8);
+          }
+        } else {
+          for (let cx = w.x + 6; cx < w.x + w.w - 10; cx += 18) {
+            sctx.fillRect(cx, w.y - 2, 8, 4);
+          }
+        }
+      });
+
+      // 2. 戰役獨立多折行軍官道（徹底告別單一斜線模板）
+      const chRoad = Array.isArray(layout.roadWaypoints) && layout.roadWaypoints.length > 1
+        ? layout.roadWaypoints
+        : [{ x: spawnPt.x, y: spawnPt.y }, ...activeCh.nodes.map((n) => ({ x: n.x, y: n.y }))];
+      sctx.lineCap = 'round';
+      sctx.lineJoin = 'round';
+      sctx.strokeStyle = theme.roadOuter;
+      sctx.lineWidth = 42;
+      sctx.beginPath();
+      chRoad.forEach((p, idx) => (idx === 0 ? sctx.moveTo(p.x, p.y) : sctx.lineTo(p.x, p.y)));
+      sctx.stroke();
+
+      sctx.strokeStyle = theme.roadInner;
+      sctx.lineWidth = 28;
+      sctx.stroke();
+
+      sctx.strokeStyle = 'rgba(255, 216, 128, 0.45)';
+      sctx.lineWidth = 2;
+      sctx.setLineDash([8, 10]);
+      sctx.stroke();
+      sctx.setLineDash([]);
+
+      // 2b. 木造渡河橋樑
+      (layout.bridges || []).forEach((br) => {
+        sctx.save();
+        sctx.translate(br.x, br.y);
+        sctx.rotate(br.angle || 0);
+        sctx.fillStyle = '#7a4d25';
+        sctx.fillRect(-br.w * 0.5, -br.h * 0.5, br.w, br.h);
+        sctx.strokeStyle = '#ffd87a';
+        sctx.lineWidth = 1.6;
+        sctx.strokeRect(-br.w * 0.5, -br.h * 0.5, br.w, br.h);
+        sctx.strokeStyle = '#3d220c';
+        sctx.lineWidth = 1.2;
+        for (let px = -br.w * 0.36; px <= br.w * 0.36; px += 8) {
+          sctx.beginPath(); sctx.moveTo(px, -br.h * 0.5); sctx.lineTo(px, br.h * 0.5); sctx.stroke();
+        }
+        sctx.restore();
+      });
+
+      // 3. 章節獨立位置前進營地（安全區）
+      sctx.fillStyle = 'rgba(34, 68, 62, 0.58)';
+      sctx.fillRect(cz.x, cz.y, cz.w, cz.h);
+      sctx.strokeStyle = 'rgba(84, 240, 120, 0.68)';
+      sctx.lineWidth = 2;
+      sctx.strokeRect(cz.x, cz.y, cz.w, cz.h);
+      drawTent(cz.x + 48, cz.y + 42);
+      drawTent(cz.x + 114, cz.y + 38);
+      sctx.font = 'bold 11px "Noto Sans TC", monospace';
+      sctx.fillStyle = '#a4ffbb';
+      sctx.fillText(theme.campLabel, cz.x + 8, cz.y + cz.h - 8);
+
+      // 3b. Ch.2–Ch.8 高遇敵伏兵帶靜態底框（林／峽／戰壕／草叢差異化色調）
+      CampaignEngine.getMapAmbushZones(activeCh.id).forEach((az) => {
+        const palette = az.kind === 'siege'
+          ? { fill: 'rgba(104, 34, 28, 0.42)', stroke: 'rgba(255, 134, 86, 0.62)', text: 'rgba(255, 206, 152, 0.92)' }
+          : az.kind === 'canyon'
+            ? { fill: 'rgba(86, 54, 26, 0.44)', stroke: 'rgba(247, 183, 49, 0.58)', text: 'rgba(255, 224, 148, 0.92)' }
+            : { fill: 'rgba(24, 72, 38, 0.52)', stroke: 'rgba(138, 222, 118, 0.52)', text: 'rgba(255, 222, 150, 0.92)' };
+        sctx.fillStyle = palette.fill;
+        sctx.fillRect(az.x, az.y, az.w, az.h);
+        sctx.save();
+        sctx.strokeStyle = palette.stroke;
+        sctx.lineWidth = 1.5;
+        sctx.setLineDash([5, 4]);
+        sctx.strokeRect(az.x, az.y, az.w, az.h);
+        sctx.restore();
+        sctx.font = 'bold 10px "Noto Sans TC", monospace';
+        sctx.fillStyle = palette.text;
+        sctx.fillText(`⚠ ${az.label}（高遇敵）`, az.x + 6, az.y + 13);
+      });
+
+      // 4. 章節四大關鍵節點石台底座（套用守將專屬色框識別）
+      activeCh.nodes.forEach((nd) => {
+        const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
+        const isPuzzle = nd.type === 'puzzle';
+        const isDual = nd.type === 'dual_battle';
+        const bossSig = !isPuzzle ? resolveBossVisual(nd, 0) : null;
+        const padR = isDual ? 46 : 36;
+        sctx.fillStyle = cleared
+          ? 'rgba(42, 86, 76, 0.58)'
+          : isPuzzle
+            ? 'rgba(32, 62, 98, 0.62)'
+            : isDual
+              ? 'rgba(92, 20, 44, 0.66)'
+              : 'rgba(66, 28, 36, 0.58)';
+        sctx.beginPath();
+        sctx.arc(nd.x, nd.y, padR, 0, Math.PI * 2);
+        sctx.fill();
+        sctx.strokeStyle = cleared ? '#ffd84d' : isPuzzle ? '#4de3ff' : (bossSig ? bossSig.frameColor : '#ff7b7b');
+        sctx.lineWidth = isDual ? 2.6 : 2;
+        sctx.stroke();
+
+        // 城門或機關像素紋理
+        if (isPuzzle) {
+          sctx.strokeStyle = 'rgba(77, 227, 255, 0.45)';
+          sctx.lineWidth = 1.4;
+          sctx.strokeRect(nd.x - 16, nd.y - 16, 32, 32);
+        } else {
+          sctx.fillStyle = cleared ? '#4e5f7a' : '#5e4346';
+          sctx.fillRect(nd.x - 24, nd.y - padR + 4, 48, 10);
+          sctx.strokeStyle = cleared ? '#ffd84d' : (bossSig ? bossSig.frameColor : '#1f161b');
+          sctx.lineWidth = 1.5;
+          sctx.strokeRect(nd.x - 24, nd.y - padR + 4, 48, 10);
+        }
+      });
+
+      mapRuntime.staticLayerDirty = false;
+      try {
+        if (performance.mark) performance.mark('feixin:map-bake-end');
+        if (performance.measure) performance.measure('feixin:map-static-bake', 'feixin:map-bake-start', 'feixin:map-bake-end');
+      } catch (_) {}
+      return;
+    }
+
+    // 1. 蛇甘平原丘陵底圖與柔和等高層次
+    const bgGrad = sctx.createLinearGradient(0, MAP_CONFIG.height, MAP_CONFIG.width, 0);
+    bgGrad.addColorStop(0, '#213524');
+    bgGrad.addColorStop(0.55, '#2b3b24');
+    bgGrad.addColorStop(1, '#362d22');
+    sctx.fillStyle = bgGrad;
+    sctx.fillRect(0, 0, MAP_CONFIG.width, MAP_CONFIG.height);
+
+    // 丘陵等高線波紋與像素地格
+    sctx.strokeStyle = 'rgba(255, 240, 195, 0.05)';
+    sctx.lineWidth = 1;
+    for (let gx = 0; gx <= MAP_CONFIG.width; gx += 40) {
+      sctx.beginPath(); sctx.moveTo(gx, 0); sctx.lineTo(gx, MAP_CONFIG.height); sctx.stroke();
+    }
+    for (let gy = 0; gy <= MAP_CONFIG.height; gy += 40) {
+      sctx.beginPath(); sctx.moveTo(0, gy); sctx.lineTo(MAP_CONFIG.width, gy); sctx.stroke();
+    }
+    sctx.fillStyle = 'rgba(138, 122, 74, 0.14)';
+    [[360, 440, 120, 48], [620, 290, 130, 56], [470, 88, 110, 42]].forEach(([hx, hy, rx, ry]) => {
+      sctx.beginPath(); sctx.ellipse(hx, hy, rx, ry, -0.18, 0, Math.PI * 2); sctx.fill();
+    });
+
+    // 2. 蜿蜒行軍土路（營地 -> 中央丘陵 -> 東北隘口）
+    const rp = MAP_CONFIG.roadPoints;
+    sctx.lineCap = 'round';
+    sctx.lineJoin = 'round';
+    sctx.strokeStyle = 'rgba(72, 54, 34, 0.72)';
+    sctx.lineWidth = 42;
+    sctx.beginPath();
+    rp.forEach((p, idx) => (idx === 0 ? sctx.moveTo(p.x, p.y) : sctx.lineTo(p.x, p.y)));
+    sctx.stroke();
+
+    sctx.strokeStyle = '#755c3c';
+    sctx.lineWidth = 30;
+    sctx.stroke();
+
+    sctx.strokeStyle = 'rgba(186, 152, 102, 0.38)';
+    sctx.lineWidth = 2;
+    sctx.setLineDash([8, 10]);
+    sctx.stroke();
+    sctx.setLineDash([]);
+
+    // 3. 起點營地靜態設施（木柵、秦帳、標籤）
+    sctx.fillStyle = 'rgba(40, 76, 56, 0.56)';
+    sctx.fillRect(cz.x, cz.y, cz.w, cz.h);
+    sctx.strokeStyle = 'rgba(84, 240, 120, 0.65)';
+    sctx.lineWidth = 2;
+    sctx.strokeRect(cz.x, cz.y, cz.w, cz.h);
+    drawTent(cz.x + 48, cz.y + 42);
+    drawTent(cz.x + 114, cz.y + 38);
+
+    sctx.font = 'bold 11px "Noto Sans TC", monospace';
+    sctx.fillStyle = '#a4ffbb';
+    sctx.fillText('起點營地・安全區', cz.x + 8, cz.y + cz.h - 8);
+
+    // 4. 草叢遇敵區靜態底框
+    MAP_CONFIG.grassZones.forEach((gz) => {
+      sctx.fillStyle = 'rgba(24, 68, 34, 0.72)';
+      sctx.fillRect(gz.x, gz.y, gz.w, gz.h);
+      sctx.strokeStyle = 'rgba(130, 214, 110, 0.42)';
+      sctx.lineWidth = 1.5;
+      sctx.strokeRect(gz.x, gz.y, gz.w, gz.h);
+      sctx.font = 'bold 10px "Noto Sans TC", monospace';
+      sctx.fillStyle = 'rgba(255, 214, 140, 0.88)';
+      sctx.fillText(`${gz.label}（高遇敵）`, gz.x + 6, gz.y + 13);
+    });
+
+    // 5. 終點隘口底框
+    const bg = MAP_CONFIG.bossGate;
+    sctx.fillStyle = mapState.bossCleared ? 'rgba(42, 74, 112, 0.48)' : 'rgba(98, 22, 30, 0.48)';
+    sctx.fillRect(bg.x, bg.y, bg.w, bg.h);
+    sctx.strokeStyle = mapState.bossCleared ? '#ffd84d' : 'rgba(255, 92, 92, 0.82)';
+    sctx.lineWidth = 2;
+    sctx.strokeRect(bg.x, bg.y, bg.w, bg.h);
+    sctx.fillStyle = mapState.bossCleared ? '#ffd84d' : '#ff9c9c';
+    sctx.font = 'bold 11px "Noto Sans TC", monospace';
+    sctx.fillText(mapState.bossCleared ? '終點隘口・已攻克' : '終點隘口・守門BOSS', bg.x + 8, bg.y + bg.h - 8);
+
+    // 6. 岩石丘壁障礙物
+    MAP_CONFIG.obstacles.forEach((ob) => {
+      sctx.fillStyle = 'rgba(5, 8, 12, 0.42)';
+      sctx.fillRect(ob.x + 4, ob.y + 6, ob.w, ob.h);
+      sctx.fillStyle = ob.kind === 'cliff' ? '#4a3d34' : '#52493f';
+      sctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+      sctx.fillStyle = ob.kind === 'cliff' ? '#6b594b' : '#736759';
+      sctx.fillRect(ob.x + 3, ob.y + 3, ob.w - 6, Math.max(8, ob.h * 0.34));
+      sctx.strokeStyle = '#241d19';
+      sctx.lineWidth = 2;
+      sctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+    });
+
+    mapRuntime.staticLayerDirty = false;
+    try {
+      if (performance.mark) performance.mark('feixin:map-bake-end');
+      if (performance.measure) performance.measure('feixin:map-static-bake', 'feixin:map-bake-start', 'feixin:map-bake-end');
+    } catch (_) {}
+  }
+
+  function getChapterClimate(chId) {
+    const cid = chId || (CampaignEngine.getActiveChapter() ? CampaignEngine.getActiveChapter().id : 'ch1');
+    if (cid === 'ch2' || cid === 'ch6') return { chId: cid, type: 'mist', count: 16 };
+    if (cid === 'ch3') return { chId: cid, type: 'leaves', count: 22 };
+    if (cid === 'ch4' || cid === 'ch5') return { chId: cid, type: 'embers', count: 26 };
+    if (cid === 'ch7' || cid === 'ch8') return { chId: cid, type: 'snow', count: 28, royalGoldAsh: cid === 'ch8' };
+    return { chId: cid, type: 'dust', count: 22 };
+  }
+
+  function initAmbientMotes() {
+    if (mapRuntime.ambientMotes.length > 0) return;
+    for (let i = 0; i < 28; i += 1) {
+      mapRuntime.ambientMotes.push({
+        x: Math.random() * MAP_CONFIG.width,
+        y: Math.random() * MAP_CONFIG.height,
+        vx: 10 + Math.random() * 14,
+        vy: 6 + Math.random() * 10,
+        size: 1.5 + Math.random() * 1.8,
+        alpha: 0.28 + Math.random() * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        tone: i % 3
+      });
+    }
+  }
+
+  function ensureSpritePool() {
+    const ids = [
+      ...Object.keys(allyRosterPresets),
+      'bakukoshin',
+      'wei_inf_a',
+      'wei_arc_a'
+    ];
+    ids.forEach((id, idx) => {
+      const existing = mapRuntime.spritePool.get(id);
+      if (existing && !existing.destroyed) return;
+      const preset = allyRosterPresets[id] || enemyRosterPresets[id];
+      if (!preset) return;
+      const sp = new ShinVoxelSprite(null, {
+        characterId: preset.id,
+        preset,
+        size: 44,
+        autoSize: false,
+        variant: 'row',
+        supersample: 1.25,
+        maxScale: 1.75,
+        maxBackingPx: 56,
+        fpsLimit: 12,
+        phaseOffsetMs: idx * 17
+      });
+      mapRuntime.spritePool.set(id, sp);
+    });
+  }
+
+  function ensureSpriteInPool(id, customPreset) {
+    const existing = mapRuntime.spritePool.get(id);
+    if (existing && !existing.destroyed) return existing;
+    const preset = customPreset || allyRosterPresets[id] || enemyRosterPresets[id];
+    if (!preset) return null;
+    const sp = new ShinVoxelSprite(null, {
+      characterId: preset.id,
+      preset,
+      size: 44,
+      autoSize: false,
+      variant: 'row',
+      supersample: 1.25,
+      maxScale: 1.75,
+      maxBackingPx: 56,
+      fpsLimit: 12,
+      phaseOffsetMs: (mapRuntime.spritePool.size * 19) % 120
+    });
+    mapRuntime.spritePool.set(id, sp);
+    return sp;
+  }
+
+  function destroySpritePool() {
+    mapRuntime.spritePool.forEach((sp) => sp.destroy());
+    mapRuntime.spritePool.clear();
+  }
+
+  function destroyBossDialogSprite() {
+    if (mapRuntime.bossDialogSprite) {
+      mapRuntime.bossDialogSprite.destroy();
+      mapRuntime.bossDialogSprite = null;
+    }
+  }
+
+  function showBanner(text, durationMs = 2100) {
+    if (!DOM.mapBannerToast || !text) return;
+    DOM.mapBannerToast.textContent = text;
+    DOM.mapBannerToast.classList.add('show');
+    clearTimeout(mapRuntime.bannerTimer);
+    mapRuntime.bannerTimer = setTimeout(() => {
+      DOM.mapBannerToast.classList.remove('show');
+    }, durationMs);
+  }
+
+  function resize() {
+    if (!DOM.mapCanvas || !DOM.mapStage) return;
+    const rect = DOM.mapStage.getBoundingClientRect();
+    const w = Math.max(180, Math.round(rect.width));
+    const h = Math.max(140, Math.round(rect.height));
+    const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    if (mapRuntime.viewW !== w || mapRuntime.viewH !== h || mapRuntime.dpr !== dpr) {
+      mapRuntime.viewW = w;
+      mapRuntime.viewH = h;
+      mapRuntime.dpr = dpr;
+      DOM.mapCanvas.width = Math.round(w * dpr);
+      DOM.mapCanvas.height = Math.round(h * dpr);
+    }
+    updateCamera(true);
+  }
+
+  function updateCamera(instant = false) {
+    const vw = mapRuntime.viewW;
+    const vh = mapRuntime.viewH;
+    const targetX = vw >= MAP_CONFIG.width
+      ? -(vw - MAP_CONFIG.width) * 0.5
+      : clamp(mapState.x - vw * 0.5, 0, MAP_CONFIG.width - vw);
+    const targetY = vh >= MAP_CONFIG.height
+      ? -(vh - MAP_CONFIG.height) * 0.5
+      : clamp(mapState.y - vh * 0.5, 0, MAP_CONFIG.height - vh);
+    if (instant) {
+      mapRuntime.camX = targetX;
+      mapRuntime.camY = targetY;
+    } else {
+      mapRuntime.camX += (targetX - mapRuntime.camX) * 0.16;
+      mapRuntime.camY += (targetY - mapRuntime.camY) * 0.16;
+    }
+  }
+
+  function screenToWorld(clientX, clientY) {
+    const rect = DOM.mapCanvas.getBoundingClientRect();
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    return {
+      x: clamp(sx + mapRuntime.camX, 20, MAP_CONFIG.width - 20),
+      y: clamp(sy + mapRuntime.camY, 20, MAP_CONFIG.height - 20)
+    };
+  }
+
+  function isInSafeBuffer(now = Date.now()) {
+    // 防呆：safeUntilMs 採 Date.now() 牆鐘，若誤傳 rAF performance.now()（遠小於 1e12）則自動回退 Date.now()，防遇敵永久鎖死
+    const wallNow = (Number.isFinite(now) && now > 1e12) ? now : Date.now();
+    if (mapState.safeUntilMs > 0 && wallNow >= mapState.safeUntilMs) {
+      mapState.safeUntilMs = 0;
+    }
+    return wallNow < mapState.safeUntilMs || mapState.safeSteps > 0;
+  }
+
+  function sampleTrailAtDistance(targetDist) {
+    const trail = mapState.trail;
+    if (!trail || trail.length === 0) {
+      return { x: mapState.x, y: mapState.y, facing: mapState.facing };
+    }
+    let prevX = mapState.x;
+    let prevY = mapState.y;
+    let prevFacing = mapState.facing;
+    let acc = 0;
+    for (let i = 0; i < trail.length; i += 1) {
+      const pt = trail[i];
+      const seg = Math.hypot(pt.x - prevX, pt.y - prevY);
+      if (acc + seg >= targetDist && seg > 0.001) {
+        const t = (targetDist - acc) / seg;
+        return {
+          x: prevX + (pt.x - prevX) * t,
+          y: prevY + (pt.y - prevY) * t,
+          facing: Math.abs(prevX - pt.x) > 0.4 ? (prevX >= pt.x ? 1 : -1) : (pt.facing || prevFacing)
+        };
+      }
+      acc += seg;
+      prevX = pt.x;
+      prevY = pt.y;
+      prevFacing = pt.facing || prevFacing;
+    }
+    const last = trail[trail.length - 1];
+    return { x: last.x, y: last.y, facing: last.facing || mapState.facing };
+  }
+
+  function updateFollowers(dt) {
+    const party = getMapPartyOrder();
+    const blendRate = mapRuntime.isMoving ? -5.0 : 2.8;
+    mapRuntime.idleBlend = clamp(mapRuntime.idleBlend + blendRate * dt, 0, 1);
+    const gap = MAP_CONFIG.followerMoveGapPx
+      + (MAP_CONFIG.followerIdleGapPx - MAP_CONFIG.followerMoveGapPx) * mapRuntime.idleBlend;
+
+    const lerpFactor = 1 - Math.exp(-12 * dt);
+    for (let i = 1; i < party.length; i += 1) {
+      const unit = party[i];
+      const target = sampleTrailAtDistance(i * gap);
+      const cur = mapRuntime.followerPos.get(unit.id);
+      if (!cur) {
+        mapRuntime.followerPos.set(unit.id, {
+          x: target.x,
+          y: target.y,
+          facing: target.facing,
+          moving: false
+        });
+      } else {
+        const dx = (target.x - cur.x) * lerpFactor;
+        const dy = (target.y - cur.y) * lerpFactor;
+        cur.x += dx;
+        cur.y += dy;
+        const movedDist = Math.hypot(dx, dy);
+        cur.moving = mapRuntime.isMoving || movedDist > 0.35;
+        if (Math.abs(dx) > 0.22) {
+          cur.facing = dx >= 0 ? 1 : -1;
+        } else if (!cur.moving && Math.abs(mapState.x - cur.x) > 3) {
+          cur.facing = mapState.facing;
+        }
+      }
+    }
+  }
+
+  function checkChestPickup() {
+    if (CampaignEngine.isNodeChapter()) {
+      const activeCh = CampaignEngine.getActiveChapter();
+      const mapChests = activeCh && Array.isArray(activeCh.mapChests) ? activeCh.mapChests : [];
+      if (mapChests.length === 0) return;
+      const chProg = CampaignEngine.getProgress(activeCh.id);
+      for (let i = 0; i < mapChests.length; i += 1) {
+        const ch = mapChests[i];
+        if (chProg.foundItems.includes(ch.id)) continue;
+        if (ch.requiresNode && !CampaignEngine.isNodeCleared(activeCh.id, ch.requiresNode)) continue;
+        if (Math.hypot(mapState.x - ch.x, mapState.y - ch.y) <= 30) {
+          chProg.foundItems.push(ch.id);
+          mapRuntime.moveTarget = null;
+          RetroSFX.chest();
+          triggerHaptic([20, 30, 40]);
+
+          const relics = getRelicBonuses();
+          state.maxSp = getMaxSpLimit();
+          applyProgressionBonusesToRoster(state.allies);
+          v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
+          const partialHeal = (pct = 0.45) => {
+            state.allies.forEach((u) => {
+              if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * pct));
+            });
+          };
+          const itype = ch.instantType || '';
+          if (itype === 'heal_str') {
+            partialHeal(0.40);
+            state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 8); });
+          } else if (itype === 'sp_full') {
+            state.sp = state.maxSp;
+            state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 10); });
+          } else if (itype === 'morale_rations') {
+            state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 14); });
+            state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 2));
+          } else if (itype === 'heal_rations') {
+            partialHeal(0.45);
+            state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 3));
+          } else if (itype === 'sp_rations') {
+            state.sp = state.maxSp;
+            state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 2));
+          } else if (itype === 'heal_sp') {
+            partialHeal(0.50);
+            state.sp = state.maxSp;
+            state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit());
+          }
+          if (relics.foundCount >= 3) unlockSticker('treasure_hunter', true);
+          saveV2Meta();
+          saveProgress(false, 'map');
+          const labelPrefix = ch.kind === 'token' ? '✨ 領取破關信物' : '🎁 開啟實地金箱';
+          showBanner(`${labelPrefix}【${ch.name}】！${ch.desc}（暗寶 ${relics.foundCount}/${relics.totalCount}）`, 3000);
+          syncMapUi(true);
+          if (typeof FCDialogue !== 'undefined' && ch.line) {
+            FCDialogue.enqueue([
+              { speaker: ch.speaker || 'shin', text: `${ch.line}（獲得：${ch.desc}）` }
+            ]);
+          }
+          return;
+        }
+      }
+      return;
+    }
+    if (!Array.isArray(MAP_CONFIG.chests)) return;
+    syncCh1ChestsToMapState();
+    for (let i = 0; i < MAP_CONFIG.chests.length; i += 1) {
+      const ch = MAP_CONFIG.chests[i];
+      if (mapState.openedChests.includes(ch.id)) continue;
+      if (ch.requireBossClear && !mapState.bossCleared) continue;
+      if (Math.hypot(mapState.x - ch.x, mapState.y - ch.y) <= 30) {
+        mapState.openedChests.push(ch.id);
+        const ch1Prog = CampaignEngine.getProgress('ch1');
+        if (!ch1Prog.foundItems.includes(ch.id)) ch1Prog.foundItems.push(ch.id);
+        syncCh1ChestsToMapState();
+        mapRuntime.moveTarget = null;
+        RetroSFX.chest();
+        triggerHaptic([20, 30, 40]);
+
+        const relics = getRelicBonuses();
+        state.maxSp = getMaxSpLimit();
+        if (ch.rewardType === 'rations') {
+          state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + ch.amount);
+        } else if (ch.rewardType === 'speed') {
+          v2Progress.speedBoots = true;
+          state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 12); });
+        } else if (ch.rewardType === 'str_boost') {
+          v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
+          applyProgressionBonusesToRoster(state.allies);
+        } else if (ch.rewardType === 'unlock_ouki') {
+          v2Progress.oukiUnlocked = true;
+          v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
+          applyProgressionBonusesToRoster(state.allies);
+          ensureOukiInParty(true);
+          unlockSticker('secret_code', true);
+          RetroSFX.secret();
+        }
+
+        if (mapState.openedChests.length >= 3) {
+          unlockSticker('treasure_hunter', true);
+        }
+        saveV2Meta();
+        saveProgress(false, 'map');
+        showBanner(`🎁 開啟【${ch.name}】！${ch.desc}`, 2800);
+        syncMapUi(true);
+
+        if (typeof FCDialogue !== 'undefined') {
+          FCDialogue.enqueue([
+            { speaker: ch.speaker || 'shin', text: `${ch.line}（獲得：${ch.desc}）` }
+          ]);
+        }
+        return;
+      }
+    }
+  }
+
+  function buildRandomEnemySquad(zone) {
+    const pool = MAP_CONFIG.randomEncounters;
+    const preferred = zone === 'tallgrass'
+      ? [pool[0], pool[2], pool[1]]
+      : [pool[1], pool[0], pool[2]];
+    const baseTpl = preferred[Math.floor(Math.random() * preferred.length)];
+    const activeCh = CampaignEngine.getActiveChapter();
+    const chOrder = activeCh ? activeCh.order : 1;
+    const isNodeCh = CampaignEngine.isNodeChapter();
+    const faction = isNodeCh ? CampaignEngine.getEnemyFactionLabel(activeCh.id) : '魏軍';
+    const ambushZone = zone === 'tallgrass' ? getAmbushZoneAt(mapState.x, mapState.y) : null;
+    const hpMul = isNodeCh ? (1 + (chOrder - 1) * 0.14) : 1;
+    const strAdd = isNodeCh ? (chOrder - 1) * 3 : 0;
+    const factionCore = faction.split('・')[0];
+    const factionPrefix = factionCore === '天下聯軍' ? '聯軍' : factionCore === '合縱聯軍' ? '合縱' : factionCore.replace(/軍$/, '');
+    const tpl = {
+      ...baseTpl,
+      title: isNodeCh ? baseTpl.title.replace(/^魏軍/, factionCore).replace(/^魏/, factionPrefix) : baseTpl.title,
+      terrain: ambushZone ? ambushZone.label : (isNodeCh ? CampaignEngine.getMapTheme(activeCh.id).zoneRoad : baseTpl.terrain)
+    };
+    const enemies = tpl.unitIds.map((uid) => {
+      const base = GAME_CONFIG.enemies.find((e) => e.id === uid) || GAME_CONFIG.enemies[1];
+      const scaledMaxHp = Math.max(220, Math.round((base.maxHp * tpl.hpScale * hpMul) / 10) * 10);
+      return {
+        ...base,
+        name: isNodeCh ? base.name.replace(/^魏/, factionPrefix) : base.name,
+        side: 'enemy',
+        maxHp: scaledMaxHp,
+        hp: scaledMaxHp,
+        str: (base.str || 50) + strAdd,
+        morale: clamp(base.morale, GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax)
+      };
+    });
+    return { tpl, enemies, ambushZone };
+  }
+
+  function triggerRandomEncounter(zone, manual = false) {
+    if (mapRuntime.encounterLocked || state.gamePhase !== 'map') return;
+    mapRuntime.encounterLocked = true;
+    mapRuntime.moveTarget = null;
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapState.stepsInDanger = 0;
+    mapState.encounterCount += 1;
+
+    const { tpl, enemies, ambushZone } = buildRandomEnemySquad(zone);
+    const isLure = v2Prefs.encounterMode === 'lure';
+    RetroSFX.alarm();
+    if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
+    showBanner(isLure ? `🥁 鳴鼓引敵！遭遇 ${tpl.title}（軍功 +30%）` : `遭遇 ${tpl.title}！`, 820);
+
+    clearTimeout(mapRuntime.encounterTimer);
+    mapRuntime.encounterTimer = setTimeout(() => {
+      mapRuntime.encounterTimer = null;
+      if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+      mapRuntime.encounterLocked = false;
+      if (state.gamePhase !== 'map') return;
+      const placeLabel = ambushZone ? `【${ambushZone.label}】` : (zone === 'tallgrass' ? '伏兵草叢深處' : '行軍大道');
+      startEncounterBattle({
+        context: 'random',
+        title: tpl.title,
+        terrain: tpl.terrain,
+        enemies,
+        lureBonus: isLure,
+        introLog: manual
+          ? `飛信隊主動截擊【${tpl.title}】！擊退伏兵即可重返地圖。`
+          : `${isLure ? '🥁 鳴鼓誘敵成功！' : ''}在${placeLabel}遭遇【${tpl.title}】伏擊！${isLure ? '（勝出享軍功 +30%・繳獲軍糧 +1）' : ''}`
+      });
+    }, 240);
+  }
+
+  function applyBossConfirmVisual(visual, fightLabel, isDual = false, dualWave1Name = '', dualWave2Name = '') {
+    const sig = visual || BOSS_VISUAL_SIGNATURES.bakukoshin;
+    const preset = getBossVoxelPreset(sig);
+    if (DOM.bossConfirmDialog) {
+      DOM.bossConfirmDialog.style.setProperty('--boss-frame', sig.frameColor);
+    }
+    if (DOM.bossConfirmPortrait) {
+      DOM.bossConfirmPortrait.style.borderColor = sig.frameColor;
+      DOM.bossConfirmPortrait.style.background = sig.slotBg || preset.palette.slotBg;
+      DOM.bossConfirmPortrait.style.boxShadow = `0 0 12px ${sig.frameColor}55`;
+    }
+    if (DOM.bossConfirmBadges) {
+      const dualChip = isDual
+        ? `<span class="boss-class-chip" style="--boss-frame:#ffd84d;">⚔ 雙連戰：${dualWave1Name} → ${dualWave2Name}</span>`
+        : '';
+      DOM.bossConfirmBadges.innerHTML = `<span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">${sig.classIcon} ${sig.unitClass}</span><span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">【${sig.cornerTag}】</span>${dualChip}`;
+    }
+    if (DOM.btnBossFight) {
+      DOM.btnBossFight.textContent = fightLabel || '立即迎戰！';
+    }
+    destroyBossDialogSprite();
+    if (DOM.bossConfirmPortrait) {
+      mapRuntime.bossDialogSprite = new ShinVoxelSprite(DOM.bossConfirmPortrait, {
+        characterId: preset.id,
+        preset,
+        size: 72,
+        autoSize: false,
+        variant: 'bust',
+        supersample: 1.5,
+        maxScale: 2.4,
+        maxBackingPx: 180
+      });
+      const corner = document.createElement('span');
+      corner.className = 'boss-portrait-corner';
+      corner.id = 'boss-confirm-corner';
+      corner.textContent = `${sig.classIcon}${sig.cornerTag}`;
+      corner.style.borderColor = sig.frameColor;
+      corner.style.color = sig.frameColor;
+      DOM.bossConfirmPortrait.appendChild(corner);
+    }
+  }
+
+  function getDistanceToTargetGate(explicitNode = null) {
+    if (CampaignEngine.isNodeChapter()) {
+      const activeCh = CampaignEngine.getActiveChapter();
+      const nd = explicitNode || CampaignEngine.getNextNode(activeCh.id) || CampaignEngine.getFinalNode(activeCh.id);
+      if (!nd) return { dist: 0, steps: 0, isRemote: false, targetLabel: activeCh.shortTitle };
+      const dist = Math.hypot(mapState.x - nd.x, mapState.y - nd.y);
+      return {
+        dist,
+        steps: Math.max(1, Math.round(dist / MAP_CONFIG.trailSpacingPx)),
+        isRemote: dist > 130,
+        targetLabel: nd.label
+      };
+    }
+    const bg = MAP_CONFIG.bossGate;
+    const dist = Math.hypot(mapState.x - bg.bossX, mapState.y - bg.bossY);
+    return {
+      dist,
+      steps: Math.max(1, Math.round(dist / MAP_CONFIG.trailSpacingPx)),
+      isRemote: dist > 130,
+      targetLabel: '東北隘口'
+    };
+  }
+
+  function openBossConfirm(options = {}) {
+    if (!DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
+    bossDialogMode = 'boss';
+    pendingChapterNode = null;
+    mapRuntime.moveTarget = null;
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.isMoving = false;
+
+    const aliveCount = getLiving(state.allies).length;
+    const leader = getMapLeaderUnit();
+    const chestCount = syncCh1ChestsToMapState().length;
+    const totalChests = (MAP_CONFIG.chests || []).length;
+    const gateInfo = getDistanceToTargetGate();
+    const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
+    const isDiffRematch = Boolean(options.isDiffRematch);
+    const diffLabel = getDifficultyCfg().label;
+
+    DOM.bossConfirmTitle.textContent = isDiffRematch
+      ? `高難度制霸戰（${diffLabel}）・縛虎申`
+      : isRemote
+        ? '快速決戰・終點隘口守將縛虎申'
+        : '終點隘口守將・縛虎申';
+    DOM.bossConfirmQuote.textContent = DUEL_CONFIG.lines.open.enemy.bakukoshin;
+    DOM.bossConfirmDesc.textContent = isDiffRematch
+      ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊敗縛虎申將寫入本章【${diffLabel}】獨立制霸紀錄（已開寶箱與首通獎勵不重複發放）。🛡 守將首回合持有鐵壁護盾！`
+      : isRemote
+        ? `⚠ 快速決戰提醒：目前距東北隘口約 ${gateInfo.steps} 步，立即開戰將跳過沿途探索與未開金箱（已開 ${chestCount}/${totalChests}）！亦可按「暫緩」自行行軍尋寶後迎戰。🛡 守將首回合持有鐵壁護盾！`
+        : `隘口條件：擊敗縛虎申打通蛇甘平原並開啟後方「王騎令旗金箱」（建議 Lv.1・已開金箱 ${chestCount}/${totalChests}｜領隊「${leader.name}」${aliveCount}/${state.allies.length} 人）。🛡 守將首回合持有鐵壁護盾，善用火計／一騎討破盾！`;
+
+    applyBossConfirmVisual(
+      BOSS_VISUAL_SIGNATURES.bakukoshin,
+      isDiffRematch ? `迎戰【${diffLabel}】縛虎申！` : (isRemote ? '快速開戰（跳過探索）' : '迎戰縛虎申！'),
+      false
+    );
+    DOM.bossConfirmDialog.returnValue = '';
+    DOM.bossConfirmDialog.showModal();
+  }
+
+  function openEliteConfirm() {
+    if (!DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
+    bossDialogMode = 'elite';
+    pendingChapterNode = null;
+    mapRuntime.moveTarget = null;
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.isMoving = false;
+
+    DOM.bossConfirmTitle.textContent = '二番戰・魏軍精銳本陣突襲';
+    DOM.bossConfirmQuote.textContent = '「縛虎申敗了？哼，讓魏軍精銳旗本領教飛信隊的斤兩！」';
+    DOM.bossConfirmDesc.textContent =
+      '高難度追加戰役（建議 Lv.2+）：縛虎申精銳再臨（兵力 +25%、武力 +6、雙階段護盾）！獲勝可獲得大量軍功並解鎖「🐉 天下大將軍」勳章！是否出戰？';
+
+    applyBossConfirmVisual(BOSS_VISUAL_SIGNATURES.bakukoshin_elite, '迎戰精銳旗本！', false);
+    DOM.bossConfirmDialog.returnValue = '';
+    DOM.bossConfirmDialog.showModal();
+  }
+
+  function stepBackFromNode(node) {
+    if (!node) return;
+    const sp = CampaignEngine.getMapSpawn();
+    const dx = sp.x - node.x;
+    const dy = sp.y - node.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    mapState.x = clamp(node.x + (dx / dist) * 52, 32, MAP_CONFIG.width - 32);
+    mapState.y = clamp(node.y + (dy / dist) * 52, 32, MAP_CONFIG.height - 32);
+    mapState.facing = dx >= 0 ? 1 : -1;
+    mapState.zone = getZoneAt(mapState.x, mapState.y);
+    mapState.trail.unshift({ x: mapState.x, y: mapState.y, facing: mapState.facing });
+    if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+  }
+
+  function openChapterNodeConfirm(node, options = {}) {
+    if (!node || !DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
+    const activeCh = CampaignEngine.getActiveChapter();
+    const rank = getCurrentRank();
+    const totalNodes = (activeCh.nodes || []).length;
+    const nodeIdx = Math.max(1, (activeCh.nodes || []).findIndex((n) => n.id === node.id) + 1);
+    const gateInfo = getDistanceToTargetGate(node);
+    const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
+    const isDiffRematch = Boolean(options.isDiffRematch);
+    const diffLabel = getDifficultyCfg().label;
+    bossDialogMode = 'chapter_node';
+    pendingChapterNode = node;
+    mapRuntime.moveTarget = null;
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.isMoving = false;
+
+    const baseTitle = node.bossTitle || `${activeCh.shortTitle}・${node.label}`;
+    DOM.bossConfirmTitle.textContent = isDiffRematch
+      ? `高難度制霸戰（${diffLabel}）・${baseTitle}`
+      : (isRemote ? `快速攻關・${baseTitle}` : baseTitle);
+    DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
+    const baseDesc = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
+    DOM.bossConfirmDesc.textContent = isDiffRematch
+      ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）。🛡 守將首回合持有鐵壁護盾！`
+      : isRemote
+        ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）🛡 守將首回合持有鐵壁護盾！`
+        : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc} 🛡 守將首回合持有鐵壁護盾！`;
+
+    const isDual = node.type === 'dual_battle' && Array.isArray(node.waves) && node.waves.length > 1;
+    const flagshipSig = isDual
+      ? (resolveBossVisual(node, 1) || resolveBossVisual(node, 0))
+      : resolveBossVisual(node, 0);
+    const leadName = isDual ? node.waves[1].bossName : (node.bossName || node.label);
+    const fightLabel = isDiffRematch
+      ? (isDual ? `挑戰【${diffLabel}】雙連戰！` : `挑戰【${diffLabel}】${leadName}！`)
+      : isRemote
+        ? (isDual ? '快速開戰（雙連戰）' : '快速開戰（跳過行軍）')
+        : (isDual ? `迎戰雙連戰・${leadName}！` : `迎戰${leadName}！`);
+    applyBossConfirmVisual(
+      flagshipSig,
+      fightLabel,
+      isDual,
+      isDual ? node.waves[0].bossName : '',
+      isDual ? node.waves[1].bossName : ''
+    );
+    DOM.bossConfirmDialog.returnValue = '';
+    DOM.bossConfirmDialog.showModal();
+  }
+
+  function launchChapterNodeBattle(node, waveIdx = 0) {
+    if (!node || mapRuntime.encounterLocked) return;
+    const activeCh = CampaignEngine.getActiveChapter();
+    mapRuntime.encounterLocked = true;
+    RetroSFX.alarm();
+    if (node.type === 'dual_battle') RetroSFX.siege();
+    if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
+    setTimeout(() => {
+      if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+      mapRuntime.encounterLocked = false;
+      const wave = Array.isArray(node.waves) ? (node.waves[waveIdx] || node.waves[0]) : null;
+      const title = wave ? wave.title : `Ch.${activeCh.order} ${node.label}`;
+      const enemies = CampaignEngine.buildChapterEnemies(node, waveIdx);
+      startEncounterBattle({
+        context: 'chapter_node',
+        activeNodeId: node.id,
+        dualWaveIndex: waveIdx,
+        title,
+        terrain: node.terrain || activeCh.terrain || '城關',
+        enemies,
+        introLog: node.type === 'dual_battle'
+          ? `終局雙連戰【${title}】開打！連續擊破兩波強敵即大獲全勝！`
+          : `飛信隊強攻【${activeCh.shortTitle}・${node.label}】！擊破敵守將即可推進戰線！`
+      });
+    }, 220);
+  }
+
+  function launchBossGateBattle(isElite = false) {
+    if (mapRuntime.encounterLocked) return;
+    mapRuntime.encounterLocked = true;
+    RetroSFX.playDuelStrike('heavy', 'player');
+    if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
+    setTimeout(() => {
+      if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+      mapRuntime.encounterLocked = false;
+      const enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+      if (enemies[0]) {
+        enemies[0].bossKey = isElite ? 'bakukoshin_elite' : 'bakukoshin';
+      }
+      if (isElite) {
+        enemies.forEach((e) => {
+          e.maxHp = Math.round((e.maxHp * 1.25) / 10) * 10;
+          e.hp = e.maxHp;
+          e.str += 6;
+          e.morale = Math.min(98, e.morale + 10);
+        });
+      }
+      startEncounterBattle({
+        context: isElite ? 'elite' : 'boss',
+        title: isElite ? '精銳決戰・魏軍旗本' : '隘口決戰・縛虎申',
+        terrain: '隘口',
+        enemies,
+        introLog: isElite
+          ? '二番戰開打！飛信隊直衝魏軍增援精銳本陣，決戰一觸即發！'
+          : '飛信隊強攻蛇甘平原東北隘口！迎戰魏軍猛將【縛虎申】與主力護衛！'
+      });
+    }, 220);
+  }
+
+  let pendingTraveler = null;
+  let travelerDialogSprite = null;
+  let travelerCooldownUntilMs = 0;
+
+  function getActiveTraveler() {
+    if (!CampaignEngine.isNodeChapter()) return null;
+    const activeCh = CampaignEngine.getActiveChapter();
+    const cfg = activeCh && V2_CONFIG.chapterTravelers ? V2_CONFIG.chapterTravelers[activeCh.id] : null;
+    if (!cfg) return null;
+    return { ...cfg, chId: activeCh.id, title: cfg.role };
+  }
+
+  function destroyTravelerDialogSprite() {
+    if (travelerDialogSprite) {
+      travelerDialogSprite.destroy();
+      travelerDialogSprite = null;
+    }
+    if (DOM.travelerPortrait) DOM.travelerPortrait.innerHTML = '';
+  }
+
+  function openTravelerConfirm(travOverride = null) {
+    const trav = travOverride || getActiveTraveler();
+    if (!trav || !DOM.travelerDialog || DOM.travelerDialog.open) return false;
+    const v23T = getV23Text();
+    pendingTraveler = trav;
+    mapRuntime.moveTarget = null;
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    destroyTravelerDialogSprite();
+    if (!v2Progress.drill) v2Progress.drill = normalizeDrill(null);
+    if (!Array.isArray(v2Progress.drill.travelersStudied)) v2Progress.drill.travelersStudied = [];
+    const alreadyMet = v2Progress.drill.travelersMet.includes(trav.chId);
+    const alreadyStudied = v2Progress.drill.travelersStudied.includes(trav.chId);
+    const metCount = v2Progress.drill.travelersMet.length;
+
+    DOM.travelerDialog.style.setProperty('--boss-frame', trav.color || '#ffd84d');
+    if (DOM.travelerTitle) DOM.travelerTitle.textContent = `${trav.icon} ${trav.name}・${trav.role}`;
+    if (DOM.travelerBadges) {
+      DOM.travelerBadges.innerHTML = `
+        <span class="boss-dialog-badge is-primary">${v23T.travelerBadge || '★ 奇遇旅將'}</span>
+        <span class="boss-dialog-badge">${alreadyMet ? '✓ 已結識' : '✨ 初次相逢'}（${metCount}/7）</span>
+        ${alreadyStudied ? `<span class="boss-dialog-badge">${v23T.travelerStudiedBadge || '✓ 本章已請益'}</span>` : ''}
+      `;
+    }
+    if (DOM.travelerQuote) DOM.travelerQuote.textContent = trav.quote;
+    if (DOM.travelerDesc) DOM.travelerDesc.textContent = trav.desc;
+    if (DOM.btnTravelerSpar && v23T.travelerSpar) DOM.btnTravelerSpar.textContent = v23T.travelerSpar;
+    if (DOM.btnTravelerStudy) {
+      DOM.btnTravelerStudy.disabled = alreadyStudied;
+      DOM.btnTravelerStudy.textContent = alreadyStudied
+        ? (v23T.travelerStudied || '✓ 本章已請益（切磋勝出仍享熱身）')
+        : (v23T.travelerStudy || '📜 請益兵法（回血＋熱身）');
+    }
+    if (DOM.btnTravelerLeave && v23T.travelerLeave) DOM.btnTravelerLeave.textContent = v23T.travelerLeave;
+
+    if (DOM.travelerPortrait) {
+      const preset = allyRosterPresets[trav.preset] || allyRosterPresets.shin;
+      travelerDialogSprite = new ShinVoxelSprite(DOM.travelerPortrait, {
+        characterId: preset.id,
+        preset,
+        size: 62,
+        autoSize: false,
+        variant: 'bust',
+        supersample: 1.5,
+        maxScale: 2.0,
+        maxBackingPx: 180
+      });
+    }
+    DOM.travelerDialog.returnValue = '';
+    DOM.travelerDialog.showModal();
+    return true;
+  }
+
+  function launchTravelerSpar(travOverride = null) {
+    const trav = travOverride || getActiveTraveler();
+    if (!trav || mapRuntime.encounterLocked) return;
+    mapRuntime.encounterLocked = true;
+    travelerCooldownUntilMs = Date.now() + 4500;
+    RetroSFX.playDuelStrike('heavy', 'player');
+    if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.add('active');
+    setTimeout(() => {
+      if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+      mapRuntime.encounterLocked = false;
+      const bossHp = Math.round((760 * (trav.hpScale || 1)) / 10) * 10;
+      const guardHp = Math.round((420 * (trav.hpScale || 1)) / 10) * 10;
+      const archHp = Math.round((340 * (trav.hpScale || 1)) / 10) * 10;
+      const bossStr = Math.round(86 * (trav.strScale || 1));
+      const guardStr = Math.round(62 * (trav.strScale || 1));
+      const archStr = Math.round(60 * (trav.strScale || 1));
+      const enemies = [
+        {
+          id: `spar_${trav.id}`,
+          name: trav.name,
+          title: trav.role,
+          side: 'enemy',
+          icon: 'boss',
+          lieutenantPreset: trav.preset,
+          isBossUnit: true,
+          maxHp: bossHp,
+          hp: bossHp,
+          str: bossStr,
+          int: 80,
+          morale: 84,
+          linePos: 'front'
+        },
+        {
+          id: `spar_${trav.id}_inf`,
+          name: `${trav.name}親衛甲`,
+          title: '切磋親衛',
+          side: 'enemy',
+          icon: 'infantry',
+          lieutenantPreset: 'wei_inf_a',
+          maxHp: guardHp,
+          hp: guardHp,
+          str: guardStr,
+          int: 52,
+          morale: 76,
+          linePos: 'front'
+        },
+        {
+          id: `spar_${trav.id}_arc`,
+          name: `${trav.name}策應弓`,
+          title: '切磋游騎',
+          side: 'enemy',
+          icon: 'archer',
+          lieutenantPreset: 'wei_arc_a',
+          maxHp: archHp,
+          hp: archHp,
+          str: archStr,
+          int: 58,
+          morale: 74,
+          linePos: 'back'
+        }
+      ];
+      startEncounterBattle({
+        context: 'traveler_spar',
+        title: trav.sparTitle || `奇遇切磋・${trav.name}`,
+        terrain: trav.sparTerrain || '平原',
+        enemies,
+        enemyFormationId: trav.enemyForm || null,
+        introLog: `${trav.icon}【旅將切磋】與 ${trav.name}（${trav.role}）展開友誼演武！不損主線兵力，勝出即獲軍功與下戰熱身加持！`,
+        travelerRef: trav
+      });
+    }, 220);
+  }
+
+  function applyTravelerStudy(trav) {
+    if (!trav) return;
+    if (!v2Progress.drill) v2Progress.drill = normalizeDrill(null);
+    if (!Array.isArray(v2Progress.drill.travelersStudied)) v2Progress.drill.travelersStudied = [];
+    if (trav.chId && v2Progress.drill.travelersStudied.includes(trav.chId)) {
+      travelerCooldownUntilMs = Date.now() + 3000;
+      stepBackFromNode(trav);
+      RetroSFX.click();
+      showBanner(`📜 本章已向【${trav.name}】請益過兵法！若想再暖身可選擇「切磋實戰」。`, 2400);
+      return;
+    }
+    if (trav.chId && !v2Progress.drill.travelersMet.includes(trav.chId)) {
+      v2Progress.drill.travelersMet.push(trav.chId);
+    }
+    if (trav.chId && !v2Progress.drill.travelersStudied.includes(trav.chId)) {
+      v2Progress.drill.travelersStudied.push(trav.chId);
+    }
+    const healPct = trav.chId === 'ch8' ? 0.35 : 0.25;
+    const fullSp = trav.chId === 'ch4' || trav.chId === 'ch7' || trav.chId === 'ch8';
+    state.allies.forEach((u) => {
+      if (u && u.hp > 0) {
+        u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * healPct));
+        adjustMorale(u, 6);
+      }
+    });
+    state.maxSp = getMaxSpLimit();
+    state.sp = fullSp ? state.maxSp : Math.min(state.maxSp, state.sp + 15);
+    state.drillWarmupBuff = {
+      active: true,
+      moraleBonus: trav.chId === 'ch8' ? 15 : 10,
+      bondBonus: trav.chId === 'ch8' ? 35 : (trav.chId === 'ch6' ? 30 : 25),
+      spFull: fullSp,
+      label: `${trav.name}兵法指點`
+    };
+    travelerCooldownUntilMs = Date.now() + 4500;
+    stepBackFromNode(trav);
+    saveV2Meta();
+    saveProgress(false);
+    RetroSFX.heal();
+    syncMapUi(true);
+    showBanner(`📜 向【${trav.name}】請益兵法！全軍回復 ${Math.round(healPct * 100)}%，下戰享「士氣+${state.drillWarmupBuff.moraleBonus}・軍氣+${state.drillWarmupBuff.bondBonus}%${fullSp ? '・SP全滿' : ''}」！`, 2800);
+  }
+
+  function campRest() {
+    if (state.gamePhase !== 'map' || mapState.zone !== 'camp') return;
+    state.maxSp = getMaxSpLimit();
+    state.allies.forEach((u) => {
+      const def = getAllStandardAllyDefs().find((d) => d.id === u.id) || (u.id === 'ouki' ? V2_CONFIG.oukiUnit : null);
+      u.hp = u.maxHp;
+      u.morale = Math.max(u.morale, def ? def.morale : 72);
+    });
+    state.sp = state.maxSp;
+    state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit());
+    RetroSFX.heal();
+    showBanner(`營地休整完成！全軍兵力、士氣、SP 與軍糧（×${state.items.rations}）恢復！`, 2200);
+    syncMapUi(true);
+    saveProgress(false);
+  }
+
+  function getMoveInputVector() {
+    let vx = 0;
+    let vy = 0;
+    const k = mapRuntime.keysDown;
+    const d = mapRuntime.dpadDirs;
+    if (k.has('ArrowUp') || k.has('KeyW') || d.has('up')) vy -= 1;
+    if (k.has('ArrowDown') || k.has('KeyS') || d.has('down')) vy += 1;
+    if (k.has('ArrowLeft') || k.has('KeyA') || d.has('left')) vx -= 1;
+    if (k.has('ArrowRight') || k.has('KeyD') || d.has('right')) vx += 1;
+
+    // Gamepad API 手把支援（僅在連接手把時輪詢，零閒置開銷）
+    if (vx === 0 && vy === 0 && navigator.getGamepads) {
+      const pads = navigator.getGamepads();
+      for (let i = 0; i < pads.length; i += 1) {
+        const gp = pads[i];
+        if (!gp) continue;
+        const ax = gp.axes[0] || 0;
+        const ay = gp.axes[1] || 0;
+        if (Math.abs(ax) > 0.25) vx += ax;
+        if (Math.abs(ay) > 0.25) vy += ay;
+        if (gp.buttons[12]?.pressed) vy -= 1;
+        if (gp.buttons[13]?.pressed) vy += 1;
+        if (gp.buttons[14]?.pressed) vx -= 1;
+        if (gp.buttons[15]?.pressed) vx += 1;
+        if (vx !== 0 || vy !== 0) break;
+      }
+    }
+
+    if (vx !== 0 || vy !== 0) {
+      mapRuntime.moveTarget = null;
+      const len = Math.hypot(vx, vy);
+      return { vx: vx / len, vy: vy / len, maxDist: Infinity };
+    }
+    if (mapRuntime.moveTarget) {
+      const dx = mapRuntime.moveTarget.x - mapState.x;
+      const dy = mapRuntime.moveTarget.y - mapState.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 6) {
+        mapRuntime.moveTarget = null;
+        return { vx: 0, vy: 0, maxDist: 0 };
+      }
+      return { vx: dx / dist, vy: dy / dist, maxDist: dist };
+    }
+    return { vx: 0, vy: 0, maxDist: 0 };
+  }
+
+  function update(dt, nowMs) {
+    if (state.gamePhase !== 'map') return;
+    const dialogueOpen = DOM.fcDialogueBar && !DOM.fcDialogueBar.classList.contains('hidden');
+    const puzzleOpen = Boolean(DOM.puzzleDialog && DOM.puzzleDialog.open);
+    const travelerOpen = Boolean(DOM.travelerDialog && DOM.travelerDialog.open);
+    if (mapRuntime.encounterLocked || (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) || puzzleOpen || dialogueOpen || travelerOpen) {
+      mapRuntime.isMoving = false;
+      updateFollowers(dt);
+      return;
+    }
+
+    const wasMoving = mapRuntime.isMoving;
+    const prevZone = mapState.zone;
+    const { vx, vy, maxDist } = getMoveInputVector();
+    let movedDist = 0;
+    const speedMult = 1 + (getRelicBonuses().speedPct / 100);
+
+    if (vx !== 0 || vy !== 0) {
+      const step = Math.min(maxDist, MAP_CONFIG.moveSpeed * speedMult * dt);
+      const nextX = mapState.x + vx * step;
+      const nextY = mapState.y + vy * step;
+      const oldX = mapState.x;
+      const oldY = mapState.y;
+
+      if (canStandAt(nextX, nextY)) {
+        mapState.x = nextX;
+        mapState.y = nextY;
+      } else {
+        if (canStandAt(nextX, mapState.y)) mapState.x = nextX;
+        if (canStandAt(mapState.x, nextY)) mapState.y = nextY;
+      }
+
+      movedDist = Math.hypot(mapState.x - oldX, mapState.y - oldY);
+      if (movedDist < 0.05 && mapRuntime.moveTarget) {
+        mapRuntime.moveTarget = null;
+      }
+      if (Math.abs(vx) > 0.12) {
+        mapState.facing = vx >= 0 ? 1 : -1;
+      }
+    }
+
+    mapRuntime.isMoving = movedDist > 0.08;
+    if (mapRuntime.isMoving) {
+      mapRuntime.walkPhase += dt * 11.5;
+      mapRuntime.trailAccumPx += movedDist;
+      mapRuntime.stepAccumPx += movedDist;
+
+      // 每累積約 10px 記錄領隊軌跡點（Breadcrumb Trail 上限防呆）
+      if (mapRuntime.trailAccumPx >= MAP_CONFIG.trailSpacingPx) {
+        mapRuntime.trailAccumPx -= MAP_CONFIG.trailSpacingPx;
+        mapState.trail.unshift({
+          x: mapState.x,
+          y: mapState.y,
+          facing: mapState.facing
+        });
+        if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) {
+          mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+        }
+        if (Math.random() < 0.65) {
+          mapRuntime.dust.push({
+            x: mapState.x - mapState.facing * 6 + randRange(-3, 3),
+            y: mapState.y + 10,
+            life: 0.36,
+            maxLife: 0.36,
+            color: mapState.zone === 'tallgrass' ? 'rgba(130, 232, 134, 0.7)' : 'rgba(222, 198, 150, 0.65)'
+          });
+          if (mapRuntime.dust.length > 26) mapRuntime.dust.shift();
+        }
+      }
+    }
+
+    // 檢查隱藏寶箱撿取（Ch.1）
+    checkChestPickup();
+
+    const nextZone = getZoneAt(mapState.x, mapState.y);
+    mapState.zone = nextZone;
+
+    // 進入新區域提示與自動存檔
+    if (nextZone !== prevZone) {
+      if (nextZone === 'camp') showBanner('進入前進營地（安全區，可點擊休整）', 1700);
+      else if (nextZone === 'tallgrass') {
+        const az = getAmbushZoneAt(mapState.x, mapState.y);
+        const azLabel = az ? az.label : '草叢地帶';
+        const modeNote = v2Prefs.encounterMode === 'lure'
+          ? '鳴鼓引敵中・伏兵將速現！'
+          : v2Prefs.encounterMode === 'avoid'
+            ? '隱行避敵中・遇敵率大幅降低'
+            : '高危伏兵帶・留心敵軍埋伏！';
+        showBanner(`⚠ 進入【${azLabel}】（${modeNote}）`, 1650);
+      } else if (!CampaignEngine.isNodeChapter() && nextZone === 'boss_gate') {
+        showBanner(
+          mapState.bossCleared
+            ? '東北隘口已由飛信隊攻克！別忘了後方王騎令旗金箱！'
+            : '⚔ 抵達東北隘口！擊敗守將【縛虎申】即可打通隘口並開後方金箱！',
+          1900
+        );
+      }
+      syncMapUi(true);
+      scheduleSaveProgress(false, 'map', 250);
+      mapRuntime.lastAutoSaveMs = nowMs;
+    }
+
+    // 累積步數、安全緩衝倒數與隨機遇敵檢定（依一般／引敵／避敵策略動態調整）
+    if (mapRuntime.stepAccumPx >= MAP_CONFIG.trailSpacingPx) {
+      const steps = Math.floor(mapRuntime.stepAccumPx / MAP_CONFIG.trailSpacingPx);
+      mapRuntime.stepAccumPx -= steps * MAP_CONFIG.trailSpacingPx;
+      const wallNowMs = Date.now();
+      for (let s = 0; s < steps; s += 1) {
+        if (mapState.safeSteps > 0) {
+          mapState.safeSteps -= 1;
+        } else if (!isInSafeBuffer(wallNowMs) && (nextZone === 'hills' || nextZone === 'tallgrass')) {
+          const eCfg = getEffectiveEncounterParams(nextZone);
+          if (eCfg.enabled) {
+            mapState.stepsInDanger += 1;
+            if (
+              mapState.stepsInDanger >= eCfg.pitySteps ||
+              (mapState.stepsInDanger >= eCfg.minSteps && Math.random() < eCfg.chancePerStep)
+            ) {
+              triggerRandomEncounter(nextZone, false);
+              return;
+            }
+          }
+        }
+        if (nextZone !== 'camp' && typeof WeatherAndEvents !== 'undefined') {
+          WeatherAndEvents.maybeTriggerMapEvent(nowMs);
+        }
+      }
+    }
+
+    // 關鍵節點／終點守門 BOSS／神祕旅將奇遇踩點偵測
+    if (CampaignEngine.isNodeChapter()) {
+      const activeTrav = getActiveTraveler();
+      if (activeTrav && Date.now() >= travelerCooldownUntilMs && Math.hypot(mapState.x - activeTrav.x, mapState.y - activeTrav.y) <= 32) {
+        RetroSFX.target();
+        openTravelerConfirm(activeTrav);
+        return;
+      }
+      const activeCh = CampaignEngine.getActiveChapter();
+      for (let i = 0; i < activeCh.nodes.length; i += 1) {
+        const nd = activeCh.nodes[i];
+        const distToNode = Math.hypot(mapState.x - nd.x, mapState.y - nd.y);
+        if (CampaignEngine.isNodeCleared(activeCh.id, nd.id)) {
+          if (nd.type === 'puzzle' && distToNode <= 30 && nowMs - (mapRuntime.lastPuzzleEchoMs || 0) > 3500) {
+            mapRuntime.lastPuzzleEchoMs = nowMs;
+            const linkedC = (activeCh.mapChests || []).find((mc) => mc.id === nd.rewardItemId);
+            const picked = Boolean(linkedC && CampaignEngine.getProgress(activeCh.id).foundItems.includes(linkedC.id));
+            const echoMsg = linkedC && !picked
+              ? `⚡ 【${nd.label}】已破解！破關信物點【${linkedC.name}】正在附近閃光待領取！`
+              : `⚡ 【${nd.label}】石碑已啟動完畢，前方通道暢通無阻！`;
+            showBanner(echoMsg, 2200);
+          }
+          continue;
+        }
+        if (distToNode <= 34) {
+          if (!CampaignEngine.isNodeUnlocked(activeCh.id, nd.id)) {
+            const reqLabels = (nd.requires || [])
+              .filter((rid) => !CampaignEngine.isNodeCleared(activeCh.id, rid))
+              .map((rid) => CampaignEngine.getNode(activeCh.id, rid)?.label || rid)
+              .join('、');
+            showBanner(`🔒 隘口條件：須先突破【${reqLabels || '前置節點'}】才可挑戰【${nd.label}】！`, 2300);
+            stepBackFromNode(nd);
+            return;
+          }
+          RetroSFX.target();
+          if (nd.type === 'puzzle') {
+            if (typeof WuzhangPuzzle !== 'undefined') WuzhangPuzzle.open(nd);
+          } else {
+            openChapterNodeConfirm(nd);
+          }
+          return;
+        }
+      }
+    } else if (!mapState.bossCleared) {
+      const bg = MAP_CONFIG.bossGate;
+      if (Math.hypot(mapState.x - bg.bossX, mapState.y - bg.bossY) <= bg.triggerRadius) {
+        RetroSFX.target();
+        openBossConfirm();
+        return;
+      }
+    }
+
+    // 停步或持續行軍定期節流自動存檔，重載後座標與隊列完全一致
+    if ((wasMoving && !mapRuntime.isMoving) || (mapRuntime.isMoving && nowMs - mapRuntime.lastAutoSaveMs > 1800)) {
+      scheduleSaveProgress(false, 'map', 280);
+      mapRuntime.lastAutoSaveMs = nowMs;
+    }
+
+    // 塵土與風中微光粒子更新
+    for (let i = mapRuntime.dust.length - 1; i >= 0; i -= 1) {
+      mapRuntime.dust[i].life -= dt;
+      mapRuntime.dust[i].y -= dt * 10;
+      if (mapRuntime.dust[i].life <= 0) mapRuntime.dust.splice(i, 1);
+    }
+    if (!prefersReducedMotion() && !document.hidden) {
+      const climate = getChapterClimate();
+      const tSec = nowMs / 1000;
+      const moteLimit = Math.min(climate.count, mapRuntime.ambientMotes.length);
+      for (let i = 0; i < moteLimit; i += 1) {
+        const m = mapRuntime.ambientMotes[i];
+        if (climate.type === 'mist') {
+          m.x = (m.x + (7 + m.vx * 0.35) * dt) % MAP_CONFIG.width;
+          m.y = (m.y + Math.sin(tSec * 0.6 + m.phase) * 3.5 * dt + MAP_CONFIG.height) % MAP_CONFIG.height;
+        } else if (climate.type === 'leaves') {
+          m.x = (m.x + (12 + Math.sin(tSec * 2.1 + m.phase) * 16) * dt + MAP_CONFIG.width) % MAP_CONFIG.width;
+          m.y = (m.y + (16 + m.vy * 1.4) * dt) % MAP_CONFIG.height;
+          m.rot = (m.rot + dt * (2.2 + m.tone * 0.7)) % (Math.PI * 2);
+        } else if (climate.type === 'embers') {
+          m.x = (m.x + (6 + Math.sin(tSec * 3.1 + m.phase) * 13) * dt + MAP_CONFIG.width) % MAP_CONFIG.width;
+          m.y = (m.y - (22 + m.vx * 0.85) * dt + MAP_CONFIG.height) % MAP_CONFIG.height;
+        } else if (climate.type === 'snow') {
+          m.x = (m.x + (6 + Math.sin(tSec * 1.5 + m.phase) * 11) * dt + MAP_CONFIG.width) % MAP_CONFIG.width;
+          m.y = (m.y + (14 + m.vy * 1.1) * dt) % MAP_CONFIG.height;
+        } else {
+          m.x = (m.x + (11 + m.vx * 0.55) * dt) % MAP_CONFIG.width;
+          m.y = (m.y + Math.sin(tSec * 1.3 + m.phase) * 4.5 * dt + MAP_CONFIG.height) % MAP_CONFIG.height;
+        }
+      }
+    }
+
+    updateFollowers(dt);
+    updateCamera(false);
+
+    if (nowMs - mapRuntime.lastUiSyncMs > 280) {
+      syncMapUi(false);
+      mapRuntime.lastUiSyncMs = nowMs;
+    }
+  }
+
+  function drawUnitSprite(id, wx, wy, facing, isMoving, phaseOffset, options = {}) {
+    const sp = mapRuntime.spritePool.get(id);
+    const drawSize = options.size || 38;
+    const bob = isMoving ? Math.abs(Math.sin(mapRuntime.walkPhase + phaseOffset)) * 3.6 : 0;
+    const tilt = isMoving ? Math.sin(mapRuntime.walkPhase + phaseOffset) * 0.055 : 0;
+
+    ctx.save();
+    ctx.translate(wx, wy);
+
+    // 地面投影與領隊／BOSS 光環
+    ctx.fillStyle = 'rgba(4, 8, 12, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0, 10, drawSize * 0.30, drawSize * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (options.ringColor) {
+      ctx.strokeStyle = options.ringColor;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 10, drawSize * 0.38, drawSize * 0.17, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.translate(0, -bob);
+    ctx.rotate(tilt);
+
+    // allyRosterPresets 原設朝右，enemyRosterPresets 原設朝左
+    const nativeFacingRight = Boolean(allyRosterPresets[id]);
+    const flipX = nativeFacingRight ? (facing < 0 ? -1 : 1) : (facing > 0 ? -1 : 1);
+    ctx.scale(flipX, 1);
+
+    if (sp && sp.canvas) {
+      ctx.drawImage(sp.canvas, -drawSize * 0.5, -drawSize * 0.72, drawSize, drawSize);
+    }
+    ctx.restore();
+
+    if (options.label) {
+      ctx.save();
+      ctx.font = 'bold 10px "Noto Sans TC", monospace';
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(options.label).width + 8;
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.84)';
+      ctx.fillRect(wx - tw * 0.5, wy + 13, tw, 13);
+      ctx.strokeStyle = options.labelColor || '#ffd84d';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(wx - tw * 0.5, wy + 13, tw, 13);
+      ctx.fillStyle = options.labelColor || '#ffd84d';
+      ctx.fillText(options.label, wx, wy + 23);
+      ctx.restore();
+    }
+  }
+
+  function drawTreasureChest(ch, t, opened, locked = false) {
+    const isToken = ch.kind === 'token';
+    ctx.save();
+    ctx.translate(ch.x, ch.y);
+    // 陰影
+    ctx.fillStyle = 'rgba(4, 8, 12, 0.48)';
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 13, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!opened && !locked) {
+      const glow = 16 + Math.sin(t * 4.5 + ch.x) * 3;
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, glow);
+      g.addColorStop(0, isToken ? 'rgba(77, 227, 255, 0.62)' : 'rgba(255, 224, 96, 0.55)');
+      g.addColorStop(1, isToken ? 'rgba(77, 227, 255, 0)' : 'rgba(255, 216, 77, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, glow, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (isToken) {
+      // 破關信物點：青金信物石匣／碑座
+      ctx.globalAlpha = locked ? 0.45 : 1;
+      ctx.fillStyle = opened ? '#283242' : locked ? '#1c2433' : '#17486b';
+      ctx.fillRect(-10, -8, 20, 16);
+      ctx.fillStyle = opened ? '#1c232e' : locked ? '#273144' : '#256fa1';
+      ctx.fillRect(-8, -6, 16, 6);
+      ctx.strokeStyle = opened ? '#5a6678' : locked ? '#7b879e' : '#4de3ff';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(-10, -8, 20, 16);
+      ctx.fillStyle = opened ? '#6a7588' : locked ? '#94a0b8' : '#ffd84d';
+      ctx.beginPath();
+      ctx.moveTo(0, -4); ctx.lineTo(4, 0); ctx.lineTo(0, 4); ctx.lineTo(-4, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else {
+      // 實地金箱本體
+      ctx.fillStyle = opened ? '#3d3328' : '#8c531e';
+      ctx.fillRect(-10, -7, 20, 14);
+      ctx.fillStyle = opened ? '#251f19' : '#c9802c';
+      ctx.fillRect(-10, -7, 20, 5);
+      ctx.strokeStyle = opened ? '#6a6054' : '#ffd84d';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(-10, -7, 20, 14);
+      // 金鎖扣
+      ctx.fillStyle = opened ? '#5e564a' : '#fff0a6';
+      ctx.fillRect(-2, -3, 4, 5);
+    }
+
+    if (!opened && !locked) {
+      const sparkY = -12 - Math.abs(Math.sin(t * 4 + ch.y)) * 4;
+      ctx.fillStyle = isToken ? '#a6f4ff' : '#fff5bd';
+      ctx.fillRect(-1, sparkY, 2, 4);
+      ctx.fillRect(-2, sparkY + 1, 4, 2);
+    }
+
+    // 精簡標籤（未開啟時標示「金箱」／「信物」或鎖定狀態）
+    if (!opened && (ch.kind === 'chest' || ch.kind === 'token')) {
+      ctx.font = 'bold 8.5px "Noto Sans TC", monospace';
+      ctx.textAlign = 'center';
+      const langTag = MuseCopy.getLang();
+      const chestTxt = langTag === 'en' ? '🎁Chest' : langTag === 'ja' ? '🎁宝箱' : langTag === 'ko' ? '🎁상자' : '🎁金箱';
+      const sealTxt = langTag === 'en' ? '✦Seal' : langTag === 'ja' ? '✦信物' : langTag === 'ko' ? '✦신물' : '✦信物';
+      const lockSealTxt = langTag === 'en' ? '🔒Seal' : langTag === 'ja' ? '🔒信物' : langTag === 'ko' ? '🔒신물' : '🔒信物';
+      const tag = locked ? lockSealTxt : (isToken ? sealTxt : chestTxt);
+      const tw = ctx.measureText(tag).width + 6;
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
+      ctx.fillRect(-tw * 0.5, 11, tw, 11);
+      ctx.fillStyle = locked ? '#94a0b8' : (isToken ? '#70ebff' : '#ffe17d');
+      ctx.fillText(tag, 0, 19.5);
+    }
+    ctx.restore();
+  }
+
+  function render(nowMs) {
+    if (!ctx || state.gamePhase !== 'map') return;
+    if (mapRuntime.staticLayerDirty || !mapRuntime.staticLayerCanvas) {
+      bakeStaticLayer();
+    }
+    const t = nowMs / 1000;
+    const vw = mapRuntime.viewW;
+    const vh = mapRuntime.viewH;
+    const cz = CampaignEngine.getMapCampZone();
+    const bg = MAP_CONFIG.bossGate;
+
+    ctx.save();
+    ctx.setTransform(mapRuntime.dpr, 0, 0, mapRuntime.dpr, 0, 0);
+    ctx.fillStyle = '#0c1410';
+    ctx.fillRect(0, 0, vw, vh);
+
+    ctx.save();
+    ctx.translate(-Math.round(mapRuntime.camX), -Math.round(mapRuntime.camY));
+
+    // 1. 一次貼上離屏烘焙的靜態地形層（取代原本每幀 60+ 條靜態筆畫）
+    ctx.drawImage(mapRuntime.staticLayerCanvas, 0, 0);
+
+    // 2. 動態營地篝火微光
+    const firePulse = 14 + Math.sin(t * 7) * 3;
+    const fireGrad = ctx.createRadialGradient(cz.x + cz.w - 28, cz.y + 48, 2, cz.x + cz.w - 28, cz.y + 48, firePulse);
+    fireGrad.addColorStop(0, 'rgba(255, 224, 96, 0.9)');
+    fireGrad.addColorStop(0.5, 'rgba(255, 118, 42, 0.45)');
+    fireGrad.addColorStop(1, 'rgba(255, 100, 30, 0)');
+    ctx.fillStyle = fireGrad;
+    ctx.beginPath(); ctx.arc(cz.x + cz.w - 28, cz.y + 48, firePulse, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd84d';
+    ctx.fillRect(cz.x + cz.w - 31, cz.y + 45, 6, 6);
+
+    // 3–5. 依章節繪製動態場景元素（Ch.2–Ch.8 四大關鍵節點 vs Ch.1 草叢/隘口/寶箱）
+    const isNodeCh = CampaignEngine.isNodeChapter();
+    const activeCh = isNodeCh ? CampaignEngine.getActiveChapter() : null;
+    const locActiveCh = activeCh ? getLocChapter(activeCh.id) : null;
+    const theme = isNodeCh ? CampaignEngine.getMapTheme(activeCh.id) : null;
+    const nextNode = isNodeCh ? CampaignEngine.getNextNode(activeCh.id) : null;
+    const openedSet = new Set(mapState.openedChests || []);
+
+    if (isNodeCh && activeCh) {
+      activeCh.nodes.forEach((nd) => {
+        const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
+        const unlocked = CampaignEngine.isNodeUnlocked(activeCh.id, nd.id);
+        const isNext = Boolean(nextNode && nextNode.id === nd.id);
+        const isPuzzle = nd.type === 'puzzle';
+        const bossSig = !isPuzzle ? resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0) : null;
+        const ringR = (nd.type === 'dual_battle' ? 40 : 30) + (isNext ? Math.sin(t * 5) * 3 : 0);
+
+        ctx.strokeStyle = cleared
+          ? 'rgba(255, 216, 77, 0.55)'
+          : isNext
+            ? (isPuzzle ? `rgba(77, 227, 255, ${0.55 + Math.sin(t * 5) * 0.3})` : (bossSig ? bossSig.frameColor : `rgba(255, 92, 92, ${0.55 + Math.sin(t * 5) * 0.3})`))
+            : 'rgba(160, 174, 200, 0.35)';
+        ctx.lineWidth = isNext ? 2.4 : 1.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (isPuzzle) {
+          const glyphPulse = 0.65 + Math.sin(t * 4.5) * 0.35;
+          ctx.save();
+          ctx.globalAlpha = cleared ? 0.45 : glyphPulse;
+          ctx.fillStyle = cleared ? '#ffd84d' : '#4de3ff';
+          ctx.font = 'bold 16px "Noto Sans TC", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(cleared ? '★' : '⚡', nd.x, nd.y + 5);
+          ctx.restore();
+        } else if (cleared) {
+          ctx.fillStyle = '#c8b89a';
+          ctx.fillRect(nd.x + 14, nd.y - 24, 3, 28);
+          ctx.fillStyle = '#2b67c4';
+          ctx.fillRect(nd.x + 17, nd.y - 22, 14, 12);
+          ctx.fillStyle = '#ffd84d';
+          ctx.font = 'bold 9px "Noto Sans TC", monospace';
+          ctx.fillText('信', nd.x + 19, nd.y - 13);
+        }
+
+        // 節點銘牌
+        ctx.save();
+        ctx.font = 'bold 10px "Noto Sans TC", monospace';
+        ctx.textAlign = 'center';
+        const ndLbl = (locActiveCh && locActiveCh.nodeLabel(nd.id, nd.label)) || nd.label;
+        const badgeText = cleared
+          ? `✓ ${ndLbl}`
+          : unlocked
+            ? `${nd.order}. ${ndLbl}`
+            : `🔒 ${ndLbl}`;
+        const bw = ctx.measureText(badgeText).width + 10;
+        const by = nd.y + (nd.type === 'dual_battle' ? 48 : 40);
+        ctx.fillStyle = 'rgba(8, 12, 22, 0.88)';
+        ctx.fillRect(nd.x - bw * 0.5, by, bw, 14);
+        ctx.strokeStyle = cleared ? '#ffd84d' : isNext ? (isPuzzle ? '#4de3ff' : '#ff8a7a') : 'rgba(180,192,218,0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(nd.x - bw * 0.5, by, bw, 14);
+        ctx.fillStyle = cleared ? '#ffd84d' : isNext ? '#fff5c8' : '#b8c3dc';
+        ctx.fillText(badgeText, nd.x, by + 10.5);
+        ctx.restore();
+      });
+
+      // 5b. Ch.2–Ch.8 實地金箱與破關信物點（與 foundItems 單一真相來源同步）
+      const chFoundSet = new Set(CampaignEngine.getProgress(activeCh.id).foundItems || []);
+      (activeCh.mapChests || []).forEach((mc) => {
+        const isOpened = chFoundSet.has(mc.id);
+        const isLocked = Boolean(mc.requiresNode && !CampaignEngine.isNodeCleared(activeCh.id, mc.requiresNode));
+        drawTreasureChest(mc, t, isOpened, isLocked);
+      });
+
+      // 5c. Ch.2–Ch.8 伏兵帶動態搖曳草葉／戰場沙塵警示紋
+      CampaignEngine.getMapAmbushZones(activeCh.id).forEach((az) => {
+        if (az.x + az.w < mapRuntime.camX - 20 || az.x > mapRuntime.camX + vw + 20) return;
+        ctx.strokeStyle = az.kind === 'siege'
+          ? 'rgba(255, 138, 92, 0.72)'
+          : az.kind === 'canyon'
+            ? 'rgba(247, 196, 86, 0.72)'
+            : 'rgba(104, 208, 118, 0.78)';
+        ctx.lineWidth = 1.5;
+        for (let bx = az.x + 16; bx < az.x + az.w - 12; bx += 26) {
+          for (let by = az.y + 22; by < az.y + az.h - 12; by += 26) {
+            const sway = Math.sin(t * 3.4 + bx * 0.08 + by * 0.06) * 2.4;
+            ctx.beginPath();
+            ctx.moveTo(bx - 3, by); ctx.lineTo(bx - 4 + sway, by - 8);
+            ctx.moveTo(bx, by);     ctx.lineTo(bx + sway, by - 10);
+            ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 4 + sway, by - 7);
+            ctx.stroke();
+          }
+        }
+      });
+    } else {
+      // 3. 動態搖曳深草（僅繪製視窗內可見草叢區）
+      ctx.strokeStyle = '#52b862';
+      ctx.lineWidth = 1.6;
+      MAP_CONFIG.grassZones.forEach((gz) => {
+        if (gz.x + gz.w < mapRuntime.camX - 20 || gz.x > mapRuntime.camX + vw + 20) return;
+        for (let bx = gz.x + 14; bx < gz.x + gz.w - 10; bx += 22) {
+          for (let by = gz.y + 18; by < gz.y + gz.h - 14; by += 24) {
+            const sway = Math.sin(t * 3.2 + bx * 0.08 + by * 0.05) * 2.5;
+            ctx.beginPath();
+            ctx.moveTo(bx - 3, by); ctx.lineTo(bx - 5 + sway, by - 9);
+            ctx.moveTo(bx, by);     ctx.lineTo(bx + sway, by - 11);
+            ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 5 + sway, by - 8);
+            ctx.stroke();
+          }
+        }
+      });
+
+      // 4. 隘口警戒圈與飄動戰旗
+      ctx.strokeStyle = mapState.bossCleared
+        ? 'rgba(255, 216, 77, 0.45)'
+        : `rgba(255, 84, 84, ${0.38 + Math.sin(t * 4) * 0.22})`;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(bg.bossX, bg.bossY, bg.triggerRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const flagX = bg.x + bg.w - 22;
+      const flagY = bg.y + 24;
+      const flagWave = Math.sin(t * 5.2) * 2;
+      ctx.fillStyle = '#c8b89a';
+      ctx.fillRect(flagX, flagY, 3, 34);
+      ctx.fillStyle = mapState.bossCleared ? '#2b67c4' : '#b82132';
+      ctx.fillRect(flagX + 3, flagY + 2 + flagWave * 0.3, 16, 14);
+      ctx.fillStyle = '#ffd84d';
+      ctx.font = 'bold 10px "Noto Sans TC", monospace';
+      ctx.fillText(mapState.bossCleared ? '信' : '魏', flagX + 6, flagY + 13 + flagWave * 0.3);
+
+      // 5. 隱藏寶箱（4 處）
+      (MAP_CONFIG.chests || []).forEach((ch) => {
+        if (ch.requireBossClear && !mapState.bossCleared) return;
+        drawTreasureChest(ch, t, openedSet.has(ch.id));
+      });
+    }
+
+    // 6. 點擊移動目標波紋
+    if (mapRuntime.moveTarget) {
+      const mt = mapRuntime.moveTarget;
+      const pulse = 7 + (Math.sin(t * 7) * 0.5 + 0.5) * 6;
+      ctx.strokeStyle = 'rgba(255, 216, 77, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(mapState.x, mapState.y); ctx.lineTo(mt.x, mt.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#ffd84d';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(mt.x, mt.y, pulse, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 7. 領隊目標指引羅盤箭頭（讓小孩與玩家一眼知道下一節點／寶箱／破關信物方向）
+    const chFoundSetForGuide = isNodeCh && activeCh ? new Set(CampaignEngine.getProgress(activeCh.id).foundItems || []) : null;
+    const nextNodeChest = isNodeCh && activeCh
+      ? (activeCh.mapChests || []).find((c) => !chFoundSetForGuide.has(c.id) && (!c.requiresNode || CampaignEngine.isNodeCleared(activeCh.id, c.requiresNode)))
+      : null;
+    const nextChest = !isNodeCh ? (MAP_CONFIG.chests || []).find((c) => !openedSet.has(c.id) && (!c.requireBossClear || mapState.bossCleared)) : null;
+    const guideTarget = isNodeCh
+      ? (nextNode
+          ? (nextNodeChest && nextNodeChest.kind === 'token'
+              ? { x: nextNodeChest.x, y: nextNodeChest.y, color: '#4de3ff' }
+              : { x: nextNode.x, y: nextNode.y, color: nextNode.type === 'puzzle' ? '#4de3ff' : '#ff8a7a' })
+          : (nextNodeChest ? { x: nextNodeChest.x, y: nextNodeChest.y, color: '#ffd84d' } : null))
+      : !mapState.bossCleared
+        ? { x: bg.bossX, y: bg.bossY, color: '#ff8a7a' }
+        : nextChest ? { x: nextChest.x, y: nextChest.y, color: '#ffd84d' } : null;
+    if (guideTarget) {
+      const gdx = guideTarget.x - mapState.x;
+      const gdy = guideTarget.y - mapState.y;
+      const gdist = Math.hypot(gdx, gdy);
+      if (gdist > 68) {
+        const ang = Math.atan2(gdy, gdx);
+        const arrowR = 27 + Math.sin(t * 5) * 2;
+        const ax = mapState.x + Math.cos(ang) * arrowR;
+        const ay = mapState.y + Math.sin(ang) * arrowR;
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.fillStyle = guideTarget.color;
+        ctx.beginPath();
+        ctx.moveTo(6, 0); ctx.lineTo(-4, -4); ctx.lineTo(-2, 0); ctx.lineTo(-4, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 8. 隊列跟隨足跡淡線＋塵土
+    if (mapState.trail.length > 2) {
+      ctx.strokeStyle = 'rgba(77, 227, 255, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const maxPts = Math.min(18, mapState.trail.length);
+      ctx.moveTo(mapState.x, mapState.y + 8);
+      for (let i = 0; i < maxPts; i += 1) {
+        ctx.lineTo(mapState.trail[i].x, mapState.trail[i].y + 8);
+      }
+      ctx.stroke();
+    }
+
+    mapRuntime.dust.forEach((p) => {
+      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // 9. 繪製所有角色（依 y 座標由上而下畫家排序：飛信隊領隊＋跟隨隊列＋章節守將）
+    const drawables = [];
+    const party = getMapPartyOrder();
+    party.forEach((unit, idx) => {
+      if (idx === 0) {
+        drawables.push({
+          y: mapState.y,
+          draw: () => drawUnitSprite(unit.id, mapState.x, mapState.y, mapState.facing, mapRuntime.isMoving, 0, {
+            size: 40,
+            ringColor: isInSafeBuffer(Date.now()) ? 'rgba(77, 227, 255, 0.85)' : 'rgba(255, 216, 77, 0.85)',
+            label: unit.name,
+            labelColor: '#ffd84d'
+          })
+        });
+      } else {
+        const fp = mapRuntime.followerPos.get(unit.id) || sampleTrailAtDistance(idx * MAP_CONFIG.followerIdleGapPx);
+        drawables.push({
+          y: fp.y,
+          draw: () => drawUnitSprite(unit.id, fp.x, fp.y, fp.facing, fp.moving, idx * 1.15, {
+            size: 34
+          })
+        });
+      }
+    });
+
+    if (isNodeCh && activeCh) {
+      const finalNd = CampaignEngine.getFinalNode(activeCh.id);
+      activeCh.nodes.forEach((nd) => {
+        if (nd.type === 'puzzle' || CampaignEngine.isNodeCleared(activeCh.id, nd.id)) return;
+        const isFinal = Boolean(finalNd && finalNd.id === nd.id);
+        const sig = resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0);
+        const preset = sig ? getBossVoxelPreset(sig) : null;
+        const spriteId = preset ? preset.id : ((isFinal || nd.order >= 3) ? 'bakukoshin' : 'wei_inf_a');
+        if (preset) ensureSpriteInPool(spriteId, preset);
+        const size = isFinal ? 45 : 39;
+        const unlocked = CampaignEngine.isNodeUnlocked(activeCh.id, nd.id);
+        const guardianName = nd.type === 'dual_battle' && Array.isArray(nd.waves) && nd.waves[1]
+          ? `${sig ? sig.classIcon : '👑'}${nd.waves[1].bossName}`
+          : `${sig ? sig.classIcon : '⚔'}${nd.bossName || nd.label}`;
+        drawables.push({
+          y: nd.y,
+          draw: () => drawUnitSprite(spriteId, nd.x, nd.y, -1, false, nd.order, {
+            size,
+            ringColor: unlocked ? (sig ? sig.frameColor : 'rgba(255, 84, 84, 0.88)') : 'rgba(140, 152, 180, 0.45)',
+            label: unlocked ? guardianName : '',
+            labelColor: sig ? sig.frameColor : '#ff9c9c'
+          })
+        });
+      });
+      // 提案 N2：Ch.2–Ch.8 神祕旅將奇遇點（發光旗環＋體素立繪）
+      const activeTrav = getActiveTraveler();
+      if (activeTrav) {
+        const travPreset = allyRosterPresets[activeTrav.preset] || allyRosterPresets.shin;
+        ensureSpriteInPool(activeTrav.preset, travPreset);
+        const metList = (v2Progress.drill && Array.isArray(v2Progress.drill.travelersMet)) ? v2Progress.drill.travelersMet : [];
+        const alreadyMet = metList.includes(activeTrav.chId);
+        drawables.push({
+          y: activeTrav.y,
+          draw: () => {
+            ctx.save();
+            const pulse = 18 + Math.sin(t * 4.5) * 3.5;
+            ctx.strokeStyle = activeTrav.color || '#4de3ff';
+            ctx.globalAlpha = alreadyMet ? 0.38 : 0.72;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(activeTrav.x, activeTrav.y + 8, pulse, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+            drawUnitSprite(activeTrav.preset, activeTrav.x, activeTrav.y, -1, false, 2.3, {
+              size: 38,
+              ringColor: activeTrav.color || '#4de3ff',
+              label: `${alreadyMet ? '✓' : '★'}${activeTrav.icon}${activeTrav.name}`,
+              labelColor: activeTrav.color || '#4de3ff'
+            });
+          }
+        });
+      }
+    } else if (!mapState.bossCleared) {
+      drawables.push({
+        y: bg.bossY - 12,
+        draw: () => drawUnitSprite('wei_inf_a', bg.bossX - 30, bg.bossY - 12, -1, false, 0.6, { size: 34 })
+      });
+      drawables.push({
+        y: bg.bossY + 14,
+        draw: () => drawUnitSprite('wei_arc_a', bg.bossX + 26, bg.bossY + 14, -1, false, 1.4, { size: 32 })
+      });
+      drawables.push({
+        y: bg.bossY,
+        draw: () => drawUnitSprite('bakukoshin', bg.bossX, bg.bossY, -1, false, 0, {
+          size: 44,
+          ringColor: 'rgba(255, 84, 84, 0.88)',
+          label: '⚔縛虎申',
+          labelColor: '#ff7e7e'
+        })
+      });
+    }
+
+    drawables.sort((a, b) => a.y - b.y);
+    drawables.forEach((d) => d.draw());
+
+    // 9b. 臨敵感應警示氣泡（步數逼近保底伏擊時於領隊頭頂微閃，增添懷舊 RPG 臨場感）
+    if ((mapState.zone === 'hills' || mapState.zone === 'tallgrass') && !isInSafeBuffer(Date.now())) {
+      const senseCfg = getEffectiveEncounterParams(mapState.zone);
+      if (senseCfg.enabled && mapState.stepsInDanger >= Math.ceil(senseCfg.pitySteps * 0.68)) {
+        const bob = Math.sin(t * 10) * 2.5;
+        ctx.save();
+        ctx.fillStyle = v2Prefs.encounterMode === 'lure' ? '#ff7d2c' : '#ff4d4d';
+        ctx.strokeStyle = '#fff1b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(mapState.x, mapState.y - 36 + bob, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff7d6';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', mapState.x, mapState.y - 32 + bob);
+        ctx.restore();
+      }
+    }
+
+    // 10. v29 章節微氣候環境粒子（零額外 Canvas，遵守 reduced-motion 與隱藏分頁零繪製）
+    if (!prefersReducedMotion() && !document.hidden) {
+      const climate = getChapterClimate(activeCh ? activeCh.id : 'ch1');
+      const moteLimit = Math.min(climate.count, mapRuntime.ambientMotes.length);
+      for (let i = 0; i < moteLimit; i += 1) {
+        const m = mapRuntime.ambientMotes[i];
+        if (climate.type === 'mist') {
+          ctx.globalAlpha = 0.08 + m.alpha * 0.14;
+          ctx.fillStyle = m.tone === 0 ? '#dff0fa' : '#b7d7eb';
+          ctx.beginPath();
+          ctx.ellipse(m.x, m.y, 18 + m.size * 7, 4.5 + m.size * 1.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (climate.type === 'leaves') {
+          ctx.save();
+          ctx.translate(m.x, m.y);
+          ctx.rotate(m.rot);
+          ctx.globalAlpha = 0.55 + m.alpha * 0.35;
+          ctx.fillStyle = m.tone === 0 ? '#e86a3c' : (m.tone === 1 ? '#f2b84b' : '#c9452c');
+          const sz = 2.2 + m.size * 0.9;
+          ctx.fillRect(-sz, -sz * 0.5, sz * 2, sz);
+          ctx.restore();
+        } else if (climate.type === 'embers') {
+          const pulse = 0.65 + 0.35 * Math.sin(t * 6.5 + m.phase);
+          const sz = 1.6 + m.size * 0.7;
+          ctx.globalAlpha = (0.16 + m.alpha * 0.28) * pulse;
+          ctx.fillStyle = '#ff6b35';
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, sz * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = (0.68 + m.alpha * 0.32) * pulse;
+          ctx.fillStyle = m.tone === 0 ? '#fff0a6' : (m.tone === 1 ? '#ffd84d' : '#ff8c42');
+          ctx.fillRect(m.x - sz * 0.5, m.y - sz * 0.5, sz, sz);
+        } else if (climate.type === 'snow') {
+          const isRoyalAsh = climate.royalGoldAsh && (i % 5 === 0);
+          const twinkle = 0.65 + 0.35 * Math.sin(t * 4.2 + m.phase);
+          ctx.globalAlpha = (0.48 + m.alpha * 0.44) * twinkle;
+          ctx.fillStyle = isRoyalAsh ? '#ffe58f' : (m.tone === 0 ? '#ffffff' : '#d8f0ff');
+          const sz = isRoyalAsh ? (1.8 + m.size * 0.7) : (1.5 + m.size * 0.75);
+          ctx.fillRect(m.x, m.y, sz, sz);
+        } else {
+          ctx.globalAlpha = m.alpha;
+          ctx.fillStyle = theme ? theme.dustColor : (m.tone === 0 ? '#ffe9a6' : '#ffd27d');
+          ctx.fillRect(m.x, m.y, m.size, m.size);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    // 11. 右下角迷你雷達圖
+    const mmW = 84;
+    const mmH = 49;
+    const mmX = vw - mmW - 6;
+    const mmY = vh - mmH - 6;
+    const sx = mmW / MAP_CONFIG.width;
+    const sy = mmH / MAP_CONFIG.height;
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
+    ctx.fillRect(mmX, mmY, mmW, mmH);
+    ctx.strokeStyle = 'rgba(240, 244, 255, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(mmX, mmY, mmW, mmH);
+
+    if (isNodeCh && activeCh) {
+      const lay = CampaignEngine.getMapLayout(activeCh.id) || {};
+      // 迷你圖河川與關牆特徵
+      (lay.rivers || []).forEach((rv) => {
+        ctx.strokeStyle = 'rgba(77, 180, 235, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        rv.pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(mmX + px * sx, mmY + py * sy) : ctx.lineTo(mmX + px * sx, mmY + py * sy)));
+        ctx.stroke();
+      });
+      (lay.walls || []).forEach((w) => {
+        ctx.fillStyle = 'rgba(180, 152, 138, 0.65)';
+        ctx.fillRect(mmX + w.x * sx, mmY + w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy));
+      });
+      // 迷你圖 Ch.2–Ch.8 高遇敵伏兵帶
+      ctx.fillStyle = 'rgba(255, 148, 54, 0.44)';
+      CampaignEngine.getMapAmbushZones(activeCh.id).forEach((az) => {
+        ctx.fillRect(mmX + az.x * sx, mmY + az.y * sy, az.w * sx, az.h * sy);
+      });
+    }
+    ctx.fillStyle = 'rgba(84, 240, 120, 0.55)';
+    ctx.fillRect(mmX + cz.x * sx, mmY + cz.y * sy, cz.w * sx, cz.h * sy);
+    if (isNodeCh && activeCh) {
+      activeCh.nodes.forEach((nd) => {
+        const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
+        const isNext = Boolean(nextNode && nextNode.id === nd.id);
+        const sig = nd.type !== 'puzzle' ? resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0) : null;
+        ctx.fillStyle = cleared ? '#ffd84d' : isNext ? (nd.type === 'puzzle' ? '#4de3ff' : (sig ? sig.frameColor : '#ff5454')) : '#7b87a4';
+        ctx.fillRect(mmX + nd.x * sx - 2.5, mmY + nd.y * sy - 2.5, 5, 5);
+      });
+      const chMmFound = new Set(CampaignEngine.getProgress(activeCh.id).foundItems || []);
+      (activeCh.mapChests || []).forEach((mc) => {
+        if (chMmFound.has(mc.id)) return;
+        if (mc.requiresNode && !CampaignEngine.isNodeCleared(activeCh.id, mc.requiresNode)) return;
+        ctx.fillStyle = mc.kind === 'token' ? '#4de3ff' : '#ffd84d';
+        ctx.fillRect(mmX + mc.x * sx - 1.5, mmY + mc.y * sy - 1.5, 3, 3);
+      });
+      const activeTravMm = getActiveTraveler();
+      if (activeTravMm) {
+        ctx.fillStyle = activeTravMm.color || '#c7a4ff';
+        ctx.fillRect(mmX + activeTravMm.x * sx - 2, mmY + activeTravMm.y * sy - 2, 4, 4);
+      }
+    } else {
+      ctx.fillStyle = 'rgba(130, 214, 110, 0.45)';
+      MAP_CONFIG.grassZones.forEach((gz) => {
+        ctx.fillRect(mmX + gz.x * sx, mmY + gz.y * sy, gz.w * sx, gz.h * sy);
+      });
+      // 寶箱金點
+      (MAP_CONFIG.chests || []).forEach((ch) => {
+        if (openedSet.has(ch.id) || (ch.requireBossClear && !mapState.bossCleared)) return;
+        ctx.fillStyle = '#ffd84d';
+        ctx.fillRect(mmX + ch.x * sx - 1.5, mmY + ch.y * sy - 1.5, 3, 3);
+      });
+      ctx.fillStyle = mapState.bossCleared ? '#ffd84d' : '#ff5454';
+      ctx.fillRect(mmX + bg.bossX * sx - 3, mmY + bg.bossY * sy - 3, 6, 6);
+    }
+    ctx.fillStyle = '#4de3ff';
+    ctx.fillRect(mmX + mapState.x * sx - 2.5, mmY + mapState.y * sy - 2.5, 5, 5);
+
+    ctx.restore();
+  }
+
+  function syncMapUi(force = false) {
+    if (state.gamePhase !== 'map' && !force) return;
+    const now = Date.now();
+    const isNodeCh = CampaignEngine.isNodeChapter();
+    const activeCh = CampaignEngine.getActiveChapter();
+    const locCh = getLocChapter(activeCh.id);
+    const pT = getPText();
+    const curLang = MuseCopy.getLang();
+    const theme = isNodeCh ? CampaignEngine.getMapTheme(activeCh.id) : null;
+    const chProg = isNodeCh ? CampaignEngine.getProgress(activeCh.id) : null;
+    const nextNode = isNodeCh ? CampaignEngine.getNextNode(activeCh.id) : null;
+    const nextNodeLabel = nextNode ? locCh.nodeLabel(nextNode.id, nextNode.label) : '';
+    const totalNodes = (activeCh.nodes || []).length;
+    const totalItems = (activeCh.hiddenItems || []).length;
+    const zone = mapState.zone;
+    const activeAmbush = zone === 'tallgrass' ? getAmbushZoneAt(mapState.x, mapState.y) : null;
+    const encModeCfg = getEncounterModeCfg();
+    const effEnc = (zone === 'hills' || zone === 'tallgrass') ? getEffectiveEncounterParams(zone) : null;
+
+    if (DOM.mapHudTitle) {
+      DOM.mapHudTitle.textContent = locCh.hudShort || (isNodeCh ? theme.hudShort : '蛇甘平原');
+    }
+    if (DOM.mapScreen && activeCh) {
+      DOM.mapScreen.setAttribute('aria-label', `${locCh.mapTitle} Map`);
+    }
+    if (DOM.mapCanvas && activeCh) {
+      DOM.mapCanvas.setAttribute('aria-label', `${locCh.mapTitle} Map`);
+    }
+
+    const roadEncText = encModeCfg.id === 'avoid'
+      ? (pT.mapEncRoadAvoid || '大道免遇')
+      : encModeCfg.id === 'lure'
+        ? (pT.mapEncRoadLure || '大道・引敵中')
+        : (pT.mapEncRoadNorm || '遇敵：中(9%)');
+    const roadEncCls = encModeCfg.id === 'avoid' ? 'is-safe' : encModeCfg.id === 'lure' ? 'is-alert' : '';
+    const ambushEncText = encModeCfg.id === 'avoid'
+      ? (pT.mapEncAmbushAvoid || '伏兵帶・避敵')
+      : encModeCfg.id === 'lure'
+        ? (pT.mapEncAmbushLure || '伏兵帶・速刷')
+        : (pT.mapEncAmbushNorm || '遇敵：高');
+    const ambushEncCls = encModeCfg.id === 'avoid' ? '' : 'is-alert';
+
+    const campZoneText = curLang === 'zh' ? (isNodeCh ? theme.zoneCamp : '起點營地') : (pT.mapCh1Camp || 'Camp');
+    const roadZoneText = curLang === 'zh' ? (isNodeCh ? theme.zoneRoad : '丘陵大道') : (pT.mapCh1Road || 'Road');
+    const grassZoneText = curLang === 'zh'
+      ? (activeAmbush ? activeAmbush.label : (isNodeCh ? '伏兵高危帶' : '草叢地帶'))
+      : (pT.mapCh1Grass || 'Ambush');
+
+    const zoneMeta = isNodeCh
+      ? ({
+          camp:      { text: campZoneText, cls: 'zone-camp',  enc: pT.mapSafeCamp || '安全區（可休整）', encCls: 'is-safe' },
+          hills:     { text: roadZoneText, cls: 'zone-hills', enc: roadEncText, encCls: roadEncCls },
+          tallgrass: { text: grassZoneText, cls: 'zone-grass', enc: ambushEncText, encCls: ambushEncCls },
+          boss_gate: { text: pT.mapZoneGate || '戰役節點', cls: 'zone-boss',  enc: nextNode ? nextNodeLabel : locCh.clearTag, encCls: nextNode ? 'is-alert' : 'is-safe' }
+        }[zone] || { text: locCh.mapTitle, cls: 'zone-hills', enc: roadEncText, encCls: '' })
+      : ({
+          camp:      { text: campZoneText, cls: 'zone-camp',  enc: pT.mapSafeCamp || '安全區（可休整）', encCls: 'is-safe' },
+          hills:     { text: roadZoneText, cls: 'zone-hills', enc: roadEncText, encCls: roadEncCls },
+          tallgrass: { text: grassZoneText, cls: 'zone-grass', enc: ambushEncText, encCls: ambushEncCls },
+          boss_gate: { text: pT.mapCh1Gate || '終點隘口', cls: 'zone-boss',  enc: mapState.bossCleared ? (pT.mapCh1Cleared || '隘口已通關') : (pT.mapCh1Boss || '守將縛虎申'), encCls: mapState.bossCleared ? 'is-safe' : 'is-alert' }
+        }[zone] || { text: locCh.mapTitle, cls: 'zone-hills', enc: roadEncText, encCls: '' });
+
+    if (DOM.mapZoneTag) {
+      DOM.mapZoneTag.textContent = zoneMeta.text;
+      DOM.mapZoneTag.className = `hud-tag ${zoneMeta.cls}`;
+    }
+
+    const safeSec = Math.max(0, Math.ceil((mapState.safeUntilMs - now) / 1000));
+    const stepUnit = curLang === 'en' ? 'st' : curLang === 'ko' ? '보' : '步';
+    const safeText = safeSec > 0 && mapState.safeSteps > 0
+      ? `${safeSec}s/${mapState.safeSteps}${stepUnit}`
+      : safeSec > 0
+        ? `${safeSec}s`
+        : `${mapState.safeSteps}${stepUnit}`;
+    const chMeta = CampaignEngine.getChapterMetaBadge(activeCh.id);
+    const bossChallenge = CampaignEngine.getChapterBossChallengeState(activeCh.id, v2Prefs.difficulty);
+    if (DOM.mapStatusTag) {
+      if (safeSec > 0 || mapState.safeSteps > 0) {
+        DOM.mapStatusTag.textContent = (pT.mapSafeBufFmt || '緩衝 {t}').replace('{t}', safeText);
+        DOM.mapStatusTag.className = 'hud-tag safe-pill';
+      } else if (isNodeCh) {
+        if (chProg.cleared) {
+          DOM.mapStatusTag.textContent = chMeta.statusTag || locCh.clearTag || theme.clearTag;
+          DOM.mapStatusTag.className = `hud-tag boss-clear ${chMeta.statusCls || ''}`.trim();
+        } else {
+          DOM.mapStatusTag.textContent = (pT.mapNodeProgFmt || '節點 {c}/{t}')
+            .replace('{c}', String(chProg.clearedNodes.length))
+            .replace('{t}', String(totalNodes));
+          DOM.mapStatusTag.className = 'hud-tag';
+        }
+      } else if (mapState.bossCleared) {
+        DOM.mapStatusTag.textContent = chMeta.statusTag || pT.mapCh1ClearedShort || '隘口已克';
+        DOM.mapStatusTag.className = `hud-tag boss-clear ${chMeta.statusCls || ''}`.trim();
+      } else if (zone === 'camp') {
+        DOM.mapStatusTag.textContent = pT.mapSafeZone || '安全區';
+        DOM.mapStatusTag.className = 'hud-tag zone-camp';
+      } else {
+        DOM.mapStatusTag.textContent = (pT.mapWinsFmt || '勝場 {w}').replace('{w}', String(mapState.randomWins));
+        DOM.mapStatusTag.className = 'hud-tag';
+      }
+    }
+
+    if (DOM.btnMapToBattle) {
+      const canResume = state.hasActiveBattle && getLiving(state.enemies).length > 0 && getLiving(state.allies).length > 0;
+      const gateInfo = getDistanceToTargetGate();
+      const deepT = getDeepText(curLang);
+      if (!canResume && !bossChallenge.allowFight) {
+        DOM.btnMapToBattle.textContent = curLang === 'en' ? 'Slain' : curLang === 'ja' ? '討伐済' : curLang === 'ko' ? '토벌완료' : '已討伐';
+        DOM.btnMapToBattle.title = chMeta.statusTag;
+      } else if (!canResume && bossChallenge.isDiffRematch) {
+        DOM.btnMapToBattle.textContent = curLang === 'en' ? 'Mastery' : curLang === 'ja' ? '制覇戦' : curLang === 'ko' ? '제패전' : '制霸戰';
+        DOM.btnMapToBattle.title = `${getDifficultyCfg().label}・${locCh.shortTitle}`;
+      } else if (isNodeCh) {
+        const isRemoteBattle = Boolean(nextNode && nextNode.type !== 'puzzle' && gateInfo.isRemote);
+        DOM.btnMapToBattle.textContent = curLang !== 'zh'
+          ? deepT.mapBattle
+          : (canResume
+              ? '續戰'
+              : nextNode
+                ? (nextNode.type === 'puzzle' ? '機關' : (isRemoteBattle ? '速戰' : '攻關'))
+                : '已討伐');
+        DOM.btnMapToBattle.title = canResume
+          ? '切回未完戰局'
+          : nextNode
+            ? (isRemoteBattle
+                ? `${nextNodeLabel} (${gateInfo.steps})`
+                : nextNodeLabel)
+            : locCh.shortTitle;
+      } else {
+        const isRemoteBoss = !mapState.bossCleared && gateInfo.isRemote;
+        DOM.btnMapToBattle.textContent = curLang !== 'zh'
+          ? deepT.mapBattle
+          : (canResume ? '續戰' : mapState.bossCleared ? '精銳' : (isRemoteBoss ? '速戰' : '迎戰'));
+        DOM.btnMapToBattle.title = locCh.title;
+      }
+    }
+
+    const chestCount = syncCh1ChestsToMapState().length;
+    const totalChests = (MAP_CONFIG.chests || []).length;
+    const leader = getMapLeaderUnit();
+    const livingCount = getLiving(state.allies).length;
+    const rank = getCurrentRank();
+    const locRank = getLocRankTitle(rank.lv, rank.title);
+    if (DOM.mapObjectiveChip) {
+      if (isNodeCh) {
+        DOM.mapObjectiveChip.textContent = nextNode
+          ? (pT.mapObjNodeFmt || '目標：{node}（{c}/{t}・暗寶 {f}/{a}）')
+              .replace('{node}', nextNodeLabel)
+              .replace('{c}', String(chProg.clearedNodes.length))
+              .replace('{t}', String(totalNodes))
+              .replace('{f}', String(chProg.foundItems.length))
+              .replace('{a}', String(totalItems))
+          : `${chMeta.statusTag}・${pT.relics || '暗寶'} ${chProg.foundItems.length}/${totalItems}`;
+      } else {
+        DOM.mapObjectiveChip.textContent = mapState.bossCleared
+          ? `${chMeta.statusTag}・${pT.relicSourceChest || '寶箱'} ${chestCount}/${totalChests}${bossChallenge.isElite ? '（可戰精銳）' : ''}`
+          : (pT.mapObjCh1Fmt || '隘口：縛虎申（建議Lv.1・寶箱 {c}/{t}）')
+              .replace('{c}', String(chestCount))
+              .replace('{t}', String(totalChests));
+      }
+    }
+
+    if (DOM.mapEncounterChip) {
+      const isImminent = Boolean(
+        !(safeSec > 0 || mapState.safeSteps > 0) &&
+        effEnc && effEnc.enabled &&
+        mapState.stepsInDanger >= Math.ceil(effEnc.pitySteps * 0.68)
+      );
+      if (safeSec > 0 || mapState.safeSteps > 0) {
+        DOM.mapEncounterChip.textContent = (pT.mapSafeBufFmt || '緩衝 {t}').replace('{t}', safeText);
+        DOM.mapEncounterChip.className = 'map-chip is-safe';
+      } else if (isImminent) {
+        DOM.mapEncounterChip.textContent = pT.mapAmbushWarn || '⚠ 伏兵逼近！';
+        DOM.mapEncounterChip.className = 'map-chip is-imminent';
+      } else {
+        DOM.mapEncounterChip.textContent = zoneMeta.enc;
+        DOM.mapEncounterChip.className = `map-chip ${zoneMeta.encCls}`;
+      }
+    }
+    if (DOM.btnMapEncMode) {
+      const encDeepT = getDeepText();
+      DOM.btnMapEncMode.textContent = (encDeepT.encModes && encDeepT.encModes[encModeCfg.id]) || `${encModeCfg.icon} ${encModeCfg.label}`;
+      DOM.btnMapEncMode.classList.toggle('is-lure', encModeCfg.id === 'lure');
+      DOM.btnMapEncMode.classList.toggle('is-avoid', encModeCfg.id === 'avoid');
+    }
+
+    if (DOM.mapLeaderLabel && leader) {
+      const locLeaderName = getLocCodex(leader.id).name || leader.name;
+      DOM.mapLeaderLabel.textContent = (pT.mapLeaderFmt || '領隊：{name}（Lv.{lv} {rank}）')
+        .replace('{name}', locLeaderName)
+        .replace('{lv}', String(rank.lv))
+        .replace('{rank}', locRank);
+    }
+    if (DOM.mapPartyCount) {
+      DOM.mapPartyCount.textContent = (pT.mapPartyFmt || '隊 {a}/{t}')
+        .replace('{a}', String(livingCount))
+        .replace('{t}', String(state.allies.length));
+    }
+
+    if (DOM.mapPartyPips) {
+      DOM.mapPartyPips.innerHTML = state.allies.map((u) => {
+        const isDead = u.hp <= 0;
+        const isLeader = leader && u.id === leader.id;
+        const isLow = !isDead && u.hp / u.maxHp <= 0.45;
+        const cls = isDead ? 'is-dead' : isLeader ? 'is-leader' : isLow ? 'is-low' : '';
+        const pct = Math.round((u.hp / u.maxHp) * 100);
+        const locUnitName = getLocCodex(u.id).name || u.name;
+        return `<span class="map-pip ${cls}">${locUnitName} ${isDead ? (pT.mapDeadShort || '休') : `${pct}%`}</span>`;
+      }).join('');
+    }
+
+    const needsHeal = state.allies.some((u) => u.hp < u.maxHp) || state.sp < state.maxSp;
+    if (DOM.btnMapCampHeal) {
+      DOM.btnMapCampHeal.classList.toggle('hidden', !(zone === 'camp' && needsHeal));
+    }
+    if (DOM.mapHintText) {
+      if (isNodeCh) {
+        DOM.mapHintText.textContent = nextNode
+          ? (pT.mapHintNodeFmt || '隘口條件：依序破 1→{t} 節點（下關：{node}・建議 Lv.{lv}）')
+              .replace('{t}', String(totalNodes))
+              .replace('{node}', nextNodeLabel)
+              .replace('{lv}', String(activeCh.order))
+          : (pT.mapHintNodeClrFmt || '★ {ch}已制霸・點左上標題可開「天下輿圖」切章')
+              .replace('{ch}', locCh.shortTitle);
+      } else {
+        DOM.mapHintText.textContent = mapState.bossCleared
+          ? (pT.mapHintCh1ClrFmt || '隘口已通・點「精銳」挑戰二番戰或點左上標題切章')
+          : (pT.mapHintCh1Fmt || '隘口條件：擊敗東北縛虎申開啟後方金箱（寶箱 {c}/{t}）')
+              .replace('{c}', String(chestCount))
+              .replace('{t}', String(totalChests));
+      }
+    }
+  }
+
+  function loop(nowMs) {
+    mapRuntime.rafId = null;
+    if (state.gamePhase !== 'map') return;
+    const dt = mapRuntime.lastFrameMs ? Math.min(0.05, (nowMs - mapRuntime.lastFrameMs) / 1000) : 0.016;
+    mapRuntime.lastFrameMs = nowMs;
+    if (!document.hidden) {
+      update(dt, nowMs);
+      render(nowMs);
+    }
+    mapRuntime.rafId = requestAnimationFrame(loop);
+  }
+
+  function activate(announceText = '') {
+    clearTimeout(mapRuntime.encounterTimer);
+    mapRuntime.encounterTimer = null;
+    mapRuntime.encounterLocked = false;
+    mapRuntime.stepAccumPx = 0;
+    if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.moveTarget = null;
+    mapRuntime.pointerDown = false;
+    mapRuntime.lastFrameMs = 0;
+    mapRuntime.staticLayerDirty = true;
+    mapState.zone = getZoneAt(mapState.x, mapState.y);
+
+    initAmbientMotes();
+    ensureSpritePool();
+    resize();
+    updateFollowers(0.016);
+    syncMapUi(true);
+    render(performance.now());
+    if (announceText) showBanner(announceText, 2200);
+
+    if (mapRuntime.rafId === null) {
+      mapRuntime.rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  function deactivate() {
+    if (mapRuntime.rafId !== null) {
+      cancelAnimationFrame(mapRuntime.rafId);
+      mapRuntime.rafId = null;
+    }
+    clearTimeout(mapRuntime.encounterTimer);
+    mapRuntime.encounterTimer = null;
+    mapRuntime.encounterLocked = false;
+    if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
+    if (typeof MapTutorial !== 'undefined') MapTutorial.hide();
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.moveTarget = null;
+    mapRuntime.pointerDown = false;
+    mapRuntime.isMoving = false;
+    destroyBossDialogSprite();
+    destroyTravelerDialogSprite();
+    destroySpritePool();
+    if (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) {
+      DOM.bossConfirmDialog.close('');
+    }
+    if (DOM.travelerDialog && DOM.travelerDialog.open) {
+      DOM.travelerDialog.close('');
+    }
+    if (DOM.puzzleDialog && DOM.puzzleDialog.open) {
+      DOM.puzzleDialog.close('cancel');
+    }
+  }
+
+  // 地圖 Pointer 點擊／拖曳移動、精簡方向鍵與 ResizeObserver 綁定
+  function bindControls() {
+    if (DOM.mapStage && typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        if (state.gamePhase !== 'map') return;
+        if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = null;
+          if (state.gamePhase === 'map') resize();
+        });
+      });
+      ro.observe(DOM.mapStage);
+    }
+
+    if (DOM.mapCanvas) {
+      DOM.mapCanvas.addEventListener('pointerdown', (e) => {
+        if (state.gamePhase !== 'map' || mapRuntime.encounterLocked) return;
+        e.preventDefault();
+        mapRuntime.pointerDown = true;
+        mapRuntime.moveTarget = screenToWorld(e.clientX, e.clientY);
+        if (DOM.mapCanvas.setPointerCapture) {
+          try { DOM.mapCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+      DOM.mapCanvas.addEventListener('pointermove', (e) => {
+        if (!mapRuntime.pointerDown || state.gamePhase !== 'map') return;
+        mapRuntime.moveTarget = screenToWorld(e.clientX, e.clientY);
+      });
+      const endPointer = () => { mapRuntime.pointerDown = false; };
+      DOM.mapCanvas.addEventListener('pointerup', endPointer);
+      DOM.mapCanvas.addEventListener('pointercancel', endPointer);
+    }
+
+    if (DOM.btnMapEncMode) {
+      DOM.btnMapEncMode.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const order = ['normal', 'lure', 'avoid'];
+        const idx = order.indexOf(v2Prefs.encounterMode);
+        const next = order[(idx + 1) % order.length];
+        RetroSFX.click();
+        setEncounterMode(next, true);
+      });
+    }
+
+    if (DOM.mapDpad) {
+      const releaseBtn = (btn) => {
+        if (!btn) return;
+        mapRuntime.dpadDirs.delete(btn.dataset.dir);
+        btn.classList.remove('is-pressed');
+      };
+      DOM.mapDpad.querySelectorAll('.dpad-btn').forEach((btn) => {
+        btn.addEventListener('pointerdown', (e) => {
+          if (state.gamePhase !== 'map') return;
+          e.preventDefault();
+          mapRuntime.dpadDirs.add(btn.dataset.dir);
+          btn.classList.add('is-pressed');
+          if (btn.setPointerCapture) {
+            try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        });
+        btn.addEventListener('pointerup', () => releaseBtn(btn));
+        btn.addEventListener('pointercancel', () => releaseBtn(btn));
+        btn.addEventListener('lostpointercapture', () => releaseBtn(btn));
+      });
+    }
+
+    if (DOM.bossConfirmDialog) {
+      DOM.bossConfirmDialog.addEventListener('close', () => {
+        const choice = DOM.bossConfirmDialog.returnValue;
+        DOM.bossConfirmDialog.returnValue = '';
+        const nodeTarget = pendingChapterNode;
+        pendingChapterNode = null;
+        destroyBossDialogSprite();
+        if (choice === 'fight') {
+          RetroSFX.click();
+          if (bossDialogMode === 'chapter_node') {
+            if (nodeTarget) launchChapterNodeBattle(nodeTarget, 0);
+          } else {
+            launchBossGateBattle(bossDialogMode === 'elite');
+          }
+        } else if (state.gamePhase === 'map' && bossDialogMode === 'chapter_node' && nodeTarget) {
+          RetroSFX.click();
+          if (Math.hypot(mapState.x - nodeTarget.x, mapState.y - nodeTarget.y) <= 56) {
+            stepBackFromNode(nodeTarget);
+          }
+          syncMapUi(true);
+          saveProgress(false);
+          showBanner('暫緩攻關，可回營地休整或先查看戰役提示！', 1800);
+        } else if (state.gamePhase === 'map' && bossDialogMode === 'boss') {
+          RetroSFX.click();
+          const nearGate = Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 24;
+          if (nearGate) {
+            mapState.x = MAP_CONFIG.bossGate.retreatX;
+            mapState.y = MAP_CONFIG.bossGate.retreatY;
+            mapState.facing = -1;
+            mapState.zone = getZoneAt(mapState.x, mapState.y);
+            mapState.trail.unshift({ x: mapState.x, y: mapState.y, facing: -1 });
+            if (mapState.trail.length > MAP_CONFIG.maxTrailPoints) mapState.trail.length = MAP_CONFIG.maxTrailPoints;
+          }
+          syncMapUi(true);
+          saveProgress(false);
+          showBanner('暫緩攻關，可繼續探索寶箱或回營地休整後再戰！', 1800);
+        }
+      });
+    }
+
+    if (DOM.travelerDialog) {
+      DOM.travelerDialog.addEventListener('close', () => {
+        const choice = DOM.travelerDialog.returnValue;
+        DOM.travelerDialog.returnValue = '';
+        const trav = pendingTraveler;
+        pendingTraveler = null;
+        destroyTravelerDialogSprite();
+        if (choice === 'spar' && trav) {
+          RetroSFX.click();
+          launchTravelerSpar(trav);
+        } else if (choice === 'study' && trav) {
+          RetroSFX.click();
+          applyTravelerStudy(trav);
+        } else if (state.gamePhase === 'map' && trav) {
+          RetroSFX.click();
+          travelerCooldownUntilMs = Date.now() + 3500;
+          if (Math.hypot(mapState.x - trav.x, mapState.y - trav.y) <= 44) {
+            stepBackFromNode(trav);
+          }
+          showBanner(`與【${trav.name}】拱手暫別，隨時可再回來切磋或請益！`, 1800);
+        }
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (state.gamePhase !== 'map') return;
+      if (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) return;
+      if (DOM.travelerDialog && DOM.travelerDialog.open) return;
+      if (DOM.puzzleDialog && DOM.puzzleDialog.open) return;
+      if (DOM.hubDialog && DOM.hubDialog.open) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+        e.preventDefault();
+        mapRuntime.keysDown.add(e.code);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      mapRuntime.keysDown.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => {
+      mapRuntime.keysDown.clear();
+      mapRuntime.dpadDirs.clear();
+      mapRuntime.pointerDown = false;
+    });
+  }
+
+  bindControls();
+
+  return {
+    activate,
+    deactivate,
+    resize,
+    syncMapUi,
+    campRest,
+    getDistanceToTargetGate,
+    openBossConfirm,
+    openEliteConfirm,
+    openChapterNodeConfirm,
+    launchChapterNodeBattle,
+    openCh8NodeConfirm: openChapterNodeConfirm,
+    launchCh8NodeBattle: launchChapterNodeBattle,
+    getActiveTraveler,
+    openTravelerConfirm,
+    launchTravelerSpar,
+    stepBackFromNode,
+    launchBossGateBattle,
+    triggerRandomEncounter,
+    getZoneAt,
+    isInSafeBuffer,
+    showBanner,
+    bakeStaticLayer,
+    getClimate: getChapterClimate
+  };
+})();
+
+window[GAME_CONFIG.namespace].MapExplorer = MapExplorer;
+
+// 通用章節兵符機關彈窗控制器（Ch.2–Ch.8 方位口訣推理解謎；沿用 4 層音效與 <=92dvh 原生 <dialog>）
+const WuzhangPuzzle = (() => {
+  const DIR_LABELS = { up: '▲', down: '▼', left: '◂', right: '▸' };
+  const DIR_WORDS = { up: '北（上）', down: '南（下）', left: '西（左）', right: '東（右）' };
+  let activeChapter = null;
+  let activeNode = null;
+  let inputs = [];
+  let wrongCount = 0;
+  let hintLevel = 0; // 0 = 僅顯示石碑殘文/謎題線索（不爆雷）, 1 = 顯示軍師推演線索, 2 = 顯示當前單步方位提示
+  let solvedNow = false;
+  let closeTimer = null;
+
+  function getSequence() {
+    return (activeNode && Array.isArray(activeNode.sequence) && activeNode.sequence.length > 0)
+      ? activeNode.sequence
+      : ['up', 'up', 'down', 'right'];
+  }
+
+  function render() {
+    const seq = getSequence();
+    const ch = activeChapter || CampaignEngine.getActiveChapter();
+    const isKid = v2Prefs.difficulty === 'kid';
+    const nextExpected = !solvedNow ? seq[inputs.length] : null;
+    if (DOM.puzzleDialogTitle) {
+      DOM.puzzleDialogTitle.textContent = (activeNode && activeNode.puzzleTitle)
+        || `⚡ ${ch.shortTitle}・${activeNode ? activeNode.label : '破陣機關'}`;
+    }
+    if (DOM.puzzleStepTag) DOM.puzzleStepTag.textContent = `${inputs.length} / ${seq.length}`;
+    if (DOM.puzzleHintText) {
+      const riddle = ch.puzzleHint.riddleHint
+        || ch.puzzleHint.clueHint
+        || `石碑刻著四道古陣銘文（上北・下南・左西・右東），請推敲並輸入 ${seq.length} 步方位。`;
+      if (solvedNow) {
+        DOM.puzzleHintText.textContent = `✓ 已破解：${ch.puzzleHint.shortHint || riddle}`;
+      } else if (hintLevel === 0) {
+        DOM.puzzleHintText.textContent = `${riddle}（需要提示可按右上方「💡 軍師線索」）`;
+      } else if (hintLevel === 1) {
+        DOM.puzzleHintText.textContent = `💡 軍師線索：${ch.puzzleHint.shortHint || riddle}`;
+      } else {
+        const stepWord = nextExpected ? DIR_WORDS[nextExpected] : '—';
+        DOM.puzzleHintText.textContent = `🔓 單步提示：第 ${inputs.length + 1} 步朝「${stepWord}」方向（上北・下南・左西・右東）！`;
+      }
+    }
+    if (DOM.btnPuzzleReveal) {
+      DOM.btnPuzzleReveal.disabled = solvedNow;
+      DOM.btnPuzzleReveal.textContent = hintLevel === 0
+        ? '💡 軍師線索'
+        : hintLevel === 1
+          ? '🔓 揭示下一步'
+          : `🔓 第${Math.min(seq.length, inputs.length + 1)}步提示`;
+    }
+    if (DOM.puzzleSlots) {
+      DOM.puzzleSlots.innerHTML = seq.map((_, idx) => {
+        const val = inputs[idx];
+        return `<div class="puzzle-slot ${val ? 'is-filled' : ''}">${val ? DIR_LABELS[val] : (idx + 1)}</div>`;
+      }).join('');
+    }
+    if (DOM.puzzlePad) {
+      const allowGlow = Boolean(!solvedNow && nextExpected && (hintLevel >= 2 || (isKid && wrongCount >= 1)));
+      DOM.puzzlePad.querySelectorAll('.puzzle-dir-btn').forEach((btn) => {
+        btn.classList.toggle('is-hint-glow', Boolean(allowGlow && btn.dataset.pdir === nextExpected));
+        btn.disabled = solvedNow;
+      });
+    }
+  }
+
+  function revealNextHint() {
+    if (solvedNow || !activeNode) return hintLevel;
+    RetroSFX.click();
+    hintLevel = Math.min(2, hintLevel + 1);
+    render();
+    return hintLevel;
+  }
+
+  if (DOM.btnPuzzleReveal) {
+    DOM.btnPuzzleReveal.addEventListener('click', revealNextHint);
+  }
+
+  function open(node = null) {
+    if (!DOM.puzzleDialog) return;
+    const ch = CampaignEngine.getActiveChapter();
+    const defaultPuzzle = (ch.nodes || []).find((n) => n.type === 'puzzle') || CampaignEngine.getNode('ch8', 'wuzhang_puzzle');
+    activeNode = node || defaultPuzzle;
+    activeChapter = (activeNode && (ch.nodes || []).some((n) => n.id === activeNode.id))
+      ? ch
+      : (CAMPAIGN_CHAPTERS.find((c) => (c.nodes || []).some((n) => activeNode && n.id === activeNode.id)) || ch);
+    inputs = [];
+    wrongCount = 0;
+    hintLevel = 0;
+    solvedNow = false;
+    clearTimeout(closeTimer);
+    mapRuntime.moveTarget = null;
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.isMoving = false;
+    if (DOM.puzzleStatus) {
+      DOM.puzzleStatus.textContent = `請查勘石碑銘文（上北・下南・左西・右東），推敲 ${getSequence().length} 步啟動【${activeNode ? activeNode.label : '機關'}】！`;
+      DOM.puzzleStatus.style.color = 'var(--accent-green)';
+    }
+    render();
+    if (!DOM.puzzleDialog.open) {
+      DOM.puzzleDialog.returnValue = '';
+      DOM.puzzleDialog.showModal();
+    }
+  }
+
+  function pressDir(dir) {
+    if (!activeNode || solvedNow || !DIR_LABELS[dir]) return false;
+    const seq = getSequence();
+    const expected = seq[inputs.length];
+    const ch = activeChapter || CampaignEngine.getActiveChapter();
+    const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
+    if (dir === expected) {
+      inputs.push(dir);
+      if (inputs.length >= seq.length) {
+        solvedNow = true;
+        triggerHaptic([20, 35, 50]);
+        const alreadySolved = CampaignEngine.isNodeCleared(ch.id, activeNode.id);
+        const linkedChest = (ch.mapChests || []).find((mc) => mc.id === activeNode.rewardItemId);
+        CampaignEngine.markNodeCleared(ch.id, activeNode.id, {
+          solvedPuzzle: true,
+          rewardItemId: linkedChest ? null : (activeNode.rewardItemId || null)
+        });
+        if (!alreadySolved) {
+          if (!linkedChest) {
+            CampaignEngine.applyNodeReward(activeNode);
+          } else {
+            state.sp = state.maxSp;
+            state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 10); });
+            RetroSFX.letter();
+          }
+          grantPartyXp(activeNode.rewardAmount || 75);
+        } else {
+          RetroSFX.letter();
+        }
+        saveV2Meta();
+        saveProgress(false, 'map');
+        const alreadyPicked = Boolean(linkedChest && CampaignEngine.getProgress(ch.id).foundItems.includes(linkedChest.id));
+        const rewardText = linkedChest && !alreadyPicked
+          ? `✨ 破關信物點【${linkedChest.name}】已於地圖顯現，快去踩點開啟！（SP 全滿・軍功 +${activeNode.rewardAmount || 75}）`
+          : (activeNode.rewardDesc || `【${activeNode.label}】已解開！`);
+        if (DOM.puzzleStatus) {
+          DOM.puzzleStatus.textContent = `✅ 機關啟動！${rewardText}`;
+          DOM.puzzleStatus.style.color = 'var(--accent-gold)';
+        }
+        render();
+        MapExplorer.syncMapUi(true);
+        const nextNd = CampaignEngine.getNextNode(ch.id);
+        clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => {
+          if (DOM.puzzleDialog && DOM.puzzleDialog.open) DOM.puzzleDialog.close('solved');
+          const bannerMsg = linkedChest && !alreadyPicked
+            ? `✨ 機關破解！破關信物點【${linkedChest.name}】已在【${ch.mapTitle}】發光顯現！`
+            : `⚡ 【${activeNode.label}】破解成功！${nextNd ? `下一目標：${nextNd.label}` : ''}`;
+          MapExplorer.showBanner(bannerMsg, 3200);
+        }, 380);
+        return true;
+      }
+      RetroSFX.click();
+      if (DOM.puzzleStatus) {
+        DOM.puzzleStatus.textContent = `機關共鳴（${inputs.length}/${seq.length}）…繼續推敲下一步方位！`;
+        DOM.puzzleStatus.style.color = 'var(--accent-cyan)';
+      }
+      render();
+      return true;
+    }
+    // 錯誤輸入：重設進度但不直接爆雷全解，連錯 2 次後由軍師給單步方位提示
+    const failedStepNum = inputs.length + 1;
+    wrongCount += 1;
+    inputs = [];
+    RetroSFX.debuff();
+    triggerHaptic(35);
+    if (DOM.puzzleStatus) {
+      DOM.puzzleStatus.textContent = (wrongCount >= 2 || isKid)
+        ? `💡 軍師提示：第 ${failedStepNum} 步要朝「${DIR_WORDS[expected]}」方向！請從第 1 步重新輸入！`
+        : `⚠ 第 ${failedStepNum} 步方位不符！請對照「上北・下南・左西・右東」重讀口訣再試！`;
+      DOM.puzzleStatus.style.color = '#ff9898';
+    }
+    render();
+    return false;
+  }
+
+  if (DOM.puzzlePad) {
+    DOM.puzzlePad.addEventListener('click', (e) => {
+      const btn = e.target.closest('.puzzle-dir-btn');
+      if (!btn || btn.disabled) return;
+      pressDir(btn.dataset.pdir);
+    });
+  }
+
+  if (DOM.puzzleDialog) {
+    DOM.puzzleDialog.addEventListener('close', () => {
+      clearTimeout(closeTimer);
+      const wasSolved = solvedNow || DOM.puzzleDialog.returnValue === 'solved';
+      const nd = activeNode;
+      DOM.puzzleDialog.returnValue = '';
+      if (!wasSolved && state.gamePhase === 'map' && nd) {
+        MapExplorer.stepBackFromNode(nd);
+        MapExplorer.syncMapUi(true);
+        saveProgress(false, 'map');
+      }
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!DOM.puzzleDialog || !DOM.puzzleDialog.open || solvedNow) return;
+    const mapKey = {
+      ArrowUp: 'up', KeyW: 'up',
+      ArrowDown: 'down', KeyS: 'down',
+      ArrowLeft: 'left', KeyA: 'left',
+      ArrowRight: 'right', KeyD: 'right'
+    };
+    if (mapKey[e.code]) {
+      e.preventDefault();
+      pressDir(mapKey[e.code]);
+    }
+  });
+
+  return {
+    open,
+    pressDir,
+    getState: () => ({
+      open: Boolean(DOM.puzzleDialog && DOM.puzzleDialog.open),
+      chapterId: activeChapter ? activeChapter.id : null,
+      nodeId: activeNode ? activeNode.id : null,
+      inputs: inputs.slice(),
+      solvedNow
+    })
+  };
+})();
+window[GAME_CONFIG.namespace].WuzhangPuzzle = WuzhangPuzzle;
+window[GAME_CONFIG.namespace].ChapterPuzzle = WuzhangPuzzle;
+
+/* =======================================================================
+   十之三、FC 紅白機逐字對話框（附武將頭像、音色嗶聲、兒童注音白話輔助）
+   ======================================================================= */
+const FCDialogue = (() => {
+  let queue = [];
+  let current = null;
+  let charIdx = 0;
+  let timer = null;
+  let portraitSprite = null;
+  let onFinishCallback = null;
+
+  function destroyPortrait() {
+    if (portraitSprite) { portraitSprite.destroy(); portraitSprite = null; }
+  }
+
+  function computeFurigana(text) {
+    if (MuseCopy.getLang() !== 'zh') return '';
+    if (!v2Prefs.kidHelper && v2Prefs.difficulty !== 'kid') return '';
+    const notes = [];
+    V2_CONFIG.furiganaHints.forEach(([term, hint]) => {
+      if (text.includes(term)) notes.push(hint);
+    });
+    return notes.length > 0 ? `📖 小提示：${notes.join('・')}` : '';
+  }
+
+  function showCurrent() {
+    if (!current || !DOM.fcDialogueBar) { close(false); return; }
+    const preset = allyRosterPresets[current.speaker] || enemyRosterPresets[current.speaker] || allyRosterPresets.shin;
+    const pT = getPText();
+    const curLang = MuseCopy.getLang();
+    const locSpk = getLocCodex(current.speaker || preset.id);
+    const spkName = locSpk.name || preset.name;
+    const spkRole = curLang === 'zh' ? preset.title : (locSpk.role || preset.title);
+    DOM.fcDlgSpeaker.textContent = curLang === 'en' ? `${spkName} (${spkRole})` : `${spkName}（${spkRole}）`;
+    if (DOM.btnFcDlgSkip) DOM.btnFcDlgSkip.textContent = pT.dlgSkip || '跳過 ⏭';
+    const hint = computeFurigana(current.text);
+    if (hint) {
+      DOM.fcDlgFurigana.textContent = hint;
+      DOM.fcDlgFurigana.classList.remove('hidden');
+    } else {
+      DOM.fcDlgFurigana.classList.add('hidden');
+    }
+
+    destroyPortrait();
+    if (DOM.fcDlgPortrait) {
+      portraitSprite = new ShinVoxelSprite(DOM.fcDlgPortrait, {
+        characterId: preset.id,
+        preset,
+        size: 58,
+        autoSize: false,
+        variant: 'bust',
+        supersample: 1.5,
+        maxScale: 2.2,
+        maxBackingPx: 140,
+        fpsLimit: 20
+      });
+    }
+
+    DOM.fcDialogueBar.classList.remove('hidden');
+    charIdx = 0;
+    DOM.fcDlgText.textContent = '';
+    DOM.fcDlgNext.textContent = '…';
+    clearInterval(timer);
+
+    const nextLabel = pT.dlgNext || '▼ 下一句';
+    const closeLabel = pT.dlgClose || '▼ 關閉';
+
+    if (prefersReducedMotion()) {
+      charIdx = current.text.length;
+      DOM.fcDlgText.textContent = current.text;
+      DOM.fcDlgNext.textContent = queue.length > 0 ? nextLabel : closeLabel;
+      return;
+    }
+
+    timer = setInterval(() => {
+      if (!current) { clearInterval(timer); return; }
+      charIdx += 1;
+      DOM.fcDlgText.textContent = current.text.slice(0, charIdx);
+      if (charIdx % 2 === 1 && !/[，。！？…（）、\s]/.test(current.text[charIdx - 1] || '')) {
+        RetroSFX.voiceBlip(current.speaker);
+      }
+      if (charIdx >= current.text.length) {
+        clearInterval(timer);
+        timer = null;
+        DOM.fcDlgNext.textContent = queue.length > 0 ? nextLabel : closeLabel;
+      }
+    }, 32);
+  }
+
+  function enqueue(lines, options = {}) {
+    if (!Array.isArray(lines) || lines.length === 0) return;
+    if (options && typeof options.onFinish === 'function') {
+      onFinishCallback = options.onFinish;
+    }
+    queue = queue.concat(lines);
+    if (!current) {
+      current = queue.shift();
+      showCurrent();
+    }
+  }
+
+  function advance() {
+    if (!current) return;
+    const pT = getPText();
+    if (charIdx < current.text.length) {
+      clearInterval(timer);
+      timer = null;
+      charIdx = current.text.length;
+      DOM.fcDlgText.textContent = current.text;
+      DOM.fcDlgNext.textContent = queue.length > 0 ? (pT.dlgNext || '▼ 下一句') : (pT.dlgClose || '▼ 關閉');
+      return;
+    }
+    RetroSFX.click();
+    if (queue.length > 0) {
+      current = queue.shift();
+      showCurrent();
+    } else {
+      close(true);
+    }
+  }
+
+  function close(runCallback = false) {
+    clearInterval(timer);
+    timer = null;
+    queue = [];
+    current = null;
+    destroyPortrait();
+    if (DOM.fcDialogueBar) DOM.fcDialogueBar.classList.add('hidden');
+    const cb = onFinishCallback;
+    onFinishCallback = null;
+    if (runCallback && typeof cb === 'function') cb();
+  }
+
+  if (DOM.fcDialogueBar) {
+    DOM.fcDialogueBar.addEventListener('click', (e) => {
+      if (e.target.closest('#btn-fc-dlg-skip')) return;
+      advance();
+    });
+  }
+  if (DOM.btnFcDlgSkip) {
+    DOM.btnFcDlgSkip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      RetroSFX.click();
+      close(true);
+    });
+  }
+
+  return { enqueue, advance, close, isOpen: () => Boolean(current) };
+})();
+
+/* =======================================================================
+   十之四、懷舊密碼編解碼、秘技解鎖王騎、軍營圖鑑／貼紙／設定／說明書彈窗
+   ======================================================================= */
+function encodeRetroPassword() {
+  const rank = getCurrentRank();
+  const mask = V2_CONFIG.stickers.reduce((acc, s, i) => (v2Progress.stickers.includes(s.id) ? acc | (1 << i) : acc), 0);
+  const flags = (v2Progress.oukiUnlocked ? 1 : 0) | (v2Progress.speedBoots ? 2 : 0) | (mapState.bossCleared ? 4 : 0) | (v2Progress.eliteCleared ? 8 : 0);
+  const raw = [
+    v2Progress.xp.toString(36),
+    v2Progress.totalWins.toString(36),
+    v2Progress.duelWinsTotal.toString(36),
+    mask.toString(36),
+    flags.toString(36),
+    (v2Progress.strBonusChest || 0).toString(36)
+  ].join('-');
+  let sum = 0;
+  for (let i = 0; i < raw.length; i += 1) sum = (sum * 31 + raw.charCodeAt(i)) % 1296;
+  return `FX-${raw}-${sum.toString(36).padStart(2, '0')}`.toUpperCase();
+}
+
+function decodeRetroPassword(inputStr) {
+  const cleaned = String(inputStr || '').trim().toUpperCase();
+  if (!cleaned.startsWith('FX-')) return { ok: false, msg: '密碼格式需以 FX- 開頭。' };
+  const parts = cleaned.slice(3).split('-');
+  if (parts.length !== 7) return { ok: false, msg: '密碼長度不符，請確認完整貼上。' };
+  const body = parts.slice(0, 6).join('-').toLowerCase();
+  const expectedCheck = parts[6].toLowerCase();
+  let sum = 0;
+  for (let i = 0; i < body.length; i += 1) sum = (sum * 31 + body.charCodeAt(i)) % 1296;
+  if (sum.toString(36).padStart(2, '0') !== expectedCheck) {
+    return { ok: false, msg: '校驗碼錯誤，請檢查是否少字或誤打。' };
+  }
+  const xp = parseInt(parts[0], 36) || 0;
+  const totalWins = parseInt(parts[1], 36) || 0;
+  const duelWinsTotal = parseInt(parts[2], 36) || 0;
+  const mask = parseInt(parts[3], 36) || 0;
+  const flags = parseInt(parts[4], 36) || 0;
+  const strBonus = clamp(parseInt(parts[5], 36) || 0, 0, 50);
+
+  v2Progress.xp = Math.max(v2Progress.xp, xp);
+  v2Progress.totalWins = Math.max(v2Progress.totalWins, totalWins);
+  v2Progress.duelWinsTotal = Math.max(v2Progress.duelWinsTotal, duelWinsTotal);
+  V2_CONFIG.stickers.forEach((s, i) => {
+    if ((mask & (1 << i)) && !v2Progress.stickers.includes(s.id)) v2Progress.stickers.push(s.id);
+  });
+  if (flags & 1) v2Progress.oukiUnlocked = true;
+  if (flags & 2) v2Progress.speedBoots = true;
+  if (flags & 4) mapState.bossCleared = true;
+  if (flags & 8) v2Progress.eliteCleared = true;
+  v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest, strBonus);
+  getCurrentRank();
+  if (v2Progress.oukiUnlocked && state.allies.length > 0) ensureOukiInParty(true);
+  applyProgressionBonusesToRoster(state.allies);
+  saveV2Meta();
+  if (state.gamePhase === 'battle') renderAll();
+  if (state.gamePhase === 'map') MapExplorer.syncMapUi(true);
+  refreshTitleSaveState();
+  return { ok: true, msg: `軍令密文已還原！目前 Lv.${v2Progress.level}・貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}！` };
+}
+
+function activateSecretCheat(source = 'konami') {
+  const already = v2Progress.oukiUnlocked;
+  v2Progress.oukiUnlocked = true;
+  v2Prefs.oukiEnabled = true;
+  saveV2Prefs();
+  unlockSticker('secret_code', false);
+  if (state.allies.length > 0) {
+    ensureOukiInParty(true);
+    state.allies.forEach((u) => { u.hp = u.maxHp; u.morale = Math.max(u.morale, 92); });
+    state.sp = state.maxSp;
+    state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit() + 3);
+  }
+  saveV2Meta();
+  if (state.gamePhase === 'map' || (state.gamePhase === 'battle' && state.phase !== 'defeat')) {
+    saveProgress(false, state.phase === 'victory' ? 'map' : null);
+  }
+  RetroSFX.secret();
+  triggerHaptic([30, 30, 60]);
+  if (state.gamePhase === 'battle') {
+    buildUnitRowsOnce();
+    renderAll();
+    addLog('🎮【懷舊秘技發動】天下大將軍【王騎】參戰，全軍滿血滿士氣！', 'crit');
+  } else if (state.gamePhase === 'map') {
+    MapExplorer.syncMapUi(true);
+    MapExplorer.showBanner('🎮 秘技發動！天下大將軍【王騎】加入飛信隊！', 2800);
+  } else {
+    refreshTitleSaveState();
+  }
+  FCDialogue.enqueue([
+    {
+      speaker: 'ouki',
+      text: already
+        ? 'ンフフ…又想測試老夫的秘技嗎？飛信隊全員已補滿兵力與士氣！'
+        : 'ンフフ…竟然解開了傳說秘技！老夫「王騎」就親自加入飛信隊，讓你們看看天下大將軍的風景！'
+    }
+  ]);
+}
+
+const CampHub = (() => {
+  let activeTab = 'codex';
+  let selectedCharId = 'shin';
+  let manualPage = 0;
+  let codexSprite = null;
+  let relicFilter = 'all';
+  let squadRelicFilter = 'all';
+  let squadStatusMsg = '';
+
+  function destroyCodexSprite() {
+    if (codexSprite) { codexSprite.destroy(); codexSprite = null; }
+  }
+
+  const MANUAL_PAGES = [
+    {
+      title: '📖 壹、故事與操作（紅白機復古說明書）',
+      html: `
+        <p style="margin:0 0 6px;">戰國亂世，秦軍與魏軍於<strong>蛇甘平原</strong>正面決戰！你將率領少年隊長「信」與飛信隊夥伴，一步步突破重圍。</p>
+        <ul style="margin:0;padding-left:18px;">
+          <li><strong>地圖探索</strong>：支援 WASD／方向鍵、點擊拖曳、手機方向鍵與 <strong>Switch/Xbox 手把</strong>！</li>
+          <li><strong>全 25 件暗寶（實地金箱＋破關信物點）</strong>：Ch.1 草叢藏有 4 座金箱，Ch.2–Ch.8 側道金箱與破關信物點踩點開啟即可永久強化（詳見「⚔ 編隊」裝備欄與「⚙ 設定」驗收表）！</li>
+          <li><strong>章節入隊與編隊</strong>：通關 Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）將迎來新戰友，可於「⚔ 編隊」自由調度先發！</li>
+          <li><strong>起點營地</strong>：回營地可休整回復兵力、士氣、SP 與軍糧上限。</li>
+        </ul>`
+    },
+    {
+      title: '⚔ 貳、戰鬥、固守、陣型與一騎討秘訣',
+      html: `
+        <ul style="margin:0;padding-left:18px;">
+          <li><strong>兵力即戰力</strong>：兵力越高普攻越痛；士氣 ≥ 80（士80★）機率觸發 1.4 倍<strong>突擊</strong>；<strong>總攻擊</strong>為 80% 威力並扣士氣 5、冷卻 1 回合。</li>
+          <li><strong>🛡 固守反制集火</strong>：受擊減傷 55%、士氣 +10，並吸引敵方火力掩護殘血隊友！</li>
+          <li><strong>🐎 白馬陣與解策計破陣</strong>：Ch.4–Ch.8 敵將將布【沖方／魚鱗／八卦陣】——切<strong>白馬陣</strong>對沖方必發二連擊破陣，<strong>火攻</strong>焚穿魚鱗，<strong>解策計</strong>立破敵陣並削弱護盾 2 層！</li>
+          <li><strong>一騎討猜拳</strong>：<strong>猛攻破守勢 ＞ 守勢剋突刺 ＞ 突刺剋猛攻</strong>（三戰兩勝，獲勝立破 BOSS 護盾）。</li>
+          <li><strong>童子兵難度／AUTO</strong>：童子兵附單挑提示與戰後回血；新戰開始時自動暫停 AUTO 防誤觸。</li>
+        </ul>`
+    },
+    {
+      title: '🎮 參、親子雙人與懷舊秘技彩蛋',
+      html: `
+        <ul style="margin:0;padding-left:18px;">
+          <li><strong>雙人熱座單挑</strong>：標題點「⚔ 雙人單挑」，可選用飛信隊與各章名將（輪虎、汗明、龐煖、李牧）同機對決！</li>
+          <li><strong>CRT 映像管濾鏡</strong>：設定頁可在「經典 CRT / 濃彩 CRT / 純淨」三種畫面間切換。</li>
+          <li><strong>傳說秘技</strong>：鍵盤輸入 <code>上 上 下 下 左 右 左 右 B A（▲▲▼▼◂▸◂▸BA）</code>，或連點標題上方徽章 <strong>7 下</strong>，或在設定輸入 <code>OUKI</code>，即可召喚【王騎】（彩蛋戰績與標準進度分開計算）！</li>
+        </ul>`
+    }
+  ];
+
+  function resolveCodexEntry(charId) {
+    if (allyRosterPresets[charId]) {
+      return { id: charId, name: allyRosterPresets[charId].name, preset: allyRosterPresets[charId] };
+    }
+    const pvpNamed = (typeof PVP_NAMED_GENERALS !== 'undefined' ? PVP_NAMED_GENERALS : []).find((g) => g.id === charId);
+    const bossSig = BOSS_VISUAL_SIGNATURES[charId];
+    if (charId === 'bakukoshin') {
+      return { id: 'bakukoshin', name: enemyRosterPresets.bakukoshin.name, preset: enemyRosterPresets.bakukoshin };
+    }
+    if (bossSig || pvpNamed) {
+      const bossPreset = typeof getBossVoxelPreset === 'function'
+        ? getBossVoxelPreset(charId)
+        : (enemyRosterPresets[bossSig?.basePreset] || enemyRosterPresets.bakukoshin);
+      const displayName = pvpNamed
+        ? pvpNamed.name
+        : (charId === 'ch2_zhaozhuang' ? '趙莊' : (bossSig?.cornerTag || bossPreset.name));
+      return {
+        id: charId,
+        name: displayName,
+        preset: { ...bossPreset, id: charId, name: displayName }
+      };
+    }
+    const fallback = enemyRosterPresets[charId] || allyRosterPresets.shin;
+    return { id: fallback.id, name: fallback.name, preset: fallback };
+  }
+
+  function renderCodex() {
+    // 統一圖鑑陣容與章節名將／雙人單挑一致，移除殘留的通用魏軍小兵卡片
+    const codexIds = [
+      ...Object.keys(allyRosterPresets),
+      'bakukoshin',
+      'ch2_zhaozhuang',
+      'ch3_rinko',
+      'ch4_kanmei',
+      'ch7_houken',
+      'ch8_riboku'
+    ];
+    if (!codexIds.includes(selectedCharId)) selectedCharId = 'shin';
+    const pT = getPText();
+    const oukiStatus = getOukiUnlockStatus();
+    const entry = resolveCodexEntry(selectedCharId);
+    const preset = entry.preset;
+    const locked = selectedCharId === 'ouki' && !oukiStatus.unlocked;
+    const locBio = getLocCodex(selectedCharId);
+    const displayName = locBio.name || entry.name;
+
+    DOM.hubBody.innerHTML = `
+      <div class="codex-showcase">
+        <div class="codex-bust-slot" id="codex-bust-slot" title="${pT.codexBustHint || '點擊觸發武將揮擊與語音！'}"></div>
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:15px;font-weight:900;color:var(--accent-gold);">${locked ? '???' : displayName}</span>
+            <span class="hud-tag">${locBio.role || preset.title}</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--accent-cyan);font-style:italic;">${locked ? (pT.codexOukiLocked || '「開啟 Ch.1 王騎令旗金箱或輸入懷舊秘技 OUKI 解鎖…」') : locBio.quote}</div>
+          <div style="font-size:11px;color:var(--text-main);line-height:1.4;">${locBio.bio}</div>
+          <div style="font-size:10px;color:var(--text-dim);">${pT.codexTip || '💡 點擊左側體素頭像可試看揮擊動作與音色！'}</div>
+        </div>
+      </div>
+      <div class="codex-grid" id="codex-grid">
+        ${codexIds.map((id) => {
+          const item = resolveCodexEntry(id);
+          const locItem = getLocCodex(id);
+          const isLocked = id === 'ouki' && !oukiStatus.unlocked;
+          return `<button type="button" class="codex-chip ${id === selectedCharId ? 'is-active' : ''} ${isLocked ? 'is-locked' : ''}" data-char-id="${id}">${isLocked ? '🔒 ???' : (locItem.name || item.name)}</button>`;
+        }).join('')}
+      </div>
+    `;
+
+    destroyCodexSprite();
+    const slot = document.getElementById('codex-bust-slot');
+    if (slot && !locked) {
+      codexSprite = new ShinVoxelSprite(slot, {
+        characterId: preset.id,
+        preset,
+        size: 96,
+        autoSize: false,
+        variant: 'bust',
+        supersample: 1.5,
+        maxScale: 2.5,
+        maxBackingPx: 220
+      });
+      slot.addEventListener('click', () => {
+        if (codexSprite && !codexSprite.destroyed) codexSprite.setAnimState('attack');
+        RetroSFX.voiceBlip(preset.id);
+        triggerHaptic(14);
+      });
+    } else if (slot) {
+      slot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--accent-gold);">?</div>';
+    }
+
+    const grid = document.getElementById('codex-grid');
+    if (grid) {
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.codex-chip');
+        if (!btn) return;
+        RetroSFX.click();
+        selectedCharId = btn.dataset.charId;
+        renderCodex();
+      });
+    }
+  }
+
+  function renderSquad() {
+    destroyCodexSprite();
+    syncCh1ChestsToMapState();
+    syncRecruitedAlliesFromCampaign();
+    const curLang = MuseCopy.getLang();
+    const pT = getPText(curLang);
+    const v23T = getV23Text(curLang);
+    const rank = getCurrentRank();
+    const locRankTitle = getLocRankTitle(rank.lv, rank.title, curLang);
+    const catalog = getRelicCatalog();
+    const relics = getRelicBonuses();
+    const setInfo = getChapterSetBonuses();
+    const promo = getPromotionBonus();
+    const activeIds = getActiveSquadDefs().map((a) => a.id);
+    const allAllies = getAllStandardAllyDefs();
+    const oukiStatus = getOukiUnlockStatus();
+    const oukiActive = isOukiActiveInParty();
+    const clearedAll = getClearedChapterIds();
+    const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal, chaptersCleared: clearedAll };
+    const bonusStats = v2Progress.bonusStats || { wins: 0, duelWins: 0, chaptersCleared: [] };
+    const eggMarked = Boolean(v2Progress.usedEasterEgg || bonusStats.wins > 0 || bonusStats.duelWins > 0);
+    const recruitedCount = (v2Progress.recruitedAllies || []).length;
+    const totalRecruitable = (V2_CONFIG.chapterRecruits || []).length;
+
+    const shinBase = GAME_CONFIG.allies[0];
+    const shinStrNow = shinBase.str + rank.strBonus + relics.str + (promo.str || 0);
+    const shinHpNow = shinBase.maxHp + rank.hpBonus + relics.hp + (promo.hp || 0);
+    const maxSpBase = GAME_CONFIG.strategist.maxSp;
+    const maxSpNow = getMaxSpLimit();
+    const rationsBase = GAME_CONFIG.items[0] ? GAME_CONFIG.items[0].initialCount : 5;
+    const rationsNow = getBaseRationsLimit();
+    const speedNow = 100 + relics.speedPct;
+    const promoBranchesList = Object.values(V2_CONFIG.promotionBranches || {});
+    if (typeof BattleMvpAndTitles !== 'undefined') BattleMvpAndTitles.evaluateAndUnlockTitles();
+    const allTitles = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getAllTitlesWithState() : [];
+    const unlockedTitleCount = allTitles.filter((t) => t.unlocked).length;
+    const equippedTitleObj = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+    const bondPairs = (typeof AllyBondRelations !== 'undefined') ? AllyBondRelations.getAllPairs() : [];
+    const bondMaxCount = bondPairs.filter((b) => b.isMax).length;
+    const bondUi = ({
+      zh: {
+        head: `💞 飛信隊羈絆牆（滿絆 ${bondMaxCount}/${bondPairs.length}）`,
+        sub: '同隊獲勝 +1、發動雙人必殺 +2、完美一閃/見切 +1！Lv.1 解鎖連攜台詞、Lv.2 常駐被動、Lv.3 解鎖軍營小劇場。',
+        activeTag: '✦ 被動生效中',
+        lockPassive: '🔒 Lv.2 解鎖常駐被動',
+        skitOpen: '📖 展開軍營小劇場',
+        skitClose: '📖 收合小劇場',
+        skitLock: '🔒 Lv.3 滿絆解鎖小劇場'
+      },
+      ja: {
+        head: `💞 飛信隊の絆ウォール（MAX ${bondMaxCount}/${bondPairs.length}）`,
+        sub: '共闘勝利+1・絆必殺+2・一閃/見切+1！Lv.1連攜台詞・Lv.2常時バフ・Lv.3軍営ミニ劇場を解放。',
+        activeTag: '✦ パッシブ発動中',
+        lockPassive: '🔒 Lv.2 で常時解放',
+        skitOpen: '📖 軍営ミニ劇場を読む',
+        skitClose: '📖 劇場を閉じる',
+        skitLock: '🔒 Lv.3 MAX で劇場解放'
+      },
+      en: {
+        head: `💞 Hi Shin Bond Wall (MAX ${bondMaxCount}/${bondPairs.length})`,
+        sub: 'Win together +1, Bond Combo +2, Perfect Timing +1! Lv.1 Banter, Lv.2 Passive Buff, Lv.3 Campfire Skit.',
+        activeTag: '✦ Passive Active',
+        lockPassive: '🔒 Unlocks at Lv.2',
+        skitOpen: '📖 Read Camp Skit',
+        skitClose: '📖 Hide Skit',
+        skitLock: '🔒 Lv.3 MAX unlocks Skit'
+      },
+      ko: {
+        head: `💞 비신대 유대 벽 (MAX ${bondMaxCount}/${bondPairs.length})`,
+        sub: '함께 승리+1・유대 필살+2・일섬/간파+1! Lv.1 대사・Lv.2 상시 버프・Lv.3 야영 소극 해금.',
+        activeTag: '✦ 패시브 발동 중',
+        lockPassive: '🔒 Lv.2에서 해금',
+        skitOpen: '📖 야영 소극 보기',
+        skitClose: '📖 소극 닫기',
+        skitLock: '🔒 Lv.3 MAX 소극 해금'
+      }
+    })[curLang] || null;
+    const bUi = bondUi || {
+      head: `💞 飛信隊羈絆牆（滿絆 ${bondMaxCount}/${bondPairs.length}）`,
+      sub: '同隊獲勝 +1、發動雙人必殺 +2、完美一閃/見切 +1！Lv.1 解鎖連攜台詞、Lv.2 常駐被動、Lv.3 解鎖軍營小劇場。',
+      activeTag: '✦ 被動生效中',
+      lockPassive: '🔒 Lv.2 解鎖常駐被動',
+      skitOpen: '📖 展開軍營小劇場',
+      skitClose: '📖 收合小劇場',
+      skitLock: '🔒 Lv.3 滿絆解鎖小劇場'
+    };
+    const locPromoTitle = (() => {
+      if (!promo.branchId) return '';
+      const pbOv = pT.promoBranches && pT.promoBranches[promo.branchId];
+      if (pbOv) return promo.tier >= 2 ? pbOv.t2Title : pbOv.t1Title;
+      return promo.title;
+    })();
+    const eqTitleLocName = equippedTitleObj
+      ? ((v23T.titles && v23T.titles[equippedTitleObj.id] && v23T.titles[equippedTitleObj.id].name) || equippedTitleObj.name)
+      : '';
+    const recruitChTagMap = { sosui: 'Ch.2', gakurai: 'Ch.4', naki: 'Ch.6' };
+
+    const squadRelicsFiltered = squadRelicFilter === 'owned'
+      ? catalog.filter((it) => it.found)
+      : squadRelicFilter === 'missing'
+        ? catalog.filter((it) => !it.found)
+        : catalog;
+
+    DOM.hubBody.innerHTML = `
+      <div class="stats-split-grid" id="hub-stats-split">
+        <div class="stats-split-card">
+          <div class="stats-split-head">
+            <span>${pT.stdProgressTitle || '🏅 標準進度（純飛信隊）'}</span>
+            <span class="hud-tag">${oukiActive ? (pT.standbyBadge || '待切換') : (pT.activeBadge || '進行中')}</span>
+          </div>
+          <div class="stats-split-nums">${(pT.stdStatsFmt || '勝場 <strong>{w}</strong>・單挑 <strong>{d}</strong>・破章 <strong>{c}/{t}</strong>')
+            .replace('{w}', String(stdStats.wins))
+            .replace('{d}', String(stdStats.duelWins))
+            .replace('{c}', String(clearedAll.length))
+            .replace('{t}', String(CAMPAIGN_CHAPTERS.length))}</div>
+        </div>
+        <div class="stats-split-card is-egg">
+          <div class="stats-split-head">
+            <span>${pT.eggProgressTitle || '👑 彩蛋戰績（王騎模式）'}</span>
+            <span class="hud-tag">${eggMarked ? (pT.eggRecorded || '已留紀錄') : (pT.eggClean || '純淨零彩蛋')}</span>
+          </div>
+          <div class="stats-split-nums">${(pT.eggStatsFmt || '彩蛋勝 <strong>{w}</strong>・單挑 <strong>{d}</strong>・彩蛋破章 <strong>{c}/{t}</strong>')
+            .replace('{w}', String(bonusStats.wins))
+            .replace('{d}', String(bonusStats.duelWins))
+            .replace('{c}', String((bonusStats.chaptersCleared || []).length))
+            .replace('{t}', String(CAMPAIGN_CHAPTERS.length))}</div>
+        </div>
+      </div>
+      <div class="setting-row" id="squad-promotion-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-gold);">${pT.promoHead || '⭐ 飛信隊轉職分岐（Lv.5 一轉・Lv.10 二轉覺醒）'}</span>
+          <span class="hud-tag" style="color:${promo.branchId ? '#a4ffbb' : 'var(--accent-gold)'};">${promo.branchId ? `${promo.icon} ${locPromoTitle}` : (promo.unlocked ? (pT.promoReady || '可點選轉職！') : (pT.promoLvReqFmt || 'Lv.{lv}/5 解鎖').replace('{lv}', String(rank.lv)))}</span>
+        </div>
+        <div class="setting-sub">${promo.unlocked
+          ? (pT.promoUnlockedSubFmt || '已達 Lv.{lv}（{tier}），可隨時免費切換流派，主動覺醒技即時生效！')
+              .replace('{lv}', String(rank.lv))
+              .replace('{tier}', promo.tier >= 2 ? (pT.promoTier2 || '二轉覺醒階') : (pT.promoTier1 || '一轉進階'))
+          : (pT.promoLockedSubFmt || '目前 Lv.{lv} {rank}，升至 Lv.5 即可轉職並解鎖主動覺醒絕技，Lv.10 自動二轉！')
+              .replace('{lv}', String(rank.lv))
+              .replace('{rank}', locRankTitle)}</div>
+        <div class="promo-branch-grid" id="squad-promo-grid">
+          ${promoBranchesList.map((b) => {
+            const isSel = promo.branchId === b.id;
+            const pbOv = (curLang !== 'zh' && pT.promoBranches && pT.promoBranches[b.id]) || null;
+            const bName = (pbOv && pbOv.name) || b.name;
+            const activeTitle = promo.tier >= 2 ? ((pbOv && pbOv.t2Title) || b.t2Title) : ((pbOv && pbOv.t1Title) || b.t1Title);
+            const activeDesc = promo.tier >= 2 ? ((pbOv && pbOv.t2Desc) || b.t2Desc) : ((pbOv && pbOv.t1Desc) || b.t1Desc);
+            const awCfg = V2_CONFIG.awakeningSkills && V2_CONFIG.awakeningSkills[b.id];
+            const awName = awCfg ? ((awCfg.names && (awCfg.names[curLang] || awCfg.names.zh)) || '') : '';
+            return `
+              <div class="promo-card ${isSel ? 'is-selected' : ''}" data-promo-card="${b.id}">
+                <div class="promo-card-head">
+                  <span>${b.icon} ${bName}</span>
+                  <span class="hud-tag">${activeTitle}</span>
+                </div>
+                <div class="promo-card-desc">${activeDesc}</div>
+                ${awName ? `<div class="promo-card-desc" style="color:var(--accent-gold);margin-top:2px;">${pT.promoActiveTag || '主動技：'}${awName}</div>` : ''}
+                <div style="display:flex;justify-content:flex-end;margin-top:3px;">
+                  <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-promo-branch="${b.id}" ${promo.unlocked ? '' : 'disabled'}>${isSel ? (pT.promoCurrent || '✓ 目前流派') : (promo.unlocked ? (pT.promoPick || '▸ 轉職此路線') : (pT.promoLockedBtn || '🔒 Lv.5 解鎖'))}</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="setting-row" id="squad-titles-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-gold);">${(pT.titlesHeadFmt || '🎖 大將軍稱號印章（{u}/{t}）').replace('{u}', String(unlockedTitleCount)).replace('{t}', String(allTitles.length))}</span>
+          <span class="hud-tag" style="color:${equippedTitleObj ? '#ffe885' : 'var(--text-dim)'};">${equippedTitleObj ? (pT.titleEquippedFmt || '配戴中：{icon}{name}').replace('{icon}', equippedTitleObj.icon).replace('{name}', eqTitleLocName) : (pT.titleNone || '尚未配戴')}</span>
+        </div>
+        <div class="setting-sub">${pT.titlesSub || '點擊已解鎖稱號即可配戴！印章將烙印於標題看板、PNG 戰報證書與約戰分享文！'}</div>
+        <div class="title-seal-grid" id="squad-title-seal-grid">
+          ${allTitles.map((t) => {
+            const locT = (v23T.titles && v23T.titles[t.id]) || t;
+            return `
+            <button type="button" class="title-seal-btn ${t.unlocked ? 'is-unlocked' : ''} ${t.equipped ? 'is-equipped' : ''}" data-title-id="${t.id}" ${t.unlocked ? '' : 'disabled'}>
+              <span class="title-seal-head">
+                <span>${t.unlocked ? t.icon : '🔒'} ${locT.name || t.name}</span>
+                <span class="hud-tag">${t.equipped ? (pT.titleEquippedBtn || '✓ 配戴中') : (t.unlocked ? (pT.titleEquipBtn || '▸ 配戴') : (pT.titleLockedBtn || '未解鎖'))}</span>
+              </span>
+              <span class="title-seal-desc">${locT.desc || t.desc}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+      ${bondPairs.length > 0 ? `
+      <div class="setting-row" id="squad-bond-wall-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-cyan);">${bUi.head}</span>
+          <span class="hud-tag" style="color:#ffd86b;">Lv.1 / Lv.2 / Lv.3 MAX</span>
+        </div>
+        <div class="setting-sub">${bUi.sub}</div>
+        <div class="bond-wall-grid" id="squad-bond-wall-grid">
+          ${bondPairs.map((bp) => `
+            <div class="bond-pair-card ${bp.isMax ? 'is-max' : ''}" data-bond-pair="${bp.id}">
+              <div class="bond-pair-head">
+                <span>${bp.icon} ${bp.name}</span>
+                <span class="hud-tag" style="color:${bp.isMax ? '#ffe885' : '#9eefff'};">${bp.isMax ? '★ MAX' : `Lv.${bp.lv}`} (${bp.pts}/${bp.nextReq})</span>
+              </div>
+              <div class="bond-bar-track"><div class="bond-bar-fill" style="width:${bp.pct}%;"></div></div>
+              <div class="bond-pair-passive" style="color:${bp.lv >= 2 ? '#8affc1' : 'var(--text-dim)'};">
+                ${bp.lv >= 2 ? bUi.activeTag : bUi.lockPassive}：${bp.passiveDesc}
+              </div>
+              ${bp.lv >= 1 ? `<div class="bond-quote">${bp.banter}</div>` : ''}
+              ${bp.isMax
+                ? `<button type="button" class="seg-btn" data-bond-skit="${bp.id}" aria-expanded="false">${bUi.skitOpen}</button>
+                   <div class="bond-skit-box hidden" id="bond-skit-${bp.id}">${bp.skit}</div>`
+                : `<div class="setting-sub" style="font-size:9px;opacity:0.78;">${bUi.skitLock}</div>`}
+            </div>`).join('')}
+        </div>
+      </div>` : ''}
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" style="color:var(--accent-gold);">${pT.oukiPanelTitle || '👑 王騎彩蛋助陣（第 6 席）'}</div>
+          <div class="setting-sub">${oukiStatus.unlocked
+            ? `${curLang === 'zh' ? `${oukiStatus.reason}｜` : ''}${oukiActive ? (pT.oukiActiveSub || '目前【彩蛋 6 人】計入彩蛋戰績') : (pT.oukiStdSub || '目前【標準 5 人】計入標準進度')}`
+            : `🔒 ${curLang === 'zh' ? oukiStatus.reason : (pT.codexOukiLocked || 'Ch.1 Chest / OUKI')}`}</div>
+        </div>
+        <div class="seg-group" id="seg-squad-ouki">
+          <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true" ${oukiStatus.unlocked ? '' : 'disabled'}>${pT.oukiOnBtn || '開（彩蛋）'}</button>
+          <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false" ${oukiStatus.unlocked ? '' : 'disabled'}>${pT.oukiOffBtn || '關（標準）'}</button>
+        </div>
+      </div>
+      <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-cyan);">${(pT.rosterHeadFmt || '⚔ 飛信隊先發編隊（{a}/5 席・章節入隊 {r}/{tr}）')
+            .replace('{a}', String(activeIds.length))
+            .replace('{r}', String(recruitedCount))
+            .replace('{tr}', String(totalRecruitable))}</span>
+          <span class="hud-tag">Lv.${rank.lv} ${locRankTitle}</span>
+        </div>
+        ${squadStatusMsg ? `<div id="squad-status-msg" class="setting-sub" style="color:var(--accent-gold);">${squadStatusMsg}</div>` : `<div id="squad-status-msg" class="setting-sub">${pT.rosterSub || '通關 Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）自動入隊，可隨時與先發輪換！'}</div>`}
+        <div class="squad-grid" id="hub-squad-grid">
+          ${allAllies.map((ally) => {
+            const isBase = GAME_CONFIG.allies.some((a) => a.id === ally.id);
+            const isUnlocked = isBase || (v2Progress.recruitedAllies || []).includes(ally.id);
+            const isActive = activeIds.includes(ally.id);
+            const isCaptain = ally.id === 'shin';
+            const locA = getLocCodex(ally.id, curLang);
+            const effStr = ally.str + rank.strBonus + relics.str + (promo.str || 0);
+            const effHp = ally.maxHp + rank.hpBonus + relics.hp + (promo.hp || 0);
+            const unlockTxt = curLang === 'zh'
+              ? (ally.unlockHint || pT.recruitFallback || '推章入隊')
+              : (recruitChTagMap[ally.id] ? `${recruitChTagMap[ally.id]} ${pT.shortCleared || 'Clear'}` : (pT.recruitFallback || 'Recruit'));
+            const actionBtn = isCaptain
+              ? `<span class="hud-tag" style="color:var(--accent-gold);">${pT.captainFixed || '隊長固定'}</span>`
+              : !isUnlocked
+                ? `<span class="hud-tag">🔒 ${unlockTxt}</span>`
+                : `<button type="button" class="seg-btn ${isActive ? 'is-active' : ''}" data-squad-toggle="${ally.id}">${isActive ? (pT.activeBenchBtn || '先發中・換下') : (pT.deployBtn || '▸ 上陣先發')}</button>`;
+            return `
+              <div class="squad-card ${isActive ? 'is-active' : ''} ${!isUnlocked ? 'is-locked' : ''}" data-ally-id="${ally.id}">
+                <div class="squad-card-top">
+                  <span class="squad-card-name">${isActive ? '★ ' : ''}${locA.name || ally.name}</span>
+                  <span class="squad-card-role">${locA.role || ally.roleTag || pT.squadName || '飛信隊'}</span>
+                </div>
+                <div class="squad-card-stats">${pT.statStr || '武'} ${ally.str}→${effStr}｜${pT.statHp || '兵'} ${ally.maxHp}→${effHp}｜${pT.statMorale || '士'} ${ally.morale}</div>
+                <div style="display:flex;justify-content:flex-end;margin-top:2px;">${actionBtn}</div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="setting-row" id="squad-gear-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-gold);">${(pT.gearHeadFmt || '🎒 全 {t} 件暗寶裝備欄（已裝備 {f}/{t}・套裝共鳴 {sa}/{st}）')
+            .replace(/\{t\}/g, String(relics.totalCount))
+            .replace('{f}', String(relics.foundCount))
+            .replace('{sa}', String(setInfo.activeCount))
+            .replace('{st}', String(setInfo.totalCount))}</span>
+          <button type="button" class="seg-btn" id="btn-squad-goto-relics">${pT.gearSettingsBtn || '📋 設定詳表'}</button>
+        </div>
+        <div class="setting-sub">${pT.gearSub || '基礎值 → 暗寶＋章節套裝共鳴＋階級轉職加成後實值（永久生效、重載不疊加）：'}</div>
+        <div class="gear-stat-grid" id="squad-gear-compare">
+          <div class="gear-stat-chip"><span>${pT.gearShinStr || '信武力'} (+${relics.str + (promo.str || 0)})</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
+          <div class="gear-stat-chip"><span>${pT.gearShinHp || '信兵力'} (+${relics.hp + (promo.hp || 0)})</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${pT.gearMaxSp || 'SP 上限'} (+${relics.sp + (promo.sp || 0)})</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${pT.gearRations || '軍糧上限'} (+${relics.rations})</span><strong>${rationsBase}→${rationsNow}</strong></div>
+          <div class="gear-stat-chip"><span>${pT.gearFire || '火計威力'}</span><strong>0→+${relics.fire}</strong></div>
+          <div class="gear-stat-chip"><span>${pT.gearSpeed || '行軍移速'}</span><strong>100%→${speedNow}%</strong></div>
+        </div>
+        <div class="set-resonance-grid" id="squad-set-bonuses">
+          ${setInfo.sets.map((s) => {
+            const locS = getLocSet(s, curLang);
+            return `
+            <div class="set-resonance-pill ${s.active ? 'is-active' : ''}" data-set-ch="${s.chapterId}">
+              <strong>${s.active ? '✦' : '◇'} ${locS.name} (${s.found}/${s.total})</strong>
+              <span>${locS.effect}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="relic-ch-strip" id="squad-relic-filters">
+          <button type="button" class="relic-ch-pill ${squadRelicFilter === 'all' ? 'is-active' : ''}" data-sq-filter="all">${pT.filterAll || '全部'} ${relics.totalCount}</button>
+          <button type="button" class="relic-ch-pill is-done ${squadRelicFilter === 'owned' ? 'is-active' : ''}" data-sq-filter="owned">${pT.filterOwned || '已裝備'} ${relics.foundCount}</button>
+          <button type="button" class="relic-ch-pill ${squadRelicFilter === 'missing' ? 'is-active' : ''}" data-sq-filter="missing">${pT.filterMissing || '未取得'} ${relics.totalCount - relics.foundCount}</button>
+        </div>
+        <div class="relic-list" id="squad-relic-list">
+          ${squadRelicsFiltered.length > 0 ? squadRelicsFiltered.map((it) => {
+            const locR = getLocRelic(it, curLang);
+            const locRCh = getLocChapter(it.chapterId, curLang);
+            const srcLabel = it.sourceType === 'chest' ? (pT.relicSourceChest || it.sourceLabel) : (pT.relicSourceNode || it.sourceLabel);
+            const subLine = curLang === 'zh'
+              ? `${it.effect}｜來源：${it.hint}`
+              : `${locR.effect} | ${locRCh.shortTitle} (${srcLabel})`;
+            return `
+            <div class="relic-item ${it.found ? 'is-owned' : ''}" data-relic-id="${it.id}">
+              <div class="relic-item-head">
+                <span class="relic-item-name">${it.found ? '◆' : '◇'} [${locRCh.shortTitle}] ${locR.name}</span>
+                <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                  <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${srcLabel}</span>
+                  <span class="relic-item-tag">${it.found ? (pT.relicActiveTag || '裝備生效') : (pT.relicMissingTag || '未取得')}</span>
+                </div>
+              </div>
+              <div class="relic-item-sub">${subLine}</div>
+            </div>`;
+          }).join('') : `<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">${pT.relicAllDone || '🎉 此分類已全數收齊！'}</div>`}
+        </div>
+      </div>
+    `;
+
+    const promoGrid = document.getElementById('squad-promo-grid');
+    if (promoGrid) {
+      promoGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-promo-branch]');
+        if (!btn || btn.disabled) return;
+        const res = setPromotionBranch(btn.dataset.promoBranch);
+        if (res.ok) RetroSFX.levelUp();
+        else RetroSFX.debuff();
+        squadStatusMsg = res.msg;
+        renderSquad();
+      });
+    }
+
+    const titleSealGrid = document.getElementById('squad-title-seal-grid');
+    if (titleSealGrid && typeof BattleMvpAndTitles !== 'undefined') {
+      titleSealGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-title-id]');
+        if (!btn || btn.disabled) return;
+        const ok = BattleMvpAndTitles.equipTitle(btn.dataset.titleId);
+        if (ok) {
+          const def = BattleMvpAndTitles.getTitleDef(btn.dataset.titleId);
+          RetroSFX.formation();
+          squadStatusMsg = def ? `🎖 已配戴稱號印章【${def.icon}${def.name}】！已同步至標題與戰報證書！` : '🎖 稱號印章已更新！';
+          renderSquad();
+        }
+      });
+    }
+
+    const bondWallGrid = document.getElementById('squad-bond-wall-grid');
+    if (bondWallGrid) {
+      bondWallGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-bond-skit]');
+        if (!btn) return;
+        const pairId = btn.dataset.bondSkit;
+        const box = document.getElementById(`bond-skit-${pairId}`);
+        if (!box) return;
+        const willOpen = box.classList.contains('hidden');
+        box.classList.toggle('hidden', !willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        btn.textContent = willOpen ? bUi.skitClose : bUi.skitOpen;
+        RetroSFX.click();
+      });
+    }
+
+    const segOuki = document.getElementById('seg-squad-ouki');
+    if (segOuki) {
+      segOuki.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn || btn.disabled) return;
+        RetroSFX.click();
+        const enable = btn.dataset.ouki === 'true';
+        const res = syncOukiPartyToggle(enable);
+        squadStatusMsg = res && res.ok
+          ? (enable
+              ? '👑 已開啟王騎彩蛋編制（6人），之後勝場將計入「彩蛋戰績」。'
+              : '🏅 已關閉王騎回到標準 5 人飛信隊，之後勝場計入「標準進度」。')
+          : `🔒 ${(res && res.msg) || oukiStatus.reason}`;
+        renderSquad();
+      });
+    }
+
+    const gotoRelics = document.getElementById('btn-squad-goto-relics');
+    if (gotoRelics) {
+      gotoRelics.addEventListener('click', () => {
+        RetroSFX.click();
+        activeTab = 'settings';
+        renderTab();
+        const auditEl = document.getElementById('hub-relic-audit');
+        if (auditEl) auditEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    const sqFilters = document.getElementById('squad-relic-filters');
+    if (sqFilters) {
+      sqFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-sq-filter]');
+        if (!btn) return;
+        RetroSFX.click();
+        squadRelicFilter = btn.dataset.sqFilter;
+        renderSquad();
+      });
+    }
+
+    const grid = document.getElementById('hub-squad-grid');
+    if (grid) {
+      grid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-squad-toggle]');
+        if (!btn) return;
+        const res = toggleSquadMember(btn.dataset.squadToggle);
+        if (res.ok) RetroSFX.formation();
+        else RetroSFX.debuff();
+        squadStatusMsg = res.msg;
+        renderSquad();
+      });
+    }
+  }
+
+  function renderStickers() {
+    destroyCodexSprite();
+    const curLang = MuseCopy.getLang();
+    const rank = getCurrentRank();
+    const maxLv = getMaxLevel();
+    const locRank = getLocRankTitle(rank.lv, rank.title, curLang);
+    const nextRank = V2_CONFIG.ranks.find((r) => r.lv === rank.lv + 1);
+    const locNext = nextRank ? getLocRankTitle(nextRank.lv, nextRank.title, curLang) : '';
+    const xpLine = nextRank
+      ? (curLang === 'en'
+          ? `EXP ${v2Progress.xp} / ${nextRank.xp} (Next: ${locNext} · Max Lv.${maxLv})`
+          : curLang === 'ja'
+            ? `EXP ${v2Progress.xp} / ${nextRank.xp}（次：${locNext}・上限 Lv.${maxLv}）`
+            : curLang === 'ko'
+              ? `EXP ${v2Progress.xp} / ${nextRank.xp} (다음: ${locNext} · 최대 Lv.${maxLv})`
+              : `EXP ${v2Progress.xp} / ${nextRank.xp}（距 ${locNext}・上限 Lv.${maxLv}）`)
+      : (curLang === 'en'
+          ? `EXP ${v2Progress.xp} (MAX Lv.${maxLv} Reached!)`
+          : curLang === 'ja'
+            ? `EXP ${v2Progress.xp}（最高階級 Lv.${maxLv} 到達！）`
+            : curLang === 'ko'
+              ? `EXP ${v2Progress.xp} (최고 계급 Lv.${maxLv} 달성!)`
+              : `EXP ${v2Progress.xp}（已達最高等級 Lv.${maxLv}！）`);
+    const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal };
+    const bonusStats = v2Progress.bonusStats || { wins: 0, duelWins: 0 };
+    const relics = getRelicBonuses();
+    const rankHead = curLang === 'en'
+      ? `Hi Shin Rank: Lv.${rank.lv}/${maxLv} ${locRank}`
+      : curLang === 'ja'
+        ? `飛信隊階級：Lv.${rank.lv}/${maxLv} ${locRank}`
+        : curLang === 'ko'
+          ? `비신대 계급: Lv.${rank.lv}/${maxLv} ${locRank}`
+          : `飛信隊階級：Lv.${rank.lv}/${maxLv} ${locRank}`;
+
+    DOM.hubBody.innerHTML = `
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" style="color:var(--accent-gold);">${rankHead}</div>
+          <div class="setting-sub">${xpLine}・標準勝 ${stdStats.wins}${bonusStats.wins > 0 || v2Progress.usedEasterEgg ? `・彩蛋勝 ${bonusStats.wins}` : ''}・暗寶 ${relics.foundCount}/${relics.totalCount}</div>
+        </div>
+        <button type="button" class="seg-btn is-active" id="btn-hub-share-card">📸 戰報卡</button>
+      </div>
+      <div class="sticker-grid">
+        ${V2_CONFIG.stickers.map((s) => {
+          const unlocked = v2Progress.stickers.includes(s.id);
+          return `
+            <div class="sticker-card ${unlocked ? 'is-unlocked' : ''}">
+              <div class="sticker-icon">${s.icon}</div>
+              <div style="min-width:0;">
+                <div class="sticker-name">${unlocked ? s.name : '未解鎖貼紙'}</div>
+                <div class="sticker-desc">${s.desc}</div>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    `;
+    const btnShare = document.getElementById('btn-hub-share-card');
+    if (btnShare) {
+      btnShare.addEventListener('click', () => {
+        RetroSFX.click();
+        DOM.hubDialog.close();
+        ShareCard.open();
+      });
+    }
+  }
+
+  function renderSettings() {
+    destroyCodexSprite();
+    syncCh1ChestsToMapState();
+    reconcileLegacyRelicsAndUnlocks(campaignState, v2Progress);
+    const pwCode = encodeRetroPassword();
+    const rank = getCurrentRank();
+    const oukiStatus = getOukiUnlockStatus();
+    const oukiActive = isOukiActiveInParty();
+    const catalog = getRelicCatalog();
+    const relics = getRelicBonuses();
+    const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal };
+    const bonusStats = v2Progress.bonusStats || { wins: 0, duelWins: 0 };
+    const shinBase = GAME_CONFIG.allies[0];
+    const shinStrNow = shinBase.str + rank.strBonus + relics.str;
+    const shinHpNow = shinBase.maxHp + rank.hpBonus + relics.hp;
+    const maxSpBase = GAME_CONFIG.strategist.maxSp;
+    const maxSpNow = getMaxSpLimit();
+    const rationsBase = GAME_CONFIG.items[0] ? GAME_CONFIG.items[0].initialCount : 5;
+    const rationsNow = getBaseRationsLimit();
+    const speedNow = 100 + relics.speedPct;
+    const filteredCatalog = relicFilter === 'all'
+      ? catalog
+      : relicFilter === 'missing'
+        ? catalog.filter((it) => !it.found)
+        : catalog.filter((it) => it.chapterId === relicFilter);
+    const chapterPillsHtml = [
+      `<button type="button" class="relic-ch-pill ${relicFilter === 'all' ? 'is-active' : ''}" data-relic-filter="all">全部 ${relics.foundCount}/${relics.totalCount}</button>`,
+      `<button type="button" class="relic-ch-pill ${relicFilter === 'missing' ? 'is-active' : ''}" data-relic-filter="missing">未尋獲 ${relics.totalCount - relics.foundCount}</button>`,
+      ...CAMPAIGN_CHAPTERS.map((ch) => {
+        const total = (ch.hiddenItems || []).length;
+        const found = (CampaignEngine.getProgress(ch.id).foundItems || []).length;
+        return `<button type="button" class="relic-ch-pill ${found >= total && total > 0 ? 'is-done' : ''} ${relicFilter === ch.id ? 'is-active' : ''}" data-relic-filter="${ch.id}">Ch.${ch.order} ${found}/${total}</button>`;
+      })
+    ].join('');
+    const oukiToggleHtml = `
+      <div class="setting-row">
+        <div>
+          <div class="setting-label" style="color:var(--accent-gold);">👑 彩蛋模式：王騎參戰</div>
+          <div class="setting-sub">${oukiStatus.unlocked
+            ? `${oukiStatus.reason}｜標準勝 ${stdStats.wins}・彩蛋勝 ${bonusStats.wins}`
+            : `🔒 ${oukiStatus.reason}`}</div>
+        </div>
+        <div class="seg-group" id="seg-ouki-toggle">
+          <button type="button" class="seg-btn ${oukiActive ? 'is-active' : ''}" data-ouki="true" ${oukiStatus.unlocked ? '' : 'disabled'}>開（6人）</button>
+          <button type="button" class="seg-btn ${!oukiActive ? 'is-active' : ''}" data-ouki="false" ${oukiStatus.unlocked ? '' : 'disabled'}>關（5人）</button>
+        </div>
+      </div>`;
+
+    const encModeNow = getEncounterModeCfg();
+    const curLang = MuseCopy.getLang();
+    const uiT = getUiText(curLang);
+
+    DOM.hubBody.innerHTML = `
+      <div class="setting-row">
+        <div><div class="setting-label">🌐 ${uiT.langLabel}</div><div class="setting-sub">繁中 / 日本語 / English / 한국어（標題、指令與戰報卡同步切換）</div></div>
+        <div class="seg-group" data-pref="lang" id="seg-ui-lang">
+          <button type="button" class="seg-btn ${curLang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
+          <button type="button" class="seg-btn ${curLang === 'ja' ? 'is-active' : ''}" data-val="ja">日本語</button>
+          <button type="button" class="seg-btn ${curLang === 'en' ? 'is-active' : ''}" data-val="en">EN</button>
+          <button type="button" class="seg-btn ${curLang === 'ko' ? 'is-active' : ''}" data-val="ko">한국어</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">遊戲難度</div><div class="setting-sub">童子兵附單挑發光提示與戰後回血</div></div>
+        <div class="seg-group" data-pref="difficulty">
+          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'kid' ? 'is-active' : ''}" data-val="kid">童子兵</button>
+          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'normal' ? 'is-active' : ''}" data-val="normal">伍長</button>
+          <button type="button" class="seg-btn ${v2Prefs.difficulty === 'hard' ? 'is-active' : ''}" data-val="hard">千人將</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">野地遇敵策略</div><div class="setting-sub" id="setting-enc-mode-desc">${encModeNow.desc}</div></div>
+        <div class="seg-group" data-pref="encounterMode" id="seg-encounter-mode">
+          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'normal' ? 'is-active' : ''}" data-val="normal">⚔ 一般</button>
+          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'lure' ? 'is-active' : ''}" data-val="lure">🥁 引敵</button>
+          <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'avoid' ? 'is-active' : ''}" data-val="avoid">🥷 避敵</button>
+        </div>
+      </div>
+      ${oukiToggleHtml}
+      <div class="setting-row" id="hub-relic-audit" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-cyan);">🎒 暗寶驗收對照表：已尋獲 ${relics.foundCount} / ${relics.totalCount}</span>
+          <span class="hud-tag">Lv.${rank.lv} ${rank.title}</span>
+        </div>
+        <div class="gear-stat-grid" id="hub-gear-summary">
+          <div class="gear-stat-chip"><span>信武力（基礎→實值）</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
+          <div class="gear-stat-chip"><span>信兵力（基礎→實值）</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+          <div class="gear-stat-chip"><span>SP 上限</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
+          <div class="gear-stat-chip"><span>軍糧上限</span><strong>${rationsBase}→${rationsNow}</strong></div>
+          <div class="gear-stat-chip"><span>火計加成</span><strong>0→+${relics.fire}</strong></div>
+          <div class="gear-stat-chip"><span>行軍移速</span><strong>100%→${speedNow}%</strong></div>
+        </div>
+        <div class="relic-ch-strip" id="hub-relic-filters">${chapterPillsHtml}</div>
+        <div class="relic-list" id="hub-relic-list">
+          ${filteredCatalog.length > 0 ? filteredCatalog.map((it) => `
+            <div class="relic-item ${it.found ? 'is-owned' : ''}" data-relic-id="${it.id}" data-chapter-id="${it.chapterId}">
+              <div class="relic-item-head">
+                <span class="relic-item-name">${it.found ? '✓' : '◇'} [${it.chapterShort}] ${it.name}</span>
+                <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                  <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${it.sourceLabel}</span>
+                  <span class="relic-item-tag">${it.found ? '已尋獲' : '未尋獲'}</span>
+                </div>
+              </div>
+              <div class="relic-item-sub">${it.effect}｜來源章節：${it.chapterShort}（${it.hint}）</div>
+            </div>`).join('') : '<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">🎉 恭喜！全 25 件暗寶已全數尋獲收齊！</div>'}
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">懷舊 CRT 濾鏡</div><div class="setting-sub">紅白機掃描線與暗角層次</div></div>
+        <div class="seg-group" data-pref="crtMode">
+          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'classic' ? 'is-active' : ''}" data-val="classic">經典</button>
+          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'arcade' ? 'is-active' : ''}" data-val="arcade">濃彩</button>
+          <button type="button" class="seg-btn ${v2Prefs.crtMode === 'off' ? 'is-active' : ''}" data-val="off">純淨</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">注音／白話小提示</div><div class="setting-sub">對話框顯示難字注音（如縛虎申、羌瘣）</div></div>
+        <div class="seg-group" data-pref="kidHelper">
+          <button type="button" class="seg-btn ${v2Prefs.kidHelper ? 'is-active' : ''}" data-val="true">開</button>
+          <button type="button" class="seg-btn ${!v2Prefs.kidHelper ? 'is-active' : ''}" data-val="false">關</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">兒童大按鈕觸控</div><div class="setting-sub">放大方向鍵與戰鬥指令熱區</div></div>
+        <div class="seg-group" data-pref="bigButtons">
+          <button type="button" class="seg-btn ${v2Prefs.bigButtons ? 'is-active' : ''}" data-val="true">開</button>
+          <button type="button" class="seg-btn ${!v2Prefs.bigButtons ? 'is-active' : ''}" data-val="false">關</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">音訊輸出預設</div><div class="setting-sub">深夜耳機 800ms 柔化高頻與動態，久聽不刺耳</div></div>
+        <div class="seg-group" id="seg-audio-profile">
+          <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'standard' ? 'is-active' : ''}" data-profile="standard">標準音場</button>
+          <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'night' ? 'is-active' : ''}" data-profile="night">🌙 深夜耳機</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">🗣 親子語音播報</div><div class="setting-sub">戰鬥開打／突擊／火攻四語朗讀（靜音與切背景自動零排程）</div></div>
+        <div class="seg-group" data-pref="voiceAnnounce">
+          <button type="button" class="seg-btn ${v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="true">開</button>
+          <button type="button" class="seg-btn ${!v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="false">關</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">⚡ 一閃／見切即時判定</div><div class="setting-sub">手動普攻觸發黃金一閃（+25%・破盾+1）、敵將重擊觸發見切反震（AUTO 自動跳過）</div></div>
+        <div class="seg-group" data-pref="activeTiming">
+          <button type="button" class="seg-btn ${v2Prefs.activeTiming !== false ? 'is-active' : ''}" data-val="true">開</button>
+          <button type="button" class="seg-btn ${v2Prefs.activeTiming === false ? 'is-active' : ''}" data-val="false">關</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">標語／戰報語系</div><div class="setting-sub">即時切換中／日／英／韓標語與分享戰報</div></div>
+        <div class="seg-group" data-pref="lang">
+          <button type="button" class="seg-btn ${v2Prefs.lang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
+          <button type="button" class="seg-btn ${v2Prefs.lang === 'ja' ? 'is-active' : ''}" data-val="ja">日</button>
+          <button type="button" class="seg-btn ${v2Prefs.lang === 'en' ? 'is-active' : ''}" data-val="en">EN</button>
+          <button type="button" class="seg-btn ${v2Prefs.lang === 'ko' ? 'is-active' : ''}" data-val="ko">한</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">震動／效能計／新手教學</div><div class="setting-sub">回饋、FPS 監測與地圖／戰鬥操作導引</div></div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">震動 ${v2Prefs.haptics ? '開' : '關'}</button>
+          <button type="button" class="seg-btn ${v2Prefs.showFps ? 'is-active' : ''}" id="btn-tog-fps">FPS ${v2Prefs.showFps ? '開' : '關'}</button>
+          <button type="button" class="seg-btn ${(!v2Prefs.battleTutorialDone || !v2Prefs.mapTutorialDone) ? 'is-active' : ''}" id="btn-reset-tut">${(v2Prefs.battleTutorialDone && v2Prefs.mapTutorialDone) ? '重看教學' : '教學開'}</button>
+        </div>
+      </div>
+      <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="setting-label" style="color:var(--accent-gold);">📜 FC 懷舊密碼存檔／秘技輸入</span>
+          <button type="button" class="seg-btn is-active" id="btn-copy-pw">複製目前密碼</button>
+        </div>
+        <input type="text" class="pw-input" id="input-pw-code" value="${pwCode}" aria-label="FC 密碼或秘技輸入欄">
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="seg-btn" id="btn-load-pw" style="flex:1;">套用密碼／秘技（試試輸入 OUKI）</button>
+        </div>
+        <div id="pw-status-msg" class="setting-sub" style="color:var(--accent-green);"></div>
+      </div>
+      <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div class="setting-label" style="color:#ff9b9b;">🗑 清除存檔／重開新遊戲</div>
+            <div class="setting-sub">清空所有進度、暗寶、貼紙與新手教學狀態（回到 Lv.1 全新開局）</div>
+          </div>
+          <button type="button" class="seg-btn is-danger" id="btn-clear-save-arm">清除存檔</button>
+        </div>
+        <div class="reset-confirm-box hidden" id="reset-confirm-box">
+          <div style="font-size:11px;color:#ffd0d0;line-height:1.4;">⚠ 二次確認：此操作會永久刪除本機所有章節進度、25 件暗寶、軍功與教學紀錄並重新載入遊戲，確定要全新開始嗎？</div>
+          <div style="display:flex;gap:6px;justify-content:flex-end;">
+            <button type="button" class="seg-btn" id="btn-clear-save-cancel">取消保留</button>
+            <button type="button" class="seg-btn is-danger" id="btn-clear-save-confirm">確定清除並重開</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const relicFilters = document.getElementById('hub-relic-filters');
+    if (relicFilters) {
+      relicFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-relic-filter]');
+        if (!btn) return;
+        RetroSFX.click();
+        relicFilter = btn.dataset.relicFilter;
+        renderSettings();
+      });
+    }
+
+    DOM.hubBody.querySelectorAll('.seg-group[data-pref]').forEach((grp) => {
+      grp.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        RetroSFX.click();
+        const key = grp.dataset.pref;
+        const raw = btn.dataset.val;
+        v2Prefs[key] = raw === 'true' ? true : raw === 'false' ? false : raw;
+        if (key === 'difficulty' && v2Prefs.difficulty === 'kid') {
+          v2Prefs.kidHelper = true;
+        }
+        if (key === 'voiceAnnounce' && !v2Prefs.voiceAnnounce && typeof VoiceAnnouncer !== 'undefined') {
+          VoiceAnnouncer.cancel();
+        }
+        if (key === 'activeTiming' && !v2Prefs.activeTiming && typeof ActiveTimingQTE !== 'undefined') {
+          ActiveTimingQTE.cancel();
+        }
+        saveV2Prefs();
+        applyV2VisualPrefs();
+        syncSfxButtonUi();
+        if (key === 'difficulty' && state.gamePhase === 'map' && typeof MapExplorer !== 'undefined') {
+          MapExplorer.syncMapUi(true);
+        }
+        renderSettings();
+      });
+    });
+
+    const segOuki = document.getElementById('seg-ouki-toggle');
+    if (segOuki) {
+      segOuki.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn || btn.disabled) return;
+        RetroSFX.click();
+        syncOukiPartyToggle(btn.dataset.ouki === 'true');
+        renderSettings();
+      });
+    }
+
+    const segAudioProf = document.getElementById('seg-audio-profile');
+    if (segAudioProf) {
+      segAudioProf.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        RetroSFX.setAudioProfile(btn.dataset.profile);
+        syncSfxButtonUi();
+        if (RetroSFX.isEnabled()) RetroSFX.click();
+        renderSettings();
+      });
+    }
+    const btnH = document.getElementById('btn-tog-haptics');
+    if (btnH) btnH.addEventListener('click', () => { RetroSFX.click(); v2Prefs.haptics = !v2Prefs.haptics; saveV2Prefs(); renderSettings(); });
+    const btnF = document.getElementById('btn-tog-fps');
+    if (btnF) btnF.addEventListener('click', () => { RetroSFX.click(); v2Prefs.showFps = !v2Prefs.showFps; saveV2Prefs(); applyV2VisualPrefs(); renderSettings(); });
+    const btnTut = document.getElementById('btn-reset-tut');
+    if (btnTut) btnTut.addEventListener('click', () => { RetroSFX.click(); BattleTutorial.reset(); renderSettings(); });
+
+    const inputPw = document.getElementById('input-pw-code');
+    const msgEl = document.getElementById('pw-status-msg');
+    const btnCopy = document.getElementById('btn-copy-pw');
+    if (btnCopy && inputPw) {
+      btnCopy.addEventListener('click', () => {
+        RetroSFX.click();
+        inputPw.select();
+        try { navigator.clipboard && navigator.clipboard.writeText(inputPw.value); } catch (_) {}
+        if (msgEl) msgEl.textContent = '已複製軍令密碼！可傳給好友或換機延續軍功！';
+      });
+    }
+    const btnLoad = document.getElementById('btn-load-pw');
+    if (btnLoad && inputPw) {
+      btnLoad.addEventListener('click', () => {
+        const val = inputPw.value.trim().toUpperCase();
+        if (val === 'OUKI' || val === 'FEIXIN' || val === 'KONAMI') {
+          DOM.hubDialog.close();
+          activateSecretCheat('manual_code');
+          return;
+        }
+        const res = decodeRetroPassword(val);
+        if (res.ok) RetroSFX.levelUp();
+        else RetroSFX.debuff();
+        if (msgEl) {
+          msgEl.style.color = res.ok ? 'var(--accent-green)' : '#ff8f8f';
+          msgEl.textContent = res.msg;
+        }
+      });
+    }
+
+    const btnClearArm = document.getElementById('btn-clear-save-arm');
+    const resetBox = document.getElementById('reset-confirm-box');
+    const btnClearCancel = document.getElementById('btn-clear-save-cancel');
+    const btnClearConfirm = document.getElementById('btn-clear-save-confirm');
+    if (btnClearArm && resetBox) {
+      btnClearArm.addEventListener('click', () => {
+        RetroSFX.debuff();
+        resetBox.classList.remove('hidden');
+        resetBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+    if (btnClearCancel && resetBox) {
+      btnClearCancel.addEventListener('click', () => {
+        RetroSFX.click();
+        resetBox.classList.add('hidden');
+      });
+    }
+    if (btnClearConfirm) {
+      btnClearConfirm.addEventListener('click', () => {
+        hardResetAllSaves();
+      });
+    }
+  }
+
+  function renderManual() {
+    destroyCodexSprite();
+    const pg = MANUAL_PAGES[manualPage] || MANUAL_PAGES[0];
+    DOM.hubBody.innerHTML = `
+      <div class="manual-page">
+        <h3>${pg.title}</h3>
+        ${pg.html}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <button type="button" class="seg-btn" id="btn-man-prev" ${manualPage === 0 ? 'disabled' : ''}>◂ 上一頁</button>
+        <span style="font-size:11px;font-family:var(--font-mono);color:var(--accent-gold);">第 ${manualPage + 1} / ${MANUAL_PAGES.length} 頁</span>
+        <button type="button" class="seg-btn" id="btn-man-next" ${manualPage === MANUAL_PAGES.length - 1 ? 'disabled' : ''}>下一頁 ▸</button>
+      </div>
+    `;
+    const prev = document.getElementById('btn-man-prev');
+    const next = document.getElementById('btn-man-next');
+    if (prev) prev.addEventListener('click', () => { RetroSFX.click(); manualPage = Math.max(0, manualPage - 1); renderManual(); });
+    if (next) next.addEventListener('click', () => { RetroSFX.click(); manualPage = Math.min(MANUAL_PAGES.length - 1, manualPage + 1); renderManual(); });
+  }
+
+  let selectedAtlasChId = null;
+
+  function renderWorldAtlasCanvas(canvas, selectedChId) {
+    if (!canvas) return;
+    const actx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    actx.clearRect(0, 0, W, H);
+
+    // 1. 東海／南海深藍波紋底色（仿古輿圖海域）
+    const seaGrad = actx.createLinearGradient(0, 0, W, H);
+    seaGrad.addColorStop(0, '#193b52');
+    seaGrad.addColorStop(1, '#265c78');
+    actx.fillStyle = seaGrad;
+    actx.fillRect(0, 0, W, H);
+
+    // 海面像素波紋
+    actx.strokeStyle = 'rgba(175, 228, 255, 0.14)';
+    actx.lineWidth = 1;
+    for (let wy = 24; wy < H - 12; wy += 24) {
+      for (let wx = 30; wx < W - 20; wx += 54) {
+        actx.beginPath();
+        actx.moveTo(wx, wy);
+        actx.quadraticCurveTo(wx + 8, wy - 3, wx + 16, wy);
+        actx.stroke();
+      }
+    }
+
+    // 2. 戰國中原羊皮紙大陸板塊（融合經典彩繪羊皮圖與 FC 吞食像素大陸感）
+    actx.save();
+    actx.beginPath();
+    actx.moveTo(14, 18);
+    actx.lineTo(W * 0.88, 16);
+    actx.lineTo(W * 0.94, H * 0.24);
+    actx.lineTo(W * 0.89, H * 0.42);
+    actx.lineTo(W * 0.95, H * 0.56);
+    actx.lineTo(W * 0.85, H * 0.74);
+    actx.lineTo(W * 0.78, H * 0.90);
+    actx.lineTo(W * 0.52, H * 0.92);
+    actx.lineTo(W * 0.30, H * 0.88);
+    actx.lineTo(14, H * 0.86);
+    actx.closePath();
+
+    // 海岸淺灘暈邊
+    actx.strokeStyle = 'rgba(232, 198, 134, 0.48)';
+    actx.lineWidth = 8;
+    actx.stroke();
+
+    const landGrad = actx.createLinearGradient(0, 0, W, H);
+    landGrad.addColorStop(0, '#d8b474');
+    landGrad.addColorStop(0.5, '#e7c98f');
+    landGrad.addColorStop(1, '#cca362');
+    actx.fillStyle = landGrad;
+    actx.fill();
+    actx.strokeStyle = '#5c3c1b';
+    actx.lineWidth = 2;
+    actx.stroke();
+
+    // 限制內部繪圖於大陸輪廓內
+    actx.clip();
+
+    // 區域地貌色塊（北境草場、西秦高地、中原綠谷）
+    const blobs = [
+      [W * 0.72, H * 0.32, 84, 48, 'rgba(138, 168, 86, 0.28)'],
+      [W * 0.58, H * 0.64, 96, 52, 'rgba(110, 156, 76, 0.26)'],
+      [W * 0.22, H * 0.56, 76, 54, 'rgba(156, 118, 68, 0.24)'],
+      [W * 0.44, H * 0.26, 70, 42, 'rgba(124, 146, 78, 0.24)']
+    ];
+    blobs.forEach(([bx, by, rx, ry, col]) => {
+      actx.fillStyle = col;
+      actx.beginPath(); actx.ellipse(bx, by, rx, ry, -0.15, 0, Math.PI * 2); actx.fill();
+    });
+
+    // 3. 黃河／渭水／漳水河川脈絡
+    const atlasRivers = [
+      { w: 6, pts: [[24, H * 0.56], [W * 0.22, H * 0.53], [W * 0.37, H * 0.48], [W * 0.47, H * 0.38], [W * 0.65, H * 0.36], [W * 0.88, H * 0.28]] },
+      { w: 4.5, pts: [[W * 0.36, H * 0.49], [W * 0.50, H * 0.62], [W * 0.68, H * 0.66], [W * 0.88, H * 0.60]] },
+      { w: 3.5, pts: [[W * 0.46, 20], [W * 0.52, H * 0.22], [W * 0.64, H * 0.35]] }
+    ];
+    atlasRivers.forEach((rv) => {
+      actx.lineCap = 'round';
+      actx.lineJoin = 'round';
+      actx.strokeStyle = '#387699';
+      actx.lineWidth = rv.w + 2;
+      actx.beginPath();
+      rv.pts.forEach(([px, py], i) => (i === 0 ? actx.moveTo(px, py) : actx.lineTo(px, py)));
+      actx.stroke();
+      actx.strokeStyle = '#6ec2e8';
+      actx.lineWidth = rv.w * 0.55;
+      actx.stroke();
+    });
+
+    // 4. 經典像素層疊山巒（秦嶺、太行、函谷山脈）
+    const atlasPeaks = [
+      [W * 0.14, H * 0.32], [W * 0.20, H * 0.26], [W * 0.29, H * 0.22],
+      [W * 0.31, H * 0.46], [W * 0.39, H * 0.41], [W * 0.49, H * 0.19],
+      [W * 0.55, H * 0.16], [W * 0.45, H * 0.56], [W * 0.28, H * 0.77],
+      [W * 0.42, H * 0.78], [W * 0.68, H * 0.77], [W * 0.78, H * 0.56]
+    ];
+    atlasPeaks.forEach(([mx, my]) => {
+      actx.fillStyle = '#73502c';
+      actx.beginPath();
+      actx.moveTo(mx, my - 10); actx.lineTo(mx + 12, my + 5); actx.lineTo(mx - 12, my + 5);
+      actx.closePath(); actx.fill();
+      actx.fillStyle = '#b5884a';
+      actx.beginPath();
+      actx.moveTo(mx, my - 10); actx.lineTo(mx + 2, my + 5); actx.lineTo(mx - 12, my + 5);
+      actx.closePath(); actx.fill();
+      actx.fillStyle = '#f8e6bd';
+      actx.beginPath();
+      actx.moveTo(mx, my - 10); actx.lineTo(mx + 4, my - 4); actx.lineTo(mx - 4, my - 4);
+      actx.closePath(); actx.fill();
+      actx.strokeStyle = '#33200f';
+      actx.lineWidth = 1;
+      actx.beginPath();
+      actx.moveTo(mx, my - 10); actx.lineTo(mx + 12, my + 5); actx.lineTo(mx - 12, my + 5);
+      actx.closePath(); actx.stroke();
+    });
+    actx.restore();
+
+    // 5. 古典羊皮畫框與北向羅盤標誌
+    actx.strokeStyle = '#6b4922';
+    actx.lineWidth = 3;
+    actx.strokeRect(2, 2, W - 4, H - 4);
+    actx.fillStyle = 'rgba(20, 14, 10, 0.75)';
+    actx.fillRect(8, 8, 22, 22);
+    actx.strokeStyle = '#ffd87a';
+    actx.lineWidth = 1;
+    actx.strokeRect(8, 8, 22, 22);
+    actx.fillStyle = '#ffd87a';
+    actx.font = 'bold 10px monospace';
+    actx.textAlign = 'center';
+    actx.fillText('N', 19, 18);
+    actx.fillText('▲', 19, 27);
+
+    // 6. 飛信隊八章遠征虛線軌跡
+    actx.save();
+    actx.strokeStyle = 'rgba(138, 36, 24, 0.65)';
+    actx.lineWidth = 2;
+    actx.setLineDash([5, 4]);
+    actx.beginPath();
+    CAMPAIGN_CHAPTERS.forEach((ch, idx) => {
+      const ap = ch.atlasPos || { x: 0.15 + idx * 0.1, y: 0.5 };
+      const px = ap.x * W;
+      const py = ap.y * H;
+      if (idx === 0) actx.moveTo(px, py);
+      else actx.lineTo(px, py);
+    });
+    actx.stroke();
+    actx.setLineDash([]);
+    actx.restore();
+
+    // 7. 八章據點圖釘＋區域標籤（依守將色框上色）
+    CAMPAIGN_CHAPTERS.forEach((ch) => {
+      const ap = ch.atlasPos || { x: 0.5, y: 0.5, lvTag: `Lv.${ch.order}` };
+      const px = ap.x * W;
+      const py = ap.y * H;
+      const prog = CampaignEngine.getProgress(ch.id);
+      const isActive = ch.id === campaignState.activeChapterId;
+      const isSelected = ch.id === selectedChId;
+      const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
+
+      // 選中或當前章節發光外圈
+      if (isSelected || isActive) {
+        actx.strokeStyle = isSelected ? '#ffffff' : '#ffd84d';
+        actx.lineWidth = isSelected ? 2.5 : 1.8;
+        actx.beginPath();
+        actx.arc(px, py, isSelected ? 13 : 11, 0, Math.PI * 2);
+        actx.stroke();
+      }
+
+      const chUnlocked = CampaignEngine.isChapterUnlocked(ch.id);
+      const chClears = normalizeClearsByDiff(prog.clearsByDiff, prog.cleared);
+      const pinTier = chClears.hard ? 'hard' : (chClears.normal ? 'normal' : (chClears.kid || prog.cleared ? 'kid' : 'none'));
+      // 據點底座
+      actx.fillStyle = !chUnlocked
+        ? '#2a2d38'
+        : pinTier === 'hard'
+          ? '#7c2b12'
+          : pinTier === 'normal'
+            ? '#1f4e73'
+            : pinTier === 'kid'
+              ? '#1f5a38'
+              : '#1b1d2e';
+      actx.beginPath();
+      actx.arc(px, py, 8.5, 0, Math.PI * 2);
+      actx.fill();
+      actx.strokeStyle = !chUnlocked
+        ? '#646c80'
+        : pinTier === 'hard'
+          ? '#ffd84d'
+          : pinTier === 'normal'
+            ? '#78d4ff'
+            : pinTier === 'kid'
+              ? '#7be3a0'
+              : bossSig.frameColor;
+      actx.lineWidth = 2;
+      actx.stroke();
+
+      // 據點核心符號
+      actx.fillStyle = !chUnlocked ? '#9aa2b6' : (pinTier === 'hard' ? '#ffe885' : '#ffffff');
+      actx.font = 'bold 9px "Noto Sans TC", monospace';
+      actx.textAlign = 'center';
+      const pinGlyph = !chUnlocked ? '×' : (pinTier === 'hard' ? '♛' : pinTier === 'normal' ? '★' : pinTier === 'kid' ? '✓' : String(ch.order));
+      actx.fillText(pinGlyph, px, py + 3.2);
+
+      // 精簡羊皮標牌（不遮擋相鄰據點）
+      const locChPin = getLocChapter(ch.id);
+      const shortLbl = (locChPin.shortTitle || ch.shortTitle).replace(/^Ch\.\d+\s*/, '');
+      const tagText = `${!chUnlocked ? '🔒' : ''}${ch.order}.${shortLbl}`;
+      actx.font = 'bold 10px "Noto Sans TC", monospace';
+      const tw = actx.measureText(tagText).width + 8;
+      const tx = clamp(px - tw * 0.5, 6, W - tw - 6);
+      const ty = py > H * 0.72 ? py - 24 : py + 11;
+      actx.fillStyle = isSelected ? 'rgba(18, 28, 52, 0.96)' : (!chUnlocked ? 'rgba(215, 212, 206, 0.75)' : 'rgba(255, 248, 232, 0.92)');
+      actx.fillRect(tx, ty, tw, 14);
+      actx.strokeStyle = isSelected ? '#ffd84d' : (!chUnlocked ? '#666c7a' : (prog.cleared ? '#2a7a48' : '#5e401d'));
+      actx.lineWidth = isSelected ? 1.6 : 1;
+      actx.strokeRect(tx, ty, tw, 14);
+      actx.fillStyle = isSelected ? '#ffd84d' : (!chUnlocked ? '#444954' : '#1b140d');
+      actx.textAlign = 'center';
+      actx.fillText(tagText, tx + tw * 0.5, ty + 10.5);
+    });
+  }
+
+  function renderCampaign() {
+    destroyCodexSprite();
+    syncCh1ChestsToMapState();
+    const curLang = MuseCopy.getLang();
+    const pT = getPText(curLang);
+    const activeCh = CampaignEngine.getActiveChapter();
+    selectedAtlasChId = activeCh.id;
+    const totalClearedCh = CAMPAIGN_CHAPTERS.filter((c) => CampaignEngine.getProgress(c.id).cleared).length;
+    const relicsSummary = getRelicBonuses();
+    const totalItemsFound = relicsSummary.foundCount;
+    const totalItemsAll = relicsSummary.totalCount;
+
+    const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
+    const badgeText = MuseCopy.getHeaderBadge();
+    const ch8Cleared = CampaignEngine.getProgress('ch8').cleared;
+    const effectiveOutcome = (v2Progress.lastBattleOutcome === 'unify_realm' && !ch8Cleared)
+      ? (v2Progress.totalWins > 1 ? 'win_streak' : 'first_win')
+      : v2Progress.lastBattleOutcome;
+    const outcomeLine = effectiveOutcome
+      ? MuseCopy.getBattleResult(effectiveOutcome)
+      : '';
+    const bossCornerLocMap = {
+      en: { ch1: 'Bakukoshin', ch2: 'Zhao Zhuang', ch3: 'Rinko', ch4: 'Kanmei', ch5: 'Gyouun', ch6: 'Bananji', ch7: 'Houken', ch8: 'Riboku' },
+      ja: { ch1: '縛虎申', ch2: '趙荘', ch3: '輪虎', ch4: '汗明', ch5: '尭雲', ch6: '馬南慈', ch7: '龐煖', ch8: '李牧' },
+      ko: { ch1: '박호신', ch2: '조장', ch3: '윤호', ch4: '한명', ch5: '요운', ch6: '마남자', ch7: '방난', ch8: '이목' }
+    };
+    const getLocBossTag = (chId, bossSig) => {
+      if (curLang === 'zh') return bossSig.cornerTag;
+      return (bossCornerLocMap[curLang] && bossCornerLocMap[curLang][chId]) || bossSig.cornerTag;
+    };
+
+    DOM.hubBody.innerHTML = `
+      <div class="world-atlas-box">
+        <div class="world-atlas-head">
+          <span>${pT.atlasHead || '🗺 天下輿圖・戰國八章總覽（點據點預覽／出陣）'}</span>
+          <span class="world-atlas-stats">${(pT.atlasStatsFmt || '制霸 {c}/{t}｜暗寶 {f}/{a}')
+            .replace('{c}', String(totalClearedCh))
+            .replace('{t}', String(CAMPAIGN_CHAPTERS.length))
+            .replace('{f}', String(totalItemsFound))
+            .replace('{a}', String(totalItemsAll))}</span>
+        </div>
+        <div class="world-atlas-canvas-wrap">
+          <canvas id="world-atlas-canvas" width="480" height="300" aria-label="${pT.atlasHead || 'World Atlas'}"></canvas>
+        </div>
+        <div class="world-atlas-callout" id="world-atlas-callout"></div>
+      </div>
+      <div class="campaign-hint-card" id="campaign-hint-card"></div>
+      <div class="campaign-list" id="campaign-list">
+        ${CAMPAIGN_CHAPTERS.map((ch) => {
+          const locCh = getLocChapter(ch.id, curLang);
+          const prog = CampaignEngine.getProgress(ch.id);
+          const isActive = ch.id === campaignState.activeChapterId;
+          const isPlayable = ch.status === 'playable';
+          const totalNodes = (ch.nodes || []).length;
+          const clearedCount = prog.clearedNodes.length;
+          const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
+          const bossCornerTxt = getLocBossTag(ch.id, bossSig);
+          const meta = CampaignEngine.getChapterMetaBadge(ch.id);
+          const curLv = getCurrentRank().lv;
+          const lvWarn = meta.unlocked && !prog.cleared && curLv < meta.recLevel;
+          const btnLabel = !meta.unlocked
+            ? (pT.statusLocked || '🔒 未解鎖')
+            : isActive
+              ? (pT.atlasEnterMap || '▸ 進地圖')
+              : (pT.atlasSwitchCh || '▸ 切換章節');
+          const diffBadgesHtml = CampaignEngine.formatDiffBadgesHtml(meta.clearsByDiff, curLang);
+          return `
+            <div class="campaign-card ${isActive ? 'is-active' : ''} ${meta.unlocked ? '' : 'is-locked-ch'} ${isPlayable ? '' : 'is-roadmap'}" style="border-left:3px solid ${meta.unlocked ? bossSig.frameColor : '#5e6678'};">
+              <div class="campaign-card-head">
+                <span class="campaign-card-title">${MuseCopy.truncate(locCh.title, curLang === 'en' ? 30 : 16, 'truncate_ellipsis')}</span>
+                <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
+                  <span class="ch-lv-pill ${lvWarn ? 'is-warn' : ''}">${meta.levelTag}</span>
+                  <span class="boss-corner-pill" style="--boss-frame:${bossSig.frameColor};">${bossSig.classIcon}${bossCornerTxt}</span>
+                  <span class="hud-tag ${meta.statusCls || ''}">${meta.statusTag}</span>
+                  ${isPlayable
+                    ? `<button type="button" class="seg-btn ${isActive ? 'is-active' : ''}" data-switch-ch="${ch.id}" ${meta.unlocked ? '' : 'disabled'}>${btnLabel}</button>`
+                    : ''}
+                </div>
+              </div>
+              <div class="campaign-card-meta">${meta.unlocked
+                ? `${pT.bossLabel || 'BOSS：'}${MuseCopy.truncate(locCh.bossSummary, curLang === 'en' ? 46 : 32, 'truncate_ellipsis')}｜${pT.relics || '暗寶'} ${prog.foundItems.length}/${(ch.hiddenItems || []).length}｜${pT.nodesTag || '節點'} ${clearedCount}/${totalNodes}`
+                : `🔒 ${meta.lockReason || (pT.statusLocked || '未解鎖')}`}</div>
+              ${diffBadgesHtml}
+              ${isPlayable && meta.unlocked && ch.id !== 'ch1' && (ch.nodes || []).length > 0 ? `
+                <div class="campaign-node-pills">
+                  ${ch.nodes.map((nd) => {
+                    const ndCleared = prog.clearedNodes.includes(nd.id);
+                    const ndUnlocked = CampaignEngine.isNodeUnlocked(ch.id, nd.id);
+                    const cls = ndCleared ? 'is-done' : ndUnlocked ? 'is-next' : '';
+                    const prefix = ndCleared ? '✓' : ndUnlocked ? (nd.type === 'puzzle' ? '⚡' : '⚔') : '🔒';
+                    const ndLabel = locCh.nodeLabel(nd.id, nd.label);
+                    return `<span class="campaign-node-pill ${cls}">${prefix} ${ndLabel}</span>`;
+                  }).join('')}
+                </div>` : ''}
+            </div>`;
+        }).join('')}
+      </div>
+    `;
+
+    const atlasCanvas = document.getElementById('world-atlas-canvas');
+    const calloutEl = document.getElementById('world-atlas-callout');
+    const hintCardEl = document.getElementById('campaign-hint-card');
+
+    function syncAtlasCallout() {
+      const ch = CampaignEngine.getChapter(selectedAtlasChId);
+      const locCh = getLocChapter(ch.id, curLang);
+      const prog = CampaignEngine.getProgress(ch.id);
+      const bossSig = CampaignEngine.getChapterFlagshipVisual(ch.id);
+      const bossCornerTxt = getLocBossTag(ch.id, bossSig);
+      const meta = CampaignEngine.getChapterMetaBadge(ch.id);
+      const isCur = ch.id === campaignState.activeChapterId;
+      const curLv = getCurrentRank().lv;
+      if (calloutEl) {
+        calloutEl.style.setProperty('--atlas-accent', meta.unlocked ? bossSig.frameColor : '#6a7284');
+        const bossLine = curLang === 'zh'
+          ? `${bossSig.classIcon} ${bossSig.unitClass}【${bossSig.cornerTag}】`
+          : `${bossSig.classIcon} ${bossCornerTxt} (${locCh.faction || ''})`;
+        const diffBadges = CampaignEngine.formatDiffBadgesHtml(meta.clearsByDiff, curLang);
+        const launchTxt = !meta.unlocked
+          ? (pT.statusLocked || '🔒 未解鎖')
+          : isCur
+            ? (pT.atlasEnterMap || '▸ 進地圖')
+            : (pT.atlasLaunch || '▸ 出陣');
+        calloutEl.innerHTML = `
+          <div class="world-atlas-callout-info">
+            <div class="world-atlas-callout-title">📍 ${locCh.shortTitle}・${locCh.region} (${meta.levelTag}・${meta.shortStatus})</div>
+            <div class="world-atlas-callout-sub">${meta.unlocked
+              ? `${bossLine}｜${(pT.curLvFmt || '目前 Lv.{lv}').replace('{lv}', `${curLv}/${getMaxLevel()}`)}｜${pT.nodesTag || '節點'} ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜${pT.relics || '暗寶'} ${prog.foundItems.length}/${(ch.hiddenItems || []).length}`
+              : `🔒 ${meta.lockReason || (pT.statusLocked || '未解鎖')}`}</div>
+            ${diffBadges}
+          </div>
+          <button type="button" class="seg-btn ${meta.unlocked ? 'is-active' : ''}" id="btn-atlas-launch" data-atlas-ch="${ch.id}" ${meta.unlocked ? '' : 'disabled'}>${launchTxt}</button>
+        `;
+        const launchBtn = document.getElementById('btn-atlas-launch');
+        if (launchBtn) {
+          launchBtn.addEventListener('click', () => {
+            if (!meta.unlocked) {
+              RetroSFX.debuff();
+              return;
+            }
+            DOM.hubDialog.close();
+            CampaignEngine.switchChapter(ch.id, { enterMap: true });
+          });
+        }
+      }
+      if (hintCardEl) {
+        const puzzleNode = (ch.nodes || []).find((n) => n.type === 'puzzle');
+        const puzzleLabel = puzzleNode ? locCh.nodeLabel(puzzleNode.id, puzzleNode.label) : '';
+        const puzzleSolved = Boolean(puzzleNode && (prog.solvedPuzzles.includes(puzzleNode.id) || prog.clearedNodes.includes(puzzleNode.id)));
+        const rawHint = puzzleNode
+          ? (puzzleSolved
+              ? (pT.puzzleSolvedFmt || '✓ 已破解【{node}】：{hint}')
+                  .replace('{node}', puzzleLabel)
+                  .replace('{hint}', locCh.shortHint)
+              : (locCh.clueHint || (pT.puzzleClueFallbackFmt || '機關【{node}】藏於【{map}】，實地抵達即可互動推敲（防爆雷：答案預設隱藏）。')
+                  .replace('{node}', puzzleLabel)
+                  .replace('{map}', locCh.mapTitle)))
+          : (curLang === 'zh' && isKid ? ch.puzzleHint.kidHint : locCh.shortHint);
+        const hintLine = MuseCopy.truncate(rawHint, curLang === 'en' ? 96 : 62, 'truncate_ellipsis');
+        const puzzleTag = puzzleNode ? (puzzleSolved ? (pT.puzzleSolvedTag || '✓ 機關已破') : (pT.puzzleLockedTag || '🔒 實地解謎')) : badgeText;
+        const hiddenSummary = (ch.hiddenItems || []).map((it) => {
+          const found = prog.foundItems.includes(it.id);
+          const locR = getLocRelic(it, curLang);
+          return `${found ? '✓' : '◇'}${locR.name}`;
+        }).join('・');
+        const relicHead = (pT.chapterRelicsFmt || '本章暗寶 {f}/{t}：')
+          .replace('{f}', String(prog.foundItems.length))
+          .replace('{t}', String((ch.hiddenItems || []).length));
+        hintCardEl.innerHTML = `
+          <div class="campaign-hint-head">
+            <span>📜 ${locCh.puzzleTitle} (${locCh.shortTitle})</span>
+            <span class="hud-tag">${puzzleTag}</span>
+          </div>
+          <div class="campaign-hint-line">${hintLine}</div>
+          <div class="campaign-hint-line" style="color:var(--text-dim);">${relicHead}${MuseCopy.truncate(hiddenSummary, curLang === 'en' ? 84 : 52, 'truncate_ellipsis')}</div>
+          ${outcomeLine ? `<div class="campaign-hint-line" style="color:var(--accent-gold);">★ ${outcomeLine}</div>` : ''}
+        `;
+      }
+      renderWorldAtlasCanvas(atlasCanvas, selectedAtlasChId);
+    }
+
+    syncAtlasCallout();
+
+    if (atlasCanvas) {
+      let lastTapCh = null;
+      let lastTapMs = 0;
+      atlasCanvas.addEventListener('click', (e) => {
+        const rect = atlasCanvas.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+        const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+        let bestCh = null;
+        let bestDist = 0.14;
+        CAMPAIGN_CHAPTERS.forEach((ch) => {
+          const ap = ch.atlasPos || { x: 0.5, y: 0.5 };
+          const d = Math.hypot(nx - ap.x, ny - ap.y);
+          if (d < bestDist) { bestDist = d; bestCh = ch; }
+        });
+        if (!bestCh) return;
+        RetroSFX.click();
+        const now = Date.now();
+        if (lastTapCh === bestCh.id && now - lastTapMs < 450) {
+          if (!CampaignEngine.isChapterUnlocked(bestCh.id)) {
+            RetroSFX.debuff();
+            selectedAtlasChId = bestCh.id;
+            syncAtlasCallout();
+            return;
+          }
+          DOM.hubDialog.close();
+          CampaignEngine.switchChapter(bestCh.id, { enterMap: true });
+          return;
+        }
+        lastTapCh = bestCh.id;
+        lastTapMs = now;
+        selectedAtlasChId = bestCh.id;
+        syncAtlasCallout();
+      });
+    }
+
+    const listEl = document.getElementById('campaign-list');
+    if (listEl) {
+      listEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-switch-ch]');
+        if (!btn || btn.disabled) return;
+        const chId = btn.dataset.switchCh;
+        if (!CampaignEngine.isChapterUnlocked(chId)) {
+          RetroSFX.debuff();
+          return;
+        }
+        DOM.hubDialog.close();
+        CampaignEngine.switchChapter(chId, { enterMap: true });
+      });
+    }
+  }
+
+  function renderTab() {
+    if (typeof CampDrillMinigame !== 'undefined' && activeTab !== 'drill') {
+      CampDrillMinigame.stop();
+    }
+    if (DOM.hubTabs) {
+      DOM.hubTabs.querySelectorAll('.v2-tab-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.tab === activeTab);
+      });
+    }
+    if (activeTab === 'campaign') renderCampaign();
+    else if (activeTab === 'squad') renderSquad();
+    else if (activeTab === 'drill') {
+      destroyCodexSprite();
+      if (typeof CampDrillMinigame !== 'undefined') CampDrillMinigame.render(DOM.hubBody);
+    }
+    else if (activeTab === 'codex') renderCodex();
+    else if (activeTab === 'stickers') renderStickers();
+    else if (activeTab === 'settings') renderSettings();
+    else renderManual();
+  }
+
+  function open(tab = 'campaign') {
+    activeTab = tab;
+    renderTab();
+    if (DOM.hubDialog && !DOM.hubDialog.open) {
+      DOM.hubDialog.returnValue = '';
+      DOM.hubDialog.showModal();
+    }
+  }
+
+  if (DOM.hubTabs) {
+    DOM.hubTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.v2-tab-btn');
+      if (!btn) return;
+      RetroSFX.click();
+      activeTab = btn.dataset.tab;
+      renderTab();
+    });
+  }
+  if (DOM.hubDialog) {
+    DOM.hubDialog.addEventListener('close', () => {
+      DOM.hubDialog.returnValue = '';
+      destroyCodexSprite();
+      if (typeof CampDrillMinigame !== 'undefined') CampDrillMinigame.stop();
+    });
+  }
+
+  return { open, refresh: renderTab, getActiveTab: () => activeTab };
+})();
+window[GAME_CONFIG.namespace].CampHub = CampHub;
+
+/* =======================================================================
+   十之四B、軍營 15 秒演武小遊戲（提案 N1：百步穿楊／疾風戰鼓）
+   ======================================================================= */
+const CampDrillMinigame = (() => {
+  let containerEl = null;
+  let mode = 'archery'; // 'archery' | 'drum'
+  let running = false;
+  let rafId = null;
+  let lastFrameMs = 0;
+  let timeLeft = 15.0;
+  let score = 0;
+  let combo = 0;
+  let arrowsLeft = 5;
+  let cursorPos = 18;
+  let cursorDir = 1;
+  let drumNotes = [];
+  let drumSpawnAcc = 0;
+  let drumBeatIdx = 0;
+  let feedbackMsg = '';
+  let sessionXpGrants = 0;
+  let keyHandlerBound = false;
+
+  const DRUM_PATTERN = [0, 1, 2, 1, 0, 2, 1, 0, 2, 2, 1, 0, 1, 2, 0, 1, 2, 1, 0, 2, 1, 2, 0, 1];
+  const LANE_COLORS = ['#4de3ff', '#ffd84d', '#ff6b4a'];
+
+  function ensureDrillMeta() {
+    if (!v2Progress.drill || typeof v2Progress.drill !== 'object') {
+      v2Progress.drill = normalizeDrill(null);
+    }
+    return v2Progress.drill;
+  }
+
+  function onKeyDown(e) {
+    if (!running || !DOM.hubDialog || !DOM.hubDialog.open) return;
+    if (mode === 'archery') {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        shoot();
+      }
+    } else {
+      if (e.code === 'KeyA' || e.code === 'Digit1' || e.code === 'ArrowLeft') { e.preventDefault(); hitLane(0); }
+      else if (e.code === 'KeyS' || e.code === 'Digit2' || e.code === 'ArrowDown' || e.code === 'Space') { e.preventDefault(); hitLane(1); }
+      else if (e.code === 'KeyD' || e.code === 'Digit3' || e.code === 'ArrowRight') { e.preventDefault(); hitLane(2); }
+    }
+  }
+
+  function bindKeys() {
+    if (keyHandlerBound) return;
+    window.addEventListener('keydown', onKeyDown);
+    keyHandlerBound = true;
+  }
+
+  function unbindKeys() {
+    if (!keyHandlerBound) return;
+    window.removeEventListener('keydown', onKeyDown);
+    keyHandlerBound = false;
+  }
+
+  function stop() {
+    running = false;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    unbindKeys();
+  }
+
+  const DRUM_HIT_RATIO = 0.78;
+
+  function updateHudDom() {
+    if (!containerEl) return;
+    const v23T = getV23Text();
+    const scoreEl = containerEl.querySelector('#drill-score-val');
+    const timeEl = containerEl.querySelector('#drill-time-val');
+    const bestEl = containerEl.querySelector('#drill-best-val');
+    const fbEl = containerEl.querySelector('#drill-feedback-line');
+    const curEl = containerEl.querySelector('#drill-cursor-el');
+    const drillMeta = ensureDrillMeta();
+    if (scoreEl) scoreEl.textContent = `${score}`;
+    if (timeEl) {
+      const arrowUnit = v23T.drillArrowUnit || '箭';
+      timeEl.textContent = mode === 'archery'
+        ? `${Math.max(0, timeLeft).toFixed(1)}s·${arrowsLeft}${arrowUnit}`
+        : `${Math.max(0, timeLeft).toFixed(1)}s`;
+    }
+    if (bestEl) {
+      bestEl.textContent = `${mode === 'archery' ? drillMeta.bestArchery : drillMeta.bestDrum}`;
+    }
+    if (fbEl) fbEl.textContent = feedbackMsg;
+    if (curEl) curEl.style.left = `${clamp(cursorPos, 2, 98).toFixed(2)}%`;
+  }
+
+  function drawDrumCanvas() {
+    if (!containerEl || mode !== 'drum') return;
+    const cv = containerEl.querySelector('#drill-drum-canvas');
+    if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    const cw = Math.max(240, Math.round(rect.width || cv.clientWidth || 320));
+    const ch = Math.max(70, Math.round(rect.height || cv.clientHeight || 112));
+    if (cv.width !== cw || cv.height !== ch) {
+      cv.width = cw;
+      cv.height = ch;
+    }
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const W = cv.width;
+    const H = cv.height;
+    const laneW = W / 3;
+    const hitY = Math.round(H * DRUM_HIT_RATIO);
+    const ringR = Math.max(9, Math.round(Math.min(laneW * 0.14, H * 0.155)));
+    const noteR = Math.max(7, ringR - 2);
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#070c18';
+    ctx.fillRect(0, 0, W, H);
+
+    // 三道鼓軌與擊打線（依實機寬高同步像素，確保鼓點 100% 真圓不拉扁）
+    for (let i = 0; i < 3; i += 1) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(77,227,255,0.03)';
+      ctx.fillRect(i * laneW, 0, laneW, H);
+      if (i > 0) {
+        ctx.strokeStyle = 'rgba(240, 244, 255, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(i * laneW, 0);
+        ctx.lineTo(i * laneW, H);
+        ctx.stroke();
+      }
+      const cx = i * laneW + laneW / 2;
+      ctx.strokeStyle = LANE_COLORS[i];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, hitY, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255, 216, 77, 0.72)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, hitY);
+    ctx.lineTo(W, hitY);
+    ctx.stroke();
+
+    // 下落鼓點（標準化進度 progress 映射至實際高度）
+    drumNotes.forEach((n) => {
+      if (n.hit) return;
+      const cx = n.lane * laneW + laneW / 2;
+      const cy = n.progress * H;
+      ctx.fillStyle = LANE_COLORS[n.lane] || '#ffd84d';
+      ctx.beginPath();
+      ctx.arc(cx, cy, noteR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+  }
+
+  function finish() {
+    stop();
+    const v23T = getV23Text();
+    const drillMeta = ensureDrillMeta();
+    const passed = score >= 70;
+    let isNewBest = false;
+    if (mode === 'archery') {
+      if (score > drillMeta.bestArchery) {
+        drillMeta.bestArchery = score;
+        isNewBest = true;
+      }
+    } else if (score > drillMeta.bestDrum) {
+      drillMeta.bestDrum = score;
+      isNewBest = true;
+    }
+    if (passed) {
+      drillMeta.totalClears = (drillMeta.totalClears || 0) + 1;
+      state.drillWarmupBuff = {
+        active: true,
+        moraleBonus: 10,
+        bondBonus: 20,
+        spFull: false,
+        label: mode === 'archery' ? (v23T.drillArchery || '百步穿楊') : (v23T.drillDrum || '疾風戰鼓')
+      };
+      let xpNote = '';
+      if (sessionXpGrants < 3) {
+        sessionXpGrants += 1;
+        const xpRes = grantPartyXp(35);
+        xpNote = ` | +${xpRes.gained} EXP`;
+      }
+      RetroSFX.victory();
+      const nbTag = isNewBest ? (v23T.drillNewBest || ' · NEW!') : '';
+      feedbackMsg = `🏆 ${v23T.drillPass} (${score}${nbTag}${xpNote})`;
+    } else {
+      RetroSFX.debuff();
+      feedbackMsg = `✦ ${v23T.drillFail} (${score}/70)`;
+    }
+    saveV2Meta();
+    if (containerEl) render(containerEl);
+  }
+
+  function tick(now) {
+    if (!running) return;
+    if (document.hidden || !DOM.hubDialog || !DOM.hubDialog.open) {
+      stop();
+      return;
+    }
+    const dt = Math.min(0.06, Math.max(0.001, (now - lastFrameMs) / 1000));
+    lastFrameMs = now;
+    timeLeft -= dt;
+
+    if (mode === 'archery') {
+      const reduced = prefersReducedMotion();
+      const speed = (reduced ? 46 : 86) + Math.max(0, 5 - arrowsLeft) * (reduced ? 6 : 12);
+      cursorPos += cursorDir * speed * dt;
+      if (cursorPos >= 96) { cursorPos = 96; cursorDir = -1; }
+      if (cursorPos <= 4) { cursorPos = 4; cursorDir = 1; }
+    } else {
+      const reduced = prefersReducedMotion();
+      const spawnInterval = reduced ? 0.72 : 0.56;
+      const fallSpeedRatio = reduced ? 0.62 : 0.88; // 歸一化每秒下落高度比
+      drumSpawnAcc += dt;
+      if (drumSpawnAcc >= spawnInterval && timeLeft > 1.2) {
+        drumSpawnAcc -= spawnInterval;
+        const lane = DRUM_PATTERN[drumBeatIdx % DRUM_PATTERN.length];
+        drumBeatIdx += 1;
+        drumNotes.push({ id: drumBeatIdx, lane, progress: -0.06, hit: false });
+      }
+      for (let i = drumNotes.length - 1; i >= 0; i -= 1) {
+        const n = drumNotes[i];
+        n.progress += fallSpeedRatio * dt;
+        if (n.progress > 1.12) {
+          if (!n.hit) combo = 0;
+          drumNotes.splice(i, 1);
+        }
+      }
+      drawDrumCanvas();
+    }
+
+    updateHudDom();
+    if (timeLeft <= 0 || (mode === 'archery' && arrowsLeft <= 0)) {
+      finish();
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function start(nextMode = mode) {
+    stop();
+    const v23T = getV23Text();
+    mode = nextMode === 'drum' ? 'drum' : 'archery';
+    running = true;
+    timeLeft = 15.0;
+    score = 0;
+    combo = 0;
+    arrowsLeft = 5;
+    cursorPos = 15;
+    cursorDir = 1;
+    drumNotes = [];
+    drumSpawnAcc = 0.42;
+    drumBeatIdx = 0;
+    feedbackMsg = mode === 'archery'
+      ? (v23T.drillHintArchery || '🎯 瞄準中央紅心放箭！（空白鍵／點擊）')
+      : (v23T.drillHintDrum || '🥁 鼓點落至金線時擊鼓！（A/S/D 或 1/2/3）');
+    RetroSFX.formation();
+    if (containerEl) render(containerEl);
+    bindKeys();
+    lastFrameMs = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function shoot(overridePos = null) {
+    if (!running || mode !== 'archery' || arrowsLeft <= 0) return { hit: false, pts: 0 };
+    const v23T = getV23Text();
+    const pos = Number.isFinite(overridePos) ? clamp(overridePos, 0, 100) : cursorPos;
+    const dist = Math.abs(pos - 50);
+    arrowsLeft -= 1;
+    let pts = 0;
+    if (dist <= 3.6) {
+      combo += 1;
+      pts = 30 + (combo >= 2 ? 5 : 0);
+      RetroSFX.crit();
+      feedbackMsg = `🎯 ${v23T.drillBull || 'BULLSEYE!'} +${pts} (×${combo})`;
+    } else if (dist <= 9.6) {
+      combo += 1;
+      pts = 18;
+      RetroSFX.hit();
+      feedbackMsg = `✨ ${v23T.drillInner || 'INNER!'} +${pts}`;
+    } else if (dist <= 22.6) {
+      combo = 0;
+      pts = 8;
+      RetroSFX.click();
+      feedbackMsg = `🏹 ${v23T.drillOuter || 'OUTER'} +${pts}`;
+    } else {
+      combo = 0;
+      pts = 0;
+      RetroSFX.debuff();
+      feedbackMsg = `💨 ${v23T.drillMiss || 'MISS'} +0`;
+    }
+    score += pts;
+    updateHudDom();
+    if (arrowsLeft <= 0) {
+      finish();
+    }
+    return { hit: pts > 0, pts, score, arrowsLeft };
+  }
+
+  function hitLane(laneIdx) {
+    if (!running || mode !== 'drum') return { hit: false, pts: 0 };
+    const v23T = getV23Text();
+    let bestNote = null;
+    let bestDist = 999;
+    for (let i = 0; i < drumNotes.length; i += 1) {
+      const n = drumNotes[i];
+      if (n.hit || n.lane !== laneIdx) continue;
+      const d = Math.abs(n.progress - DRUM_HIT_RATIO);
+      if (d < bestDist) {
+        bestDist = d;
+        bestNote = n;
+      }
+    }
+    const padBtn = containerEl && containerEl.querySelector(`.drill-drum-pad[data-lane="${laneIdx}"]`);
+    if (padBtn) {
+      padBtn.classList.add('is-hit');
+      setTimeout(() => padBtn.classList.remove('is-hit'), 110);
+    }
+    let pts = 0;
+    if (bestNote && bestDist <= 0.135) {
+      bestNote.hit = true;
+      combo += 1;
+      pts = 25 + (combo >= 3 ? 3 : 0);
+      RetroSFX.crit();
+      feedbackMsg = `🔥 PERFECT! +${pts} (×${combo})`;
+    } else if (bestNote && bestDist <= 0.26) {
+      bestNote.hit = true;
+      combo += 1;
+      pts = 14;
+      RetroSFX.hit();
+      feedbackMsg = `🥁 GOOD! +${pts} (×${combo})`;
+    } else {
+      combo = 0;
+      RetroSFX.debuff();
+      feedbackMsg = `× ${v23T.drillMiss || 'MISS'}`;
+    }
+    score += pts;
+    drawDrumCanvas();
+    updateHudDom();
+    return { hit: pts > 0, pts, score, combo };
+  }
+
+  function render(targetEl) {
+    containerEl = targetEl;
+    if (!containerEl) return;
+    const v23T = getV23Text();
+    const drillMeta = ensureDrillMeta();
+    const travelersCount = Array.isArray(drillMeta.travelersMet) ? drillMeta.travelersMet.length : 0;
+    const warmupActive = Boolean(state.drillWarmupBuff && state.drillWarmupBuff.active);
+    const bestVal = mode === 'archery' ? drillMeta.bestArchery : drillMeta.bestDrum;
+    const pads = Array.isArray(v23T.drillPads) && v23T.drillPads.length === 3
+      ? v23T.drillPads
+      : ['🥁 左鼓 (A/1)', '🥁 中鼓 (S/2)', '🥁 右鼓 (D/3)'];
+    const arrowUnit = v23T.drillArrowUnit || '箭';
+    const statsText = (v23T.drillStatsFmt || '累計演武達標：{clears} 次 ｜ 🗺 Ch.2–8 旅將奇遇已結識：{trav}/7 位')
+      .replace('{clears}', String(drillMeta.totalClears || 0))
+      .replace('{trav}', String(travelersCount));
+
+    containerEl.innerHTML = `
+      <div class="drill-shell" id="camp-drill-shell">
+        <div class="drill-mode-row" id="drill-mode-row">
+          <button type="button" class="drill-mode-btn ${mode === 'archery' ? 'is-active' : ''}" data-drill-mode="archery">
+            <span>${v23T.drillArchery}</span>
+            <span class="drill-mode-sub">${v23T.drillArcherySub}</span>
+          </button>
+          <button type="button" class="drill-mode-btn ${mode === 'drum' ? 'is-active' : ''}" data-drill-mode="drum">
+            <span>${v23T.drillDrum}</span>
+            <span class="drill-mode-sub">${v23T.drillDrumSub}</span>
+          </button>
+        </div>
+        <div class="drill-hud-strip">
+          <div class="drill-stat-pill">${v23T.drillScore || '分數'} <strong id="drill-score-val">${score}</strong></div>
+          <div class="drill-stat-pill">${v23T.drillTime || '剩餘'} <strong id="drill-time-val">${mode === 'archery' ? `${Math.max(0, timeLeft).toFixed(1)}s·${arrowsLeft}${arrowUnit}` : `${Math.max(0, timeLeft).toFixed(1)}s`}</strong></div>
+          <div class="drill-stat-pill">${v23T.drillBest || '最高'} <strong id="drill-best-val">${bestVal}</strong></div>
+        </div>
+        <div class="drill-stage-box">
+          ${mode === 'archery' ? `
+            <div class="drill-track" aria-label="${v23T.drillArchery || '百步穿楊'}">
+              <div class="drill-zone-outer"></div>
+              <div class="drill-zone-inner"></div>
+              <div class="drill-zone-bull"></div>
+              <div class="drill-cursor" id="drill-cursor-el" style="left:${clamp(cursorPos, 2, 98).toFixed(2)}%;"></div>
+            </div>
+            <button type="button" class="v2-action-btn primary" id="btn-drill-shoot" ${running ? '' : 'disabled'}>${v23T.drillShootBtn || '🏹 放箭射擊！（Space / 點擊）'}</button>
+          ` : `
+            <canvas id="drill-drum-canvas" class="drill-drum-canvas" width="320" height="112" aria-label="${v23T.drillDrum || '疾風戰鼓'}"></canvas>
+            <div class="drill-drum-pads" id="drill-drum-pads">
+              <button type="button" class="drill-drum-pad" data-lane="0" ${running ? '' : 'disabled'}>${pads[0]}</button>
+              <button type="button" class="drill-drum-pad" data-lane="1" ${running ? '' : 'disabled'}>${pads[1]}</button>
+              <button type="button" class="drill-drum-pad" data-lane="2" ${running ? '' : 'disabled'}>${pads[2]}</button>
+            </div>
+          `}
+          <div class="drill-feedback" id="drill-feedback-line">${feedbackMsg || (v23T.drillGoalHint || '70 分達標：下戰享士氣 +10、開局軍氣 +20%！')}</div>
+          <button type="button" class="v2-action-btn ${running ? '' : 'primary'}" id="btn-drill-start">${running ? (v23T.drillRestart || '↻ 重新開始 15 秒演武') : v23T.drillStart}</button>
+        </div>
+        ${warmupActive ? `<div class="drill-buff-banner" id="drill-buff-banner">🔥 ${v23T.drillBuffActive}${MuseCopy.getLang() === 'zh' && state.drillWarmupBuff.label ? `（${state.drillWarmupBuff.label}）` : ''}</div>` : ''}
+        <div class="v2-subnote" style="text-align:center;">${statsText}</div>
+      </div>
+    `;
+
+    const modeRow = containerEl.querySelector('#drill-mode-row');
+    if (modeRow) {
+      modeRow.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-drill-mode]');
+        if (!btn) return;
+        RetroSFX.click();
+        stop();
+        mode = btn.dataset.drillMode === 'drum' ? 'drum' : 'archery';
+        score = 0;
+        timeLeft = 15.0;
+        arrowsLeft = 5;
+        feedbackMsg = '';
+        render(containerEl);
+      });
+    }
+    const startBtn = containerEl.querySelector('#btn-drill-start');
+    if (startBtn) {
+      startBtn.addEventListener('click', () => start(mode));
+    }
+    const shootBtn = containerEl.querySelector('#btn-drill-shoot');
+    if (shootBtn) {
+      shootBtn.addEventListener('click', () => shoot());
+    }
+    const drumPads = containerEl.querySelector('#drill-drum-pads');
+    if (drumPads) {
+      drumPads.addEventListener('click', (e) => {
+        const pad = e.target.closest('.drill-drum-pad');
+        if (!pad) return;
+        hitLane(Number(pad.dataset.lane));
+      });
+    }
+    if (mode === 'drum') {
+      drawDrumCanvas();
+      requestAnimationFrame(() => drawDrumCanvas());
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && running) stop();
+  });
+
+  window.addEventListener('resize', () => {
+    if (mode === 'drum' && DOM.hubDialog && DOM.hubDialog.open) drawDrumCanvas();
+  });
+
+  return {
+    render,
+    start,
+    stop,
+    shoot,
+    hitLane,
+    finish,
+    getStatus: () => {
+      const drillMeta = ensureDrillMeta();
+      return {
+        mode,
+        running,
+        rafActive: rafId !== null,
+        score,
+        timeLeft: Number(timeLeft.toFixed(2)),
+        arrowsLeft,
+        bestArchery: drillMeta.bestArchery,
+        bestDrum: drillMeta.bestDrum,
+        totalClears: drillMeta.totalClears,
+        travelersMet: [...(drillMeta.travelersMet || [])],
+        travelersStudied: [...(drillMeta.travelersStudied || [])],
+        warmupActive: Boolean(state.drillWarmupBuff && state.drillWarmupBuff.active)
+      };
+    }
+  };
+})();
+window[GAME_CONFIG.namespace].CampDrillMinigame = CampDrillMinigame;
+
+/* =======================================================================
+   十之五、雙人熱座一騎討選角器（親子／好友同機對決）
+   ======================================================================= */
+const PvpSetup = (() => {
+  let p1Id = 'shin';
+  let p2Id = 'bakukoshin';
+  let format = '1v1'; // '1v1' | '3v3'
+  let p1Team = ['shin', 'kyokai', 'en'];
+  let p2Team = ['bakukoshin', 'ch3_rinko', 'ch4_kanmei'];
+  let activeTab = 'hotseat'; // 'hotseat' | 'squad_code'
+
+  function getPool() {
+    syncRecruitedAlliesFromCampaign();
+    const recruits = (v2Progress.recruitedAllies || []).filter((id) => Boolean(allyRosterPresets[id]));
+    const list = ['shin', 'kyokai', 'en', 'bihei', 'suugen', ...recruits, 'bakukoshin', 'ch3_rinko', 'ch4_kanmei', 'ch7_houken', 'ch8_riboku'];
+    if (v2Progress.oukiUnlocked) list.splice(2, 0, 'ouki');
+    return [...new Set(list)];
+  }
+
+  function syncLocale() {
+    const v23T = getV23Text();
+    const is3v3 = format === '3v3';
+    if (DOM.pvpSetupTitle && v23T.pvpSetupTitle) DOM.pvpSetupTitle.textContent = v23T.pvpSetupTitle;
+    if (DOM.btnPvpClose && v23T.btnClose) DOM.btnPvpClose.textContent = v23T.btnClose;
+    if (DOM.pvpModeTabs) {
+      const hotBtn = DOM.pvpModeTabs.querySelector('[data-pvp-tab="hotseat"]');
+      const codeBtn = DOM.pvpModeTabs.querySelector('[data-pvp-tab="squad_code"]');
+      if (hotBtn && v23T.pvpTabHotseat) hotBtn.textContent = v23T.pvpTabHotseat;
+      if (codeBtn && v23T.pvpTabCode) codeBtn.textContent = v23T.pvpTabCode;
+    }
+    if (DOM.pvpFormatPills) {
+      DOM.pvpFormatPills.querySelectorAll('.pvp-format-btn').forEach((btn) => {
+        const fm = btn.dataset.pvpFormat;
+        btn.classList.toggle('is-active', fm === format);
+        btn.setAttribute('aria-pressed', String(fm === format));
+        if (fm === '1v1' && v23T.pvpFormat1v1) btn.textContent = v23T.pvpFormat1v1;
+        if (fm === '3v3' && v23T.pvpFormat3v3) btn.textContent = v23T.pvpFormat3v3;
+      });
+    }
+    if (DOM.pvpHotseatDesc) {
+      DOM.pvpHotseatDesc.textContent = is3v3
+        ? (v23T.pvpDesc3v3 || '各選 3 位武將依序出戰（先鋒→副將→大將）！勝者帶殘血＋喘息回復續戰下一將！')
+        : (v23T.pvpDesc1v1 || '同一支手機／平板輪流密選招式！1P 選完後自動遮罩交給 2P，三戰兩勝定天下！');
+    }
+    if (DOM.pvpP1Title) {
+      DOM.pvpP1Title.textContent = is3v3
+        ? (v23T.pvpP1Pick3v3 || '1P 挑選 3 將（出場序）')
+        : (v23T.pvpP1Pick1v1 || '1P 選擇武將');
+    }
+    if (DOM.pvpP2Title) {
+      DOM.pvpP2Title.textContent = is3v3
+        ? (v23T.pvpP2Pick3v3 || '2P 挑選 3 將（出場序）')
+        : (v23T.pvpP2Pick1v1 || '2P 選擇武將');
+    }
+    if (DOM.pvpP1Count) DOM.pvpP1Count.textContent = is3v3 ? `${p1Team.length}/3` : '1/1';
+    if (DOM.pvpP2Count) DOM.pvpP2Count.textContent = is3v3 ? `${p2Team.length}/3` : '1/1';
+    if (DOM.btnPvpLaunch) {
+      const ready = !is3v3 || (p1Team.length === 3 && p2Team.length === 3);
+      DOM.btnPvpLaunch.disabled = !ready;
+      const lbl = !ready
+        ? (v23T.pvpNeed3 || '請雙方各選滿 3 位武將')
+        : is3v3
+          ? (v23T.pvpLaunch3v3 || '🏆 開始 3v3 車輪對決！')
+          : (v23T.pvpLaunch1v1 || '⚔ 開始 1v1 雙人一騎討！');
+      setTextWithSword(DOM.btnPvpLaunch, lbl);
+    }
+  }
+
+  function renderLists() {
+    const pool = getPool();
+    const is3v3 = format === '3v3';
+    const toggleTeamPick = (team, id) => {
+      const idx = team.indexOf(id);
+      if (idx >= 0) {
+        team.splice(idx, 1);
+      } else if (team.length < 3) {
+        team.push(id);
+      } else {
+        team.shift();
+        team.push(id);
+      }
+    };
+    const renderSide = (container, singleSelected, teamArr, onPickSingle) => {
+      if (!container) return;
+      container.innerHTML = pool.map((id) => {
+        const p = allyRosterPresets[id] || enemyRosterPresets[id] || PVP_NAMED_GENERALS.find((g) => g.id === id);
+        const name = p ? p.name : id;
+        if (is3v3) {
+          const order = teamArr.indexOf(id);
+          const isActive = order >= 0;
+          return `<button type="button" class="codex-chip ${isActive ? 'is-active' : ''}" data-id="${id}">${isActive ? `${order + 1}.` : ''}${name}</button>`;
+        }
+        return `<button type="button" class="codex-chip ${id === singleSelected ? 'is-active' : ''}" data-id="${id}">${name}</button>`;
+      }).join('');
+      container.onclick = (e) => {
+        const btn = e.target.closest('.codex-chip');
+        if (!btn) return;
+        RetroSFX.click();
+        if (is3v3) toggleTeamPick(teamArr, btn.dataset.id);
+        else onPickSingle(btn.dataset.id);
+        renderLists();
+      };
+    };
+    renderSide(DOM.pvpP1List, p1Id, p1Team, (v) => { p1Id = v; });
+    renderSide(DOM.pvpP2List, p2Id, p2Team, (v) => { p2Id = v; });
+    syncLocale();
+  }
+
+  function setFormat(nextFmt = '1v1') {
+    format = nextFmt === '3v3' ? '3v3' : '1v1';
+    renderLists();
+  }
+
+  function renderSquadCodeTab(prefillCode = '') {
+    if (typeof SquadChallengeArena === 'undefined') return;
+    const myCode = SquadChallengeArena.encodeMySquadCode();
+    const myMeta = SquadChallengeArena.decodeSquadCode(myCode);
+    if (DOM.squadMyCode) DOM.squadMyCode.textContent = myCode;
+    if (DOM.squadMySummary && myMeta) {
+      DOM.squadMySummary.textContent = SquadChallengeArena.formatSquadSummary(myMeta);
+    }
+    if (DOM.inputSquadCode && prefillCode) {
+      DOM.inputSquadCode.value = String(prefillCode).trim().toUpperCase();
+    }
+    if (DOM.squadCodeStatus) {
+      if (prefillCode) {
+        const parsed = SquadChallengeArena.decodeSquadCode(prefillCode);
+        DOM.squadCodeStatus.style.color = parsed ? 'var(--accent-green)' : '#ff9b9b';
+        DOM.squadCodeStatus.textContent = parsed
+          ? `✅ 已載入約戰碼【${parsed.code}】：${SquadChallengeArena.formatSquadSummary(parsed)}`
+          : '⚠ 約戰碼格式或校驗碼有誤，請確認 6 字英數碼。';
+      } else {
+        DOM.squadCodeStatus.style.color = 'var(--text-dim)';
+        DOM.squadCodeStatus.textContent = '貼上好友約戰碼或點「複製連結」邀戰，勝敗不影響主線存檔！';
+      }
+    }
+  }
+
+  function switchTab(tab = 'hotseat', prefillCode = '') {
+    activeTab = tab === 'squad_code' ? 'squad_code' : 'hotseat';
+    if (DOM.pvpModeTabs) {
+      DOM.pvpModeTabs.querySelectorAll('.pvp-mode-tab').forEach((btn) => {
+        const isSel = btn.dataset.pvpTab === activeTab;
+        btn.classList.toggle('is-active', isSel);
+        btn.setAttribute('aria-selected', String(isSel));
+      });
+    }
+    if (DOM.pvpPaneHotseat) DOM.pvpPaneHotseat.classList.toggle('hidden', activeTab !== 'hotseat');
+    if (DOM.pvpPaneSquadCode) DOM.pvpPaneSquadCode.classList.toggle('hidden', activeTab !== 'squad_code');
+    if (activeTab === 'squad_code') renderSquadCodeTab(prefillCode);
+  }
+
+  function open(tab = 'hotseat', prefillCode = '') {
+    renderLists();
+    switchTab(tab, prefillCode);
+    if (DOM.pvpSetupDialog && !DOM.pvpSetupDialog.open) {
+      DOM.pvpSetupDialog.returnValue = '';
+      DOM.pvpSetupDialog.showModal();
+    }
+  }
+
+  if (DOM.pvpModeTabs) {
+    DOM.pvpModeTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pvp-mode-tab');
+      if (!btn || !btn.dataset.pvpTab) return;
+      RetroSFX.click();
+      switchTab(btn.dataset.pvpTab);
+    });
+  }
+
+  if (DOM.pvpFormatPills) {
+    DOM.pvpFormatPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pvp-format-btn');
+      if (!btn || !btn.dataset.pvpFormat) return;
+      RetroSFX.click();
+      setFormat(btn.dataset.pvpFormat);
+    });
+  }
+
+  if (DOM.btnPvpLaunch) {
+    DOM.btnPvpLaunch.addEventListener('click', () => {
+      if (format === '3v3' && (p1Team.length < 3 || p2Team.length < 3)) return;
+      RetroSFX.click();
+      if (DOM.pvpSetupDialog && DOM.pvpSetupDialog.open) DOM.pvpSetupDialog.close('launch');
+      if (format === '3v3') openPvpDuelModal(p1Team.slice(0, 3), p2Team.slice(0, 3), '3v3');
+      else openPvpDuelModal(p1Id, p2Id, '1v1');
+    });
+  }
+
+  if (DOM.btnSquadCopyCode) {
+    DOM.btnSquadCopyCode.addEventListener('click', async () => {
+      RetroSFX.click();
+      if (typeof SquadChallengeArena === 'undefined') return;
+      const code = SquadChallengeArena.encodeMySquadCode();
+      const ok = await ShareCard.copyTextSafe(code);
+      if (DOM.squadCodeStatus) {
+        DOM.squadCodeStatus.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
+        DOM.squadCodeStatus.textContent = ok
+          ? `✅ 已複製你的 6 字約戰碼【${code}】，快傳給好友來挑戰！`
+          : `ℹ 你的約戰碼為【${code}】，請手動複製分享！`;
+      }
+    });
+  }
+
+  if (DOM.btnSquadCopyLink) {
+    DOM.btnSquadCopyLink.addEventListener('click', async () => {
+      RetroSFX.click();
+      if (typeof SquadChallengeArena === 'undefined') return;
+      const code = SquadChallengeArena.encodeMySquadCode();
+      const url = SquadChallengeArena.buildChallengeUrl(code);
+      const ok = await ShareCard.copyTextSafe(url);
+      if (DOM.squadCodeStatus) {
+        DOM.squadCodeStatus.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
+        DOM.squadCodeStatus.textContent = ok
+          ? `✅ 已複製約戰連結（?duel=${code}），好友點開即可直接切磋！`
+          : `ℹ 約戰連結：${url}`;
+      }
+    });
+  }
+
+  if (DOM.btnSquadChallenge) {
+    DOM.btnSquadChallenge.addEventListener('click', () => {
+      RetroSFX.click();
+      if (typeof SquadChallengeArena === 'undefined') return;
+      const raw = DOM.inputSquadCode ? DOM.inputSquadCode.value : '';
+      const parsed = SquadChallengeArena.decodeSquadCode(raw);
+      if (!parsed) {
+        if (DOM.squadCodeStatus) {
+          DOM.squadCodeStatus.style.color = '#ff9b9b';
+          DOM.squadCodeStatus.textContent = '⚠ 找不到此約戰碼（須為有效 6 字英數碼），可先點上方複製自己的碼試打！';
+        }
+        return;
+      }
+      if (DOM.pvpSetupDialog && DOM.pvpSetupDialog.open) DOM.pvpSetupDialog.close('squad_launch');
+      SquadChallengeArena.launchCodeChallenge(parsed.code);
+    });
+  }
+
+  return {
+    open,
+    switchTab,
+    setFormat,
+    syncLocale,
+    getActiveTab: () => activeTab,
+    getState: () => ({ activeTab, format, p1Id, p2Id, p1Team: [...p1Team], p2Team: [...p2Team] })
+  };
+})();
+
+/* =======================================================================
+   十之六、16-BIT 戰績分享卡 PNG 生成器（Canvas → 下載／Web Share API）
+   ======================================================================= */
+const ShareCard = (() => {
+  let activeMode = 'campaign'; // 'campaign' | 'daily' | 'boss_rush' | 'highlight'
+  let baseCertMode = 'campaign';
+  let activeDailyKey = null;
+
+  function fitCanvasText(ctx2d, raw, maxPx) {
+    if (ctx2d.measureText(raw).width <= maxPx) return raw;
+    const chars = [...String(raw || '')];
+    let out = '';
+    for (let i = 0; i < chars.length; i += 1) {
+      const next = out + chars[i];
+      if (ctx2d.measureText(`${next}…`).width > maxPx) break;
+      out = next;
+    }
+    return `${out}…`;
+  }
+
+  function drawCanvasMiniSword(c, cx, cy, size = 10) {
+    c.save();
+    c.translate(cx, cy);
+    const h = size * 0.45;
+    c.lineCap = 'round';
+    c.strokeStyle = '#f4faff';
+    c.lineWidth = 1.9;
+    c.beginPath();
+    c.moveTo(-h, -h); c.lineTo(h * 0.55, h * 0.55);
+    c.moveTo(h, -h);  c.lineTo(-h * 0.55, h * 0.55);
+    c.stroke();
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 2.0;
+    c.beginPath();
+    c.moveTo(-h * 0.85, h * 0.35); c.lineTo(-h * 0.2, h * 0.9);
+    c.moveTo(h * 0.85, h * 0.35);  c.lineTo(h * 0.2, h * 0.9);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawTitleSealStamp(c, x, y, eqTitle) {
+    if (!eqTitle) return;
+    const isSwordIco = eqTitle.icon === '⚔';
+    const label = isSwordIco ? `${eqTitle.name}` : `【${eqTitle.icon}${eqTitle.name}】`;
+    c.save();
+    c.font = 'bold 12px "Noto Sans TC", sans-serif';
+    const textW = Math.ceil(c.measureText(label).width);
+    const w = Math.min(144, Math.max(82, textW + (isSwordIco ? 26 : 14)));
+    c.fillStyle = 'rgba(138, 22, 22, 0.92)';
+    c.fillRect(x, y, w, 22);
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 1.6;
+    c.strokeRect(x, y, w, 22);
+    c.strokeStyle = 'rgba(255, 216, 77, 0.45)';
+    c.lineWidth = 0.8;
+    c.strokeRect(x + 2.5, y + 2.5, w - 5, 17);
+    c.fillStyle = '#ffe994';
+    if (isSwordIco) {
+      drawCanvasMiniSword(c, x + 13, y + 11, 10);
+      c.textAlign = 'left';
+      c.fillText(fitCanvasText(c, label, w - 26), x + 22, y + 15);
+    } else {
+      c.textAlign = 'center';
+      c.fillText(fitCanvasText(c, label, w - 8), x + w / 2, y + 15);
+    }
+    c.restore();
+    c.textAlign = 'left';
+  }
+
+  function resolveCardMode(opts = {}) {
+    if (opts && opts.mode === 'highlight') {
+      activeMode = 'highlight';
+      if (state.battleContext === 'boss_rush' && typeof BossRushEngine !== 'undefined') baseCertMode = 'boss_rush';
+      else if (state.battleContext === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+        baseCertMode = 'daily';
+        activeDailyKey = state.dailyTrialDateKey || DailyTrialEngine.getTodayKey();
+      } else {
+        baseCertMode = 'campaign';
+      }
+      return 'highlight';
+    }
+    if (opts && opts.mode === 'boss_rush') {
+      activeMode = 'boss_rush';
+      baseCertMode = 'boss_rush';
+      activeDailyKey = null;
+      return 'boss_rush';
+    }
+    if (opts && opts.mode === 'daily') {
+      activeMode = 'daily';
+      baseCertMode = 'daily';
+      activeDailyKey = opts.dateKey || (typeof DailyTrialEngine !== 'undefined' ? DailyTrialEngine.getTodayKey() : null);
+      return 'daily';
+    }
+    if (opts && opts.mode === 'campaign') {
+      activeMode = 'campaign';
+      baseCertMode = 'campaign';
+      activeDailyKey = null;
+      return 'campaign';
+    }
+    if (state.battleContext === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
+      activeMode = 'boss_rush';
+      baseCertMode = 'boss_rush';
+      activeDailyKey = null;
+      return 'boss_rush';
+    }
+    if (state.battleContext === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+      activeMode = 'daily';
+      baseCertMode = 'daily';
+      activeDailyKey = state.dailyTrialDateKey || DailyTrialEngine.getTodayKey();
+      return 'daily';
+    }
+    activeMode = 'campaign';
+    baseCertMode = 'campaign';
+    activeDailyKey = null;
+    return 'campaign';
+  }
+
+  function buildFallbackBattleSummary() {
+    const rank = getCurrentRank();
+    const mvp = state.lastBattleMvp || { id: 'shin', name: '信', summaryLine: `Lv.${rank.lv} ${rank.title}`, dmg: 0, kills: 0 };
+    return {
+      isWin: state.phase !== 'defeat',
+      battleTitle: state.currentBattleTitle || GAME_CONFIG.stage.stageName,
+      rounds: state.round || 1,
+      survivors: Math.max(1, getLiving(state.allies || []).length),
+      totalAllies: Math.max(1, (state.allies || []).length || 5),
+      flawless: false,
+      mvp,
+      totalDmgDealt: mvp.dmg || 0,
+      interruptsTotal: 0,
+      combosTotal: 0,
+      breaksTotal: 0,
+      highlights: Array.isArray(state.battleHighlights) ? state.battleHighlights.slice(0, 4) : []
+    };
+  }
+
+  function drawHighlightCard(c, W, H) {
+    const lang = MuseCopy.getLang();
+    const v23T = getV23Text(lang);
+    const summary = state.lastBattleSummary || buildFallbackBattleSummary();
+    const mvp = summary.mvp || { id: 'shin', name: '信', summaryLine: '' };
+    const eqTitle = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+
+    // 本戰高光卡：紫金電光戰場漸層＋掃描線＋雙框
+    const bg = c.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#100a24');
+    bg.addColorStop(0.5, '#1d1438');
+    bg.addColorStop(1, '#260d19');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    c.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
+
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 4;
+    c.strokeRect(10, 10, W - 20, H - 20);
+    c.strokeStyle = '#4de3ff';
+    c.lineWidth = 1.5;
+    c.strokeRect(18, 18, W - 36, H - 36);
+
+    // 左側：本戰 MVP 體素胸像＋配戴稱號印章＋MVP 緞帶
+    const heroPreset = allyRosterPresets[mvp.id] || allyRosterPresets.shin;
+    const tempSprite = new ShinVoxelSprite(null, {
+      characterId: heroPreset.id,
+      preset: heroPreset,
+      size: 168,
+      autoSize: false,
+      variant: 'bust',
+      supersample: 1.5,
+      maxScale: 2.0,
+      maxBackingPx: 260
+    });
+    c.fillStyle = '#070a14';
+    c.fillRect(34, 46, 174, 174);
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 2.5;
+    c.strokeRect(34, 46, 174, 174);
+    c.drawImage(tempSprite.canvas, 37, 49, 168, 168);
+    tempSprite.destroy();
+    drawTitleSealStamp(c, 40, 52, eqTitle);
+
+    c.fillStyle = 'rgba(18, 12, 28, 0.94)';
+    c.fillRect(36, 194, 170, 24);
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 13px "Noto Sans TC", sans-serif';
+    c.textAlign = 'center';
+    c.fillText(fitCanvasText(c, `🏆 MVP · ${mvp.name}`, 162), 121, 211);
+    c.textAlign = 'left';
+
+    // 標題與戰場副標
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 24px "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, v23T.highlightTitle || '本戰高光戰報', 298), 228, 68);
+
+    c.fillStyle = '#4de3ff';
+    c.font = 'bold 13.5px Consolas, "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, `${summary.battleTitle}｜R.${summary.rounds}｜${MuseCopy.getHeaderBadge()}`, 298), 228, 94);
+
+    // 右上角勝利／回合大印
+    const sealColor = summary.isWin ? (summary.flawless ? '#ffd84d' : '#54f078') : '#ff6b4a';
+    c.save();
+    c.translate(W - 64, 68);
+    c.fillStyle = 'rgba(12, 10, 24, 0.92)';
+    c.beginPath();
+    c.arc(0, 0, 32, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = sealColor;
+    c.lineWidth = 3;
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 26, 0, Math.PI * 2);
+    c.lineWidth = 1;
+    c.stroke();
+    c.fillStyle = sealColor;
+    c.font = 'bold 20px Consolas, monospace';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(summary.isWin ? `R.${summary.rounds}` : 'TRY', 0, -4);
+    c.font = 'bold 10px Consolas, "Noto Sans TC", sans-serif';
+    c.fillText(summary.isWin ? (summary.flawless ? 'PERFECT' : 'VICTORY') : 'REMATCH', 0, 14);
+    c.restore();
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+
+    // 4 格戰場高光數據
+    const lbls = Array.isArray(v23T.highlightMetrics) && v23T.highlightMetrics.length === 4
+      ? v23T.highlightMetrics
+      : ['本戰總傷害', '斷招 / 破盾', '羈絆連攜', '存活將士'];
+    const stats = [
+      [lbls[0], `${summary.totalDmgDealt || 0}`],
+      [lbls[1], `${summary.interruptsTotal || 0} / ${summary.breaksTotal ?? summary.shieldBreaksTotal ?? 0}`],
+      [lbls[2], `${summary.combosTotal || 0}×`],
+      [lbls[3], `${summary.survivors}/${summary.totalAllies}${summary.flawless ? ' 💎' : ''}`]
+    ];
+    const statColors = ['#ffd84d', '#4de3ff', '#ff8af5', '#54f078'];
+    stats.forEach(([lbl, val], i) => {
+      const sx = 228 + (i % 2) * 190;
+      const sy = 114 + Math.floor(i / 2) * 54;
+      c.fillStyle = 'rgba(10, 12, 26, 0.9)';
+      c.fillRect(sx, sy, 180, 46);
+      c.strokeStyle = i === 0 ? '#ffd84d' : 'rgba(154, 198, 255, 0.36)';
+      c.lineWidth = i === 0 ? 1.5 : 1;
+      c.strokeRect(sx, sy, 180, 46);
+      c.fillStyle = '#9aa7c2';
+      c.font = '11px "Noto Sans TC", monospace';
+      c.fillText(fitCanvasText(c, lbl, 162), sx + 9, sy + 16);
+      c.fillStyle = statColors[i];
+      c.font = 'bold 16px Consolas, "Noto Sans TC", monospace';
+      c.fillText(fitCanvasText(c, val, 162), sx + 9, sy + 37);
+    });
+
+    // 底部戰場高光時刻列＋四語短評
+    c.fillStyle = 'rgba(8, 10, 20, 0.92)';
+    c.fillRect(34, 236, W - 68, 70);
+    c.strokeStyle = 'rgba(77, 227, 255, 0.55)';
+    c.lineWidth = 1;
+    c.strokeRect(34, 236, W - 68, 70);
+
+    const hlList = Array.isArray(summary.highlights) ? summary.highlights : [];
+    const fmtHl = (h) => (typeof h === 'string' ? h : `${h?.icon || ''}${h?.text || ''}`);
+    const row1 = hlList.length > 0
+      ? hlList.slice(0, 2).map(fmtHl).join('  ｜  ')
+      : `🏆 ${v23T.mvpLabel}${mvp.name}${mvp.summaryLine ? `（${mvp.summaryLine}）` : ''} — ${v23T.highlightEmpty || ''}`;
+    const row2 = `★ ${MuseCopy.getShareCopy()}`;
+    c.fillStyle = '#ffe588';
+    c.font = 'bold 14.5px "Noto Sans TC", "Segoe UI Emoji", monospace';
+    c.fillText(fitCanvasText(c, row1, W - 96), 48, 264);
+    c.fillStyle = '#c8f0ff';
+    c.font = '13px "Noto Sans TC", "Segoe UI Emoji", sans-serif';
+    c.fillText(fitCanvasText(c, row2, W - 96), 48, 292);
+
+    const rank = getCurrentRank();
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 12px Consolas, "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, `${eqTitle ? `${eqTitle.icon}${eqTitle.name}｜` : ''}Lv.${rank.lv} ${rank.title}`, 240), 34, 332);
+    c.fillStyle = 'rgba(77, 227, 255, 0.85)';
+    c.font = '12px Consolas, monospace';
+    c.fillText('kaienchao.github.io/feixin-tactics/', 290, 332);
+  }
+
+  function drawBossRushCertificate(c, W, H) {
+    const deepT = getDeepText();
+    const lang = MuseCopy.getLang();
+    const rec = v2Progress.bossRush || normalizeBossRush(null);
+    const run = (typeof BossRushEngine !== 'undefined') ? BossRushEngine.getRunState() : { clearedWaves: 0, wave: 1, peakBossName: '', blessings: [] };
+    const showStreak = Math.max(run.clearedWaves || 0, rec.bestStreak || 0);
+    const peakBoss = run.peakBossName || rec.bestWaveBoss || '縛虎申';
+    const blessingIds = (run.blessings && run.blessings.length > 0) ? run.blessings : (rec.bestBlessings || []);
+    const blessingMap = Object.fromEntries((V2_CONFIG.rushBlessings || []).map((b) => [b.id, b]));
+    const blessingDefs = blessingIds.map((id) => blessingMap[id]).filter(Boolean);
+    const weeklyMod = (typeof BossRushEngine !== 'undefined' && BossRushEngine.getWeeklyModifier)
+      ? BossRushEngine.getWeeklyModifier()
+      : null;
+    const weekKey = (typeof BossRushEngine !== 'undefined' && BossRushEngine.getCurrentWeekKey)
+      ? BossRushEngine.getCurrentWeekKey()
+      : (rec.weeklyKey || '');
+    const activeSyns = (typeof BossRushEngine !== 'undefined' && BossRushEngine.getActiveSynergies)
+      ? BossRushEngine.getActiveSynergies(blessingIds)
+      : [];
+    const synUnlockedCount = Array.isArray(rec.unlockedSynergies) ? rec.unlockedSynergies.length : 0;
+    const synTotalCount = (V2_CONFIG.rushSynergies || []).length || 4;
+    const eqTitle = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+
+    // 無盡名將連戰專屬：赤紅熔金戰場漸層＋掃描線＋雙框
+    const bg = c.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#1e080d');
+    bg.addColorStop(0.5, '#2b1018');
+    bg.addColorStop(1, '#0d1428');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    c.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
+
+    c.strokeStyle = '#ff6b4a';
+    c.lineWidth = 4;
+    c.strokeRect(10, 10, W - 20, H - 20);
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 1.5;
+    c.strokeRect(18, 18, W - 36, H - 36);
+
+    // 左側：飛信隊主角體素胸像
+    const heroPreset = allyRosterPresets.shin;
+    const tempSprite = new ShinVoxelSprite(null, {
+      characterId: heroPreset.id,
+      preset: heroPreset,
+      size: 168,
+      autoSize: false,
+      variant: 'bust',
+      supersample: 1.5,
+      maxScale: 2.0,
+      maxBackingPx: 260
+    });
+    c.fillStyle = '#070a12';
+    c.fillRect(34, 46, 174, 174);
+    c.strokeStyle = '#ff6b4a';
+    c.lineWidth = 2.5;
+    c.strokeRect(34, 46, 174, 174);
+    c.drawImage(tempSprite.canvas, 37, 49, 168, 168);
+    tempSprite.destroy();
+    drawTitleSealStamp(c, 40, 52, eqTitle);
+
+    c.fillStyle = 'rgba(18, 10, 16, 0.92)';
+    c.fillRect(36, 194, 170, 24);
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 13px "Noto Sans TC", sans-serif';
+    c.textAlign = 'center';
+    c.fillText(weeklyMod ? `${weeklyMod.icon} ${weeklyMod.name}・${weekKey}` : `飛信隊・無盡車輪戰`, 121, 211);
+    c.textAlign = 'left';
+
+    // 標題與副標
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 23px "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, deepT.rushCertTitle || '無盡名將連戰證書', 298), 228, 68);
+
+    c.fillStyle = '#ff9d76';
+    c.font = 'bold 13.5px Consolas, "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, `${weekKey ? `${weekKey} ` : ''}${weeklyMod ? `${weeklyMod.icon}${weeklyMod.name}` : 'ENDLESS GAUNTLET'}｜${MuseCopy.getHeaderBadge()}`, 298), 228, 94);
+
+    // 右上角 W.X 赤金波數大印
+    const sealColor = showStreak >= 8 ? '#ffd84d' : showStreak >= 4 ? '#ff6b4a' : '#4de3ff';
+    c.save();
+    c.translate(W - 64, 68);
+    c.fillStyle = 'rgba(14, 10, 18, 0.92)';
+    c.beginPath();
+    c.arc(0, 0, 32, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = sealColor;
+    c.lineWidth = 3;
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 26, 0, Math.PI * 2);
+    c.lineWidth = 1;
+    c.stroke();
+    c.fillStyle = sealColor;
+    c.font = showStreak >= 10 ? 'bold 20px Consolas, monospace' : 'bold 24px Consolas, monospace';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(`W.${showStreak}`, 0, 2);
+    c.restore();
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+
+    const statLabels = lang === 'en'
+      ? ['BEST / WEEKLY', 'THIS RUN / RUNS', 'PEAK GENERAL', 'BUILD / SYNERGY']
+      : lang === 'ja'
+        ? ['最高 / 今週記録', '本輪 / 挑戦数', '最高討伐名将', '祝福 / 共鳴図鑑']
+        : lang === 'ko'
+          ? ['최고 / 주간최고', '이번 / 누적도전', '최고 토벌명장', '축복 / 공명도감']
+          : ['歷史 / 本週最高', '本輪 / 累計挑戰', '最高討伐名將', '祝福 / 神裝共鳴'];
+
+    const weeklyBestShown = rec.weeklyKey === weekKey ? (rec.weeklyBest || 0) : 0;
+    const stats = [
+      [statLabels[0], `W.${rec.bestStreak || showStreak} / 本週 W.${weeklyBestShown}`],
+      [statLabels[1], `W.${run.clearedWaves || 0} / ${Math.max(1, rec.totalRuns || 0)} 輪`],
+      [statLabels[2], peakBoss],
+      [statLabels[3], `${blessingDefs.length} 祝福・共鳴 ${synUnlockedCount}/${synTotalCount}`]
+    ];
+    stats.forEach(([lbl, val], i) => {
+      const sx = 228 + (i % 2) * 190;
+      const sy = 114 + Math.floor(i / 2) * 54;
+      c.fillStyle = 'rgba(14, 10, 20, 0.88)';
+      c.fillRect(sx, sy, 180, 46);
+      c.strokeStyle = i === 0 ? sealColor : 'rgba(255, 190, 140, 0.36)';
+      c.lineWidth = i === 0 ? 1.5 : 1;
+      c.strokeRect(sx, sy, 180, 46);
+      c.fillStyle = '#c9a6a6';
+      c.font = '11px "Noto Sans TC", monospace';
+      c.fillText(lbl, sx + 9, sy + 16);
+      c.fillStyle = i === 0 ? sealColor : (i === 2 ? '#ffd84d' : '#ffab85');
+      c.font = 'bold 14px Consolas, "Noto Sans TC", monospace';
+      c.fillText(fitCanvasText(c, val, 162), sx + 9, sy + 36);
+    });
+
+    // 底部祝福構築牆（優先展示觸發共鳴）
+    c.fillStyle = 'rgba(10, 8, 16, 0.9)';
+    c.fillRect(34, 236, W - 68, 70);
+    c.strokeStyle = 'rgba(255, 107, 74, 0.55)';
+    c.lineWidth = 1;
+    c.strokeRect(34, 236, W - 68, 70);
+
+    const synPrefix = activeSyns.length > 0
+      ? `✨${activeSyns.map((s) => `${s.icon}${s.name}`).join(' ')}｜`
+      : '';
+    const row1 = blessingDefs.length > 0
+      ? `${synPrefix}${blessingDefs.slice(0, 5).map((b) => `${b.icon}${b.name}`).join('  ')}`
+      : '🔥 尚無祝福紀錄 — 立即進入無盡名將車輪戰構築你的神裝流派！';
+    const row2 = blessingDefs.length > 5
+      ? blessingDefs.slice(5, 10).map((b) => `${b.icon}${b.name}`).join('  ')
+      : `★ ${MuseCopy.getShareCopy()}`;
+    c.fillStyle = '#ffe588';
+    c.font = 'bold 15px "Noto Sans TC", "Segoe UI Emoji", monospace';
+    c.fillText(fitCanvasText(c, row1, W - 96), 48, 264);
+    c.fillStyle = '#ffc7b0';
+    c.font = '13px "Noto Sans TC", "Segoe UI Emoji", sans-serif';
+    c.fillText(fitCanvasText(c, row2, W - 96), 48, 292);
+
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 12px Consolas, monospace';
+    c.fillText(`BOSS RUSH BEST: W.${showStreak}｜SYNERGY ${synUnlockedCount}/${synTotalCount}`, 34, 332);
+    c.fillStyle = 'rgba(77, 227, 255, 0.85)';
+    c.font = '12px Consolas, monospace';
+    c.fillText('kaienchao.github.io/feixin-tactics/', 290, 332);
+  }
+
+  function drawDailyCertificate(c, W, H) {
+    const uiT = getUiText();
+    const lang = MuseCopy.getLang();
+    const dateKey = activeDailyKey || (typeof DailyTrialEngine !== 'undefined' ? DailyTrialEngine.getTodayKey() : '20261227');
+    const trial = DailyTrialEngine.buildTrial(dateKey);
+    const dc = v2Progress.dailyChallenge || { bestByDate: {}, streak: 0, totalClears: 0 };
+    const lastRun = DailyTrialEngine.getLastRun();
+    const rec = (lastRun && lastRun.dateKey === dateKey)
+      ? lastRun
+      : (dc.bestByDate && dc.bestByDate[dateKey]) || null;
+    const eqTitle = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+
+    // 每日試煉專屬：赤金錦標賽背景＋掃描線＋雙金框
+    const bg = c.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#160b14');
+    bg.addColorStop(0.5, '#1e1530');
+    bg.addColorStop(1, '#091426');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    c.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
+
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 4;
+    c.strokeRect(10, 10, W - 20, H - 20);
+    c.strokeStyle = trial.bossSig.frameColor || '#ff6b4a';
+    c.lineWidth = 1.5;
+    c.strokeRect(18, 18, W - 36, H - 36);
+
+    // 左側：今日守關名將體素胸像
+    const bossPreset = getBossVoxelPreset(trial.bossSig);
+    const tempSprite = new ShinVoxelSprite(null, {
+      characterId: bossPreset.id,
+      preset: bossPreset,
+      size: 168,
+      autoSize: false,
+      variant: 'bust',
+      supersample: 1.5,
+      maxScale: 2.0,
+      maxBackingPx: 260
+    });
+    c.fillStyle = '#070a12';
+    c.fillRect(34, 46, 174, 174);
+    c.strokeStyle = trial.bossSig.frameColor || '#ffd84d';
+    c.lineWidth = 2.5;
+    c.strokeRect(34, 46, 174, 174);
+    c.drawImage(tempSprite.canvas, 37, 49, 168, 168);
+    tempSprite.destroy();
+    drawTitleSealStamp(c, 40, 52, eqTitle);
+
+    // 名將底標籤
+    c.fillStyle = 'rgba(12, 16, 28, 0.9)';
+    c.fillRect(36, 194, 170, 24);
+    c.fillStyle = '#ffe588';
+    c.font = 'bold 13px "Noto Sans TC", sans-serif';
+    c.textAlign = 'center';
+    c.fillText(`${trial.bossDef.name}・${trial.bossSig.cornerTag}`, 121, 211);
+    c.textAlign = 'left';
+
+    // 標題與日期編號
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 24px "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, `${uiT.dailyCertTitle}`, 300), 228, 68);
+
+    c.fillStyle = '#4de3ff';
+    c.font = 'bold 14px Consolas, "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, `#${dateKey}｜${trial.title}`, 300), 228, 94);
+
+    // 右上角 S / A / B 巨大評級金印
+    const grade = rec ? rec.grade : 'VS';
+    const sealColor = grade === 'S' ? '#ffd84d' : grade === 'A' ? '#4de3ff' : grade === 'B' ? '#54f078' : '#ff8c42';
+    c.save();
+    c.translate(W - 64, 68);
+    c.fillStyle = 'rgba(10, 14, 26, 0.9)';
+    c.beginPath();
+    c.arc(0, 0, 32, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = sealColor;
+    c.lineWidth = 3;
+    c.stroke();
+    c.beginPath();
+    c.arc(0, 0, 26, 0, Math.PI * 2);
+    c.lineWidth = 1;
+    c.stroke();
+    c.fillStyle = sealColor;
+    c.font = grade === 'VS' ? 'bold 20px Consolas, monospace' : 'bold 34px Consolas, monospace';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(grade, 0, 2);
+    c.restore();
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+
+    // 4 格試煉數據卡
+    const statLabels = lang === 'en'
+      ? ['GRADE / STREAK', 'CLEAR ROUNDS', 'SURVIVORS', 'DAILY MODIFIER']
+      : lang === 'ja'
+        ? ['評級 / 連勝', 'クリアターン', '生存将兵', '本日の詞条']
+        : lang === 'ko'
+          ? ['등급 / 연승', '클리어 턴', '생존 장수', '오늘의 규칙']
+          : ['試煉評級 / 連勝', '通關回合數', '存活將士', '今日戰場詞條'];
+
+    const stats = [
+      [statLabels[0], rec ? `${rec.grade} 級・連勝 ${dc.streak || 1} 天` : `待挑戰・累計 ${dc.totalClears || 0} 勝`],
+      [statLabels[1], rec ? `R.${rec.rounds}（公平 Lv.5）` : '目標 ≤ R.4 拚 S 級'],
+      [statLabels[2], rec ? `${rec.survivors} / ${rec.totalAllies || 5} 生存` : '統一 5 人標準編制'],
+      [statLabels[3], `${trial.modifier.icon} ${trial.modifier.name}`]
+    ];
+    stats.forEach(([lbl, val], i) => {
+      const sx = 228 + (i % 2) * 190;
+      const sy = 114 + Math.floor(i / 2) * 54;
+      c.fillStyle = 'rgba(8, 14, 28, 0.88)';
+      c.fillRect(sx, sy, 180, 46);
+      c.strokeStyle = i === 0 ? sealColor : 'rgba(240, 244, 255, 0.34)';
+      c.lineWidth = i === 0 ? 1.5 : 1;
+      c.strokeRect(sx, sy, 180, 46);
+      c.fillStyle = '#9aa7c2';
+      c.font = '11px "Noto Sans TC", monospace';
+      c.fillText(lbl, sx + 9, sy + 16);
+      c.fillStyle = i === 0 ? sealColor : (i === 3 ? '#ffb870' : '#4de3ff');
+      c.font = 'bold 14px Consolas, "Noto Sans TC", monospace';
+      c.fillText(fitCanvasText(c, val, 162), sx + 9, sy + 36);
+    });
+
+    // 底部不劇透 Wordle Emoji 方格區＋約戰網址
+    c.fillStyle = 'rgba(7, 11, 20, 0.9)';
+    c.fillRect(34, 236, W - 68, 70);
+    c.strokeStyle = 'rgba(255, 216, 77, 0.5)';
+    c.lineWidth = 1;
+    c.strokeRect(34, 236, W - 68, 70);
+
+    const gridLines = rec && rec.gridEmoji
+      ? rec.gridEmoji.split('\n')
+      : [`⚔ ${MuseCopy.getHeaderBadge()}｜${trial.modifier.icon} ${trial.modifier.name}`, `Lv.5 Fair Seed #${dateKey} — Can you beat R.4?`];
+    c.fillStyle = '#f4f7ff';
+    c.font = 'bold 18px "Noto Sans TC", "Segoe UI Emoji", monospace';
+    c.fillText(fitCanvasText(c, gridLines[0] || '', W - 96), 50, 265);
+    c.fillStyle = '#c8f0ff';
+    c.font = 'bold 16px "Noto Sans TC", "Segoe UI Emoji", monospace';
+    c.fillText(fitCanvasText(c, gridLines[1] || '', W - 96), 50, 293);
+
+    c.fillStyle = '#ffe588';
+    c.font = 'bold 12px Consolas, monospace';
+    c.fillText(`?daily=${dateKey}`, 34, 332);
+    c.fillStyle = 'rgba(77, 227, 255, 0.85)';
+    c.font = '12px Consolas, monospace';
+    c.fillText(`kaienchao.github.io/feixin-tactics/?daily=${dateKey}`, 195, 332);
+  }
+
+  function drawCard() {
+    const canvas = DOM.shareCardCanvas;
+    if (!canvas) return;
+    const c = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    if (activeMode === 'highlight') {
+      drawHighlightCard(c, W, H);
+      return;
+    }
+    if (activeMode === 'boss_rush') {
+      drawBossRushCertificate(c, W, H);
+      return;
+    }
+    if (activeMode === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+      drawDailyCertificate(c, W, H);
+      return;
+    }
+
+    const rank = getCurrentRank();
+    const diff = getDifficultyCfg();
+    const relics = getRelicBonuses();
+    const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal };
+    const bonusStats = v2Progress.bonusStats || { wins: 0, duelWins: 0 };
+    const eqTitle = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+
+    // 背景漸層與復古雙框
+    const bg = c.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#091022');
+    bg.addColorStop(0.55, '#13203d');
+    bg.addColorStop(1, '#26111c');
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    // 掃描線質感
+    c.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
+
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 4;
+    c.strokeRect(10, 10, W - 20, H - 20);
+    c.strokeStyle = 'rgba(77, 227, 255, 0.55)';
+    c.lineWidth = 1.5;
+    c.strokeRect(18, 18, W - 36, H - 36);
+
+    // 左側繪製主角（王騎開啟時繪王騎，否則繪信）體素胸像
+    const heroPreset = isOukiActiveInParty() ? allyRosterPresets.ouki : allyRosterPresets.shin;
+    const tempSprite = new ShinVoxelSprite(null, {
+      characterId: heroPreset.id,
+      preset: heroPreset,
+      size: 168,
+      autoSize: false,
+      variant: 'bust',
+      supersample: 1.5,
+      maxScale: 2.0,
+      maxBackingPx: 260
+    });
+    c.fillStyle = '#070b14';
+    c.fillRect(36, 46, 174, 174);
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 2;
+    c.strokeRect(36, 46, 174, 174);
+    c.drawImage(tempSprite.canvas, 39, 49, 168, 168);
+    tempSprite.destroy();
+    drawTitleSealStamp(c, 42, 52, eqTitle);
+
+    // 標題與軍階
+    c.fillStyle = '#ffd84d';
+    c.font = 'bold 28px "Noto Sans TC", monospace';
+    c.fillText('吞食戰國：飛信傳', 232, 74);
+
+    c.fillStyle = '#4de3ff';
+    c.font = 'bold 16px "Noto Sans TC", monospace';
+    c.fillText(fitCanvasText(c, `${eqTitle ? `【${eqTitle.name}】` : '飛信隊戰功證書・'}Lv.${rank.lv} ${rank.title}（${diff.label}難度）`, W - 260), 232, 106);
+
+    // 戰績數據格子（標準進度／王騎彩蛋分標＋25 件暗寶總數）
+    const stats = [
+      ['標準進度（純飛信）', `${stdStats.wins}勝 / 單挑${stdStats.duelWins}`],
+      ['彩蛋戰績（王騎）', v2Progress.usedEasterEgg || bonusStats.wins > 0 ? `${bonusStats.wins}勝 ★彩蛋` : '0勝（純淨）'],
+      ['暗寶收集進度', `${relics.foundCount} / ${relics.totalCount} 件`],
+      ['貼紙 / 軍功', `${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}・${v2Progress.xp}XP`]
+    ];
+    stats.forEach(([lbl, val], i) => {
+      const sx = 232 + (i % 2) * 185;
+      const sy = 128 + Math.floor(i / 2) * 56;
+      c.fillStyle = 'rgba(8, 14, 28, 0.85)';
+      c.fillRect(sx, sy, 172, 46);
+      c.strokeStyle = i === 1 && v2Progress.usedEasterEgg ? 'rgba(255, 216, 77, 0.65)' : 'rgba(240, 244, 255, 0.35)';
+      c.lineWidth = 1;
+      c.strokeRect(sx, sy, 172, 46);
+      c.fillStyle = '#9aa7c2';
+      c.font = '11.5px "Noto Sans TC", monospace';
+      c.fillText(lbl, sx + 10, sy + 17);
+      c.fillStyle = i === 0 ? '#4de3ff' : '#ffd84d';
+      c.font = 'bold 15px Consolas, "Noto Sans TC", monospace';
+      c.fillText(fitCanvasText(c, val, 152), sx + 10, sy + 37);
+    });
+
+    // 右上角 Muse-2 多語短標語膠囊（超長自動截斷）
+    const badgeText = MuseCopy.getHeaderBadge();
+    c.font = 'bold 12px "Noto Sans TC", sans-serif';
+    const badgeDisplay = fitCanvasText(c, badgeText, 128);
+    const badgeW = Math.min(144, Math.max(76, Math.ceil(c.measureText(badgeDisplay).width) + 18));
+    const badgeX = W - 26 - badgeW;
+    c.fillStyle = 'rgba(255, 216, 77, 0.16)';
+    c.fillRect(badgeX, 34, badgeW, 24);
+    c.strokeStyle = '#ffd84d';
+    c.lineWidth = 1.5;
+    c.strokeRect(badgeX, 34, badgeW, 24);
+    c.fillStyle = '#ffe885';
+    c.textAlign = 'center';
+    c.fillText(badgeDisplay, badgeX + badgeW / 2, 50);
+    c.textAlign = 'left';
+
+    // 底部貼紙列與本戰 MVP／Muse-2 情境戰報文案（雙重字數＋像素寬度截斷防溢出）
+    c.fillStyle = '#f4f7ff';
+    c.font = 'bold 15px "Noto Sans TC", monospace';
+    const icons = V2_CONFIG.stickers.map((s) => (v2Progress.stickers.includes(s.id) ? s.icon : '▫')).join('  ');
+    const mvpBadgeStr = state.lastBattleMvp && state.lastBattleMvp.name
+      ? `  ｜  🏆MVP:${state.lastBattleMvp.name}`
+      : '';
+    c.fillText(fitCanvasText(c, `勳章：${icons}${mvpBadgeStr}`, W - 72), 36, 266);
+
+    const ch8Cleared = CampaignEngine.getProgress('ch8').cleared;
+    const safeOutcome = (v2Progress.lastBattleOutcome === 'unify_realm' && !ch8Cleared)
+      ? (v2Progress.totalWins > 1 ? 'win_streak' : 'first_win')
+      : v2Progress.lastBattleOutcome;
+    const activeScenario = safeOutcome || (ch8Cleared ? 'unify_realm' : 'first_win');
+    const museLine = safeOutcome || ch8Cleared
+      ? MuseCopy.getBattleResult(activeScenario)
+      : MuseCopy.getShareCopy();
+    c.fillStyle = ch8Cleared ? '#54f078' : '#ffb870';
+    c.font = 'bold 14px "Noto Sans TC", sans-serif';
+    c.fillText(fitCanvasText(c, `★ ${museLine}`, W - 72), 36, 302);
+
+    c.fillStyle = '#8b99b5';
+    c.font = '12px Consolas, monospace';
+    c.fillText(`FC 密碼：${encodeRetroPassword()}`, 36, 330);
+    c.fillStyle = 'rgba(77, 227, 255, 0.72)';
+    c.font = '11px Consolas, monospace';
+    c.fillText('kaienchao.github.io/feixin-tactics', 392, 330);
+  }
+
+  function getDefaultStatusText() {
+    const v23T = getV23Text(MuseCopy.getLang());
+    if (activeMode === 'highlight') return v23T.shareStatusHighlight || '⚡ 本戰高光戰報卡已生成！';
+    if (activeMode === 'boss_rush') return v23T.shareStatusRush || '🔥 無盡名將連戰專屬證書已生成！';
+    if (activeMode === 'daily') return v23T.shareStatusDaily || '每日試煉專屬證書已生成！';
+    return v23T.shareStatusCert || '可切換四語／主副文案，一鍵下載戰報圖或複製貼給好友！';
+  }
+
+  function syncCopyUi() {
+    const lang = MuseCopy.getLang();
+    const v23T = getV23Text(lang);
+    if (DOM.shareCardTitle && v23T.shareTitle) DOM.shareCardTitle.textContent = v23T.shareTitle;
+    if (DOM.btnShareClose && v23T.btnClose) DOM.btnShareClose.textContent = v23T.btnClose;
+    if (DOM.btnShareDownload && v23T.shareDownload) DOM.btnShareDownload.textContent = v23T.shareDownload;
+    if (DOM.btnShareCopy && v23T.shareCopy) DOM.btnShareCopy.textContent = v23T.shareCopy;
+    if (DOM.btnShareNative && v23T.shareNative) DOM.btnShareNative.textContent = v23T.shareNative;
+    if (DOM.shareModePills) {
+      const isHighlight = activeMode === 'highlight';
+      DOM.shareModePills.querySelectorAll('.share-mode-btn').forEach((btn) => {
+        const m = btn.dataset.shareMode;
+        if (m === 'cert' && v23T.shareModeCert) btn.textContent = v23T.shareModeCert;
+        if (m === 'highlight' && v23T.shareModeHighlight) btn.textContent = v23T.shareModeHighlight;
+        const active = (m === 'highlight' && isHighlight) || (m === 'cert' && !isHighlight);
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+    if (DOM.shareLangPills) {
+      DOM.shareLangPills.querySelectorAll('.share-lang-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.lang === lang);
+      });
+    }
+    if (DOM.btnShareVariant) {
+      DOM.btnShareVariant.textContent = v2Prefs.shareVariant === 'alt'
+        ? (v23T.shareVariantAlt || '↻ 副文案')
+        : (v23T.shareVariantMain || '↻ 主文案');
+    }
+    if (DOM.shareCardTagline) {
+      if (activeMode === 'highlight') {
+        const s = state.lastBattleSummary || buildFallbackBattleSummary();
+        DOM.shareCardTagline.textContent = `${v23T.highlightTitle}｜${v23T.mvpLabel}${s.mvp ? s.mvp.name : '信'} (R.${s.rounds})`;
+      } else if (activeMode === 'boss_rush') {
+        const bestW = (v2Progress.bossRush && v2Progress.bossRush.bestStreak) || 0;
+        DOM.shareCardTagline.textContent = `${getDeepText().rushCertTitle}｜BEST W.${bestW}`;
+      } else if (activeMode === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+        DOM.shareCardTagline.textContent = `${getUiText().dailyCertTitle} #${activeDailyKey || DailyTrialEngine.getTodayKey()}`;
+      } else {
+        DOM.shareCardTagline.textContent = MuseCopy.getShareCopy();
+      }
+    }
+  }
+
+  function setStatus(msg, isWarm = true) {
+    if (!DOM.shareCardStatus) return;
+    DOM.shareCardStatus.style.color = isWarm ? 'var(--accent-green)' : 'var(--accent-gold)';
+    DOM.shareCardStatus.textContent = msg;
+  }
+
+  function buildShareText() {
+    if (activeMode === 'highlight') {
+      const lang = MuseCopy.getLang();
+      const v23T = getV23Text(lang);
+      const s = state.lastBattleSummary || buildFallbackBattleSummary();
+      const eqT = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+      const sealStr = eqT ? `【${eqT.icon}${eqT.name}】` : '';
+      const fmtHl = (h) => (typeof h === 'string' ? h : `${h?.icon || ''}${h?.text || ''}`);
+      const hlLine = (s.highlights && s.highlights.length > 0)
+        ? `\n${s.highlights.slice(0, 2).map(fmtHl).join('｜')}`
+        : '';
+      return `⚡${sealStr}${v23T.highlightTitle}｜${s.battleTitle} (R.${s.rounds})\n` +
+        `🏆 ${v23T.mvpLabel}${s.mvp ? s.mvp.name : '信'}｜DMG ${s.totalDmgDealt}｜⚡${s.interruptsTotal}｜💥${s.combosTotal}×｜${s.survivors}/${s.totalAllies}${hlLine}\n` +
+        `${MuseCopy.getShareCopy()}\n👉 https://kaienchao.github.io/feixin-tactics/`;
+    }
+    if (activeMode === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
+      return BossRushEngine.buildShareText();
+    }
+    if (activeMode === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+      const dailyLast = DailyTrialEngine.getLastRun();
+      const key = activeDailyKey || state.dailyTrialDateKey || DailyTrialEngine.getTodayKey();
+      return DailyTrialEngine.buildWordleShareText(
+        dailyLast && dailyLast.dateKey === key ? dailyLast : key
+      );
+    }
+    if (state.battleContext === 'daily' && typeof DailyTrialEngine !== 'undefined') {
+      const dailyLast = DailyTrialEngine.getLastRun();
+      if (dailyLast && dailyLast.dateKey === state.dailyTrialDateKey) {
+        return DailyTrialEngine.buildWordleShareText(dailyLast);
+      }
+    }
+    const rank = getCurrentRank();
+    const badge = MuseCopy.getHeaderBadge();
+    const mainCopy = MuseCopy.getShareCopy();
+    const relics = getRelicBonuses();
+    const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins };
+    const bonusStats = v2Progress.bonusStats || { wins: 0 };
+    const eggPart = (bonusStats.wins > 0 || v2Progress.usedEasterEgg) ? `｜彩蛋勝 ${bonusStats.wins}` : '';
+    const resultLine = v2Progress.lastBattleOutcome
+      ? `\n${MuseCopy.getBattleResult(v2Progress.lastBattleOutcome)}`
+      : '';
+    return `⚔【${badge}】${mainCopy}${resultLine}\n` +
+      `Lv.${rank.lv} ${rank.title}｜標準勝 ${stdStats.wins}${eggPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}｜FC：${encodeRetroPassword()}\n` +
+      `👉 https://kaienchao.github.io/feixin-tactics/`;
+  }
+
+  async function copyTextSafe(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function triggerPngDownload() {
+    const link = document.createElement('a');
+    const lang = MuseCopy.getLang();
+    const bestW = (v2Progress.bossRush && v2Progress.bossRush.bestStreak) || 0;
+    link.download = activeMode === 'highlight'
+      ? `feixin-highlight-${lang}.png`
+      : activeMode === 'boss_rush'
+        ? `feixin-bossrush-w${bestW}-${lang}.png`
+        : activeMode === 'daily'
+          ? `feixin-daily-${activeDailyKey || 'trial'}-${lang}.png`
+          : `feixin-report-lv${v2Progress.level}-${lang}.png`;
+    link.href = DOM.shareCardCanvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function open(opts = {}) {
+    resolveCardMode(opts);
+    syncCopyUi();
+    drawCard();
+    setStatus(getDefaultStatusText(), false);
+    if (DOM.shareCardDialog && !DOM.shareCardDialog.open) {
+      DOM.shareCardDialog.returnValue = '';
+      DOM.shareCardDialog.showModal();
+    }
+  }
+
+  if (DOM.shareModePills) {
+    DOM.shareModePills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.share-mode-btn');
+      if (!btn || !btn.dataset.shareMode) return;
+      RetroSFX.click();
+      activeMode = btn.dataset.shareMode === 'highlight' ? 'highlight' : (baseCertMode || 'campaign');
+      syncCopyUi();
+      drawCard();
+      setStatus(getDefaultStatusText(), false);
+    });
+  }
+
+  if (DOM.shareLangPills) {
+    DOM.shareLangPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.share-lang-btn');
+      if (!btn || !btn.dataset.lang) return;
+      RetroSFX.click();
+      MuseCopy.setLang(btn.dataset.lang);
+      syncCopyUi();
+      drawCard();
+      setStatus(getDefaultStatusText(), false);
+    });
+  }
+
+  if (DOM.btnShareVariant) {
+    DOM.btnShareVariant.addEventListener('click', () => {
+      RetroSFX.click();
+      v2Prefs.shareVariant = v2Prefs.shareVariant === 'alt' ? 'main' : 'alt';
+      saveV2Prefs();
+      syncCopyUi();
+      drawCard();
+    });
+  }
+
+  if (DOM.btnShareDownload) {
+    DOM.btnShareDownload.addEventListener('click', () => {
+      const v23T = getV23Text(MuseCopy.getLang());
+      RetroSFX.click();
+      triggerPngDownload();
+      setStatus(v23T.shareDownloaded || '✅ 已下載 16-bit 戰報圖！');
+    });
+  }
+
+  if (DOM.btnShareCopy) {
+    DOM.btnShareCopy.addEventListener('click', async () => {
+      const v23T = getV23Text(MuseCopy.getLang());
+      RetroSFX.click();
+      const ok = await copyTextSafe(buildShareText());
+      setStatus(ok
+        ? (v23T.shareCopied || '✅ 已複製多語戰報文與約戰連結！')
+        : (v23T.shareCopiedFallback || 'ℹ 已準備戰報卡！'), ok);
+    });
+  }
+
+  if (DOM.btnShareNative) {
+    DOM.btnShareNative.addEventListener('click', async () => {
+      const v23T = getV23Text(MuseCopy.getLang());
+      RetroSFX.click();
+      const shareText = buildShareText();
+      try {
+        const blob = await new Promise((res) => DOM.shareCardCanvas.toBlob(res, 'image/png'));
+        const fname = activeMode === 'highlight'
+          ? `feixin-highlight-${MuseCopy.getLang()}.png`
+          : activeMode === 'boss_rush'
+            ? 'feixin-bossrush.png'
+            : activeMode === 'daily'
+              ? `feixin-daily-${activeDailyKey || 'trial'}.png`
+              : 'feixin-report.png';
+        const file = blob ? new File([blob], fname, { type: 'image/png' }) : null;
+        if (navigator.share && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: v23T.shareTitle || '吞食戰國：飛信傳 戰報卡', text: shareText, files: [file] });
+          setStatus(v23T.shareNativeOk || '✅ 已開啟系統分享！');
+          return;
+        }
+        if (navigator.share) {
+          await navigator.share({ title: v23T.shareTitle || '吞食戰國：飛信傳 戰報卡', text: shareText });
+          setStatus(v23T.shareNativeOk || '✅ 已開啟系統分享！');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+      // 桌面或未支援原生分享時：自動同時下載圖檔＋複製戰報文字，零門檻分享
+      triggerPngDownload();
+      const copied = await copyTextSafe(shareText);
+      setStatus(copied
+        ? (v23T.shareNativeCombo || '✅ 已下載戰報圖並複製戰報文！')
+        : (v23T.shareDownloaded || '✅ 已下載 16-bit 戰報圖！'));
+    });
+  }
+
+  return { open, drawCard, buildShareText, syncCopyUi, copyTextSafe, getMode: () => activeMode };
+})();
+window[GAME_CONFIG.namespace].ShareCard = ShareCard;
+
+/* =======================================================================
+   十之七、每日戰國試煉（Daily Seed Trial ＋ 不劇透 Emoji 約戰分享）
+   ======================================================================= */
+const DailyTrialEngine = (() => {
+  const BOSS_POOL = [
+    {
+      id: 'daily_bakukoshin', bossKey: 'bakukoshin', name: '縛虎申',
+      title: '蛇甘鐵戟・縛虎申試煉', terrain: '丘陵', hp: 920, str: 92, morale: 80,
+      guardLabel: '魏精銳步兵', archLabel: '魏連弩弓手', ltName: '魏軍突騎長', ltPreset: 'wei_inf_b', ltTag: '突騎'
+    },
+    {
+      id: 'daily_zhaozhuang', bossKey: 'ch2_zhaozhuang', name: '趙莊',
+      title: '馬陽伏陣・趙莊試煉', terrain: '山道', hp: 940, str: 93, morale: 82,
+      guardLabel: '趙重盾步兵', archLabel: '趙山林弓手', ltName: '先鋒馮忌', ltPreset: 'wei_inf_a', ltTag: '先鋒'
+    },
+    {
+      id: 'daily_rinko', bossKey: 'ch3_rinko', name: '輪虎',
+      title: '山陽雙刃・輪虎試煉', terrain: '密林', hp: 960, str: 96, morale: 86,
+      guardLabel: '廉頗親衛步', archLabel: '姜燕神弓手', ltName: '輪動精銳隊', ltPreset: 'rinko_dual', ltTag: '親衛'
+    },
+    {
+      id: 'daily_kanmei', bossKey: 'ch4_kanmei', name: '汗明',
+      title: '函谷巨錘・汗明試煉', terrain: '城垛', hp: 1020, str: 98, morale: 86,
+      guardLabel: '楚軍重步兵', archLabel: '合縱連弩手', ltName: '臨武君先鋒', ltPreset: 'kanmei_mace', ltTag: '巨將'
+    },
+    {
+      id: 'daily_gyoun', bossKey: 'ch5_gyoun', name: '堯雲',
+      title: '鄴城剛槍・堯雲試煉', terrain: '原野', hp: 980, str: 96, morale: 84,
+      guardLabel: '雷雲重步隊', archLabel: '趙軍強弓隊', ltName: '馬呈重騎長', ltPreset: 'wei_inf_b', ltTag: '重騎'
+    },
+    {
+      id: 'daily_bananji', bossKey: 'ch6_bananji', name: '馬南慈',
+      title: '朱海鬼神・馬南慈試煉', terrain: '平原', hp: 1010, str: 97, morale: 86,
+      guardLabel: '雁門鐵壁步', archLabel: '趙北境弓隊', ltName: '岳嬰突騎將', ltPreset: 'kanmei_mace', ltTag: '鬼神'
+    },
+    {
+      id: 'daily_houken', bossKey: 'ch7_houken', name: '龐煖',
+      title: '三大天武神・龐煖試煉', terrain: '荒谷', hp: 1040, str: 100, morale: 90,
+      guardLabel: '趙本陣重衛', archLabel: '趙精銳箭隊', ltName: '紀慧離眼將', ltPreset: 'rinko_dual', ltTag: '離眼'
+    },
+    {
+      id: 'daily_riboku', bossKey: 'ch8_riboku', name: '李牧',
+      title: '天下棋局・李牧試煉', terrain: '關隘', hp: 990, str: 95, morale: 88,
+      guardLabel: '洛陽御林衛', archLabel: '八卦強弓隊', ltName: '司馬尚親衛', ltPreset: 'riboku_strat', ltTag: '青歌'
+    }
+  ];
+
+  const FORM_KEYS = ['chongfang', 'yulin_e', 'bagua'];
+  const GRADE_ORDER = { S: 3, A: 2, B: 1 };
+  let activeDateKey = null;
+  let dialogSprite = null;
+  let lastRun = null;
+  let campaignBackup = null;
+  let activeRival = null;
+
+  function escapeRivalHtml(raw) {
+    return String(raw || '').replace(/[&<>"']/g, (ch) => (
+      ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '"' ? '&quot;' : '&#39;'
+    ));
+  }
+
+  function sanitizeRivalName(raw) {
+    const cleaned = String(raw || '').replace(/[\r\n\t<>~"'&]/g, '').trim();
+    return cleaned ? cleaned.slice(0, 16) : '飛信戰友';
+  }
+
+  function parseRivalToken(raw, dateKeyHint = null) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    const parts = raw.trim().split('~');
+    if (parts.length < 3) return null;
+    const name = sanitizeRivalName(parts[0]);
+    const rounds = clamp(Math.floor(Number(parts[1]) || 0), 1, 30);
+    const gradeRaw = String(parts[2] || '').trim().toUpperCase();
+    const grade = GRADE_ORDER[gradeRaw] ? gradeRaw : 'B';
+    const totalAllies = clamp(Math.floor(Number(parts[4]) || 5), 1, 6);
+    const survivors = clamp(Math.floor(Number(parts[3]) || totalAllies), 1, totalAllies);
+    if (!Number.isFinite(Number(parts[1])) || Number(parts[1]) < 1) return null;
+    return {
+      name,
+      rounds,
+      grade,
+      survivors,
+      totalAllies,
+      dateKey: dateKeyHint ? normalizeDateKey(dateKeyHint) : null
+    };
+  }
+
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}${m}${day}`;
+  }
+
+  function normalizeDateKey(raw) {
+    if (typeof raw === 'string' && /^\d{8}$/.test(raw.trim())) {
+      return raw.trim();
+    }
+    return getTodayKey();
+  }
+
+  function getUrlDailyKey() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const raw = sp.get('daily');
+      if (!raw) return null;
+      const trimmed = raw.trim().toLowerCase();
+      if (trimmed === 'today') return getTodayKey();
+      if (/^\d{8}$/.test(trimmed)) return trimmed;
+    } catch (_) {}
+    return null;
+  }
+
+  function getUrlRival() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('rush') && !sp.get('daily')) return null;
+      const raw = sp.get('rival');
+      if (!raw) return null;
+      const dateKeyHint = getUrlDailyKey() || getTodayKey();
+      return parseRivalToken(raw, dateKeyHint);
+    } catch (_) {}
+    return null;
+  }
+
+  function setActiveRival(rivalObj, dateKeyHint = null) {
+    if (!rivalObj) {
+      activeRival = null;
+      return null;
+    }
+    if (typeof rivalObj === 'string') {
+      activeRival = parseRivalToken(rivalObj, dateKeyHint);
+    } else if (typeof rivalObj === 'object' && rivalObj.rounds) {
+      const totalAllies = clamp(Math.floor(Number(rivalObj.totalAllies) || 5), 1, 6);
+      activeRival = {
+        name: sanitizeRivalName(rivalObj.name),
+        rounds: clamp(Math.floor(Number(rivalObj.rounds) || 4), 1, 30),
+        grade: GRADE_ORDER[rivalObj.grade] ? rivalObj.grade : 'B',
+        survivors: clamp(Math.floor(Number(rivalObj.survivors) || totalAllies), 1, totalAllies),
+        totalAllies,
+        dateKey: dateKeyHint ? normalizeDateKey(dateKeyHint) : (rivalObj.dateKey ? normalizeDateKey(rivalObj.dateKey) : null)
+      };
+    }
+    return activeRival;
+  }
+
+  function getRivalForDate(dateKey) {
+    if (!activeRival) return null;
+    if (activeRival.dateKey && activeRival.dateKey !== normalizeDateKey(dateKey)) return null;
+    return activeRival;
+  }
+
+  function compareAgainstRival(run, rival) {
+    if (!run || !rival) return null;
+    const myG = GRADE_ORDER[run.grade] || 0;
+    const rvG = GRADE_ORDER[rival.grade] || 0;
+    let beat = false;
+    let tied = false;
+    if (myG !== rvG) {
+      beat = myG > rvG;
+    } else if (run.rounds !== rival.rounds) {
+      beat = run.rounds < rival.rounds;
+    } else if (run.survivors !== rival.survivors) {
+      beat = run.survivors > rival.survivors;
+    } else {
+      tied = true;
+    }
+    return { rival: { ...rival }, beat, tied };
+  }
+
+  function formatRivalBannerHtml(rival, myBest) {
+    if (!rival) return '';
+    const lang = MuseCopy.getLang();
+    const safeName = escapeRivalHtml(rival.name);
+    const titleLine = lang === 'en'
+      ? `⚔ Rival Challenge from [${safeName}]`
+      : lang === 'ja'
+        ? `⚔ 【${safeName}】からの試練挑戦状`
+        : lang === 'ko'
+          ? `⚔ [${safeName}]의 일일 시련 도전장`
+          : `⚔ 好友踢館戰書：來自【${safeName}】`;
+    const targetLine = lang === 'en'
+      ? `Target to beat: ★${rival.grade} · R.${rival.rounds} Clear · ${rival.survivors}/${rival.totalAllies} Alive`
+      : lang === 'ja'
+        ? `目標記録：★${rival.grade}・R.${rival.rounds} 撃破・生存 ${rival.survivors}/${rival.totalAllies}`
+        : lang === 'ko'
+          ? `목표 기록: ★${rival.grade} · R.${rival.rounds} 돌파 · 생존 ${rival.survivors}/${rival.totalAllies}`
+          : `踢館門檻：★${rival.grade} 評級・R.${rival.rounds} 破陣・存活 ${rival.survivors}/${rival.totalAllies}（敢不敢更快破關？）`;
+    let statusSub = '';
+    if (myBest && myBest.grade) {
+      const cmp = compareAgainstRival(myBest, rival);
+      if (cmp) {
+        statusSub = cmp.beat
+          ? (lang === 'en' ? `✅ You already beat [${safeName}] (★${myBest.grade} R.${myBest.rounds})!` : lang === 'ja' ? `✅ 撃破済み（あなた：★${myBest.grade} R.${myBest.rounds}）！` : lang === 'ko' ? `✅ 이미 돌파 성공 (내 기록: ★${myBest.grade} R.${myBest.rounds})!` : `✅ 你已刷新戰績（★${myBest.grade}・R.${myBest.rounds}）壓過對手！`)
+          : cmp.tied
+            ? (lang === 'en' ? `🤝 Tied at ★${myBest.grade} R.${myBest.rounds} — 1 faster turn wins!` : lang === 'ja' ? `🤝 互角（★${myBest.grade} R.${myBest.rounds}）— あと1ターン縮めよう！` : lang === 'ko' ? `🤝 동률 (★${myBest.grade} R.${myBest.rounds}) — 1턴만 더 단축해 보세요!` : `🤝 目前平手（★${myBest.grade}・R.${myBest.rounds}），快 1 回合就踢館成功！`)
+            : (lang === 'en' ? `🔥 Your best: ★${myBest.grade} R.${myBest.rounds} — push harder to beat [${safeName}]!` : lang === 'ja' ? `🔥 自己最高：★${myBest.grade} R.${myBest.rounds} — 記録更新を狙え！` : lang === 'ko' ? `🔥 내 최고 기록: ★${myBest.grade} R.${myBest.rounds} — 반격해 보세요!` : `🔥 目前紀錄 ★${myBest.grade}・R.${myBest.rounds}，換陣拚一波翻盤！`);
+      }
+    }
+    return `
+      <div class="daily-rival-banner" id="daily-rival-banner">
+        <strong>${titleLine}</strong>
+        <div style="color:#ffd8d8;">${targetLine}</div>
+        ${statusSub ? `<div style="font-size:10px;color:#b8f0d8;">${statusSub}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function formatRivalVerdictHtml(verdict) {
+    if (!verdict || !verdict.rival) return '';
+    const lang = MuseCopy.getLang();
+    const r = verdict.rival;
+    const safeName = escapeRivalHtml(r.name);
+    let msg = '';
+    if (verdict.beat) {
+      msg = lang === 'en'
+        ? `🏆 RIVAL DEFEATED! You beat [${safeName}]'s ★${r.grade} R.${r.rounds} record!`
+        : lang === 'ja'
+          ? `🏆 挑戦状撃破！【${safeName}】の ★${r.grade}・R.${r.rounds} を上回った！`
+          : lang === 'ko'
+            ? `🏆 도전 성공! [${safeName}]의 ★${r.grade} R.${r.rounds} 기록을 격파했습니다!`
+            : `🏆 踢館成功！你擊敗【${safeName}】的 ★${r.grade}・R.${r.rounds} 紀錄！`;
+    } else if (verdict.tied) {
+      msg = lang === 'en'
+        ? `🤝 DEAD HEAT! Tied with [${safeName}] at ★${r.grade} R.${r.rounds}!`
+        : lang === 'ja'
+          ? `🤝 互角の決着！【${safeName}】と同率 ★${r.grade}・R.${r.rounds}！`
+          : lang === 'ko'
+            ? `🤝 호각지세! [${safeName}]와 ★${r.grade} R.${r.rounds} 동률!`
+            : `🤝 旗鼓相當！與【${safeName}】同為 ★${r.grade}・R.${r.rounds}，再快一回合就能超車！`;
+    } else {
+      msg = lang === 'en'
+        ? `⚔ So close! [${safeName}] holds ★${r.grade} R.${r.rounds} — rematch to overtake!`
+        : lang === 'ja'
+          ? `⚔ あと一歩！【${safeName}】は ★${r.grade}・R.${r.rounds} — 再戦で超えよう！`
+          : lang === 'ko'
+            ? `⚔ 아쉽습니다! [${safeName}] 기록은 ★${r.grade} R.${r.rounds} — 재도전으로 역전!`
+            : `⚔ 差一點點！【${safeName}】的紀錄為 ★${r.grade}・R.${r.rounds}，換陣再戰翻盤！`;
+    }
+    const cls = (verdict.beat || verdict.tied) ? 'result-rival-banner' : 'result-rival-banner is-lose';
+    return `<div class="${cls}" id="result-rival-banner">${msg}</div>`;
+  }
+
+  function hashDateSeed(dateKey) {
+    const str = `FEIXIN_DAILY_${dateKey}`;
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function nextRand() {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function isConsecutiveDay(prevKey, nextKey) {
+    if (!/^\d{8}$/.test(prevKey || '') || !/^\d{8}$/.test(nextKey || '')) return false;
+    const pDate = new Date(Number(prevKey.slice(0, 4)), Number(prevKey.slice(4, 6)) - 1, Number(prevKey.slice(6, 8)));
+    const nDate = new Date(Number(nextKey.slice(0, 4)), Number(nextKey.slice(4, 6)) - 1, Number(nextKey.slice(6, 8)));
+    const diffDays = Math.round((nDate.getTime() - pDate.getTime()) / 86400000);
+    return diffDays === 1;
+  }
+
+  function buildTrial(dateKeyInput) {
+    const dateKey = normalizeDateKey(dateKeyInput);
+    const seed = hashDateSeed(dateKey);
+    const rng = mulberry32(seed);
+    const bossDef = BOSS_POOL[Math.floor(rng() * BOSS_POOL.length)];
+    const mods = V2_CONFIG.dailyModifiers || [];
+    const modifier = mods[Math.floor(rng() * mods.length)] || mods[0];
+    const enemyFormationId = FORM_KEYS[Math.floor(rng() * FORM_KEYS.length)];
+    const enemyFormation = ENEMY_FORMATIONS[enemyFormationId] || null;
+    const bossSig = BOSS_VISUAL_SIGNATURES[bossDef.bossKey] || BOSS_VISUAL_SIGNATURES.bakukoshin;
+    const hpJitter = Math.round((rng() - 0.5) * 60);
+    const bossHp = Math.max(840, bossDef.hp + hpJitter);
+    const guardHp = Math.round(350 + rng() * 40);
+    const archHp = Math.round(295 + rng() * 35);
+    const ltHp = Math.round(470 + rng() * 45);
+
+    const enemies = [
+      {
+        id: bossDef.id,
+        name: bossDef.name,
+        title: bossDef.title,
+        side: 'enemy',
+        icon: 'boss',
+        bossKey: bossDef.bossKey,
+        isGeneral: true,
+        hp: bossHp,
+        maxHp: bossHp,
+        str: bossDef.str,
+        morale: bossDef.morale,
+        isRouting: false,
+        isGuarding: false
+      },
+      {
+        id: `daily_lt_${dateKey}`,
+        name: bossDef.ltName,
+        title: '試煉副將',
+        side: 'enemy',
+        icon: 'spear',
+        isLieutenant: true,
+        lieutenantPreset: bossDef.ltPreset,
+        lieutenantTag: bossDef.ltTag,
+        hp: ltHp,
+        maxHp: ltHp,
+        str: Math.max(76, bossDef.str - 11),
+        morale: 76,
+        isRouting: false,
+        isGuarding: false
+      },
+      {
+        id: `daily_inf_a_${dateKey}`,
+        name: `${bossDef.guardLabel}甲`,
+        title: '前陣步兵',
+        side: 'enemy',
+        icon: 'spear',
+        lieutenantPreset: 'wei_inf_a',
+        hp: guardHp,
+        maxHp: guardHp,
+        str: 74,
+        morale: 72,
+        isRouting: false,
+        isGuarding: false
+      },
+      {
+        id: `daily_arc_a_${dateKey}`,
+        name: `${bossDef.archLabel}甲`,
+        title: '後陣弓手',
+        side: 'enemy',
+        icon: 'bow',
+        lieutenantPreset: 'wei_arc_a',
+        hp: archHp,
+        maxHp: archHp,
+        str: 70,
+        morale: 70,
+        isRouting: false,
+        isGuarding: false
+      },
+      {
+        id: `daily_arc_b_${dateKey}`,
+        name: `${bossDef.archLabel}乙`,
+        title: '側翼弓手',
+        side: 'enemy',
+        icon: 'bow',
+        lieutenantPreset: 'wei_arc_b',
+        hp: archHp,
+        maxHp: archHp,
+        str: 69,
+        morale: 68,
+        isRouting: false,
+        isGuarding: false
+      }
+    ];
+
+    return {
+      dateKey,
+      seed,
+      title: bossDef.title,
+      terrain: bossDef.terrain,
+      bossDef,
+      bossSig,
+      modifier,
+      enemyFormationId,
+      enemyFormation,
+      enemies
+    };
+  }
+
+  function buildStandardSquad(modifier) {
+    const moraleBonus = (modifier && modifier.startMorale) ? modifier.startMorale : 0;
+    const specs = [
+      { id: 'shin',   hp: 560, str: 116, morale: 78 },
+      { id: 'kyokai', hp: 510, str: 118, morale: 82 },
+      { id: 'en',     hp: 530, str: 96,  morale: 76 },
+      { id: 'bihei',  hp: 490, str: 92,  morale: 74 },
+      { id: 'suugen', hp: 510, str: 104, morale: 78 }
+    ];
+    return specs.map((sp) => {
+      const base = GAME_CONFIG.allies.find((a) => a.id === sp.id) || GAME_CONFIG.allies[0];
+      return {
+        ...base,
+        side: 'ally',
+        hp: sp.hp,
+        maxHp: sp.hp,
+        str: sp.str,
+        baseMaxHp: sp.hp,
+        baseStr: sp.str,
+        morale: clamp(sp.morale + moraleBonus, 0, 100),
+        isGuarding: false
+      };
+    });
+  }
+
+  function calcGrade(rounds, survivors, totalAllies) {
+    if (rounds <= 4 && survivors >= totalAllies) return 'S';
+    if (rounds <= 6 && survivors >= Math.max(3, totalAllies - 1)) return 'A';
+    return 'B';
+  }
+
+  function buildEmojiGrid(grade, rounds, survivors, totalAllies, modIcon) {
+    const cappedR = clamp(rounds, 1, 8);
+    let row1 = '';
+    for (let i = 1; i <= cappedR; i += 1) {
+      row1 += i <= 4 ? '🟩' : i <= 6 ? '🟨' : '🟧';
+    }
+    row1 += grade === 'S' ? '🏆' : grade === 'A' ? '🎖️' : '⚔️';
+    let row2 = '';
+    for (let i = 0; i < totalAllies; i += 1) {
+      row2 += i < survivors ? '🟦' : '⬛';
+    }
+    row2 += modIcon || '🔥';
+    return `${row1}\n${row2}`;
+  }
+
+  function getChallengeUrl(dateKey, rec = null) {
+    const key = normalizeDateKey(dateKey);
+    const base = `https://kaienchao.github.io/feixin-tactics/?daily=${key}`;
+    if (rec && rec.grade && rec.rounds) {
+      const equipped = (typeof BattleMvpAndTitles !== 'undefined' && typeof BattleMvpAndTitles.getEquippedTitle === 'function')
+        ? BattleMvpAndTitles.getEquippedTitle()
+        : null;
+      const lang = MuseCopy.getLang();
+      const fallbackName = lang === 'en' ? 'HiShinCmdr' : lang === 'ko' ? '비신대장' : '飛信隊長';
+      const rawLabel = (equipped && equipped.name) ? equipped.name : fallbackName;
+      const safeName = sanitizeRivalName(rawLabel).slice(0, 12);
+      const safeRounds = clamp(Math.floor(Number(rec.rounds) || 4), 1, 30);
+      const safeGrade = GRADE_ORDER[rec.grade] ? rec.grade : 'B';
+      const safeTotal = clamp(Math.floor(Number(rec.totalAllies) || 5), 1, 6);
+      const safeSurv = clamp(Math.floor(Number(rec.survivors) || safeTotal), 1, safeTotal);
+      const token = `${encodeURIComponent(safeName)}~${safeRounds}~${safeGrade}~${safeSurv}~${safeTotal}`;
+      return `${base}&rival=${token}`;
+    }
+    return base;
+  }
+
+  function buildWordleShareText(recordOrKey) {
+    const dateKey = (recordOrKey && typeof recordOrKey === 'object')
+      ? normalizeDateKey(recordOrKey.dateKey)
+      : normalizeDateKey(recordOrKey || activeDateKey || getTodayKey());
+    const trial = buildTrial(dateKey);
+    const dc = v2Progress.dailyChallenge || { bestByDate: {}, streak: 0 };
+    const rec = (recordOrKey && typeof recordOrKey === 'object' && recordOrKey.grade)
+      ? recordOrKey
+      : (dc.bestByDate && dc.bestByDate[dateKey]) || null;
+    const url = getChallengeUrl(dateKey, rec);
+    const lang = MuseCopy.getLang();
+    const hdr = lang === 'en'
+      ? `⚔ Hi Shin Tactics · Daily Trial #${dateKey}`
+      : lang === 'ja'
+        ? `⚔ 吞食戦国：飛信伝 日替試練 #${dateKey}`
+        : lang === 'ko'
+          ? `⚔ 비신전 일일 전국 시련 #${dateKey}`
+          : `⚔ 吞食戰國：飛信傳 每日試煉 #${dateKey}`;
+    const cta = lang === 'en' ? '👉 Same Seed Challenge: ' : lang === 'ja' ? '👉 同題挑戦: ' : lang === 'ko' ? '👉 동일 시드 도전: ' : '👉 同題約戰：';
+    if (rec) {
+      const grid = rec.gridEmoji || buildEmojiGrid(rec.grade, rec.rounds, rec.survivors, rec.totalAllies || 5, trial.modifier.icon);
+      const statLine = lang === 'en'
+        ? `🏆 Grade ${rec.grade} | R.${rec.rounds} Clear | ${rec.survivors}/${rec.totalAllies || 5} Alive | ${trial.modifier.icon} ${trial.modifier.name}`
+        : lang === 'ja'
+          ? `🏆 評級 ${rec.grade}｜R.${rec.rounds} 撃破｜生存 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`
+          : lang === 'ko'
+            ? `🏆 등급 ${rec.grade}｜R.${rec.rounds} 클리어｜생존 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`
+            : `🏆 評級 ${rec.grade}｜R.${rec.rounds} 破陣｜存活 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`;
+      return `${hdr}\n${statLine}\n${grid}\n${cta}${url}`;
+    }
+    const inviteLine = lang === 'en'
+      ? `Lv.5 Fair Seed — Can you score S-Rank in ≤4 turns?`
+      : lang === 'ja'
+        ? `公平 Lv.5 統編対決、4 ターン以内 S 級に挑もう！`
+        : lang === 'ko'
+          ? `공정 Lv.5 표준편성 — 4턴 이내 S등급 도전!`
+          : `公平 Lv.5 統編對決，敢來拚 4 回合 S 級嗎？`;
+    return `${hdr}\n📅 ${trial.title}｜${trial.modifier.icon} ${trial.modifier.name}\n${inviteLine}\n${cta}${url}`;
+  }
+
+  function snapshotCampaignState() {
+    if (campaignBackup) return;
+    if (typeof BossRushEngine !== 'undefined') BossRushEngine.restoreCampaignIfNeeded();
+    if (typeof SquadChallengeArena !== 'undefined') SquadChallengeArena.restoreCampaignIfNeeded();
+    campaignBackup = {
+      allies: state.allies.map((u) => ({ ...u })),
+      enemies: state.enemies.map((u) => ({ ...u })),
+      items: { ...(state.items || {}) },
+      sp: state.sp,
+      maxSp: state.maxSp,
+      formationId: state.formationId,
+      battleContext: state.battleContext,
+      hasActiveBattle: state.hasActiveBattle,
+      round: state.round,
+      activeNodeId: state.activeNodeId,
+      dualWaveIndex: state.dualWaveIndex,
+      currentBattleTitle: state.currentBattleTitle,
+      currentBattleTerrain: state.currentBattleTerrain,
+      enemyFormationId: state.enemyFormationId
+    };
+  }
+
+  function restoreCampaignIfNeeded() {
+    if (!campaignBackup) return;
+    const b = campaignBackup;
+    campaignBackup = null;
+    state.allies = b.allies;
+    state.enemies = b.enemies;
+    state.items = b.items;
+    state.sp = b.sp;
+    state.maxSp = b.maxSp;
+    state.formationId = b.formationId;
+    state.battleContext = b.battleContext === 'daily' ? 'direct' : b.battleContext;
+    state.hasActiveBattle = b.hasActiveBattle;
+    state.round = b.round;
+    state.activeNodeId = b.activeNodeId;
+    state.dualWaveIndex = b.dualWaveIndex;
+    state.currentBattleTitle = b.currentBattleTitle;
+    state.currentBattleTerrain = b.currentBattleTerrain;
+    state.enemyFormationId = b.enemyFormationId;
+  }
+
+  function discardCampaignBackup() {
+    campaignBackup = null;
+  }
+
+  function syncTitleBadge() {
+    if (!DOM.titleDailyBadge) return;
+    const today = getTodayKey();
+    const dc = v2Progress.dailyChallenge || { bestByDate: {} };
+    const rec = dc.bestByDate && dc.bestByDate[today];
+    if (rec && rec.grade) {
+      DOM.titleDailyBadge.textContent = `★${rec.grade}`;
+      DOM.titleDailyBadge.classList.add('is-done');
+    } else {
+      DOM.titleDailyBadge.textContent = getUiText().dailyTodo;
+      DOM.titleDailyBadge.classList.remove('is-done');
+    }
+  }
+
+  function recordVictory({ dateKey: rawKey, rounds, survivors, totalAllies }) {
+    const dateKey = normalizeDateKey(rawKey || activeDateKey);
+    const trial = buildTrial(dateKey);
+    const safeRounds = Math.max(1, Math.floor(Number(rounds) || 1));
+    const safeTotal = Math.max(1, Math.floor(Number(totalAllies) || 5));
+    const safeSurv = clamp(Math.floor(Number(survivors) || 1), 1, safeTotal);
+    const grade = calcGrade(safeRounds, safeSurv, safeTotal);
+    const gridEmoji = buildEmojiGrid(grade, safeRounds, safeSurv, safeTotal, trial.modifier.icon);
+
+    if (!v2Progress.dailyChallenge || typeof v2Progress.dailyChallenge !== 'object') {
+      v2Progress.dailyChallenge = normalizeDailyChallenge(null);
+    }
+    const dc = v2Progress.dailyChallenge;
+    const prevBest = dc.bestByDate[dateKey] || null;
+    const isFirstClearToday = !prevBest;
+
+    const shouldReplace = !prevBest
+      || (GRADE_ORDER[grade] || 0) > (GRADE_ORDER[prevBest.grade] || 0)
+      || (grade === prevBest.grade && safeRounds < prevBest.rounds)
+      || (grade === prevBest.grade && safeRounds === prevBest.rounds && safeSurv > prevBest.survivors);
+
+    if (shouldReplace) {
+      dc.bestByDate[dateKey] = {
+        grade,
+        rounds: safeRounds,
+        survivors: safeSurv,
+        totalAllies: safeTotal,
+        title: trial.title,
+        modId: trial.modifier.id,
+        gridEmoji
+      };
+    }
+
+    if (isFirstClearToday) {
+      dc.totalClears = Math.max(Object.keys(dc.bestByDate).length, (dc.totalClears || 0) + 1);
+      if (dc.lastDate === dateKey) {
+        dc.streak = Math.max(1, dc.streak || 1);
+      } else if (isConsecutiveDay(dc.lastDate, dateKey)) {
+        dc.streak = (dc.streak || 0) + 1;
+      } else {
+        dc.streak = 1;
+      }
+      dc.lastDate = dateKey;
+    }
+
+    // 保留近 30 天紀錄以控管 localStorage 容量
+    const allKeys = Object.keys(dc.bestByDate).sort();
+    while (allKeys.length > 30) {
+      const oldest = allKeys.shift();
+      delete dc.bestByDate[oldest];
+    }
+
+    let xpResult = { leveledUp: false, rank: getCurrentRank(), gained: 0 };
+    if (isFirstClearToday) {
+      xpResult = grantPartyXp(80);
+    } else {
+      saveV2Meta();
+    }
+    syncTitleBadge();
+
+    const rivalForDate = getRivalForDate(dateKey);
+    const rivalVerdict = rivalForDate
+      ? compareAgainstRival({ grade, rounds: safeRounds, survivors: safeSurv }, rivalForDate)
+      : null;
+
+    lastRun = {
+      dateKey,
+      grade,
+      rounds: safeRounds,
+      survivors: safeSurv,
+      totalAllies: safeTotal,
+      title: trial.title,
+      modId: trial.modifier.id,
+      gridEmoji,
+      isFirstClearToday,
+      xpGained: xpResult.gained,
+      xpResult,
+      rivalVerdict
+    };
+    return lastRun;
+  }
+
+  function destroyDialogSprite() {
+    if (dialogSprite) {
+      dialogSprite.destroy();
+      dialogSprite = null;
+    }
+  }
+
+  function renderDialog(dateKeyInput) {
+    if (!DOM.dailyDialogBody) return;
+    destroyDialogSprite();
+    const dateKey = normalizeDateKey(dateKeyInput || activeDateKey);
+    activeDateKey = dateKey;
+    const todayKey = getTodayKey();
+    const uiT = getUiText();
+    const trial = buildTrial(dateKey);
+    const dc = v2Progress.dailyChallenge || normalizeDailyChallenge(null);
+    const bestRec = dc.bestByDate && dc.bestByDate[dateKey];
+    const rival = getRivalForDate(dateKey);
+    const rivalBannerHtml = formatRivalBannerHtml(rival, bestRec);
+    const sharePreview = buildWordleShareText(bestRec ? { ...bestRec, dateKey } : dateKey);
+
+    if (DOM.dailyDialogTitle) {
+      DOM.dailyDialogTitle.textContent = `${uiT.dailyDialogPrefix} #${dateKey}`;
+    }
+
+    DOM.dailyDialogBody.innerHTML = `
+      ${rivalBannerHtml}
+      <div class="daily-hero-banner">
+        <div class="daily-boss-slot" id="daily-boss-slot"></div>
+        <div style="min-width:0;display:flex;flex-direction:column;gap:3px;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <strong style="font-size:13px;color:var(--accent-gold);">${trial.title}</strong>
+            <span class="hud-tag">${trial.bossSig.cornerTag}</span>
+            ${bestRec ? `<span class="daily-grade-pill is-${bestRec.grade}">★ ${bestRec.grade}（R.${bestRec.rounds}）</span>` : `<span class="hud-tag">${uiT.dailyTodo}</span>`}
+          </div>
+          <div style="font-size:10.5px;color:var(--text-dim);">
+            主將：${trial.bossDef.name}（兵 ${trial.enemies[0].maxHp}・武 ${trial.enemies[0].str}）｜地形：${trial.terrain}｜敵陣：${trial.enemyFormation ? trial.enemyFormation.name : '無'}
+          </div>
+          <div style="font-size:10px;color:#b8f0d8;">
+            ⚖ 公平標準賽：統一 Lv.5 飛信五將出陣・不影響主線存檔（首通 +80 軍功）
+          </div>
+        </div>
+      </div>
+
+      <div class="daily-mod-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="font-size:11.5px;color:var(--accent-cyan);">${trial.modifier.icon} 今日戰場詞條：${trial.modifier.name}</strong>
+          <span style="font-size:10px;color:var(--accent-gold);">連勝 ${dc.streak || 0} 天｜累計 ${dc.totalClears || 0} 勝</span>
+        </div>
+        <div style="font-size:10.5px;color:#e6f2ff;">${trial.modifier.desc}</div>
+        <div style="font-size:9.5px;color:var(--text-dim);">
+          評級門檻：<strong>S 級</strong>（≤4 回合且全員存活）｜<strong>A 級</strong>（≤6 回合且≥4 人存活）｜<strong>B 級</strong>（通關即可）
+        </div>
+      </div>
+
+      <div class="daily-emoji-preview" id="daily-emoji-preview">${sharePreview}</div>
+
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button type="button" class="title-btn is-start" id="btn-daily-launch" style="flex:1.25;min-height:36px;">
+          ${bestRec ? uiT.dailyLaunchRetry : uiT.dailyLaunchNew}
+        </button>
+        <button type="button" class="title-btn is-pvp" id="btn-daily-copy-link" style="flex:1;min-height:36px;">
+          ${bestRec ? uiT.dailyCopyDone : uiT.dailyCopyInvite}
+        </button>
+        <button type="button" class="title-mini-btn is-codex" id="btn-daily-cert" style="min-height:36px;padding:0 9px;" title="開啟每日試煉專屬 PNG 戰績證書">${uiT.dailyCertBtn}</button>
+        ${dateKey !== todayKey ? '<button type="button" class="title-mini-btn" id="btn-daily-today" style="min-height:36px;padding:0 9px;">↻ 今日</button>' : ''}
+      </div>
+      <div id="daily-dialog-status" style="font-size:10.5px;color:var(--text-dim);text-align:center;">
+        全球玩家同一天抽到相同主將、陣型與詞條，複製連結或下載專屬證書圖即可約戰！
+      </div>
+    `;
+
+    const slot = document.getElementById('daily-boss-slot');
+    if (slot) {
+      slot.style.borderColor = trial.bossSig.frameColor || '#ffd84d';
+      slot.style.background = trial.bossSig.slotBg || 'rgba(8, 12, 22, 0.85)';
+      const preset = getBossVoxelPreset(trial.bossSig);
+      dialogSprite = new ShinVoxelSprite(slot, {
+        characterId: preset.id,
+        preset,
+        size: 64,
+        autoSize: false,
+        variant: 'bust',
+        supersample: 1.25,
+        maxScale: 1.75,
+        maxBackingPx: 112,
+        fpsLimit: 12
+      });
+    }
+
+    const btnLaunch = document.getElementById('btn-daily-launch');
+    if (btnLaunch) {
+      btnLaunch.addEventListener('click', () => {
+        RetroSFX.click();
+        launch(dateKey);
+      });
+    }
+
+    const btnCopy = document.getElementById('btn-daily-copy-link');
+    const statusEl = document.getElementById('daily-dialog-status');
+    if (btnCopy) {
+      btnCopy.addEventListener('click', async () => {
+        RetroSFX.click();
+        const text = buildWordleShareText(bestRec ? { ...bestRec, dateKey } : dateKey);
+        const ok = await ShareCard.copyTextSafe(text);
+        if (statusEl) {
+          statusEl.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
+          statusEl.textContent = ok
+            ? '✅ 已複製不劇透 Emoji 戰報與 ?daily= 約戰連結，快貼到群組開戰！'
+            : 'ℹ 可直接選取上方虛線框內文字複製分享給好友！';
+        }
+      });
+    }
+
+    const btnCert = document.getElementById('btn-daily-cert');
+    if (btnCert) {
+      btnCert.addEventListener('click', () => {
+        RetroSFX.click();
+        close();
+        ShareCard.open({ mode: 'daily', dateKey });
+      });
+    }
+
+    const btnToday = document.getElementById('btn-daily-today');
+    if (btnToday) {
+      btnToday.addEventListener('click', () => {
+        RetroSFX.click();
+        renderDialog(todayKey);
+      });
+    }
+  }
+
+  function open(dateKeyInput) {
+    const targetKey = normalizeDateKey(dateKeyInput || activeDateKey || getTodayKey());
+    renderDialog(targetKey);
+    if (DOM.dailyDialog && !DOM.dailyDialog.open) {
+      DOM.dailyDialog.returnValue = '';
+      DOM.dailyDialog.showModal();
+    }
+  }
+
+  function close() {
+    destroyDialogSprite();
+    if (DOM.dailyDialog && DOM.dailyDialog.open) {
+      DOM.dailyDialog.close();
+    }
+  }
+
+  function launch(dateKeyInput) {
+    const dateKey = normalizeDateKey(dateKeyInput || activeDateKey || getTodayKey());
+    activeDateKey = dateKey;
+    const trial = buildTrial(dateKey);
+    close();
+    snapshotCampaignState();
+    const squad = buildStandardSquad(trial.modifier);
+    const rationsCount = trial.modifier.banRations ? 0 : 4;
+    startEncounterBattle({
+      context: 'daily',
+      title: trial.title,
+      terrain: trial.terrain,
+      enemies: trial.enemies,
+      enemyFormationId: trial.enemyFormationId,
+      customAllies: squad,
+      customMaxSp: 90,
+      customSp: 90,
+      customItems: { rations: rationsCount },
+      dailyDateKey: dateKey,
+      dailyModId: trial.modifier.id,
+      introLog: `📅 每日戰國試煉 #${dateKey}【${trial.title}】開戰！統一 Lv.5 公平編制，力拚 4 回合全員存活 S 級！`
+    });
+  }
+
+  if (DOM.dailyDialog) {
+    DOM.dailyDialog.addEventListener('close', () => {
+      destroyDialogSprite();
+    });
+  }
+
+  return {
+    getTodayKey,
+    getUrlDailyKey,
+    getUrlRival,
+    setActiveRival,
+    getActiveRival: () => activeRival,
+    formatRivalVerdictHtml,
+    buildTrial,
+    open,
+    close,
+    launch,
+    recordVictory,
+    getLastRun: () => lastRun,
+    buildWordleShareText,
+    getChallengeUrl,
+    syncTitleBadge,
+    restoreCampaignIfNeeded,
+    discardCampaignBackup
+  };
+})();
+window[GAME_CONFIG.namespace].DailyTrialEngine = DailyTrialEngine;
+
+/* =======================================================================
+   十之八、無盡名將車輪戰（Boss Rush ＋ 3 選 1 Roguelite 祝福構築）
+   ======================================================================= */
+const BossRushEngine = (() => {
+  const GAUNTLET_BOSSES = [
+    {
+      id: 'rush_bakukoshin', bossKey: 'bakukoshin', name: '縛虎申',
+      title: '蛇甘鐵戟・縛虎申', terrain: '丘陵', hp: 780, str: 88, morale: 78,
+      guardLabel: '魏重步兵', archLabel: '魏軍弓手', ltName: '魏軍突騎長', ltPreset: 'wei_inf_b', ltTag: '突騎'
+    },
+    {
+      id: 'rush_zhaozhuang', bossKey: 'ch2_zhaozhuang', name: '趙莊',
+      title: '馬陽伏陣・趙莊', terrain: '山道', hp: 850, str: 91, morale: 80,
+      guardLabel: '趙重盾步', archLabel: '趙山林弓', ltName: '先鋒馮忌', ltPreset: 'wei_inf_a', ltTag: '先鋒'
+    },
+    {
+      id: 'rush_rinko', bossKey: 'ch3_rinko', name: '輪虎',
+      title: '山陽雙刃・輪虎', terrain: '密林', hp: 910, str: 95, morale: 84,
+      guardLabel: '廉頗親衛', archLabel: '姜燕神弓', ltName: '輪動精銳隊', ltPreset: 'rinko_dual', ltTag: '親衛'
+    },
+    {
+      id: 'rush_kanmei', bossKey: 'ch4_kanmei', name: '汗明',
+      title: '函谷巨錘・汗明', terrain: '城垛', hp: 980, str: 98, morale: 86,
+      guardLabel: '楚軍重步', archLabel: '合縱連弩', ltName: '臨武君先鋒', ltPreset: 'kanmei_mace', ltTag: '巨將'
+    },
+    {
+      id: 'rush_gyoun', bossKey: 'ch5_gyoun', name: '堯雲',
+      title: '鄴城剛槍・堯雲', terrain: '原野', hp: 1020, str: 99, morale: 86,
+      guardLabel: '雷雲重步', archLabel: '趙軍強弓', ltName: '馬呈重騎長', ltPreset: 'wei_inf_b', ltTag: '重騎'
+    },
+    {
+      id: 'rush_bananji', bossKey: 'ch6_bananji', name: '馬南慈',
+      title: '朱海鬼神・馬南慈', terrain: '平原', hp: 1060, str: 101, morale: 88,
+      guardLabel: '雁門鐵壁', archLabel: '趙北境弓', ltName: '岳嬰突騎將', ltPreset: 'kanmei_mace', ltTag: '鬼神'
+    },
+    {
+      id: 'rush_houken', bossKey: 'ch7_houken', name: '龐煖',
+      title: '三大天武神・龐煖', terrain: '荒谷', hp: 1120, str: 104, morale: 90,
+      guardLabel: '趙本陣衛', archLabel: '趙精銳箭', ltName: '紀慧離眼將', ltPreset: 'rinko_dual', ltTag: '離眼'
+    },
+    {
+      id: 'rush_riboku', bossKey: 'ch8_riboku', name: '李牧',
+      title: '天下棋局・李牧', terrain: '關隘', hp: 1160, str: 102, morale: 92,
+      guardLabel: '洛陽御衛', archLabel: '八卦強弓', ltName: '司馬尚親衛', ltPreset: 'riboku_strat', ltTag: '青歌'
+    }
+  ];
+
+  const WAVE_FORMS = [null, 'chongfang', 'yulin_e', 'bagua'];
+  let dialogSprite = null;
+  let campaignBackup = null;
+  let closingForTransition = false;
+  let activeWeekKey = null;
+  let activeRushRival = null;
+  const runState = {
+    active: false,
+    draftMode: false,
+    weekKey: '',
+    wave: 1,
+    clearedWaves: 0,
+    lastBossName: '',
+    peakBossName: '',
+    blessings: [],
+    draftChoices: [],
+    dilemmaMods: [],
+    dilemmaTags: [],
+    dilemmaHistory: [],
+    pendingDilemma: null,
+    resolvedDilemmaSummary: '',
+    lastDilemmaId: '',
+    nextWaveBondBonus: 0,
+    nextWaveShieldBreak: 0,
+    rivalVerdict: null,
+    endedReason: ''
+  };
+
+  function escapeRushHtml(raw) {
+    return String(raw || '').replace(/[&<>"']/g, (ch) => (
+      ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '"' ? '&quot;' : '&#39;'
+    ));
+  }
+
+  function sanitizeRushRivalName(raw) {
+    const cleaned = String(raw || '').replace(/[\r\n\t<>~"'&]/g, '').trim();
+    return cleaned ? cleaned.slice(0, 16) : '飛信戰友';
+  }
+
+  function hashWeekSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32Rush(seed) {
+    let a = seed >>> 0;
+    return function nextRand() {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getBossMetaForWave(waveNum) {
+    const w = Math.max(1, Math.floor(Number(waveNum) || 1));
+    const idx = (w - 1) % GAUNTLET_BOSSES.length;
+    const loop = Math.floor((w - 1) / GAUNTLET_BOSSES.length);
+    const base = GAUNTLET_BOSSES[idx];
+    const hpScale = 1 + (w - 1) * 0.14;
+    const strScale = 1 + (w - 1) * 0.05;
+    const sig = BOSS_VISUAL_SIGNATURES[base.bossKey] || BOSS_VISUAL_SIGNATURES.bakukoshin;
+    const formId = w <= 1 ? null : WAVE_FORMS[1 + ((w - 2) % (WAVE_FORMS.length - 1))];
+    return {
+      wave: w,
+      loop,
+      base,
+      sig,
+      hpScale,
+      strScale,
+      formId,
+      enemyFormation: formId ? ENEMY_FORMATIONS[formId] : null,
+      title: loop > 0 ? `無盡 W.${w}（周目 ${loop + 1}）・${base.name}` : `名將連戰 W.${w}・${base.title}`
+    };
+  }
+
+  function getCurrentWeekKey(dateObj = new Date()) {
+    const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    return `${d.getUTCFullYear()}W${String(weekNo).padStart(2, '0')}`;
+  }
+
+  function normalizeWeekKey(raw) {
+    if (typeof raw === 'string') {
+      const t = raw.trim().toUpperCase();
+      if (t === 'WEEKLY' || t === 'CURRENT') return getCurrentWeekKey();
+      if (/^\d{4}W\d{2}$/.test(t)) return t;
+    }
+    return getCurrentWeekKey();
+  }
+
+  function getUrlRushKey() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const raw = sp.get('rush');
+      if (!raw) return null;
+      const t = raw.trim().toUpperCase();
+      if (t === 'WEEKLY' || t === 'CURRENT') return getCurrentWeekKey();
+      if (/^\d{4}W\d{2}$/.test(t)) return t;
+    } catch (_) {}
+    return null;
+  }
+
+  function parseRushRivalToken(raw, weekKeyHint = null) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    const parts = raw.trim().split('~');
+    if (parts.length < 2) return null;
+    const name = sanitizeRushRivalName(parts[0]);
+    const rawWaves = Number(parts[1]);
+    if (!Number.isFinite(rawWaves) || rawWaves < 1) return null;
+    const waves = clamp(Math.floor(rawWaves), 1, 99);
+    const synCount = clamp(Math.floor(Number(parts[2]) || 0), 0, 8);
+    return {
+      name,
+      waves,
+      synCount,
+      weekKey: weekKeyHint ? normalizeWeekKey(weekKeyHint) : null
+    };
+  }
+
+  function getUrlRushRival() {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      if (!sp.get('rush')) return null;
+      const raw = sp.get('rival');
+      if (!raw) return null;
+      return parseRushRivalToken(raw, getUrlRushKey() || getCurrentWeekKey());
+    } catch (_) {}
+    return null;
+  }
+
+  function setActiveRushRival(rivalObj, weekKeyHint = null) {
+    if (!rivalObj) {
+      activeRushRival = null;
+      return null;
+    }
+    if (typeof rivalObj === 'string') {
+      activeRushRival = parseRushRivalToken(rivalObj, weekKeyHint);
+    } else if (typeof rivalObj === 'object' && rivalObj.waves) {
+      activeRushRival = {
+        name: sanitizeRushRivalName(rivalObj.name),
+        waves: clamp(Math.floor(Number(rivalObj.waves) || 1), 1, 99),
+        synCount: clamp(Math.floor(Number(rivalObj.synCount) || 0), 0, 8),
+        weekKey: weekKeyHint ? normalizeWeekKey(weekKeyHint) : (rivalObj.weekKey ? normalizeWeekKey(rivalObj.weekKey) : null)
+      };
+    }
+    return activeRushRival;
+  }
+
+  function getRushRivalForWeek(weekKey) {
+    if (!activeRushRival) return null;
+    if (activeRushRival.weekKey && activeRushRival.weekKey !== normalizeWeekKey(weekKey)) return null;
+    return activeRushRival;
+  }
+
+  function compareAgainstRushRival(clearedWaves, synCount, rival) {
+    if (!rival) return null;
+    let beat = false;
+    let tied = false;
+    if (clearedWaves !== rival.waves) {
+      beat = clearedWaves > rival.waves;
+    } else if (synCount !== rival.synCount) {
+      beat = synCount > rival.synCount;
+    } else {
+      tied = true;
+    }
+    return { rival: { ...rival }, beat, tied };
+  }
+
+  function getRushChallengeUrl(weekKeyInput, stats = null) {
+    const wk = normalizeWeekKey(weekKeyInput || activeWeekKey || getCurrentWeekKey());
+    const base = `https://kaienchao.github.io/feixin-tactics/?rush=${wk}`;
+    if (stats && stats.waves >= 1) {
+      const equipped = (typeof BattleMvpAndTitles !== 'undefined' && typeof BattleMvpAndTitles.getEquippedTitle === 'function')
+        ? BattleMvpAndTitles.getEquippedTitle()
+        : null;
+      const lang = MuseCopy.getLang();
+      const fallbackName = lang === 'en' ? 'HiShinCmdr' : lang === 'ko' ? '비신대장' : '飛信隊長';
+      const safeName = sanitizeRushRivalName((equipped && equipped.name) ? equipped.name : fallbackName).slice(0, 12);
+      const safeWaves = clamp(Math.floor(Number(stats.waves) || 1), 1, 99);
+      const safeSyn = clamp(Math.floor(Number(stats.synCount) || 0), 0, 8);
+      return `${base}&rival=${encodeURIComponent(safeName)}~${safeWaves}~${safeSyn}`;
+    }
+    return base;
+  }
+
+  function formatRushRivalBannerHtml(rival, myBestWaves) {
+    if (!rival) return '';
+    const lang = MuseCopy.getLang();
+    const safeName = escapeRushHtml(rival.name);
+    const titleLine = lang === 'en'
+      ? `⚔ Weekly Rush Challenge from [${safeName}]`
+      : lang === 'ja'
+        ? `⚔ 【${safeName}】からの週間連戦挑戦状`
+        : lang === 'ko'
+          ? `⚔ [${safeName}]의 주간 보스러시 도전장`
+          : `⚔ 週賽連戰踢館書：來自【${safeName}】`;
+    const targetLine = lang === 'en'
+      ? `Target: W.${rival.waves} Cleared · ${rival.synCount} Synergies (Same Weekly Seed!)`
+      : lang === 'ja'
+        ? `目標記録：W.${rival.waves} 突破・共鳴 ${rival.synCount} 組（同一シード対決！）`
+        : lang === 'ko'
+          ? `목표 기록: W.${rival.waves} 돌파 · 공명 ${rival.synCount}개 (동일 주간 시드!)`
+          : `踢館門檻：連破 W.${rival.waves} 波・神裝共鳴 ${rival.synCount} 組（同週完全相同祝福與抉擇！）`;
+    let statusSub = '';
+    if (myBestWaves > 0) {
+      if (myBestWaves > rival.waves) {
+        statusSub = lang === 'en' ? `✅ Your weekly best (W.${myBestWaves}) already beats [${safeName}]!` : lang === 'ja' ? `✅ 今週最高 W.${myBestWaves} で撃破済み！` : lang === 'ko' ? `✅ 주간 최고 W.${myBestWaves}로 이미 돌파했습니다!` : `✅ 你本週最高 W.${myBestWaves} 已壓過對手紀錄！`;
+      } else if (myBestWaves === rival.waves) {
+        statusSub = lang === 'en' ? `🤝 Tied at W.${myBestWaves} — clear 1 more wave to win!` : lang === 'ja' ? `🤝 W.${myBestWaves} で互角 — あと1波超えよう！` : lang === 'ko' ? `🤝 W.${myBestWaves} 동률 — 1웨이브만 더 넘기세요!` : `🤝 目前同為 W.${myBestWaves} 平手，多破 1 波即勝！`;
+      } else {
+        statusSub = lang === 'en' ? `🔥 Your weekly best: W.${myBestWaves} — push past W.${rival.waves}!` : lang === 'ja' ? `🔥 今週最高 W.${myBestWaves} — W.${rival.waves} 超えを狙え！` : lang === 'ko' ? `🔥 주간 최고 W.${myBestWaves} — W.${rival.waves} 돌파 도전!` : `🔥 目前本週最高 W.${myBestWaves}，衝破 W.${rival.waves} 翻盤！`;
+      }
+    }
+    return `
+      <div class="daily-rival-banner" id="rush-rival-banner">
+        <strong>${titleLine}</strong>
+        <div style="color:#ffd8d8;">${targetLine}</div>
+        ${statusSub ? `<div style="font-size:10px;color:#b8f0d8;">${statusSub}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function formatRivalVerdictHtml(verdict) {
+    if (!verdict || !verdict.rival) return '';
+    const lang = MuseCopy.getLang();
+    const r = verdict.rival;
+    const safeName = escapeRushHtml(r.name);
+    let msg = '';
+    if (verdict.beat) {
+      msg = lang === 'en'
+        ? `🏆 RUSH RIVAL DEFEATED! You beat [${safeName}]'s W.${r.waves} streak!`
+        : lang === 'ja'
+          ? `🏆 連戦挑戦状撃破！【${safeName}】の W.${r.waves} を上回った！`
+          : lang === 'ko'
+            ? `🏆 연전 도전 성공! [${safeName}]의 W.${r.waves} 기록을 돌파했습니다!`
+            : `🏆 連戰踢館成功！你擊敗【${safeName}】的 W.${r.waves} 連破紀錄！`;
+    } else if (verdict.tied) {
+      msg = lang === 'en'
+        ? `🤝 TIED AT W.${r.waves} with [${safeName}] — push 1 wave deeper!`
+        : lang === 'ja'
+          ? `🤝 【${safeName}】と W.${r.waves} 同率！あと1波で勝ち越し！`
+          : lang === 'ko'
+            ? `🤝 [${safeName}]와 W.${r.waves} 동률! 1웨이브만 더 돌파해 보세요!`
+            : `🤝 旗鼓相當！與【${safeName}】同為 W.${r.waves}，再多破 1 波就能奪魁！`;
+    } else {
+      msg = lang === 'en'
+        ? `⚔ Close run! [${safeName}] reached W.${r.waves} — rematch same seed!`
+        : lang === 'ja'
+          ? `⚔ あと一歩！【${safeName}】は W.${r.waves} — 同シード再戦だ！`
+          : lang === 'ko'
+            ? `⚔ 아쉽습니다! [${safeName}] 기록은 W.${r.waves} — 동일 시드 재도전!`
+            : `⚔ 差一點！【${safeName}】連破紀錄為 W.${r.waves}，同週種子再拚翻盤！`;
+    }
+    const cls = (verdict.beat || verdict.tied) ? 'result-rival-banner' : 'result-rival-banner is-lose';
+    return `<div class="${cls}" id="rush-result-rival-banner">${msg}</div>`;
+  }
+
+  function getWeeklyModifier(weekKey = activeWeekKey || getCurrentWeekKey()) {
+    const mods = V2_CONFIG.rushWeeklyMods || [];
+    if (mods.length === 0) return null;
+    const wk = normalizeWeekKey(weekKey);
+    const m = /^(\d{4})W(\d{2})$/.exec(wk);
+    const seed = m ? (Number(m[1]) * 53 + Number(m[2])) : 0;
+    const picked = mods[Math.abs(seed) % mods.length];
+    return locRushWeekly({ ...picked, weekKey: wk });
+  }
+
+  function getActiveSynergies(ids = runState.blessings) {
+    const set = new Set(Array.isArray(ids) ? ids : []);
+    return (V2_CONFIG.rushSynergies || [])
+      .filter((syn) => Array.isArray(syn.requires) && syn.requires.every((req) => set.has(req)))
+      .map((syn) => locRushSynergy(syn));
+  }
+
+  function buildWaveEnemies(waveNum) {
+    const meta = getBossMetaForWave(waveNum);
+    const weekly = getWeeklyModifier();
+    const weeklyHpMult = (weekly && weekly.enemyHpMult) ? weekly.enemyHpMult : 1;
+    const b = meta.base;
+    const bossHp = Math.round(b.hp * meta.hpScale * weeklyHpMult);
+    const bossStr = Math.round(b.str * meta.strScale);
+    const ltHp = Math.round(410 * meta.hpScale * weeklyHpMult);
+    const guardHp = Math.round(320 * meta.hpScale * weeklyHpMult);
+    const archHp = Math.round(270 * meta.hpScale * weeklyHpMult);
+    const list = [
+      {
+        id: `${b.id}_w${meta.wave}`,
+        name: b.name,
+        title: b.title,
+        side: 'enemy',
+        icon: 'boss',
+        bossKey: b.bossKey,
+        isGeneral: true,
+        hp: bossHp,
+        maxHp: bossHp,
+        str: bossStr,
+        int: 78 + Math.min(20, meta.wave * 2),
+        morale: clamp(b.morale + meta.loop * 4, 70, 98),
+        isRouting: false,
+        isGuarding: false
+      },
+      {
+        id: `rush_lt_w${meta.wave}`,
+        name: b.ltName,
+        title: '連戰副將',
+        side: 'enemy',
+        icon: 'spear',
+        isLieutenant: true,
+        lieutenantPreset: b.ltPreset,
+        lieutenantTag: b.ltTag,
+        hp: ltHp,
+        maxHp: ltHp,
+        str: Math.round(Math.max(72, b.str - 12) * meta.strScale),
+        int: 64,
+        morale: 76,
+        isRouting: false,
+        isGuarding: false
+      },
+      {
+        id: `rush_inf_w${meta.wave}`,
+        name: `${b.guardLabel}甲`,
+        title: '前陣重步',
+        side: 'enemy',
+        icon: 'spear',
+        lieutenantPreset: 'wei_inf_a',
+        hp: guardHp,
+        maxHp: guardHp,
+        str: Math.round(70 * meta.strScale),
+        int: 55,
+        morale: 72,
+        isRouting: false,
+        isGuarding: false
+      },
+      {
+        id: `rush_arc_w${meta.wave}`,
+        name: `${b.archLabel}甲`,
+        title: '後陣弓手',
+        side: 'enemy',
+        icon: 'bow',
+        lieutenantPreset: 'wei_arc_a',
+        hp: archHp,
+        maxHp: archHp,
+        str: Math.round(67 * meta.strScale),
+        int: 58,
+        morale: 70,
+        isRouting: false,
+        isGuarding: false
+      }
+    ];
+    if (meta.wave >= 4) {
+      list.push({
+        id: `rush_arc2_w${meta.wave}`,
+        name: `${b.archLabel}乙`,
+        title: '側翼援弓',
+        side: 'enemy',
+        icon: 'bow',
+        lieutenantPreset: 'wei_arc_b',
+        hp: archHp,
+        maxHp: archHp,
+        str: Math.round(66 * meta.strScale),
+        int: 56,
+        morale: 68,
+        isRouting: false,
+        isGuarding: false
+      });
+    }
+    return { meta, enemies: list };
+  }
+
+  function buildRushStartSquad() {
+    const specs = [
+      { id: 'shin',   hp: 580, str: 118, morale: 80 },
+      { id: 'kyokai', hp: 530, str: 120, morale: 84 },
+      { id: 'en',     hp: 550, str: 98,  morale: 78 },
+      { id: 'bihei',  hp: 510, str: 94,  morale: 76 },
+      { id: 'suugen', hp: 530, str: 106, morale: 80 }
+    ];
+    return specs.map((sp, idx) => {
+      const base = GAME_CONFIG.allies.find((a) => a.id === sp.id) || GAME_CONFIG.allies[0];
+      return {
+        ...base,
+        side: 'ally',
+        hp: sp.hp,
+        maxHp: sp.hp,
+        str: sp.str,
+        baseMaxHp: sp.hp,
+        baseStr: sp.str,
+        morale: sp.morale,
+        linePos: idx < 2 ? 'front' : 'back',
+        isGuarding: false
+      };
+    });
+  }
+
+  function snapshotCampaignState() {
+    if (campaignBackup) return;
+    if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.restoreCampaignIfNeeded();
+    if (typeof SquadChallengeArena !== 'undefined') SquadChallengeArena.restoreCampaignIfNeeded();
+    campaignBackup = {
+      allies: state.allies.map((u) => ({ ...u })),
+      enemies: state.enemies.map((u) => ({ ...u })),
+      items: { ...(state.items || {}) },
+      sp: state.sp,
+      maxSp: state.maxSp,
+      formationId: state.formationId,
+      battleContext: state.battleContext,
+      hasActiveBattle: state.hasActiveBattle,
+      round: state.round,
+      activeNodeId: state.activeNodeId,
+      dualWaveIndex: state.dualWaveIndex,
+      currentBattleTitle: state.currentBattleTitle,
+      currentBattleTerrain: state.currentBattleTerrain,
+      enemyFormationId: state.enemyFormationId
+    };
+  }
+
+  function restoreCampaignIfNeeded() {
+    if (!campaignBackup) return;
+    const b = campaignBackup;
+    campaignBackup = null;
+    state.allies = b.allies;
+    state.enemies = b.enemies;
+    state.items = b.items;
+    state.sp = b.sp;
+    state.maxSp = b.maxSp;
+    state.formationId = b.formationId;
+    state.battleContext = (b.battleContext === 'boss_rush' || b.battleContext === 'daily' || b.battleContext === 'squad_vs') ? 'direct' : b.battleContext;
+    state.hasActiveBattle = b.hasActiveBattle;
+    state.round = b.round;
+    state.activeNodeId = b.activeNodeId;
+    state.dualWaveIndex = b.dualWaveIndex;
+    state.currentBattleTitle = b.currentBattleTitle;
+    state.currentBattleTerrain = b.currentBattleTerrain;
+    state.enemyFormationId = b.enemyFormationId;
+  }
+
+  function discardCampaignBackup() {
+    campaignBackup = null;
+  }
+
+  function getBlessingById(id) {
+    const raw = (V2_CONFIG.rushBlessings || []).find((b) => b.id === id) || null;
+    return raw ? locRushBlessing(raw) : null;
+  }
+
+  function getActiveBlessingDefs() {
+    return runState.blessings.map(getBlessingById).filter(Boolean);
+  }
+
+  function rollDraftChoices(waveNum = runState.wave) {
+    const pool = (V2_CONFIG.rushBlessings || []).slice();
+    const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
+    const rng = mulberry32Rush(hashWeekSeed(`FEIXIN_RUSH_DRAFT_${wk}_W${Math.max(1, waveNum)}`));
+    const picked = [];
+    while (picked.length < 3 && pool.length > 0) {
+      const i = Math.floor(rng() * pool.length);
+      picked.push(pool.splice(i, 1)[0].id);
+    }
+    return picked;
+  }
+
+  function persistBestRecord(incRun = false) {
+    if (!v2Progress.bossRush || typeof v2Progress.bossRush !== 'object') {
+      v2Progress.bossRush = normalizeBossRush(null);
+    }
+    const rec = v2Progress.bossRush;
+    const curWeek = getCurrentWeekKey();
+    if (rec.weeklyKey !== curWeek) {
+      rec.weeklyKey = curWeek;
+      rec.weeklyBest = 0;
+    }
+    if (runState.clearedWaves > (rec.weeklyBest || 0)) {
+      rec.weeklyBest = runState.clearedWaves;
+    }
+    if (!Array.isArray(rec.unlockedSynergies)) rec.unlockedSynergies = [];
+    getActiveSynergies(runState.blessings).forEach((syn) => {
+      if (!rec.unlockedSynergies.includes(syn.id)) rec.unlockedSynergies.push(syn.id);
+    });
+    if (incRun) rec.totalRuns = (rec.totalRuns || 0) + 1;
+    if (runState.clearedWaves > (rec.bestStreak || 0)) {
+      rec.bestStreak = runState.clearedWaves;
+      rec.bestWaveBoss = runState.peakBossName || rec.bestWaveBoss || '';
+      rec.bestBlessings = runState.blessings.slice(0, 16);
+    } else if (runState.clearedWaves > 0 && runState.clearedWaves === rec.bestStreak && runState.blessings.length > (rec.bestBlessings || []).length) {
+      rec.bestBlessings = runState.blessings.slice(0, 16);
+    }
+    saveV2Meta();
+  }
+
+  function destroyDialogSprite() {
+    if (dialogSprite) {
+      dialogSprite.destroy();
+      dialogSprite = null;
+    }
+  }
+
+  function close() {
+    destroyDialogSprite();
+    if (DOM.rushDialog && DOM.rushDialog.open) {
+      DOM.rushDialog.close();
+    }
+  }
+
+  function launchWave(waveNum, squad, sp, maxSp, items, extraNotice = '') {
+    const { meta, enemies } = buildWaveEnemies(waveNum);
+    const weekly = getWeeklyModifier();
+    runState.wave = meta.wave;
+    runState.lastBossName = meta.base.name;
+    runState.draftMode = false;
+    const rushMod = getActiveRushModifiers();
+    if (rushMod.waveMorale > 0 && Array.isArray(squad)) {
+      squad.forEach((u) => { if (u && u.hp > 0) u.morale = clamp(u.morale + rushMod.waveMorale, 0, 100); });
+    }
+    const weeklyTag = weekly ? `【本週詞條：${weekly.icon}${weekly.name}】` : '';
+    startEncounterBattle({
+      context: 'boss_rush',
+      title: meta.title,
+      terrain: meta.base.terrain,
+      enemies,
+      enemyFormationId: meta.formId,
+      customAllies: squad,
+      customMaxSp: maxSp,
+      customSp: sp,
+      customItems: items,
+      introLog: `🔥 無盡名將連戰第 ${meta.wave} 波【${meta.base.title}】開戰！${weeklyTag}${extraNotice || '（兵力延續・連破享祝福構築與共鳴！）'}`
+    });
+  }
+
+  function rollDilemmaEvent(waveNum = runState.wave) {
+    const pool = (V2_CONFIG.rushDilemmas || []).filter((d) => d.id !== runState.lastDilemmaId);
+    const src = pool.length > 0 ? pool : (V2_CONFIG.rushDilemmas || []);
+    if (src.length === 0) return null;
+    const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
+    const rng = mulberry32Rush(hashWeekSeed(`FEIXIN_RUSH_DILEMMA_${wk}_W${Math.max(1, waveNum)}`));
+    const picked = src[Math.floor(rng() * src.length)];
+    runState.lastDilemmaId = picked.id;
+    return picked;
+  }
+
+  function getDilemmaModifiers() {
+    return Array.isArray(runState.dilemmaMods) ? runState.dilemmaMods.slice() : [];
+  }
+
+  function getResolvedDilemmaTags() {
+    if (Array.isArray(runState.dilemmaHistory) && runState.dilemmaHistory.length > 0) {
+      return runState.dilemmaHistory.map((h) => {
+        const raw = (V2_CONFIG.rushDilemmas || []).find((d) => d.id === h.id);
+        const loc = raw ? locRushDilemma(raw) : null;
+        if (!loc) return h.fallbackTag || '';
+        return h.side === 'B' ? loc.optionB.tag : loc.optionA.tag;
+      }).filter(Boolean);
+    }
+    return Array.isArray(runState.dilemmaTags) ? runState.dilemmaTags.slice() : [];
+  }
+
+  function consumeWaveStartPerks() {
+    const perks = {
+      bondBonus: Number(runState.nextWaveBondBonus) || 0,
+      shieldBreak: Number(runState.nextWaveShieldBreak) || 0
+    };
+    runState.nextWaveBondBonus = 0;
+    runState.nextWaveShieldBreak = 0;
+    return perks;
+  }
+
+  function resolveDilemma(choiceKey) {
+    if (!runState.active || !runState.draftMode || !runState.pendingDilemma) return null;
+    const ev = locRushDilemma(runState.pendingDilemma);
+    const side = (choiceKey === 'B' || choiceKey === 'safe') ? 'B' : 'A';
+    const opt = side === 'B' ? ev.optionB : ev.optionA;
+    if (!opt) return null;
+
+    runState.pendingDilemma = null;
+    if (opt.tag) runState.dilemmaTags.push(opt.tag);
+    runState.dilemmaHistory.push({ id: ev.id, side, fallbackTag: opt.tag || '' });
+    if (opt.mod && typeof opt.mod === 'object') {
+      runState.dilemmaMods.push({ ...opt.mod });
+    }
+    if (opt.costHpPct) {
+      state.allies.forEach((u) => {
+        if (u && u.hp > 1) {
+          u.hp = Math.max(1, u.hp - Math.round(u.hp * opt.costHpPct));
+        }
+      });
+    }
+    if (opt.costSp) {
+      state.sp = Math.max(0, state.sp - opt.costSp);
+    }
+    if (opt.costRationOrSp) {
+      if ((state.items.rations || 0) >= (opt.costRationOrSp.rations || 1)) {
+        state.items.rations = Math.max(0, (state.items.rations || 0) - (opt.costRationOrSp.rations || 1));
+      } else {
+        state.sp = Math.max(0, state.sp - (opt.costRationOrSp.sp || 15));
+      }
+    }
+    if (opt.costRationIfAny && (state.items.rations || 0) > 0) {
+      state.items.rations = Math.max(0, state.items.rations - opt.costRationIfAny);
+    }
+    if (opt.maxHpBonus) {
+      state.allies.forEach((u) => {
+        if (!u) return;
+        u.maxHp += opt.maxHpBonus;
+        if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + opt.maxHpBonus);
+      });
+    }
+    if (opt.revivePct) {
+      state.allies.forEach((u) => {
+        if (u && u.hp <= 0) u.hp = Math.max(1, Math.round(u.maxHp * opt.revivePct));
+      });
+    }
+    if (opt.healPct) {
+      state.allies.forEach((u) => {
+        if (u && u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * opt.healPct));
+      });
+    }
+    if (opt.moraleGain || opt.moraleDelta) {
+      const delta = (opt.moraleGain || 0) + (opt.moraleDelta || 0);
+      state.allies.forEach((u) => {
+        if (u && u.hp > 0) u.morale = clamp(u.morale + delta, 0, 100);
+      });
+    }
+    if (opt.rationsBonus) {
+      state.items.rations = Math.min(12, (state.items.rations || 0) + opt.rationsBonus);
+    }
+    if (opt.maxSpBonus) {
+      state.maxSp += opt.maxSpBonus;
+    }
+    if (opt.fullSp) {
+      state.sp = state.maxSp;
+    }
+    if (opt.nextWaveBondBonus) {
+      runState.nextWaveBondBonus = Math.min(75, (runState.nextWaveBondBonus || 0) + opt.nextWaveBondBonus);
+    }
+    if (opt.nextWaveShieldBreak) {
+      runState.nextWaveShieldBreak = Math.min(2, (runState.nextWaveShieldBreak || 0) + opt.nextWaveShieldBreak);
+    }
+
+    const rUi = getRushUiText();
+    runState.resolvedDilemmaSummary = `${rUi.dilemmaDone || '✅ 已決斷'}【${opt.label}】：${opt.desc}`;
+    if (RetroSFX.isEnabled()) {
+      if (opt.key === 'risk') RetroSFX.formation();
+      else RetroSFX.heal();
+    }
+    openBlessingDraft();
+    return { eventId: ev.id, choice: opt.key, tag: opt.tag, summary: runState.resolvedDilemmaSummary };
+  }
+
+  function startRun(weekKeyInput) {
+    closingForTransition = true;
+    close();
+    closingForTransition = false;
+    snapshotCampaignState();
+    const wk = normalizeWeekKey(weekKeyInput || activeWeekKey || getCurrentWeekKey());
+    activeWeekKey = wk;
+    runState.active = true;
+    runState.draftMode = false;
+    runState.weekKey = wk;
+    runState.wave = 1;
+    runState.clearedWaves = 0;
+    runState.lastBossName = GAUNTLET_BOSSES[0].name;
+    runState.peakBossName = '';
+    runState.blessings = [];
+    runState.draftChoices = [];
+    runState.dilemmaMods = [];
+    runState.dilemmaTags = [];
+    runState.dilemmaHistory = [];
+    runState.pendingDilemma = null;
+    runState.resolvedDilemmaSummary = '';
+    runState.lastDilemmaId = '';
+    runState.nextWaveBondBonus = 0;
+    runState.nextWaveShieldBreak = 0;
+    runState.rivalVerdict = null;
+    runState.endedReason = '';
+    persistBestRecord(true);
+    const squad = buildRushStartSquad();
+    launchWave(1, squad, 90, 90, { rations: 4 });
+  }
+
+  function onWaveCleared() {
+    const clearedWave = runState.wave;
+    const meta = getBossMetaForWave(clearedWave);
+    runState.clearedWaves = Math.max(runState.clearedWaves, clearedWave);
+    runState.peakBossName = meta.base.name;
+    runState.draftMode = true;
+    runState.draftChoices = rollDraftChoices(clearedWave);
+    runState.pendingDilemma = rollDilemmaEvent(clearedWave);
+    runState.resolvedDilemmaSummary = '';
+    persistBestRecord(false);
+    const xpResult = grantPartyXp(30);
+    return {
+      clearedWave,
+      nextWave: clearedWave + 1,
+      bossName: meta.base.name,
+      xpGained: xpResult.gained,
+      xpResult
+    };
+  }
+
+  function pickBlessing(blessingId) {
+    if (!runState.active || !runState.draftMode) return false;
+    const def = getBlessingById(blessingId);
+    if (!def) return false;
+
+    const beforeSyns = new Set(getActiveSynergies(runState.blessings).map((s) => s.id));
+    runState.blessings.push(def.id);
+    runState.draftMode = false;
+    runState.draftChoices = [];
+    runState.pendingDilemma = null;
+    const newSyns = getActiveSynergies(runState.blessings).filter((s) => !beforeSyns.has(s.id));
+
+    // 套用即時祝福效果至延續中的飛信隊
+    if (def.maxHpBonus) {
+      state.allies.forEach((u) => {
+        if (!u) return;
+        u.maxHp += def.maxHpBonus;
+        if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + def.maxHpBonus);
+      });
+    }
+    if (def.revivePct) {
+      state.allies.forEach((u) => {
+        if (u && u.hp <= 0) u.hp = Math.max(1, Math.round(u.maxHp * def.revivePct));
+      });
+    }
+    if (def.healPct) {
+      state.allies.forEach((u) => {
+        if (u && u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * def.healPct));
+      });
+    }
+    if (def.rationsBonus) {
+      state.items.rations = Math.min(12, (state.items.rations || 0) + def.rationsBonus);
+    }
+    if (def.maxSpBonus) {
+      state.maxSp += def.maxSpBonus;
+    }
+    if (def.fullSp) {
+      state.sp = state.maxSp;
+    }
+
+    // 波間整補：存活將士小幅休整 +18% HP 與 +25 SP
+    state.allies.forEach((u) => {
+      if (u && u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.18));
+    });
+    const nextSp = Math.min(state.maxSp, state.sp + 25);
+    persistBestRecord(false);
+
+    const synNotice = newSyns.length > 0
+      ? `✨ 覺醒神裝共鳴【${newSyns.map((s) => `${s.icon}${s.name}`).join('・')}】！`
+      : '';
+    closingForTransition = true;
+    close();
+    closingForTransition = false;
+    RetroSFX.formation();
+    launchWave(runState.wave + 1, state.allies, nextSp, state.maxSp, { ...(state.items || {}) }, synNotice);
+    return true;
+  }
+
+  function onRunEnded(reason = 'defeat') {
+    runState.active = false;
+    runState.draftMode = false;
+    runState.endedReason = reason;
+    const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
+    const rival = getRushRivalForWeek(wk);
+    const synCount = getActiveSynergies(runState.blessings).length;
+    runState.rivalVerdict = rival ? compareAgainstRushRival(runState.clearedWaves || 0, synCount, rival) : null;
+    persistBestRecord(false);
+  }
+
+  function buildShareText() {
+    const rec = v2Progress.bossRush || normalizeBossRush(null);
+    const wk = normalizeWeekKey(runState.weekKey || activeWeekKey || getCurrentWeekKey());
+    const streak = Math.max(runState.clearedWaves || 0, rec.bestStreak || 0);
+    const peak = runState.peakBossName || rec.bestWaveBoss || '縛虎申';
+    const weekly = getWeeklyModifier(wk);
+    const bIds = runState.blessings.length > 0 ? runState.blessings : (rec.bestBlessings || []);
+    const activeSyns = getActiveSynergies(bIds);
+    const synStr = activeSyns.length > 0 ? ` [${activeSyns.map((s) => `${s.icon}${s.name}`).join('/')}]` : '';
+    const rUi = getRushUiText();
+    const bIcons = bIds.map((id) => {
+      const d = getBlessingById(id);
+      return d ? `${d.icon}${d.name}` : '';
+    }).filter(Boolean).slice(0, 6).join('・') || (rUi.resPillNone || '純粹武藝');
+    const pkUrl = getRushChallengeUrl(wk, streak > 0 ? { waves: streak, synCount: activeSyns.length } : null);
+    const lang = MuseCopy.getLang();
+    if (lang === 'en') {
+      return `🔥 Hi Shin Tactics · Boss Rush (${wk} ${weekly ? weekly.name : ''})\n🏆 Best Streak: W.${streak} | Peak Boss: ${peak}\n✨ Build: ${bIcons}${synStr}\n👉 Beat my seed: ${pkUrl}`;
+    }
+    if (lang === 'ja') {
+      return `🔥 吞食戦国：飛信伝｜週間名将連戦（${wk} ${weekly ? weekly.name : ''}）\n🏆 最高連破：W.${streak}｜討伐：${peak}\n✨ 祝福構築：${bIcons}${synStr}\n👉 同シード挑戦：${pkUrl}`;
+    }
+    if (lang === 'ko') {
+      return `🔥 비신전｜주간 명장 보스러시 (${wk} ${weekly ? weekly.name : ''})\n🏆 최고 연파: W.${streak} | 최고 토벌: ${peak}\n✨ 축복 구축: ${bIcons}${synStr}\n👉 동일 시드 도전: ${pkUrl}`;
+    }
+    return `🔥 吞食戰國：飛信傳｜週賽名將連戰（${wk} ${weekly ? `${weekly.icon}${weekly.name}` : ''}）\n🏆 最高連破：W.${streak} 波｜最高討伐：${peak}\n✨ 祝福構築：${bIcons}${synStr}\n👉 同週種子踢館：${pkUrl}`;
+  }
+
+  function renderLobbyDialog(weekKeyInput) {
+    if (!DOM.rushDialogBody) return;
+    destroyDialogSprite();
+    const deepT = getDeepText();
+    const rUi = getRushUiText();
+    const rec = v2Progress.bossRush || normalizeBossRush(null);
+    const w1 = getBossMetaForWave(1);
+    const weekKey = normalizeWeekKey(weekKeyInput || activeWeekKey || getCurrentWeekKey());
+    activeWeekKey = weekKey;
+    const weekly = getWeeklyModifier(weekKey);
+    const weeklyBest = rec.weeklyKey === weekKey ? (rec.weeklyBest || 0) : 0;
+    const bestDefs = (rec.bestBlessings || []).map(getBlessingById).filter(Boolean);
+    const unlockedSynSet = new Set(Array.isArray(rec.unlockedSynergies) ? rec.unlockedSynergies : []);
+    const allSyns = (V2_CONFIG.rushSynergies || []).map((s) => locRushSynergy(s));
+    const rival = getRushRivalForWeek(weekKey);
+    const rivalBannerHtml = formatRushRivalBannerHtml(rival, weeklyBest);
+
+    if (DOM.rushDialogTitle) {
+      DOM.rushDialogTitle.textContent = deepT.rushTitle || '🔥 無盡名將車輪戰';
+    }
+
+    DOM.rushDialogBody.innerHTML = `
+      ${rivalBannerHtml}
+      ${weekly ? `
+      <div class="rush-weekly-banner" id="rush-weekly-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="color:var(--accent-cyan);">📅 ${rUi.seasonLabel || '賽季'} ${weekKey}｜${weekly.icon} ${weekly.name}</strong>
+          <span class="hud-tag">${rUi.weekBest || '本週最高'} W.${weeklyBest}</span>
+        </div>
+        <div style="color:#d6f0ff;">${rUi.modLabel || '詞條'}：${weekly.desc}</div>
+      </div>` : ''}
+
+      <div class="rush-wave-banner">
+        <div class="daily-boss-slot" id="rush-boss-slot"></div>
+        <div style="min-width:0;display:flex;flex-direction:column;gap:3px;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:var(--accent-gold);">${rUi.lobbySub || '八大名將無盡車輪戰（Roguelite 週賽同種子）'}</strong>
+            <span class="hud-tag">BEST W.${rec.bestStreak || 0}</span>
+          </div>
+          <div style="font-size:10px;color:#ffd0be;">
+            縛虎申 → 趙莊 → 輪虎 → 汗明 → 堯雲 → 馬南慈 → 龐煖 → 李牧 → ∞
+          </div>
+          <div style="font-size:9.5px;color:#b8f0d8;">
+            ${rUi.lobbyRules || '⚖ 統一 Lv.5 起跑・週賽同種子祝福＆抉擇・雙祝福湊對即觸發「神裝共鳴」・主線存檔零污染！'}
+          </div>
+        </div>
+      </div>
+
+      <div class="daily-mod-box" style="padding:7px 9px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="font-size:11px;color:#ffab85;">${rUi.codexHead || '🏆 歷史戰績＆神裝共鳴圖鑑'} (${unlockedSynSet.size}/${allSyns.length})</strong>
+          <span style="font-size:10px;color:var(--accent-gold);">${rUi.runsLabel || '累計'} ${rec.totalRuns || 0}${rUi.runsUnit || ''}｜${rUi.peakLabel || '討伐'} ${rec.bestWaveBoss || (rUi.noneYet || '尚無')}</span>
+        </div>
+        <div class="rush-codex-grid" id="rush-synergy-codex">
+          ${allSyns.map((syn) => {
+            const isOpen = unlockedSynSet.has(syn.id);
+            return `
+              <div class="rush-codex-item ${isOpen ? 'is-unlocked' : ''}" data-synergy-id="${syn.id}">
+                <div class="rush-codex-head">
+                  <span>${syn.icon} ${syn.name}</span>
+                  <span>${isOpen ? (rUi.unlocked || '✓ 已解鎖') : (rUi.locked || '◇ 未解鎖')}</span>
+                </div>
+                <div class="rush-codex-desc">${syn.reqLabel}：${syn.desc}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <div class="rush-active-tags" style="margin-top:4px;">
+          ${bestDefs.length > 0
+            ? bestDefs.slice(0, 6).map((b) => `<span class="rush-tag-pill">${b.icon}${b.name}</span>`).join('')
+            : `<span style="font-size:9.5px;color:var(--text-dim);">${rUi.noBuildYet || '尚未留下祝福構築紀錄，立即挑戰第 1 波解鎖神裝共鳴！'}</span>`}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button type="button" class="title-btn is-rush-cta" id="btn-rush-start" style="flex:1.35;min-height:36px;">
+          ${rUi.btnStart || '🔥 開始週賽連戰 (W.1)'}
+        </button>
+        <button type="button" class="title-mini-btn is-codex" id="btn-rush-cert" style="flex:0.85;min-height:36px;">
+          ${rUi.btnCert || '📸 連戰證書'}
+        </button>
+        <button type="button" class="title-mini-btn" id="btn-rush-copy" style="flex:0.8;min-height:36px;">
+          ${rUi.btnCopy || '📋 複製約戰碼'}
+        </button>
+      </div>
+      <div id="rush-dialog-status" style="font-size:10px;color:var(--text-dim);text-align:center;">
+        ${rUi.lobbyTip || '全球同週抽到相同祝福與波間抉擇，複製連結即可發起週賽踢館！'}
+      </div>
+    `;
+
+    const slot = document.getElementById('rush-boss-slot');
+    if (slot) {
+      slot.style.borderColor = '#ff6b4a';
+      slot.style.background = w1.sig.slotBg || 'rgba(18, 8, 12, 0.85)';
+      const preset = getBossVoxelPreset(w1.sig);
+      dialogSprite = new ShinVoxelSprite(slot, {
+        characterId: preset.id,
+        preset,
+        size: 64,
+        autoSize: false,
+        variant: 'bust',
+        supersample: 1.25,
+        maxScale: 1.75,
+        maxBackingPx: 112,
+        fpsLimit: 12
+      });
+    }
+
+    const btnStart = document.getElementById('btn-rush-start');
+    if (btnStart) btnStart.addEventListener('click', () => { RetroSFX.click(); startRun(weekKey); });
+
+    const btnCert = document.getElementById('btn-rush-cert');
+    if (btnCert) {
+      btnCert.addEventListener('click', () => {
+        RetroSFX.click();
+        close();
+        ShareCard.open({ mode: 'boss_rush' });
+      });
+    }
+
+    const btnCopy = document.getElementById('btn-rush-copy');
+    const statusEl = document.getElementById('rush-dialog-status');
+    if (btnCopy) {
+      btnCopy.addEventListener('click', async () => {
+        RetroSFX.click();
+        const ok = await ShareCard.copyTextSafe(buildShareText());
+        if (statusEl) {
+          statusEl.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
+          statusEl.textContent = ok
+            ? (rUi.copyOk || '✅ 已複製週賽連戰戰報與 ?rush= 踢館連結，快貼給好友 PK！')
+            : (rUi.copyFallback || 'ℹ 可按「📸 連戰證書」下載圖片分享！');
+        }
+      });
+    }
+  }
+
+  function openBlessingDraft() {
+    if (!DOM.rushDialogBody) return;
+    destroyDialogSprite();
+    const rUi = getRushUiText();
+    const nextMeta = getBossMetaForWave(runState.wave + 1);
+    const choices = runState.draftChoices.map(getBlessingById).filter(Boolean);
+    const activeDefs = getActiveBlessingDefs();
+    const activeSyns = getActiveSynergies(runState.blessings);
+    const activeSynIds = new Set(activeSyns.map((s) => s.id));
+    const aliveCnt = getLiving(state.allies).length;
+
+    if (DOM.rushDialogTitle) {
+      DOM.rushDialogTitle.textContent = (rUi.draftTitle || '🔥 第 {w} 波突破！擇 1 項戰場祝福').replace('{w}', String(runState.clearedWaves));
+    }
+
+    const pendingEv = runState.pendingDilemma ? locRushDilemma(runState.pendingDilemma) : null;
+    const dilemmaHtml = pendingEv
+      ? `
+        <div class="rush-dilemma-box" id="rush-dilemma-box" data-dilemma-id="${pendingEv.id}">
+          <div class="rush-dilemma-head">
+            <span>${pendingEv.icon} ${rUi.dilemmaHead || '波間軍情抉擇：'}${pendingEv.title}</span>
+            <span class="hud-tag">${rUi.dilemmaBadge || '2 選 1 戰術事件'}</span>
+          </div>
+          <div class="rush-dilemma-desc">${pendingEv.desc}</div>
+          <div class="rush-dilemma-actions">
+            <button type="button" class="rush-dilemma-btn is-risk" data-dilemma-choice="A">
+              <strong>${pendingEv.optionA.label}</strong>
+              <span>${pendingEv.optionA.desc}</span>
+            </button>
+            <button type="button" class="rush-dilemma-btn is-safe" data-dilemma-choice="B">
+              <strong>${pendingEv.optionB.label}</strong>
+              <span>${pendingEv.optionB.desc}</span>
+            </button>
+          </div>
+        </div>
+      `
+      : (runState.resolvedDilemmaSummary
+          ? `<div class="rush-dilemma-done" id="rush-dilemma-done">${runState.resolvedDilemmaSummary}</div>`
+          : '');
+
+    DOM.rushDialogBody.innerHTML = `
+      <div class="rush-wave-banner">
+        <div class="daily-boss-slot" id="rush-next-boss-slot"></div>
+        <div style="min-width:0;display:flex;flex-direction:column;gap:3px;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <strong style="font-size:12.5px;color:var(--accent-gold);">${rUi.nextWave || '下一波'} W.${nextMeta.wave}：${nextMeta.base.title}</strong>
+            <span class="hud-tag">${nextMeta.sig.cornerTag}</span>
+          </div>
+          <div style="font-size:10.5px;color:#ffd0be;">
+            ${nextMeta.base.terrain}｜${nextMeta.enemyFormation ? nextMeta.enemyFormation.name : '—'}｜${aliveCnt}/${state.allies.length}・SP ${state.sp}/${state.maxSp}・🍙×${state.items.rations || 0}
+          </div>
+          <div class="rush-active-tags">
+            ${activeSyns.map((s) => `<span class="rush-synergy-pill">✨${s.icon}${s.name}</span>`).join('')}
+            ${activeDefs.length > 0
+              ? activeDefs.map((b) => `<span class="rush-tag-pill">${b.icon}${b.name}</span>`).join('')
+              : '<span style="font-size:9.5px;color:#b8f0d8;">+18% HP · +25 SP</span>'}
+          </div>
+        </div>
+      </div>
+
+      ${dilemmaHtml}
+
+      <div class="rush-blessing-grid" id="rush-blessing-grid">
+        ${choices.map((b, idx) => {
+          const unlockedByPick = getActiveSynergies([...runState.blessings, b.id]).filter((s) => !activeSynIds.has(s.id));
+          return `
+          <button type="button" class="rush-blessing-card" data-blessing-id="${b.id}">
+            <span class="rush-blessing-head">
+              <span>${b.icon} ${b.name}<span class="kbd-hint">${idx + 1}</span></span>
+              <span class="hud-tag">${unlockedByPick.length > 0 ? `${rUi.synergyTrigger || '✨觸發'}【${unlockedByPick[0].name}】` : (rUi.pickBtn || '擇此出擊')}</span>
+            </span>
+            <span class="rush-blessing-desc">${b.desc}${unlockedByPick.length > 0 ? `｜${rUi.synergyDescPrefix || '✨共鳴：'}${unlockedByPick[0].desc}` : ''}</span>
+          </button>
+        `;
+        }).join('')}
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="title-mini-btn" id="btn-rush-cashout" style="flex:1;min-height:34px;">
+          ${rUi.cashoutBtn || '🚪 見好就收・結算撤離'} (W.${runState.clearedWaves})
+        </button>
+      </div>
+    `;
+
+    const slot = document.getElementById('rush-next-boss-slot');
+    if (slot) {
+      slot.style.borderColor = nextMeta.sig.frameColor || '#ff6b4a';
+      slot.style.background = nextMeta.sig.slotBg || 'rgba(18, 8, 12, 0.85)';
+      const preset = getBossVoxelPreset(nextMeta.sig);
+      dialogSprite = new ShinVoxelSprite(slot, {
+        characterId: preset.id,
+        preset,
+        size: 64,
+        autoSize: false,
+        variant: 'bust',
+        supersample: 1.25,
+        maxScale: 1.75,
+        maxBackingPx: 112,
+        fpsLimit: 12
+      });
+    }
+
+    const dilemmaBox = document.getElementById('rush-dilemma-box');
+    if (dilemmaBox) {
+      dilemmaBox.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-dilemma-choice]');
+        if (!btn) return;
+        RetroSFX.click();
+        resolveDilemma(btn.dataset.dilemmaChoice);
+      });
+    }
+
+    const grid = document.getElementById('rush-blessing-grid');
+    if (grid) {
+      grid.addEventListener('click', (e) => {
+        const card = e.target.closest('.rush-blessing-card');
+        if (!card || !card.dataset.blessingId) return;
+        RetroSFX.click();
+        pickBlessing(card.dataset.blessingId);
+      });
+    }
+
+    const btnCashout = document.getElementById('btn-rush-cashout');
+    if (btnCashout) {
+      btnCashout.addEventListener('click', () => {
+        RetroSFX.click();
+        onRunEnded('retreat');
+        closingForTransition = true;
+        close();
+        closingForTransition = false;
+        showResultOverlay(true);
+      });
+    }
+
+    if (DOM.rushDialog && !DOM.rushDialog.open) {
+      DOM.rushDialog.returnValue = '';
+      DOM.rushDialog.showModal();
+    }
+  }
+
+  function open(weekKeyInput) {
+    renderLobbyDialog(weekKeyInput);
+    if (DOM.rushDialog && !DOM.rushDialog.open) {
+      DOM.rushDialog.returnValue = '';
+      DOM.rushDialog.showModal();
+    }
+  }
+
+  if (DOM.rushDialog) {
+    DOM.rushDialog.addEventListener('close', () => {
+      destroyDialogSprite();
+      if (!closingForTransition && runState.active && runState.draftMode) {
+        onRunEnded('retreat');
+        showResultOverlay(true);
+      }
+    });
+  }
+
+  return {
+    open,
+    close,
+    startRun,
+    pickBlessing,
+    resolveDilemma,
+    getDilemmaModifiers,
+    getResolvedDilemmaTags,
+    consumeWaveStartPerks,
+    onWaveCleared,
+    openBlessingDraft,
+    onRunEnded,
+    getActiveBlessingDefs,
+    getActiveSynergies,
+    getCurrentWeekKey,
+    getUrlRushKey,
+    getUrlRushRival,
+    setActiveRushRival,
+    getActiveRushRival: () => activeRushRival,
+    getRushChallengeUrl,
+    formatRivalVerdictHtml,
+    getWeeklyModifier,
+    getBossMetaForWave,
+    getRunState: () => ({
+      ...runState,
+      blessings: runState.blessings.slice(),
+      draftChoices: runState.draftChoices.slice(),
+      dilemmaTags: getResolvedDilemmaTags()
+    }),
+    buildShareText,
+    restoreCampaignIfNeeded,
+    discardCampaignBackup
+  };
+})();
+
+/* =======================================================================
+   十之九、提案 F：桌機目標循環＋事件驅動 GamepadHub（無連線零輪詢）
+   ======================================================================= */
+function cycleLockedTarget(dir = 1) {
+  if (state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) return null;
+  const living = getLiving(state.enemies);
+  if (living.length === 0) return null;
+  const curIdx = living.findIndex((e) => e.id === state.lockedTargetId);
+  const step = dir < 0 ? -1 : 1;
+  const nextIdx = curIdx === -1 ? 0 : (curIdx + step + living.length) % living.length;
+  const next = living[nextIdx];
+  state.lockedTargetId = next.id;
+  RetroSFX.target();
+  BattleTutorial.onTargetSelected();
+  renderUnitsStateOnly();
+  updateHeaderAndHints();
+  updateCommandButtons();
+  return next;
+}
+
+const GamepadHub = (() => {
+  let rafId = null;
+  let connectedCount = 0;
+  let lastButton = -1;
+  const prevPressed = new Map();
+  const heldMapDirs = new Set();
+
+  function syncConnectedCount() {
+    if (!navigator.getGamepads) { connectedCount = 0; return 0; }
+    const pads = navigator.getGamepads() || [];
+    let cnt = 0;
+    for (let i = 0; i < pads.length; i += 1) {
+      if (pads[i] && pads[i].connected) cnt += 1;
+    }
+    connectedCount = cnt;
+    return cnt;
+  }
+
+  function clearMapPadDirs() {
+    heldMapDirs.forEach((d) => mapRuntime.dpadDirs.delete(d));
+    heldMapDirs.clear();
+  }
+
+  function handleButtonPress(btnIdx) {
+    lastButton = btnIdx;
+    if (FCDialogue.isOpen()) {
+      if (btnIdx === 0 || btnIdx === 9) FCDialogue.advance();
+      return;
+    }
+    if (duelState.active && DOM.duelDialog && DOM.duelDialog.open) {
+      if (duelState.finished && (btnIdx === 0 || btnIdx === 9)) {
+        RetroSFX.click();
+        settleAndCloseDuel();
+        return;
+      }
+      if (duelState.mode === 'pvp' && duelState.pvpStage === 'pass' && btnIdx === 0 && DOM.btnDuelPassReady) {
+        DOM.btnDuelPassReady.click();
+        return;
+      }
+      if (btnIdx === 2) handleDuelMove('heavy');
+      else if (btnIdx === 1 || btnIdx === 6) handleDuelMove('guard');
+      else if (btnIdx === 3) handleDuelMove('thrust');
+      return;
+    }
+    if (document.querySelector('dialog[open]')) {
+      if (btnIdx === 1) {
+        const dlg = document.querySelector('dialog[open]');
+        if (dlg && dlg !== DOM.duelDialog) dlg.close();
+      }
+      return;
+    }
+    if (state.gamePhase !== 'battle' || !DOM.resultOverlay.classList.contains('hidden')) return;
+
+    if (state.openDrawer) {
+      if (btnIdx === 1) {
+        closeDrawer(true);
+        return;
+      }
+      if (btnIdx === 0) {
+        const firstOpt = DOM.drawerBody && DOM.drawerBody.querySelector('.drawer-option:not([disabled])');
+        if (firstOpt) firstOpt.click();
+      }
+      return;
+    }
+
+    if (state.phase !== 'player' || state.isResolving) return;
+    if (btnIdx === 0) handleSingleAttack();
+    else if (btnIdx === 1) handleAllyGuard();
+    else if (btnIdx === 2) openDrawer('tactics');
+    else if (btnIdx === 3 && state.allOutCooldown === 0) handleAllOutAttack();
+    else if (btnIdx === 4) cycleLockedTarget(-1);
+    else if (btnIdx === 5) cycleLockedTarget(1);
+    else if (btnIdx === 6) {
+      const a = getActiveAlly();
+      if (a) toggleAllyLinePos(a.id);
+    } else if (btnIdx === 7) openDrawer('formation');
+    else if (btnIdx === 8 && DOM.btnSpeedToggle) DOM.btnSpeedToggle.click();
+    else if (btnIdx === 9 && DOM.btnAutoToggle) DOM.btnAutoToggle.click();
+  }
+
+  function pollFrame() {
+    if (document.hidden || syncConnectedCount() <= 0) {
+      stopPolling();
+      return;
+    }
+    const pads = navigator.getGamepads() || [];
+    const nextMapDirs = new Set();
+
+    for (let i = 0; i < pads.length; i += 1) {
+      const p = pads[i];
+      if (!p || !p.connected || !Array.isArray(p.buttons)) continue;
+      const prev = prevPressed.get(p.index) || [];
+      const curr = p.buttons.map((b) => Boolean(b && b.pressed));
+      for (let b = 0; b < curr.length; b += 1) {
+        if (curr[b] && !prev[b]) {
+          if (b >= 12 && b <= 15 && state.gamePhase === 'battle' && !state.openDrawer && !duelState.active) {
+            if (b === 12 || b === 14) cycleLockedTarget(-1);
+            else cycleLockedTarget(1);
+          } else if (b < 12) {
+            handleButtonPress(b);
+          }
+        }
+      }
+      prevPressed.set(p.index, curr);
+
+      if (state.gamePhase === 'map') {
+        if (curr[12] || (p.axes && p.axes[1] < -0.5)) nextMapDirs.add('up');
+        if (curr[13] || (p.axes && p.axes[1] > 0.5)) nextMapDirs.add('down');
+        if (curr[14] || (p.axes && p.axes[0] < -0.5)) nextMapDirs.add('left');
+        if (curr[15] || (p.axes && p.axes[0] > 0.5)) nextMapDirs.add('right');
+      }
+    }
+
+    if (state.gamePhase === 'map') {
+      heldMapDirs.forEach((d) => { if (!nextMapDirs.has(d)) mapRuntime.dpadDirs.delete(d); });
+      nextMapDirs.forEach((d) => { mapRuntime.dpadDirs.add(d); });
+      heldMapDirs.clear();
+      nextMapDirs.forEach((d) => heldMapDirs.add(d));
+    } else if (heldMapDirs.size > 0) {
+      clearMapPadDirs();
+    }
+
+    rafId = requestAnimationFrame(pollFrame);
+  }
+
+  function startPolling() {
+    if (rafId !== null || document.hidden || syncConnectedCount() <= 0) return;
+    rafId = requestAnimationFrame(pollFrame);
+  }
+
+  function stopPolling() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    clearMapPadDirs();
+  }
+
+  function triggerRumble(durationMs = 80, strongMagnitude = 0.35, weakMagnitude = 0.2) {
+    if (!v2Prefs.haptics || prefersReducedMotion() || document.hidden || connectedCount <= 0 || !navigator.getGamepads) return;
+    try {
+      const pads = navigator.getGamepads() || [];
+      for (let i = 0; i < pads.length; i += 1) {
+        const p = pads[i];
+        if (p && p.connected && p.vibrationActuator && typeof p.vibrationActuator.playEffect === 'function') {
+          p.vibrationActuator.playEffect('dual-rumble', {
+            startDelay: 0,
+            duration: durationMs,
+            weakMagnitude,
+            strongMagnitude
+          }).catch(() => {});
+        }
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('gamepadconnected', () => {
+    syncConnectedCount();
+    startPolling();
+  });
+  window.addEventListener('gamepaddisconnected', (e) => {
+    if (e && e.gamepad) prevPressed.delete(e.gamepad.index);
+    if (syncConnectedCount() <= 0) stopPolling();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopPolling();
+    else if (syncConnectedCount() > 0) startPolling();
+  });
+
+  if (syncConnectedCount() > 0 && !document.hidden) {
+    startPolling();
+  }
+
+  return {
+    simulateButton: (btnIdx) => handleButtonPress(Number(btnIdx)),
+    triggerRumble,
+    getStatus: () => ({ connectedCount, polling: rafId !== null, lastButton })
+  };
+})();
+
+/* =======================================================================
+   十之十、輕量戰場天氣與突發軍情系統 MVP（僅記憶體，零存檔鍵膨脹）
+   ======================================================================= */
+const WeatherAndEvents = (() => {
+  const WEATHER_IDS = ['clear', 'rain', 'fog', 'gale'];
+  let lastBattleEventId = '';
+  let lastMapEventId = '';
+
+  function getWeather(id = state.weatherId) {
+    const map = V2_CONFIG.weathers || {};
+    return map[id] || map.clear || {
+      id: 'clear', icon: '☀', labels: { zh: '晴', ja: '晴', en: 'Clear', ko: '맑음' },
+      desc: '天清氣朗', fireMult: 1, healMult: 1, tacticMult: 1, chargeChanceBonus: 0, critDmgBonus: 0, extraFireBreak: 0, extraDispelBreak: 0
+    };
+  }
+
+  function getDefaultWeatherForBattle(context) {
+    if (context === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
+      const w = BossRushEngine.getRunState().wave || 1;
+      return ['clear', 'fog', 'rain', 'gale'][(w - 1) % 4];
+    }
+    if (context === 'daily' && state.dailyTrialDateKey) {
+      let h = 0;
+      const s = String(state.dailyTrialDateKey);
+      for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return WEATHER_IDS[h % WEATHER_IDS.length];
+    }
+    if (context === 'squad_vs' && state.squadChallengeCode) {
+      let h = 0;
+      const s = String(state.squadChallengeCode);
+      for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return WEATHER_IDS[h % WEATHER_IDS.length];
+    }
+    const ch = CampaignEngine.getActiveChapter();
+    const presets = V2_CONFIG.chapterDefaultWeather || {};
+    return (ch && presets[ch.id]) ? presets[ch.id] : 'clear';
+  }
+
+  function setWeather(weatherId, announce = true) {
+    const w = getWeather(weatherId);
+    state.weatherId = w.id;
+    if (DOM.battleWeatherFx) DOM.battleWeatherFx.dataset.weather = w.id;
+    if (DOM.hudTerrain) DOM.hudTerrain.dataset.weather = w.id;
+    if (announce && state.gamePhase === 'battle') {
+      const langNow = MuseCopy.getLang();
+      const label = (w.labels && (w.labels[langNow] || w.labels.zh)) || w.id;
+      addLog(`🌦 戰場天象變化：【${w.icon} ${label}】— ${w.desc}`, 'sys');
+      if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakWeather(w);
+      updateHeaderAndHints();
+    }
+    return w;
+  }
+
+  function maybeShiftWeatherOnNewRound() {
+    if (state.gamePhase !== 'battle' || state.round < 2) return null;
+    if (Math.random() >= 0.22) return null;
+    const candidates = WEATHER_IDS.filter((id) => id !== state.weatherId);
+    const nextId = candidates[Math.floor(Math.random() * candidates.length)] || 'clear';
+    return setWeather(nextId, true);
+  }
+
+  function triggerBattleEvent(eventId) {
+    if (state.gamePhase !== 'battle') return null;
+    if (eventId === 'morale_surge') {
+      state.battleEventTriggered = true;
+      lastBattleEventId = 'morale_surge';
+      getLiving(state.allies).forEach((u) => adjustMorale(u, 12));
+      addLog('⚡ 突發軍情【士氣爆發】：前線戰鼓大作，全軍士氣 +12！', 'crit');
+      RetroSFX.formation();
+      if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakAction('morale_surge', '飛信隊');
+      renderAll();
+      return { id: 'morale_surge', label: '士氣爆發' };
+    }
+    if (eventId === 'supply_disrupted') {
+      state.battleEventTriggered = true;
+      lastBattleEventId = 'supply_disrupted';
+      state.rationsBlockedRound = state.round;
+      addLog('⚠ 突發軍情【糧道受阻】：敵游騎襲擾輜重，本回合暫停使用軍糧（下回合自動恢復）！', 'enemy');
+      RetroSFX.debuff();
+      if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakAction('supply_disrupted', '');
+      renderAll();
+      return { id: 'supply_disrupted', label: '糧道受阻' };
+    }
+    return null;
+  }
+
+  function maybeTriggerBattleEvent() {
+    if (state.gamePhase !== 'battle' || state.round < 2 || state.battleEventTriggered) return null;
+    if (Math.random() >= 0.24) return null;
+    return triggerBattleEvent(Math.random() < 0.5 ? 'morale_surge' : 'supply_disrupted');
+  }
+
+  function triggerMapEvent(eventId) {
+    if (state.gamePhase !== 'map') return null;
+    const ch = CampaignEngine.getActiveChapter();
+    if (eventId === 'intercept_courier') {
+      lastMapEventId = 'intercept_courier';
+      const missingRelics = getRelicCatalog().filter((r) => ch && r.chapterId === ch.id && !r.found);
+      let bannerText = '';
+      if (missingRelics.length > 0) {
+        const pick = missingRelics[0];
+        bannerText = `📜 截獲敵信使！情報顯示【${pick.name}】線索：${pick.hint}`;
+      } else {
+        const nextNode = ch ? CampaignEngine.getNextNode(ch.id) : null;
+        const ef = nextNode && nextNode.enemyFormationId ? ENEMY_FORMATIONS[nextNode.enemyFormationId] : null;
+        bannerText = ef
+          ? `📜 截獲敵信使！前方【${nextNode.label}】正布【${ef.name}】— ${ef.counterHint}`
+          : `📜 截獲敵信使！探得【${ch ? ch.mapTitle : '戰區'}】敵軍防務動向，我軍士氣 +4！`;
+        if (!ef) getLiving(state.allies).forEach((u) => adjustMorale(u, 4));
+      }
+      RetroSFX.letter();
+      MapExplorer.showBanner(bannerText, 2700);
+      return { id: 'intercept_courier', label: '截獲信使', text: bannerText };
+    }
+    if (eventId === 'refugee_rations') {
+      lastMapEventId = 'refugee_rations';
+      let healedCount = 0;
+      getLiving(state.allies).forEach((u) => {
+        const add = Math.max(15, Math.round(u.maxHp * 0.12));
+        if (u.hp < u.maxHp) {
+          u.hp = Math.min(u.maxHp, u.hp + add);
+          healedCount += 1;
+        }
+      });
+      const cap = getBaseRationsLimit() + 2;
+      const gotRation = (state.items.rations || 0) < cap;
+      if (gotRation) state.items.rations = (state.items.rations || 0) + 1;
+      const bannerText = healedCount > 0
+        ? `🌾 流民贈糧！存活將士回復 12% 兵力${gotRation ? '，並獲贈軍糧 +1' : ''}（不刷存檔）`
+        : `🌾 流民贈糧！百姓夾道相迎${gotRation ? '，獲贈軍糧 +1' : '，全軍士氣大振'}！`;
+      RetroSFX.heal();
+      MapExplorer.syncMapUi(true);
+      MapExplorer.showBanner(bannerText, 2500);
+      return { id: 'refugee_rations', label: '流民贈糧', text: bannerText };
+    }
+    return null;
+  }
+
+  function maybeTriggerMapEvent(nowMs = performance.now()) {
+    if (state.gamePhase !== 'map') return null;
+    mapRuntime.fieldEventSteps = (mapRuntime.fieldEventSteps || 0) + 1;
+    const lastMs = mapRuntime.lastFieldEventMs || 0;
+    if (mapRuntime.fieldEventSteps < 16 || nowMs - lastMs < 14000) return null;
+    if (Math.random() >= 0.14) return null;
+    mapRuntime.fieldEventSteps = 0;
+    mapRuntime.lastFieldEventMs = nowMs;
+    const anyHurt = getLiving(state.allies).some((u) => u.hp < u.maxHp * 0.92);
+    const pick = anyHurt ? 'refugee_rations' : (Math.random() < 0.5 ? 'intercept_courier' : 'refugee_rations');
+    return triggerMapEvent(pick);
+  }
+
+  return {
+    WEATHER_IDS,
+    getWeather,
+    getDefaultWeatherForBattle,
+    setWeather,
+    maybeShiftWeatherOnNewRound,
+    triggerBattleEvent,
+    maybeTriggerBattleEvent,
+    triggerMapEvent,
+    maybeTriggerMapEvent,
+    getState: () => ({
+      weatherId: state.weatherId,
+      battleEventTriggered: state.battleEventTriggered,
+      rationsBlockedRound: state.rationsBlockedRound,
+      lastBattleEventId,
+      lastMapEventId
+    })
+  };
+})();
+
+/* =======================================================================
+   十之十一、提案 H：四語親子語音播報（Web Speech API，靜音／切背景零排程）
+   ======================================================================= */
+const VoiceAnnouncer = (() => {
+  const LANG_BCP47 = { zh: 'zh-TW', ja: 'ja-JP', en: 'en-US', ko: 'ko-KR' };
+  let lastSpokenAt = 0;
+  let lastSpokenText = '';
+  let lastBlockedReason = '';
+  let spokenCount = 0;
+  let mutedBlockedCount = 0;
+
+  function cancel() {
+    try {
+      if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+  }
+
+  function speak(text, forceLang) {
+    const clean = String(text || '').trim();
+    if (!clean) return false;
+    if (!v2Prefs.voiceAnnounce) {
+      lastBlockedReason = 'disabled';
+      return false;
+    }
+    if (!RetroSFX.isEnabled()) {
+      lastBlockedReason = 'muted';
+      mutedBlockedCount += 1;
+      cancel();
+      return false;
+    }
+    if (document.hidden) {
+      lastBlockedReason = 'hidden';
+      cancel();
+      return false;
+    }
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+      lastBlockedReason = 'unsupported';
+      return false;
+    }
+    const now = performance.now();
+    if (now - lastSpokenAt < 650) {
+      lastBlockedReason = 'cooldown';
+      return false;
+    }
+    try {
+      const langCode = MuseCopy.getLang(forceLang);
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = LANG_BCP47[langCode] || 'zh-TW';
+      utter.rate = 1.08;
+      utter.pitch = 1.02;
+      utter.volume = clamp(RetroSFX.getVolumes().sfxVolume, 0.35, 1.0);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+      lastSpokenAt = now;
+      lastSpokenText = clean;
+      lastBlockedReason = '';
+      spokenCount += 1;
+      return true;
+    } catch (_) {
+      lastBlockedReason = 'error';
+      return false;
+    }
+  }
+
+  function speakBattleStart(title, bossName) {
+    const lang = MuseCopy.getLang();
+    if (lang === 'en') return speak(bossName ? `Battle start! Facing ${bossName}.` : 'Battle start!');
+    if (lang === 'ja') return speak(bossName ? `開戦！${bossName}に挑む！` : '開戦！');
+    if (lang === 'ko') return speak(bossName ? `개전! ${bossName}과 맞선다!` : '개전!');
+    return speak(bossName ? `開戰！迎戰${bossName}！` : `飛信隊出陣！`);
+  }
+
+  function speakAction(kind, actorName = '') {
+    const lang = MuseCopy.getLang();
+    if (kind === 'bond') {
+      if (lang === 'en') return speak(`Bond Dual Tech! ${actorName}!`);
+      if (lang === 'ja') return speak(`絆連撃！${actorName}！`);
+      if (lang === 'ko') return speak(`인연 합체기! ${actorName}!`);
+      return speak(`羈絆連攜必殺！${actorName}！`);
+    }
+    if (kind === 'pincer') {
+      if (lang === 'en') return speak(`${actorName} pincer strike!`);
+      if (lang === 'ja') return speak(`${actorName}、挟撃突撃！`);
+      if (lang === 'ko') return speak(`${actorName} 협공 돌격!`);
+      return speak(`${actorName}發動夾擊突襲！`);
+    }
+    if (kind === 'charge') {
+      if (lang === 'en') return speak(`${actorName} charges!`);
+      if (lang === 'ja') return speak(`${actorName}、突撃！`);
+      if (lang === 'ko') return speak(`${actorName} 돌격!`);
+      return speak(`${actorName}高士氣突擊！`);
+    }
+    if (kind === 'fire') {
+      if (lang === 'en') return speak('Fire tactic unleashed!');
+      if (lang === 'ja') return speak('火計発動！');
+      if (lang === 'ko') return speak('화공 발동!');
+      return speak('火計發動！');
+    }
+    if (kind === 'morale_surge') {
+      if (lang === 'en') return speak('Morale surge!');
+      if (lang === 'ja') return speak('士気高揚！');
+      if (lang === 'ko') return speak('사기 폭발!');
+      return speak('突發軍情，全軍士氣爆發！');
+    }
+    if (kind === 'supply_disrupted') {
+      if (lang === 'en') return speak('Supply line disrupted!');
+      if (lang === 'ja') return speak('兵糧遮断！');
+      if (lang === 'ko') return speak('군량 차단!');
+      return speak('糧道受阻，本回合暫停用糧！');
+    }
+    return false;
+  }
+
+  function speakWeather(w) {
+    if (!w) return false;
+    const lang = MuseCopy.getLang();
+    const label = (w.labels && (w.labels[lang] || w.labels.zh)) || '';
+    if (lang === 'en') return speak(`Weather changed to ${label}.`);
+    if (lang === 'ja') return speak(`天候が${label}に変化！`);
+    if (lang === 'ko') return speak(`날씨가 ${label}으로 변경!`);
+    return speak(`天象轉為${label}！`);
+  }
+
+  function speakVictory() {
+    const lang = MuseCopy.getLang();
+    if (lang === 'en') return speak('Victory for the Hi Shin Unit!');
+    if (lang === 'ja') return speak('飛信隊、勝利！');
+    if (lang === 'ko') return speak('비신대 승리!');
+    return speak('飛信隊大獲全勝！');
+  }
+
+  function speakDuel(moveId, outcome = 'draw', winnerName = '') {
+    const lang = MuseCopy.getLang();
+    const v23T = getV23Text(lang);
+    const mvName = (v23T.duelMoves && v23T.duelMoves[moveId] && v23T.duelMoves[moveId].name) || '';
+    if (moveId === 'finish') {
+      if (outcome === 'draw') {
+        if (lang === 'en') return speak('Duel draw!');
+        if (lang === 'ja') return speak('引き分け！');
+        if (lang === 'ko') return speak('무승부!');
+        return speak('單挑平手！');
+      }
+      if (lang === 'en') return speak(winnerName ? `${winnerName} wins the duel!` : 'Duel finished!');
+      if (lang === 'ja') return speak(winnerName ? `${winnerName}、一騎討ち勝利！` : '勝負あり！');
+      if (lang === 'ko') return speak(winnerName ? `${winnerName} 일기토 승리!` : '승부 결정!');
+      return speak(winnerName ? `${winnerName}一騎討勝出！` : '一騎討決勝！');
+    }
+    if (outcome === 'draw') {
+      if (lang === 'en') return speak(`${mvName || 'Steel'} clash!`);
+      if (lang === 'ja') return speak(`${mvName || '刃'}、鍔迫り合い！`);
+      if (lang === 'ko') return speak(`${mvName || '격돌'} 충돌!`);
+      return speak(`${mvName || '兵刃'}硬碰！`);
+    }
+    if (lang === 'en') return speak(`${mvName || 'Strike'} lands!`);
+    if (lang === 'ja') return speak(`${mvName || '一撃'}決まった！`);
+    if (lang === 'ko') return speak(`${mvName || '일격'} 적중!`);
+    return speak(`${mvName || '強擊'}命中！`);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancel();
+  });
+
+  return {
+    speak,
+    speakBattleStart,
+    speakAction,
+    speakWeather,
+    speakVictory,
+    speakDuel,
+    cancel,
+    getStatus: () => ({
+      enabled: Boolean(v2Prefs.voiceAnnounce),
+      sfxEnabled: RetroSFX.isEnabled(),
+      spokenCount,
+      mutedBlockedCount,
+      lastSpokenText,
+      lastBlockedReason
+    })
+  };
+})();
+
+/* =======================================================================
+   十之十二、提案 H：6 字好友軍團約戰碼（Base32 校驗＋非同步 5v5 AI 切磋）
+   ======================================================================= */
+const SquadChallengeArena = (() => {
+  const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const BRANCH_LIST = ['none', 'vanguard', 'tactician'];
+  const FORM_LIST = ['dispersed', 'fish_scale', 'crane_wing', 'white_horse'];
+  const FORM_TO_ENEMY = {
+    dispersed: null,
+    fish_scale: 'chongfang',
+    crane_wing: 'yulin_e',
+    white_horse: 'bagua'
+  };
+  const RECRUIT_POOL = ['sosui', 'denyuu', 'kanto', 'ouki'];
+  let campaignBackup = null;
+
+  function computeChecksum(payload25) {
+    const p = payload25 >>> 0;
+    return (((Math.imul(p, 19) + 11) >>> 0) ^ (p >>> 7) ^ (p >>> 14)) & 31;
+  }
+
+  function encodeMySquadCode() {
+    const rank = getCurrentRank();
+    const lvIdx = clamp((rank.lv || 1) - 1, 0, 15);
+    const branchIdx = Math.max(0, BRANCH_LIST.indexOf(v2Progress.promotionBranch || 'none'));
+    const formIdx = Math.max(0, FORM_LIST.indexOf(state.formationId || 'dispersed'));
+    const relicCnt = clamp(getRelicBonuses().foundCount || 0, 0, 31);
+    const rushBest = clamp((v2Progress.bossRush && v2Progress.bossRush.bestStreak) || 0, 0, 15);
+
+    const activeIds = new Set(getActiveSquadDefs().map((u) => u.id));
+    if (isOukiActiveInParty()) activeIds.add('ouki');
+    let squadMask = 0;
+    RECRUIT_POOL.forEach((id, bit) => {
+      if (activeIds.has(id)) squadMask |= (1 << bit);
+    });
+    const sigNibble = ((lvIdx * 3 + relicCnt + formIdx * 5 + branchIdx * 7) ^ (rushBest * 2)) & 15;
+    const squadBits = (sigNibble << 4) | (squadMask & 15);
+
+    const payload = (
+      ((lvIdx & 15) << 21) |
+      ((branchIdx & 3) << 19) |
+      ((formIdx & 3) << 17) |
+      ((relicCnt & 31) << 12) |
+      ((rushBest & 15) << 8) |
+      (squadBits & 255)
+    ) >>> 0;
+    const cksum = computeChecksum(payload);
+    const packed = ((payload << 5) | cksum) >>> 0;
+
+    let out = '';
+    for (let shift = 25; shift >= 0; shift -= 5) {
+      out += ALPHABET[(packed >>> shift) & 31];
+    }
+    return out;
+  }
+
+  function decodeSquadCode(raw) {
+    const clean = String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (clean.length !== 6) return null;
+    let packed = 0;
+    for (let i = 0; i < 6; i += 1) {
+      const idx = ALPHABET.indexOf(clean[i]);
+      if (idx === -1) return null;
+      packed = ((packed << 5) | idx) >>> 0;
+    }
+    const payload = packed >>> 5;
+    const cksum = packed & 31;
+    if (computeChecksum(payload) !== cksum) return null;
+
+    const lv = clamp(((payload >>> 21) & 15) + 1, 1, 10);
+    const branchIdx = (payload >>> 19) & 3;
+    const formIdx = (payload >>> 17) & 3;
+    const relicCount = clamp((payload >>> 12) & 31, 0, 25);
+    const rushBest = (payload >>> 8) & 15;
+    const squadBits = payload & 255;
+    const branchId = BRANCH_LIST[branchIdx] || 'none';
+    const formationId = FORM_LIST[formIdx] || 'dispersed';
+    const recruitFlags = RECRUIT_POOL.filter((_, bit) => Boolean(squadBits & (1 << bit)));
+
+    return {
+      code: clean,
+      lv,
+      branchId,
+      formationId,
+      enemyFormationId: FORM_TO_ENEMY[formationId] || null,
+      relicCount,
+      rushBest,
+      squadBits,
+      recruitFlags
+    };
+  }
+
+  function formatSquadSummary(meta) {
+    if (!meta) return '';
+    const rankDef = (V2_CONFIG.ranks || []).find((r) => r.lv === meta.lv) || { title: '伍長' };
+    const branchDef = meta.branchId !== 'none' && V2_CONFIG.promotionBranches ? V2_CONFIG.promotionBranches[meta.branchId] : null;
+    const formDef = GAME_CONFIG.formations.find((f) => f.id === meta.formationId) || GAME_CONFIG.formations[0];
+    const branchLabel = branchDef ? `${branchDef.icon}${branchDef.name}` : '未轉職';
+    return `Lv.${meta.lv} ${rankDef.title}｜${branchLabel}｜${formDef.name}｜暗寶 ${meta.relicCount}/25｜連戰 W.${meta.rushBest}`;
+  }
+
+  function buildChallengeUrl(code = encodeMySquadCode()) {
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('daily');
+      u.searchParams.set('duel', code);
+      return u.toString();
+    } catch (_) {
+      return `https://kaienchao.github.io/feixin-tactics/?duel=${code}`;
+    }
+  }
+
+  function getUrlDuelCode() {
+    try {
+      const raw = new URLSearchParams(window.location.search).get('duel');
+      const parsed = raw ? decodeSquadCode(raw) : null;
+      return parsed ? parsed.code : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function snapshotCampaignState() {
+    if (campaignBackup) return;
+    if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.restoreCampaignIfNeeded();
+    if (typeof BossRushEngine !== 'undefined') BossRushEngine.restoreCampaignIfNeeded();
+    campaignBackup = {
+      allies: state.allies.map((u) => ({ ...u })),
+      enemies: state.enemies.map((u) => ({ ...u })),
+      items: { ...(state.items || {}) },
+      sp: state.sp,
+      maxSp: state.maxSp,
+      formationId: state.formationId,
+      battleContext: state.battleContext,
+      hasActiveBattle: state.hasActiveBattle,
+      round: state.round,
+      activeNodeId: state.activeNodeId,
+      dualWaveIndex: state.dualWaveIndex,
+      currentBattleTitle: state.currentBattleTitle,
+      currentBattleTerrain: state.currentBattleTerrain,
+      enemyFormationId: state.enemyFormationId
+    };
+  }
+
+  function restoreCampaignIfNeeded() {
+    if (!campaignBackup) return;
+    const b = campaignBackup;
+    campaignBackup = null;
+    state.allies = b.allies;
+    state.enemies = b.enemies;
+    state.items = b.items;
+    state.sp = b.sp;
+    state.maxSp = b.maxSp;
+    state.formationId = b.formationId;
+    state.battleContext = (b.battleContext === 'squad_vs' || b.battleContext === 'daily' || b.battleContext === 'boss_rush') ? 'direct' : b.battleContext;
+    state.hasActiveBattle = b.hasActiveBattle;
+    state.round = b.round;
+    state.activeNodeId = b.activeNodeId;
+    state.dualWaveIndex = b.dualWaveIndex;
+    state.currentBattleTitle = b.currentBattleTitle;
+    state.currentBattleTerrain = b.currentBattleTerrain;
+    state.enemyFormationId = b.enemyFormationId;
+    state.squadChallengeCode = null;
+  }
+
+  function discardCampaignBackup() {
+    campaignBackup = null;
+  }
+
+  function buildEnemySquadFromMeta(meta) {
+    const rosterIds = ['shin', 'kyokai'];
+    meta.recruitFlags.forEach((id) => {
+      if (rosterIds.length < 5 && !rosterIds.includes(id)) rosterIds.push(id);
+    });
+    ['suugen', 'en', 'bihei'].forEach((id) => {
+      if (rosterIds.length < 5 && !rosterIds.includes(id)) rosterIds.push(id);
+    });
+    const powerScale = 0.92 + (meta.lv - 1) * 0.055 + meta.relicCount * 0.008 + meta.rushBest * 0.015;
+    const strBonus = Math.round((meta.lv - 1) * 2.2 + (meta.branchId === 'vanguard' ? 8 : 2) + Math.floor(meta.relicCount / 4));
+    const hpBonus = Math.round((meta.lv - 1) * 26 + (meta.branchId === 'tactician' ? 60 : 20) + meta.relicCount * 4);
+
+    return rosterIds.map((allyId, idx) => {
+      const base = allyRosterPresets[allyId] || allyRosterPresets.shin;
+      const cfg = GAME_CONFIG.allies.find((a) => a.id === allyId) || GAME_CONFIG.allies[0];
+      const maxHp = Math.round(((idx === 0 ? 720 : 410) + hpBonus) * powerScale);
+      const strVal = Math.round(((cfg ? cfg.str : 86) + strBonus) * (idx === 0 ? 1.02 : 0.94));
+      return {
+        id: `sqv_${meta.code}_${allyId}_${idx}`,
+        name: `${base.name}（友）`,
+        title: idx === 0 ? `好友主將・Lv.${meta.lv}` : '好友軍團',
+        side: 'enemy',
+        icon: idx === 0 ? 'boss' : 'spear',
+        isGeneral: idx === 0,
+        isLieutenant: idx > 0,
+        lieutenantPreset: allyId,
+        lieutenantTag: idx === 0 ? `Lv.${meta.lv}` : '約戰',
+        hp: maxHp,
+        maxHp,
+        str: clamp(strVal, 68, 128),
+        int: 72 + meta.lv * 2,
+        morale: clamp(76 + meta.rushBest, 72, 95),
+        isRouting: false,
+        isGuarding: false
+      };
+    });
+  }
+
+  function launchCodeChallenge(rawCode) {
+    const meta = decodeSquadCode(rawCode);
+    if (!meta) return false;
+    snapshotCampaignState();
+    state.squadChallengeCode = meta.code;
+    const mySquad = cloneRoster(getActiveSquadDefs(), 'ally');
+    if (isOukiActiveInParty()) {
+      const oukiBase = V2_CONFIG.oukiUnit;
+      if (oukiBase && !mySquad.some((u) => u.id === 'ouki')) {
+        mySquad.push({ ...oukiBase, side: 'ally', hp: oukiBase.maxHp, baseMaxHp: oukiBase.maxHp, baseStr: oukiBase.str, linePos: 'front', isGuarding: false });
+      }
+    }
+    applyProgressionBonusesToRoster(mySquad);
+    mySquad.forEach((u) => { u.hp = u.maxHp; u.isGuarding = false; });
+
+    const enemySquad = buildEnemySquadFromMeta(meta);
+    const maxSp = getMaxSpLimit();
+    startEncounterBattle({
+      context: 'squad_vs',
+      squadChallengeCode: meta.code,
+      title: `好友軍團約戰【${meta.code}】`,
+      terrain: '平原',
+      enemies: enemySquad,
+      enemyFormationId: meta.enemyFormationId,
+      customAllies: mySquad,
+      customMaxSp: maxSp,
+      customSp: maxSp,
+      customItems: { rations: getBaseRationsLimit() },
+      introLog: `🤝 好友軍團非同步切磋開戰！對手碼【${meta.code}】（${formatSquadSummary(meta)}）— 勝敗完全不影響主線存檔！`
+    });
+    return true;
+  }
+
+  return {
+    encodeMySquadCode,
+    decodeSquadCode,
+    formatSquadSummary,
+    buildChallengeUrl,
+    getUrlDuelCode,
+    launchCodeChallenge,
+    restoreCampaignIfNeeded,
+    discardCampaignBackup
+  };
+})();
+
+window[GAME_CONFIG.namespace].MuseCopy = MuseCopy;
+window[GAME_CONFIG.namespace].FCDialogue = FCDialogue;
+window[GAME_CONFIG.namespace].CampHub = CampHub;
+window[GAME_CONFIG.namespace].PvpSetup = PvpSetup;
+window[GAME_CONFIG.namespace].ShareCard = ShareCard;
+window[GAME_CONFIG.namespace].DailyTrialEngine = DailyTrialEngine;
+window[GAME_CONFIG.namespace].BossRushEngine = BossRushEngine;
+window[GAME_CONFIG.namespace].GamepadHub = GamepadHub;
+window[GAME_CONFIG.namespace].WeatherAndEvents = WeatherAndEvents;
+window[GAME_CONFIG.namespace].VoiceAnnouncer = VoiceAnnouncer;
+window[GAME_CONFIG.namespace].SquadChallengeArena = SquadChallengeArena;
+window[GAME_CONFIG.namespace].cycleLockedTarget = cycleLockedTarget;
+window[GAME_CONFIG.namespace].getActiveRushModifiers = getActiveRushModifiers;
+window[GAME_CONFIG.namespace].getDeepText = getDeepText;
+window[GAME_CONFIG.namespace].setPromotionBranch = setPromotionBranch;
+window[GAME_CONFIG.namespace].getPromotionBonus = getPromotionBonus;
+window[GAME_CONFIG.namespace].getChapterSetBonuses = getChapterSetBonuses;
+window[GAME_CONFIG.namespace].getActiveTerrainAura = getActiveTerrainAura;
+window[GAME_CONFIG.namespace].toggleAllyLinePos = toggleAllyLinePos;
+window[GAME_CONFIG.namespace].getUnitLinePos = getUnitLinePos;
+window[GAME_CONFIG.namespace].getUiText = getUiText;
+window[GAME_CONFIG.namespace].activateSecretCheat = activateSecretCheat;
+window[GAME_CONFIG.namespace].encodeRetroPassword = encodeRetroPassword;
+window[GAME_CONFIG.namespace].decodeRetroPassword = decodeRetroPassword;
+window[GAME_CONFIG.namespace].toggleSquadMember = toggleSquadMember;
+window[GAME_CONFIG.namespace].getActiveSquadDefs = getActiveSquadDefs;
+window[GAME_CONFIG.namespace].syncRecruitedAlliesFromCampaign = syncRecruitedAlliesFromCampaign;
+window[GAME_CONFIG.namespace].syncOukiPartyToggle = syncOukiPartyToggle;
+window[GAME_CONFIG.namespace].getOukiUnlockStatus = getOukiUnlockStatus;
+window[GAME_CONFIG.namespace].getClearedChapterIds = getClearedChapterIds;
+window[GAME_CONFIG.namespace].reconcileLegacyRelicsAndUnlocks = reconcileLegacyRelicsAndUnlocks;
+window[GAME_CONFIG.namespace].openPvpDuelModal = openPvpDuelModal;
+window[GAME_CONFIG.namespace].handleDuelMove = handleDuelMove;
+window[GAME_CONFIG.namespace].applyDamageToEnemy = applyDamageToEnemy;
+window[GAME_CONFIG.namespace].executeAwakeningSkill = executeAwakeningSkill;
+window[GAME_CONFIG.namespace].getActiveAwakeningSkill = getActiveAwakeningSkill;
+window[GAME_CONFIG.namespace].getPText = getPText;
+window[GAME_CONFIG.namespace].getLocChapter = getLocChapter;
+window[GAME_CONFIG.namespace].getLocCodex = getLocCodex;
+window[GAME_CONFIG.namespace].getProgression = () => v2Progress;
+
+/* =======================================================================
+   十一、事件綁定與啟動初始化
+   ======================================================================= */
+// 1. 標題難度三段選擇、四語快速切換列與 7 連點徽章彩蛋
+if (DOM.titleLangBar) {
+  DOM.titleLangBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('.title-lang-btn');
+    if (!btn || !btn.dataset.lang) return;
+    RetroSFX.click();
+    MuseCopy.setLang(btn.dataset.lang);
+    syncSfxButtonUi();
+  });
+}
+if (DOM.titleDiffRow) {
+  DOM.titleDiffRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('.diff-pill');
+    if (!btn || !V2_CONFIG.difficulties[btn.dataset.diff]) return;
+    RetroSFX.click();
+    v2Prefs.difficulty = btn.dataset.diff;
+    v2Prefs.kidHelper = v2Prefs.difficulty === 'kid';
+    saveV2Prefs();
+    applyV2VisualPrefs();
+  });
+}
+
+let crestTapCount = 0;
+let crestTapTimer = null;
+if (DOM.titleCrest) {
+  DOM.titleCrest.addEventListener('click', () => {
+    crestTapCount += 1;
+    clearTimeout(crestTapTimer);
+    crestTapTimer = setTimeout(() => { crestTapCount = 0; }, 1800);
+    if (crestTapCount >= 7) {
+      crestTapCount = 0;
+      activateSecretCheat('crest_tap');
+    } else {
+      RetroSFX.click();
+    }
+  });
+}
+
+// 2. 經典 Konami Code 鍵盤秘技監聽（↑↑↓↓←→←→BA）＋ 提案 F 桌機戰鬥快捷鍵
+const KONAMI_SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
+let konamiIdx = 0;
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+  if (e.code === KONAMI_SEQ[konamiIdx]) {
+    konamiIdx += 1;
+    if (konamiIdx === KONAMI_SEQ.length) {
+      konamiIdx = 0;
+      activateSecretCheat('konami');
+    }
+  } else {
+    konamiIdx = e.code === KONAMI_SEQ[0] ? 1 : 0;
+  }
+  // FC 對話框鍵盤推進
+  if (FCDialogue.isOpen() && (e.code === 'Space' || e.code === 'Enter')) {
+    e.preventDefault();
+    FCDialogue.advance();
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  // 祝福 3 選 1 快捷鍵（1–3）
+  if (DOM.rushDialog && DOM.rushDialog.open && BossRushEngine.getRunState().draftMode) {
+    if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') {
+      const idx = Number(e.code.slice(-1)) - 1;
+      const cards = DOM.rushDialogBody && DOM.rushDialogBody.querySelectorAll('.rush-blessing-card');
+      if (cards && cards[idx]) {
+        e.preventDefault();
+        cards[idx].click();
+      }
+    }
+    return;
+  }
+
+  // 一騎討快捷鍵（1 猛攻 / 2 守勢 / 3 穿刺 / Enter 結算）
+  if (duelState.active && DOM.duelDialog && DOM.duelDialog.open) {
+    if (duelState.finished && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault();
+      RetroSFX.click();
+      settleAndCloseDuel();
+      return;
+    }
+    if (duelState.mode === 'pvp' && duelState.pvpStage === 'pass' && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault();
+      if (DOM.btnDuelPassReady) DOM.btnDuelPassReady.click();
+      return;
+    }
+    if (e.code === 'Digit1') { e.preventDefault(); handleDuelMove('heavy'); }
+    else if (e.code === 'Digit2') { e.preventDefault(); handleDuelMove('guard'); }
+    else if (e.code === 'Digit3') { e.preventDefault(); handleDuelMove('thrust'); }
+    return;
+  }
+
+  // 其他 <dialog> 開啟或非戰鬥畫面時不攔截
+  if (document.querySelector('dialog[open]')) return;
+  if (state.gamePhase !== 'battle' || !DOM.resultOverlay.classList.contains('hidden')) return;
+
+  // 戰鬥抽屜開啟時：1–5 快速選項目，Esc 關閉
+  if (state.openDrawer) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeDrawer(true);
+      return;
+    }
+    if (/^Digit[1-5]$/.test(e.code)) {
+      const idx = Number(e.code.slice(-1)) - 1;
+      const opts = DOM.drawerBody && DOM.drawerBody.querySelectorAll('.drawer-option');
+      if (opts && opts[idx] && !opts[idx].disabled) {
+        e.preventDefault();
+        opts[idx].click();
+      }
+    }
+    return;
+  }
+
+  // 戰鬥主畫面快捷鍵：1–6 指令 / Tab,Q,E 切目標 / F 前後排 / G 固守 / D 單挑 / V AUTO / X 加速
+  if (e.code === 'KeyV' && DOM.btnAutoToggle) { e.preventDefault(); DOM.btnAutoToggle.click(); return; }
+  if (e.code === 'KeyX' && DOM.btnSpeedToggle) { e.preventDefault(); DOM.btnSpeedToggle.click(); return; }
+  if (state.phase !== 'player' || state.isResolving) return;
+
+  if (e.code === 'Tab') { e.preventDefault(); cycleLockedTarget(e.shiftKey ? -1 : 1); }
+  else if (e.code === 'KeyQ') { e.preventDefault(); cycleLockedTarget(-1); }
+  else if (e.code === 'KeyE') { e.preventDefault(); cycleLockedTarget(1); }
+  else if (e.code === 'Digit1') { e.preventDefault(); handleSingleAttack(); }
+  else if (e.code === 'Digit2') { e.preventDefault(); if (state.allOutCooldown === 0) handleAllOutAttack(); }
+  else if (e.code === 'Digit3') { e.preventDefault(); openDrawer('tactics'); }
+  else if (e.code === 'Digit4') { e.preventDefault(); openDrawer('formation'); }
+  else if (e.code === 'Digit5') { e.preventDefault(); openDrawer('items'); }
+  else if (e.code === 'Digit6') { e.preventDefault(); openDrawer('retreat'); }
+  else if (e.code === 'KeyF') {
+    e.preventDefault();
+    const act = getActiveAlly();
+    if (act) toggleAllyLinePos(act.id);
+  }
+  else if (e.code === 'KeyG') { e.preventDefault(); handleAllyGuard(); }
+  else if (e.code === 'KeyB') { e.preventDefault(); if (typeof BondComboSystem !== 'undefined' && BondComboSystem.canCast()) openDrawer('bond'); }
+  else if (e.code === 'KeyD') { e.preventDefault(); if (getDuelEntryStatus().canStart) openDuelModal(); }
+});
+
+if (DOM.titleStageName) {
+  DOM.titleStageName.addEventListener('click', () => { RetroSFX.click(); CampHub.open('campaign'); });
+  DOM.titleStageName.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      RetroSFX.click();
+      CampHub.open('campaign');
+    }
+  });
+}
+if (DOM.btnTitleDaily) DOM.btnTitleDaily.addEventListener('click', () => { RetroSFX.click(); DailyTrialEngine.open(); });
+if (DOM.btnDailyClose) DOM.btnDailyClose.addEventListener('click', () => { RetroSFX.click(); DailyTrialEngine.close(); });
+if (DOM.btnTitleRush) DOM.btnTitleRush.addEventListener('click', () => { RetroSFX.click(); BossRushEngine.open(); });
+if (DOM.btnRushClose) DOM.btnRushClose.addEventListener('click', () => { RetroSFX.click(); BossRushEngine.close(); });
+if (DOM.btnTitleCodex) DOM.btnTitleCodex.addEventListener('click', () => { RetroSFX.click(); CampHub.open('codex'); });
+if (DOM.btnTitlePvp) DOM.btnTitlePvp.addEventListener('click', () => { RetroSFX.click(); PvpSetup.open(); });
+if (DOM.btnTitleSettings) DOM.btnTitleSettings.addEventListener('click', () => { RetroSFX.click(); CampHub.open('settings'); });
+if (DOM.btnMapHub) DOM.btnMapHub.addEventListener('click', () => { RetroSFX.click(); CampHub.open('campaign'); });
+if (DOM.btnBattleHub) DOM.btnBattleHub.addEventListener('click', () => { RetroSFX.click(); CampHub.open('settings'); });
+
+// 3. 戰鬥 AUTO 與 1×/2× 加速切換
+if (DOM.btnAutoToggle) {
+  DOM.btnAutoToggle.addEventListener('click', () => {
+    RetroSFX.click();
+    v2Prefs.autoBattle = !v2Prefs.autoBattle;
+    saveV2Prefs();
+    applyV2VisualPrefs();
+    if (v2Prefs.autoBattle) scheduleAutoTurn();
+  });
+}
+if (DOM.btnSpeedToggle) {
+  DOM.btnSpeedToggle.addEventListener('click', () => {
+    RetroSFX.click();
+    v2Prefs.battleSpeed = v2Prefs.battleSpeed === 2 ? 1 : 2;
+    saveV2Prefs();
+    applyV2VisualPrefs();
+  });
+}
+
+if (DOM.btnDuelPassReady) {
+  DOM.btnDuelPassReady.addEventListener('click', () => {
+    RetroSFX.click();
+    duelState.pvpStage = 'p2';
+    renderDuelModal();
+  });
+}
+
+if (DOM.btnStartMap) {
+  DOM.btnStartMap.addEventListener('click', () => { RetroSFX.click(); initNewMapAdventure(true); });
+}
+DOM.btnStartNew.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
+DOM.btnContinue.addEventListener('click', () => { RetroSFX.click(); loadSavedBattle(); });
+if (DOM.btnToMap) {
+  DOM.btnToMap.addEventListener('click', () => {
+    if (state.isResolving || duelState.active) return;
+    RetroSFX.click();
+    if (state.battleContext === 'traveler_spar') {
+      const trav = (typeof TravelerSparBackup !== 'undefined') ? TravelerSparBackup.getActiveTraveler() : null;
+      if (trav && typeof MapExplorer !== 'undefined' && typeof MapExplorer.stepBackFromNode === 'function') {
+        MapExplorer.stepBackFromNode(trav);
+      }
+      enterMapPhase({
+        grantSafe: true,
+        saveNow: false,
+        announce: `已結束與【${trav ? trav.name : '神祕旅將'}】的切磋，主線兵力完整保留！`
+      });
+      return;
+    }
+    if (state.battleContext === 'squad_vs') {
+      const curCode = state.squadChallengeCode;
+      returnToTitle();
+      PvpSetup.open('squad_code', curCode);
+      return;
+    }
+    if (state.battleContext === 'boss_rush') {
+      BossRushEngine.onRunEnded('retreat');
+      returnToTitle();
+      BossRushEngine.open();
+      return;
+    }
+    if (state.battleContext === 'daily') {
+      const curDateKey = state.dailyTrialDateKey;
+      returnToTitle();
+      DailyTrialEngine.open(curDateKey);
+      return;
+    }
+    const activeCh = CampaignEngine.getActiveChapter();
+    if (CampaignEngine.isNodeChapter() && state.activeNodeId) {
+      const nd = CampaignEngine.getNode(activeCh.id, state.activeNodeId);
+      if (nd && Math.hypot(mapState.x - nd.x, mapState.y - nd.y) <= 44) {
+        MapExplorer.stepBackFromNode(nd);
+      }
+    } else if (!CampaignEngine.isNodeChapter() && !mapState.bossCleared && Math.hypot(mapState.x - MAP_CONFIG.bossGate.bossX, mapState.y - MAP_CONFIG.bossGate.bossY) <= MAP_CONFIG.bossGate.triggerRadius + 14) {
+      mapState.x = MAP_CONFIG.bossGate.retreatX;
+      mapState.y = MAP_CONFIG.bossGate.retreatY;
+      mapState.facing = -1;
+    }
+    enterMapPhase({
+      grantSafe: true,
+      saveNow: true,
+      announce: state.hasActiveBattle
+        ? `暫返【${activeCh.mapTitle}】（1.8 秒／6 步安全緩衝，點「續戰」可回原戰局）`
+        : `返回【${activeCh.mapTitle}】地圖（1.8 秒／6 步安全緩衝）`
+    });
+  });
+}
+if (DOM.btnMapToBattle) {
+  DOM.btnMapToBattle.addEventListener('click', () => {
+    RetroSFX.click();
+    resumeActiveBattleFromMap();
+  });
+}
+if (DOM.btnMapSfx) {
+  DOM.btnMapSfx.addEventListener('click', () => {
+    RetroSFX.toggle();
+    if (!RetroSFX.isEnabled()) VoiceAnnouncer.cancel();
+    syncSfxButtonUi();
+    if (RetroSFX.isEnabled()) RetroSFX.click();
+  });
+}
+if (DOM.btnMapTitle) {
+  DOM.btnMapTitle.addEventListener('click', () => {
+    RetroSFX.click();
+    saveProgress(false, 'map');
+    returnToTitle();
+  });
+}
+if (DOM.mapHudTitle) {
+  const openAtlasFromMap = () => {
+    if (state.gamePhase !== 'map') return;
+    RetroSFX.click();
+    CampHub.open('campaign');
+  };
+  DOM.mapHudTitle.addEventListener('click', openAtlasFromMap);
+  DOM.mapHudTitle.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAtlasFromMap(); }
+  });
+}
+if (DOM.btnMapCampHeal) {
+  DOM.btnMapCampHeal.addEventListener('click', () => MapExplorer.campRest());
+}
+DOM.btnSfxToggle.addEventListener('click', () => {
+  RetroSFX.toggle();
+  if (!RetroSFX.isEnabled()) VoiceAnnouncer.cancel();
+  syncSfxButtonUi();
+  if (RetroSFX.isEnabled()) RetroSFX.click();
+});
+if (DOM.sliderBgmVol) {
+  DOM.sliderBgmVol.addEventListener('input', (e) => {
+    RetroSFX.setBgmVolume(Number(e.target.value) / 100);
+    syncSfxButtonUi();
+  });
+}
+if (DOM.sliderSfxVol) {
+  DOM.sliderSfxVol.addEventListener('input', (e) => {
+    RetroSFX.setSfxVolume(Number(e.target.value) / 100);
+    syncSfxButtonUi();
+  });
+  DOM.sliderSfxVol.addEventListener('change', () => {
+    if (RetroSFX.isEnabled()) RetroSFX.click();
+  });
+}
+[DOM.btnAudioProfileStd, DOM.btnAudioProfileNight].forEach((btn) => {
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    RetroSFX.setAudioProfile(btn.dataset.audioProfile);
+    syncSfxButtonUi();
+    if (RetroSFX.isEnabled()) RetroSFX.click();
+  });
+});
+if (DOM.btnAudioVoice) {
+  DOM.btnAudioVoice.addEventListener('click', () => {
+    v2Prefs.voiceAnnounce = !v2Prefs.voiceAnnounce;
+    if (!v2Prefs.voiceAnnounce) VoiceAnnouncer.cancel();
+    saveV2Prefs();
+    syncSfxButtonUi();
+    if (RetroSFX.isEnabled()) RetroSFX.click();
+  });
+}
+if (DOM.audioMixerPopover && DOM.btnAudioMixer) {
+  if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    DOM.audioMixerPopover.addEventListener('toggle', (e) => {
+      const isOpen = e.newState === 'open';
+      DOM.btnAudioMixer.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) syncSfxButtonUi();
+    });
+  } else {
+    // 舊版瀏覽器無原生 Popover API 時的輕量降級開關
+    DOM.btnAudioMixer.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = DOM.audioMixerPopover.classList.toggle('is-fallback-open');
+      DOM.btnAudioMixer.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) syncSfxButtonUi();
+    });
+    document.addEventListener('click', (e) => {
+      if (!DOM.audioMixerPopover.classList.contains('is-fallback-open')) return;
+      if (!DOM.audioMixerPopover.contains(e.target) && e.target !== DOM.btnAudioMixer) {
+        DOM.audioMixerPopover.classList.remove('is-fallback-open');
+        DOM.btnAudioMixer.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+}
+DOM.btnQuickRestart.addEventListener('click', () => openDrawer('restart'));
+DOM.btnDrawerClose.addEventListener('click', () => closeDrawer(true));
+DOM.drawerBackdrop.addEventListener('click', (e) => { if (e.target === DOM.drawerBackdrop) closeDrawer(true); });
+
+DOM.btnDuelEntry.addEventListener('click', () => openDuelModal());
+if (DOM.btnAllyGuard) {
+  DOM.btnAllyGuard.addEventListener('click', () => handleAllyGuard());
+}
+if (DOM.btnBondCombo) {
+  DOM.btnBondCombo.addEventListener('click', () => {
+    if (typeof BondComboSystem !== 'undefined' && BondComboSystem.canCast()) {
+      openDrawer('bond');
+    }
+  });
+}
+DOM.duelActions.addEventListener('click', (e) => {
+  const btn = e.target.closest('.duel-move-btn');
+  if (!btn || btn.disabled) return;
+  handleDuelMove(btn.dataset.move);
+});
+if (DOM.btnDuelCancel) {
+  DOM.btnDuelCancel.addEventListener('click', () => cancelDuelModal());
+}
+DOM.btnDuelFinish.addEventListener('click', () => {
+  RetroSFX.click();
+  settleAndCloseDuel();
+});
+if (DOM.btnDuelRematch) {
+  DOM.btnDuelRematch.addEventListener('click', () => {
+    if (duelState.mode !== 'pvp' || !duelState.finished || duelState.locked) return;
+    RetroSFX.click();
+    const fmt = duelState.pvpFormat === '3v3' ? '3v3' : '1v1';
+    const p1Ids = Array.isArray(duelState.pvpP1Queue) && duelState.pvpP1Queue.length > 0
+      ? duelState.pvpP1Queue.map((u) => u.id)
+      : [duelState.challengerId || 'shin'];
+    const p2Ids = Array.isArray(duelState.pvpP2Queue) && duelState.pvpP2Queue.length > 0
+      ? duelState.pvpP2Queue.map((u) => u.id)
+      : [duelState.targetId || 'bakukoshin'];
+    openPvpDuelModal(p1Ids, p2Ids, fmt);
+  });
+}
+DOM.duelDialog.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  if (!duelState.active) return;
+  if (duelState.finished) {
+    settleAndCloseDuel();
+  } else if (canCancelDuel()) {
+    cancelDuelModal();
+  } else {
+    DOM.duelClashBadge.textContent = '交鋒已開，請分出勝負！';
+    DOM.duelClashBadge.className = 'duel-clash-badge';
+  }
+});
+
+DOM.cmdGrid.addEventListener('click', (e) => {
+  const btn = e.target.closest('.cmd-btn');
+  if (!btn || btn.disabled) return;
+  const cmd = btn.dataset.cmd;
+  if (cmd === 'attack') handleSingleAttack();
+  else if (cmd === 'allout') handleAllOutAttack();
+  else if (cmd === 'tactics') openDrawer('tactics');
+  else if (cmd === 'formation') openDrawer('formation');
+  else if (cmd === 'items') openDrawer('items');
+  else if (cmd === 'retreat') openDrawer('retreat');
+});
+
+if (DOM.btnResultShare) {
+  DOM.btnResultShare.addEventListener('click', () => {
+    RetroSFX.click();
+    ShareCard.open({ mode: state.lastBattleSummary ? 'highlight' : undefined });
+  });
+}
+if (DOM.btnResultDailyCopy) {
+  DOM.btnResultDailyCopy.addEventListener('click', async () => {
+    RetroSFX.click();
+    const isRush = state.battleContext === 'boss_rush';
+    const isSquadVs = state.battleContext === 'squad_vs';
+    const myCode = isSquadVs ? SquadChallengeArena.encodeMySquadCode() : '';
+    const eqT = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+    const sealPrefix = eqT ? `【${eqT.icon}${eqT.name}】` : '';
+    const text = isSquadVs
+      ? `🤝 ${sealPrefix}吞食戰國：飛信傳｜好友軍團約戰碼【${myCode}】\n來挑戰我的飛信隊編制吧！\n👉 ${SquadChallengeArena.buildChallengeUrl(myCode)}`
+      : isRush
+        ? BossRushEngine.buildShareText()
+        : DailyTrialEngine.buildWordleShareText(DailyTrialEngine.getLastRun() || state.dailyTrialDateKey);
+    const ok = await ShareCard.copyTextSafe(text);
+    DOM.btnResultDailyCopy.textContent = ok
+      ? (isSquadVs ? `✅ 已複製約戰碼 ${myCode}！` : isRush ? '✅ 已複製連戰戰報！' : '✅ 已複製戰報與約戰連結！')
+      : (isSquadVs ? `📋 我的約戰碼：${myCode}` : isRush ? '📋 請點「分享戰報卡」' : '📋 請點「檢視今日試煉」複製');
+    setTimeout(() => {
+      if (DOM.btnResultDailyCopy) {
+        DOM.btnResultDailyCopy.textContent = state.battleContext === 'squad_vs'
+          ? '📋 複製我的約戰碼'
+          : (state.battleContext === 'boss_rush' ? '📋 複製連戰戰報' : '📋 複製試煉戰報');
+      }
+    }, 2200);
+  });
+}
+if (DOM.btnResultMap) {
+  DOM.btnResultMap.addEventListener('click', () => {
+    RetroSFX.click();
+    if (state.battleContext === 'traveler_spar') {
+      const trav = TravelerSparBackup.getActiveTraveler();
+      enterMapPhase({
+        grantSafe: true,
+        saveNow: false,
+        announce: `結束與【${trav ? trav.name : '神祕旅將'}】的切磋！主線隊伍兵力完整還原。`
+      });
+      return;
+    }
+    if (state.battleContext === 'squad_vs') {
+      const curCode = state.squadChallengeCode;
+      returnToTitle();
+      PvpSetup.open('squad_code', curCode);
+      return;
+    }
+    if (state.battleContext === 'boss_rush') {
+      returnToTitle();
+      BossRushEngine.open();
+      return;
+    }
+    if (state.battleContext === 'daily') {
+      const curDateKey = state.dailyTrialDateKey;
+      returnToTitle();
+      DailyTrialEngine.open(curDateKey);
+      return;
+    }
+    const activeCh = CampaignEngine.getActiveChapter();
+    if (getLiving(state.allies).length === 0) {
+      // 戰敗後回起點營地重整，滿血恢復並保留探索進度與編隊
+      state.allies = cloneRoster(getActiveSquadDefs(), 'ally');
+      if (v2Progress.oukiUnlocked) ensureOukiInParty(true);
+      state.maxSp = getMaxSpLimit();
+      state.sp = state.maxSp;
+      state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit());
+      const sp = CampaignEngine.getMapSpawn(activeCh.id);
+      mapState.x = sp.x;
+      mapState.y = sp.y;
+      mapState.facing = sp.facing;
+      mapState.zone = 'camp';
+      mapState.trail = createDefaultTrail(mapState.x, mapState.y, mapState.facing);
+      enterMapPhase({
+        grantSafe: true,
+        saveNow: true,
+        announce: '撤回前進營地完成重整！全軍兵力已恢復。'
+      });
+    } else {
+      const isNodeCh = CampaignEngine.isNodeChapter();
+      const nextNode = isNodeCh ? CampaignEngine.getNextNode(activeCh.id) : null;
+      const theme = CampaignEngine.getMapTheme(activeCh.id);
+      const announce = isNodeCh
+        ? (nextNode ? `返回【${activeCh.mapTitle}】！下一節點：【${nextNode.label}】` : `🏆 ${theme.clearTag}！`)
+        : (mapState.bossCleared ? '凱旋重返蛇甘平原！東北隘口已正式攻克！' : `重返【${activeCh.mapTitle}】！獲得 1.8 秒／6 步安全緩衝。`);
+      enterMapPhase({
+        grantSafe: true,
+        saveNow: true,
+        announce
+      });
+    }
+  });
+}
+DOM.btnResultRestart.addEventListener('click', () => {
+  RetroSFX.click();
+  if (state.battleContext === 'traveler_spar') {
+    const trav = TravelerSparBackup.getActiveTraveler();
+    if (trav && typeof MapExplorer !== 'undefined' && MapExplorer.launchTravelerSpar) {
+      MapExplorer.launchTravelerSpar(trav);
+    }
+  } else if (state.battleContext === 'squad_vs') {
+    SquadChallengeArena.launchCodeChallenge(state.squadChallengeCode);
+  } else if (state.battleContext === 'boss_rush') {
+    BossRushEngine.startRun();
+  } else if (state.battleContext === 'daily') {
+    DailyTrialEngine.launch(state.dailyTrialDateKey);
+  } else {
+    initNewBattle(true);
+  }
+});
+DOM.btnResultTitle.addEventListener('click', () => { RetroSFX.click(); returnToTitle(); });
+
+// Modern Web Guidance: closedby="any" 降級支援（Safari 等尚未支援 closedBy 屬性之瀏覽器）
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+  });
+}
+
+// 切背景與離開頁面立即落盤防遺失
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flushPendingSave();
+});
+window.addEventListener('pagehide', () => flushPendingSave());
+
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  if (resizeTimer) cancelAnimationFrame(resizeTimer);
+  resizeTimer = requestAnimationFrame(() => {
+    resizeTimer = null;
+    if (state.gamePhase === 'battle') {
+      DOM.logList.scrollTop = DOM.logList.scrollHeight;
+      if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
+      if (typeof BattleClashStage !== 'undefined') BattleClashStage.syncStandby();
+    }
+    if (state.gamePhase === 'map') MapExplorer.resize();
+    ShinVoxelSprite.resizeAll();
+  });
+});
+
+// PWA 離線快取 Service Worker 註冊與新版頂列精簡提示（不撐爆 56px 頂列）
+const SwUpdater = (() => {
+  let waitingWorker = null;
+  let updateReady = false;
+  let refreshing = false;
+  const buttons = [DOM.btnTitleSwUpdate, DOM.btnMapSwUpdate, DOM.btnBattleSwUpdate].filter(Boolean);
+
+  function syncButtons() {
+    buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
+  }
+
+  function markReady(worker) {
+    waitingWorker = worker || null;
+    updateReady = true;
+    syncButtons();
+  }
+
+  function hideNotice() {
+    updateReady = false;
+    syncButtons();
+  }
+
+  function applyUpdate() {
+    if (!updateReady) return;
+    if (RetroSFX.isEnabled()) RetroSFX.click();
+    // 更新重載前強制落盤，避免地圖或戰局進度遺失（每日試煉／名將連戰／軍團約戰不覆寫主線存檔）
+    const isIsolated = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs';
+    if (!isIsolated && (state.gamePhase === 'map' || (state.gamePhase === 'battle' && state.phase !== 'defeat'))) {
+      saveProgress(false, state.phase === 'victory' ? 'map' : state.gamePhase);
+    } else {
+      flushPendingSave();
+      saveV2Meta();
+    }
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    } else {
+      window.location.reload();
+    }
+  }
+
+  buttons.forEach((btn) => btn.addEventListener('click', applyUpdate));
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          markReady(reg.waiting);
+        }
+        reg.addEventListener('updatefound', () => {
+          const installing = reg.installing;
+          if (!installing) return;
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+              markReady(reg.waiting || installing);
+            }
+          });
+        });
+      }).catch(() => {});
+    });
+  }
+
+  return {
+    showNotice: (worker = null) => markReady(worker),
+    hideNotice,
+    applyUpdate,
+    getState: () => ({ updateReady, hasWaitingWorker: Boolean(waitingWorker) })
+  };
+})();
+window[GAME_CONFIG.namespace].SwUpdater = SwUpdater;
+
+document.getElementById('title-game-name').textContent = GAME_CONFIG.stage.gameTitle;
+applyV2VisualPrefs();
+syncSfxButtonUi();
+refreshTitleSaveState();
+
+// 若連結附帶 ?daily=YYYYMMDD|today、?rush=YYYYWww|weekly（可選 &rival=...）或 ?duel=XXXXXX，啟動後自動開啟對應挑戰大廳
+const urlDailyKey = DailyTrialEngine.getUrlDailyKey();
+const urlRival = DailyTrialEngine.getUrlRival();
+const urlRushKey = BossRushEngine.getUrlRushKey();
+const urlRushRival = BossRushEngine.getUrlRushRival();
+const urlDuelCode = (!urlDailyKey && !urlRival && !urlRushKey && !urlRushRival) ? SquadChallengeArena.getUrlDuelCode() : null;
+if (urlRushKey || urlRushRival) {
+  const targetWeekKey = urlRushKey || BossRushEngine.getCurrentWeekKey();
+  if (urlRushRival) BossRushEngine.setActiveRushRival(urlRushRival, targetWeekKey);
+  requestAnimationFrame(() => BossRushEngine.open(targetWeekKey));
+} else if (urlDailyKey || urlRival) {
+  const targetDailyKey = urlDailyKey || DailyTrialEngine.getTodayKey();
+  if (urlRival) DailyTrialEngine.setActiveRival(urlRival, targetDailyKey);
+  requestAnimationFrame(() => DailyTrialEngine.open(targetDailyKey));
+} else if (urlDuelCode) {
+  requestAnimationFrame(() => PvpSetup.open('squad_code', urlDuelCode));
+}
+
+// 閒置預烘焙全角色待機精靈快取，進戰場／地圖零首幀卡頓
+const schedulePrebake = window.requestIdleCallback || ((cb) => setTimeout(cb, 260));
+schedulePrebake(() => {
+  ShinVoxelSprite.prebakeAll(56);
+});

@@ -1,0 +1,199 @@
+#!/usr/bin/env node
+/**
+ * 吞食戰國：飛信傳 — 零依賴自動化靜態回歸門禁腳本 (Akai Shuichi Gate v31)
+ * 用法：node scripts/qa_smoke.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const ROOT = path.resolve(path.dirname(__filename), '..');
+
+const errors = [];
+const checks = [];
+
+function pass(msg) {
+  checks.push(`PASS: ${msg}`);
+}
+
+function fail(msg) {
+  errors.push(`FAIL: ${msg}`);
+}
+
+function readUtf8(relPath) {
+  return fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+}
+
+function exists(relPath) {
+  return fs.existsSync(path.join(ROOT, relPath));
+}
+
+function checkJsSyntax(relPath) {
+  try {
+    execFileSync(process.execPath, ['--check', path.join(ROOT, relPath)], { stdio: 'pipe' });
+    pass(`node --check ${relPath}`);
+  } catch (err) {
+    fail(`Syntax error in ${relPath}: ${String(err.stderr || err.message).trim()}`);
+  }
+}
+
+// 1. index.html size budget (< 450 KB)
+if (!exists('index.html')) {
+  fail('Missing index.html');
+} else {
+  const html = readUtf8('index.html');
+  const htmlBytes = Buffer.byteLength(html, 'utf8');
+  if (htmlBytes < 450 * 1024) {
+    pass(`index.html size ${(htmlBytes / 1024).toFixed(1)} KB < 450 KB`);
+  } else {
+    fail(`index.html size ${(htmlBytes / 1024).toFixed(1)} KB exceeds 450 KB budget`);
+  }
+
+  // 2. JSON-LD VideoGame validation
+  const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  if (!ldMatch) {
+    fail('Missing <script type="application/ld+json">');
+  } else {
+    try {
+      const ld = JSON.parse(ldMatch[1]);
+      if (ld['@type'] === 'VideoGame') pass('Valid VideoGame JSON-LD');
+      else fail(`Unexpected JSON-LD @type: ${ld['@type']}`);
+    } catch (e) {
+      fail(`Invalid JSON-LD: ${e.message}`);
+    }
+  }
+
+  // 3. Duplicate static HTML IDs check
+  const bodyNoScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+  const idMatches = [...bodyNoScripts.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  const counts = new Map();
+  for (const id of idMatches) counts.set(id, (counts.get(id) || 0) + 1);
+  const dups = [...counts.entries()].filter(([, n]) => n > 1).map(([id]) => id);
+  if (dups.length === 0) {
+    pass(`0 duplicate static HTML IDs (${idMatches.length} unique)`);
+  } else {
+    fail(`Duplicate static HTML IDs: ${dups.join(', ')}`);
+  }
+
+  // 4. Local stylesheet & script references exist and pass syntax check
+  const cssRefs = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="(\.\/[^"]+)"/g)].map((m) => m[1]);
+  const jsRefs = [...html.matchAll(/<script[^>]+src="(\.\/[^"]+)"/g)].map((m) => m[1]);
+  if (cssRefs.length === 0) fail('No external stylesheet linked in index.html');
+  if (jsRefs.length < 4) fail(`Expected modular JS scripts in index.html, found ${jsRefs.length}`);
+
+  const linkedLocalAssets = [...cssRefs, ...jsRefs];
+  for (const ref of linkedLocalAssets) {
+    const clean = ref.replace(/^\.\//, '');
+    if (!exists(clean)) {
+      fail(`Missing linked asset: ${ref}`);
+    } else {
+      const sz = fs.statSync(path.join(ROOT, clean)).size;
+      if (sz <= 0) fail(`Empty asset: ${ref}`);
+      else pass(`Linked asset ${ref} (${(sz / 1024).toFixed(1)} KB)`);
+    }
+  }
+  for (const ref of jsRefs) {
+    checkJsSyntax(ref.replace(/^\.\//, ''));
+  }
+
+  // 5. sw.js cache alignment
+  if (!exists('sw.js')) {
+    fail('Missing sw.js');
+  } else {
+    checkJsSyntax('sw.js');
+    const swSrc = readUtf8('sw.js');
+    const verMatch = swSrc.match(/CACHE_VERSION\s*=\s*'([^']+)'/);
+    if (verMatch) pass(`sw.js CACHE_VERSION = ${verMatch[1]}`);
+    else fail('Missing CACHE_VERSION in sw.js');
+
+    const assetsMatch = swSrc.match(/CORE_ASSETS\s*=\s*\[([\s\S]*?)\]/);
+    if (!assetsMatch) {
+      fail('Missing CORE_ASSETS array in sw.js');
+    } else {
+      const swAssets = [...assetsMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+      for (const a of swAssets) {
+        if (a === './') continue;
+        const clean = a.replace(/^\.\//, '');
+        if (!exists(clean)) fail(`sw.js CORE_ASSETS references missing file: ${a}`);
+      }
+      for (const ref of linkedLocalAssets) {
+        if (!swAssets.includes(ref)) {
+          fail(`Asset ${ref} is linked by index.html but missing from sw.js CORE_ASSETS`);
+        }
+      }
+      pass(`sw.js CORE_ASSETS covers all ${linkedLocalAssets.length} modular CSS/JS assets`);
+    }
+  }
+
+  // 6. PWA manifest & SEO assets
+  if (!exists('manifest.webmanifest')) {
+    fail('Missing manifest.webmanifest');
+  } else {
+    try {
+      const man = JSON.parse(readUtf8('manifest.webmanifest'));
+      const mediaRefs = [
+        ...(man.icons || []).map((i) => i.src),
+        ...(man.screenshots || []).map((s) => s.src)
+      ];
+      for (const src of mediaRefs) {
+        const clean = String(src).replace(/^\.\//, '');
+        if (!exists(clean)) fail(`manifest.webmanifest references missing asset: ${src}`);
+      }
+      pass(`manifest.webmanifest valid (${mediaRefs.length} media assets verified)`);
+    } catch (e) {
+      fail(`Invalid manifest.webmanifest: ${e.message}`);
+    }
+  }
+  for (const seoFile of ['robots.txt', 'sitemap.xml']) {
+    if (exists(seoFile) && fs.statSync(path.join(ROOT, seoFile)).size > 0) pass(`SEO asset ${seoFile} present`);
+    else fail(`Missing or empty SEO asset: ${seoFile}`);
+  }
+
+  // 7. Storage key discipline (strictly 3 keys: save / prefs / meta)
+  const allowedStorageVars = new Set(['SAVE_KEY', 'PREFS_KEY', 'META_KEY']);
+  const badSetItems = [];
+  for (const ref of jsRefs) {
+    const clean = ref.replace(/^\.\//, '');
+    if (!exists(clean)) continue;
+    const src = readUtf8(clean);
+    for (const m of src.matchAll(/localStorage\.setItem\(\s*([^,\s)]+)/g)) {
+      const arg = m[1].trim();
+      if (!allowedStorageVars.has(arg) && !/^['"`]tstd_feixin_v1_(save|prefs|meta)['"`]$/.test(arg)) {
+        badSetItems.push(`${clean}: ${arg}`);
+      }
+    }
+  }
+  if (badSetItems.length === 0) {
+    pass('localStorage strictly constrained to tstd_feixin_v1_{save,prefs,meta}');
+  } else {
+    fail(`Disallowed localStorage.setItem keys: ${badSetItems.join('; ')}`);
+  }
+
+  // 8. Core module domain markers
+  const domainChecks = [
+    ['data/campaign.js', /const CAMPAIGN_CHAPTERS\s*=/, 'CAMPAIGN_CHAPTERS present'],
+    ['data/campaign.js', /id:\s*'ch8'/, 'Ch.1–Ch.8 campaign table present'],
+    ['data/i18n.js', /maxLevel:\s*20/, 'Lv.20 maxLevel cap present'],
+    ['data/i18n.js', /const MUSE2_COPY\s*=/, '4-lang MUSE2_COPY present'],
+    ['voxel.js', /class ShinVoxelSprite\b/, 'ShinVoxelSprite renderer present'],
+    ['audio.js', /const RetroSFX\s*=/, 'RetroSFX 4-bus audio engine present'],
+    ['js/engine.js', /isChapterUnlocked/, 'Sequential unlock gate present'],
+    ['js/engine.js', /calcOverlevelXpFactor/, 'Anti-overleveling XP decay present'],
+    ['js/engine.js', /const AllyBondRelations\s*=/, 'AllyBondRelations system present'],
+    ['js/world.js', /const MapExplorer\s*=/, 'MapExplorer present'],
+    ['js/world.js', /const CampHub\s*=/, 'CampHub present']
+  ];
+  for (const [file, rx, desc] of domainChecks) {
+    if (exists(file) && rx.test(readUtf8(file))) pass(desc);
+    else fail(`Domain check failed (${file}): ${desc}`);
+  }
+}
+
+console.log(checks.join('\n'));
+if (errors.length > 0) {
+  console.error('\n' + errors.join('\n'));
+  process.exit(1);
+}
+console.log(`\nALL ${checks.length} QA SMOKE CHECKS PASSED!`);
