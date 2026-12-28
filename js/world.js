@@ -4328,6 +4328,16 @@ const CampHub = (() => {
             <span class="audio-slider-val" id="hub-val-sfx">${Math.round(RetroSFX.getVolumes().sfxVolume * 100)}%</span>
           </label>
         </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.12);">
+          <div>
+            <div class="setting-label" style="font-size:11px;color:var(--accent-cyan);">${curLang === 'en' ? '🎼 Mix Era (Per-Slot)' : curLang === 'ja' ? '🎼 音源世代（スロット別）' : curLang === 'ko' ? '🎼 음원 세대 (슬롯별)' : '🎼 音源世代分層'}</div>
+            <div class="setting-sub">${curLang === 'en' ? 'Hybrid: 8-bit march/battle + 16-bit Camp & Boss' : curLang === 'ja' ? '混合：行軍・通常戦8-bit＋軍営・BOSS戦16-bit' : curLang === 'ko' ? '혼합: 행군·일반전 8-bit + 군영·보스전 16-bit' : '8+16 混合：行軍／一般戰 8-bit，城池軍營／BOSS 戰 16-bit'}</div>
+          </div>
+          <div class="seg-group" id="seg-audio-era">
+            <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === 'hybrid' ? 'is-active' : ''}" data-audio-era="hybrid">${curLang === 'en' ? '8+16 Mix' : curLang === 'ja' ? '8+16混合' : curLang === 'ko' ? '8+16 혼합' : '8+16混合'}</button>
+            <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === '8bit' ? 'is-active' : ''}" data-audio-era="8bit">${curLang === 'en' ? 'Pure 8-bit' : curLang === 'ja' ? '純8-bit' : curLang === 'ko' ? '순수 8-bit' : '純8-bit'}</button>
+          </div>
+        </div>
       </div>
       <div class="setting-row">
         <div><div class="setting-label">${v34T.audioLabel}</div><div class="setting-sub">${v34T.audioSub}</div></div>
@@ -4473,6 +4483,17 @@ const CampHub = (() => {
       });
       hubSfxSlider.addEventListener('change', () => {
         if (RetroSFX.isEnabled()) RetroSFX.click();
+      });
+    }
+    const segAudioEra = document.getElementById('seg-audio-era');
+    if (segAudioEra) {
+      segAudioEra.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn || !btn.dataset.audioEra) return;
+        if (typeof RetroSFX.setAudioEra === 'function') RetroSFX.setAudioEra(btn.dataset.audioEra);
+        syncSfxButtonUi();
+        if (RetroSFX.isEnabled()) RetroSFX.click();
+        renderSettings();
       });
     }
     const segAudioProf = document.getElementById('seg-audio-profile');
@@ -5050,10 +5071,17 @@ const CampHub = (() => {
     else renderManual();
   }
 
+  let prevBgmBeforeCamp = null;
+
   function open(tab = 'campaign') {
     activeTab = tab;
     renderTab();
     if (DOM.hubDialog && !DOM.hubDialog.open) {
+      if (state.gamePhase !== 'battle') {
+        const curBgm = RetroSFX.getState ? RetroSFX.getState().bgmMode : 'none';
+        if (curBgm !== 'camp') prevBgmBeforeCamp = curBgm;
+        RetroSFX.setBgmMode('camp');
+      }
       DOM.hubDialog.returnValue = '';
       DOM.hubDialog.showModal();
     }
@@ -5073,6 +5101,18 @@ const CampHub = (() => {
       DOM.hubDialog.returnValue = '';
       destroyCodexSprite();
       if (typeof CampDrillMinigame !== 'undefined') CampDrillMinigame.stop();
+      const curBgm = RetroSFX.getState ? RetroSFX.getState().bgmMode : 'none';
+      if (curBgm === 'camp') {
+        if (state.gamePhase === 'map') {
+          const ch = CampaignEngine.getActiveChapter();
+          RetroSFX.setBgmMode(ch && ch.order >= 4 ? 'map_march' : 'map');
+        } else if (state.gamePhase === 'title') {
+          RetroSFX.setBgmMode('title');
+        } else if (prevBgmBeforeCamp && prevBgmBeforeCamp !== 'camp') {
+          RetroSFX.setBgmMode(prevBgmBeforeCamp);
+        }
+      }
+      prevBgmBeforeCamp = null;
     });
   }
 

@@ -11653,9 +11653,13 @@ function syncSfxButtonUi() {
     DOM.btnAudioVoice.title = v34T ? v34T.voiceLabel : '親子語音播報';
   }
   if (DOM.audioMixerFoot) {
+    const eraNow = typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid';
+    const eraTag = eraNow === '8bit'
+      ? (langNow === 'en' ? 'Pure 8-bit' : langNow === 'ja' ? '純8-bit' : langNow === 'ko' ? '순수 8-bit' : '純8-bit')
+      : (langNow === 'en' ? '8+16 Hybrid' : langNow === 'ja' ? '8+16混合' : langNow === 'ko' ? '8+16 혼합' : '8+16混合');
     DOM.audioMixerFoot.textContent = isNight
-      ? (v34T ? v34T.mixerFootNight : '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳')
-      : (v34T ? v34T.mixerFootStd : '4層：底鼓/Drone・軍鼓/號角・打擊・讓位');
+      ? `${eraTag} · ${v34T ? v34T.mixerFootNight : '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳'}`
+      : `${eraTag} · ${v34T ? v34T.mixerFootStd : '4層：底鼓/Drone・軍鼓/號角・打擊・讓位'}`;
   }
   if (DOM.sliderBgmVol && Number(DOM.sliderBgmVol.value) !== bgmPct) {
     DOM.sliderBgmVol.value = String(bgmPct);
@@ -11666,12 +11670,14 @@ function syncSfxButtonUi() {
   }
   if (DOM.valSfxVol) DOM.valSfxVol.textContent = `${sfxPct}%`;
 
-  // 若軍營設定頁正開著，即時同步設定內的開音／BGM／SFX 滑桿
+  // 若軍營設定頁正開著，即時同步設定內的開音／BGM／SFX 滑桿與混音世代
   const hubBgm = document.getElementById('hub-slider-bgm');
   const hubBgmVal = document.getElementById('hub-val-bgm');
   const hubSfx = document.getElementById('hub-slider-sfx');
   const hubSfxVal = document.getElementById('hub-val-sfx');
   const segAudioOn = document.getElementById('seg-audio-enabled');
+  const segAudioEra = document.getElementById('seg-audio-era');
+  const eraCur = typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid';
   if (hubBgm && Number(hubBgm.value) !== bgmPct) hubBgm.value = String(bgmPct);
   if (hubBgmVal) hubBgmVal.textContent = `${bgmPct}%`;
   if (hubSfx && Number(hubSfx.value) !== sfxPct) hubSfx.value = String(sfxPct);
@@ -11679,6 +11685,11 @@ function syncSfxButtonUi() {
   if (segAudioOn) {
     segAudioOn.querySelectorAll('.seg-btn').forEach((b) => {
       b.classList.toggle('is-active', (b.dataset.audioOn === 'true') === on);
+    });
+  }
+  if (segAudioEra) {
+    segAudioEra.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.audioEra === eraCur);
     });
   }
 }
