@@ -2548,7 +2548,15 @@
       .unit-voxel-slot { width: 46px; height: 46px; }
       .army-panel:has(.unit-row:nth-child(6)) .unit-voxel-slot { width: 38px; height: 38px; }
       .army-panel:has(.unit-row:nth-child(6)) .unit-row { max-height: 78px; padding: 4px 9px; }
-      .unit-name { font-size: 14px; }
+      .unit-name { font-size: 13px; }
+      .enemy-unit .unit-hp-wrap { padding-right: 76px; }
+      .enemy-unit .unit-intent-pill {
+        position: absolute;
+        right: 10px;
+        bottom: 8px;
+        max-width: 70px;
+        z-index: 2;
+      }
       .hp-bar-track { height: 12px; }
       .hp-text { font-size: 11.5px; min-width: 64px; }
       .morale-badge { font-size: 10.5px; min-width: 46px; padding: 1px 4px; }
@@ -4995,38 +5003,41 @@
       opacity: 0;
     }
     .battle-weather-fx[data-weather="rain"] {
-      background: linear-gradient(180deg, rgba(16, 44, 88, 0.14), rgba(10, 26, 56, 0.08));
+      background: linear-gradient(180deg, rgba(16, 44, 88, 0.08), transparent 38%, rgba(10, 26, 56, 0.05));
     }
     .battle-weather-fx[data-weather="rain"]::before {
-      opacity: 0.45;
+      opacity: 0.36;
       background-image: repeating-linear-gradient(
         108deg,
         transparent 0 18px,
-        rgba(130, 200, 255, 0.24) 18px 19.5px,
+        rgba(130, 200, 255, 0.22) 18px 19.5px,
         transparent 19.5px 46px
       );
       background-size: 64px 64px;
       animation: weatherRainFall 0.65s linear infinite;
     }
+    /* v30：濃霧改為邊緣薄霧絲帶（不整面刷灰 UI、維持卡片／文字高對比） */
     .battle-weather-fx[data-weather="fog"] {
-      background: radial-gradient(circle at 50% 45%, rgba(205, 222, 240, 0.16), rgba(140, 162, 188, 0.22));
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(176, 206, 232, 0.08), transparent 34%),
+        radial-gradient(ellipse at 50% 100%, rgba(154, 188, 218, 0.11), transparent 32%);
     }
     .battle-weather-fx[data-weather="fog"]::before {
-      opacity: 0.52;
+      opacity: 0.28;
       background:
-        radial-gradient(ellipse at 25% 35%, rgba(226, 238, 250, 0.24), transparent 55%),
-        radial-gradient(ellipse at 75% 65%, rgba(200, 218, 236, 0.22), transparent 58%);
+        radial-gradient(ellipse at 14% 92%, rgba(214, 232, 248, 0.24), transparent 36%),
+        radial-gradient(ellipse at 86% 12%, rgba(196, 218, 240, 0.20), transparent 34%);
       animation: weatherFogDrift 7.5s ease-in-out infinite alternate;
     }
     .battle-weather-fx[data-weather="gale"] {
-      background: linear-gradient(115deg, rgba(255, 190, 96, 0.09), rgba(90, 185, 220, 0.08));
+      background: linear-gradient(115deg, rgba(255, 190, 96, 0.05), transparent 55%, rgba(90, 185, 220, 0.05));
     }
     .battle-weather-fx[data-weather="gale"]::before {
-      opacity: 0.42;
+      opacity: 0.34;
       background-image: repeating-linear-gradient(
         -12deg,
         transparent 0 28px,
-        rgba(255, 224, 152, 0.22) 28px 30px,
+        rgba(255, 224, 152, 0.20) 28px 30px,
         transparent 30px 76px
       );
       background-size: 110px 80px;
@@ -6108,6 +6119,44 @@
       font-weight: 700;
       text-align: center;
     }
+
+    /* v30：難度分軌制霸徽章（見習體驗／標準制霸／千人將制霸）與循序解鎖鎖定卡 */
+    .diff-track-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .diff-track-pill {
+      font-size: 9px;
+      padding: 1px 5px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(12, 18, 34, 0.72);
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+    .diff-track-pill.is-kid {
+      border-color: rgba(114, 226, 152, 0.75);
+      background: rgba(20, 62, 40, 0.78);
+      color: #a8f7c4;
+    }
+    .diff-track-pill.is-normal {
+      border-color: rgba(102, 206, 255, 0.8);
+      background: rgba(18, 46, 78, 0.82);
+      color: #c2ebff;
+    }
+    .diff-track-pill.is-hard {
+      border-color: rgba(255, 198, 72, 0.95);
+      background: linear-gradient(90deg, rgba(118, 42, 16, 0.9), rgba(92, 62, 12, 0.9));
+      color: #ffe88f;
+    }
+    .campaign-card.is-locked-ch {
+      opacity: 0.62;
+      filter: saturate(0.55);
+      border-style: dashed;
+    }
+    .hud-tag.is-story-clear { border-color: rgba(114, 226, 152, 0.78); color: #a8f7c4; }
+    .hud-tag.is-hard-clear  { border-color: rgba(255, 198, 72, 0.95); color: #ffe88f; background: rgba(110, 40, 14, 0.65); }
 
     /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
     @media (prefers-reduced-motion: reduce) {
@@ -7325,17 +7374,29 @@
         }
       },
 
+      maxLevel: 20,
+
       ranks: [
-        { lv: 1,  title: '伍長',       xp: 0,    hpBonus: 0,   strBonus: 0 },
-        { lv: 2,  title: '什長',       xp: 90,   hpBonus: 30,  strBonus: 2 },
-        { lv: 3,  title: '百人將',     xp: 220,  hpBonus: 65,  strBonus: 4 },
-        { lv: 4,  title: '三百人將',   xp: 400,  hpBonus: 105, strBonus: 7 },
-        { lv: 5,  title: '五百人將',   xp: 620,  hpBonus: 150, strBonus: 10 },
-        { lv: 6,  title: '千人將',     xp: 900,  hpBonus: 200, strBonus: 13 },
-        { lv: 7,  title: '二千人將',   xp: 1240, hpBonus: 255, strBonus: 16 },
-        { lv: 8,  title: '三千人將',   xp: 1620, hpBonus: 315, strBonus: 20 },
-        { lv: 9,  title: '五千人將',   xp: 2060, hpBonus: 380, strBonus: 24 },
-        { lv: 10, title: '天下大將軍', xp: 2560, hpBonus: 460, strBonus: 30 }
+        { lv: 1,  title: '伍長',           xp: 0,     hpBonus: 0,   strBonus: 0 },
+        { lv: 2,  title: '什長',           xp: 120,   hpBonus: 28,  strBonus: 2 },
+        { lv: 3,  title: '百人將',         xp: 300,   hpBonus: 60,  strBonus: 4 },
+        { lv: 4,  title: '三百人將',       xp: 540,   hpBonus: 96,  strBonus: 6 },
+        { lv: 5,  title: '五百人將',       xp: 840,   hpBonus: 136, strBonus: 9 },
+        { lv: 6,  title: '千人將',         xp: 1200,  hpBonus: 180, strBonus: 12 },
+        { lv: 7,  title: '二千人將',       xp: 1620,  hpBonus: 228, strBonus: 15 },
+        { lv: 8,  title: '三千人將',       xp: 2100,  hpBonus: 280, strBonus: 18 },
+        { lv: 9,  title: '五千人將',       xp: 2640,  hpBonus: 336, strBonus: 22 },
+        { lv: 10, title: '大將軍',         xp: 3250,  hpBonus: 400, strBonus: 26 },
+        { lv: 11, title: '鎮國將軍',       xp: 3950,  hpBonus: 430, strBonus: 28 },
+        { lv: 12, title: '破虜將軍',       xp: 4750,  hpBonus: 460, strBonus: 30 },
+        { lv: 13, title: '征東將軍',       xp: 5650,  hpBonus: 490, strBonus: 32 },
+        { lv: 14, title: '驃騎將軍',       xp: 6650,  hpBonus: 520, strBonus: 34 },
+        { lv: 15, title: '飛信軍神',       xp: 7750,  hpBonus: 555, strBonus: 36 },
+        { lv: 16, title: '秦國六將',       xp: 8950,  hpBonus: 590, strBonus: 38 },
+        { lv: 17, title: '戰國霸將',       xp: 10250, hpBonus: 625, strBonus: 40 },
+        { lv: 18, title: '震世武神',       xp: 11650, hpBonus: 665, strBonus: 42 },
+        { lv: 19, title: '天下大將軍',     xp: 13150, hpBonus: 710, strBonus: 45 },
+        { lv: 20, title: '天下無雙大將軍', xp: 14800, hpBonus: 760, strBonus: 48 }
       ],
 
       stickers: [
@@ -8925,14 +8986,19 @@
             dlgClose: '▼ 關閉',
             noSave: '（尚無存檔）',
             recLvFmt: '建議 Lv.{lv}',
-            statusCleared: '★ 已通關',
+            statusCleared: '★ 標準制霸',
+            statusStoryCleared: '🌱 體驗完成',
+            statusHardCleared: '👑 千人將制霸',
             statusActive: '● 進行中',
             statusUnlocked: '✓ 已解鎖',
             statusLocked: '🔒 未解鎖',
-            shortCleared: '已通關',
+            shortCleared: '標準制霸',
+            shortStoryCleared: '體驗完成',
+            shortHardCleared: '千人將制霸',
             shortActive: '進行中',
             shortUnlocked: '已解鎖',
             shortLocked: '未解鎖',
+            lockedNeedPrevFmt: '須先通關【{prev}】',
             squadName: '飛信隊',
             oukiSquad: '彩蛋王騎',
             stdWins: '標準勝',
@@ -9058,14 +9124,19 @@
             dlgClose: '▼ 閉じる',
             noSave: '（セーブなし）',
             recLvFmt: '推奨 Lv.{lv}',
-            statusCleared: '★ 制覇',
+            statusCleared: '★ 標準制覇',
+            statusStoryCleared: '🌱 体験完了',
+            statusHardCleared: '👑 千人将制覇',
             statusActive: '● 進行中',
             statusUnlocked: '✓ 解放済',
             statusLocked: '🔒 未解放',
-            shortCleared: '制覇',
+            shortCleared: '標準制覇',
+            shortStoryCleared: '体験完了',
+            shortHardCleared: '千人将制覇',
             shortActive: '進行中',
             shortUnlocked: '解放済',
             shortLocked: '未解放',
+            lockedNeedPrevFmt: '先に【{prev}】を攻略',
             squadName: '飛信隊',
             oukiSquad: '王騎(彩蛋)',
             stdWins: '通常勝',
@@ -9166,7 +9237,7 @@
             relicAllDone: '🎉 このカテゴリは全て収集済！',
             relicSourceChest: '宝箱',
             relicSourceNode: '攻略報酬',
-            rankTitles: ['伍長', '什長', '五十人将', '百人将', '三百人将', '千人将', '二千人将', '五千人将', '将軍', '天下大将軍'],
+            rankTitles: ['伍長', '什長', '百人将', '三百人将', '五百人将', '千人将', '二千人将', '三千人将', '五千人将', '大将軍', '鎮国将軍', '破虜将軍', '征東将軍', '驃騎将軍', '飛信軍神', '秦国六将', '戦国覇将', '震世武神', '天下大将軍', '天下無双大将軍'],
             mapSafeCamp: '安全区（休養可）',
             mapEncRoadAvoid: '本道・回避',
             mapEncRoadLure: '本道・誘敵中',
@@ -9208,14 +9279,19 @@
             dlgClose: '▼ Close',
             noSave: '(No Save)',
             recLvFmt: 'Rec Lv.{lv}',
-            statusCleared: '★ Cleared',
+            statusCleared: '★ Std Clear',
+            statusStoryCleared: '🌱 Story Clear',
+            statusHardCleared: '👑 Grand Clear',
             statusActive: '● Active',
             statusUnlocked: '✓ Open',
             statusLocked: '🔒 Locked',
-            shortCleared: 'Cleared',
+            shortCleared: 'Std Clear',
+            shortStoryCleared: 'Story Clear',
+            shortHardCleared: 'Grand Clear',
             shortActive: 'Active',
             shortUnlocked: 'Open',
             shortLocked: 'Locked',
+            lockedNeedPrevFmt: 'Clear [{prev}] first',
             squadName: 'Hi Shin Unit',
             oukiSquad: 'Ouki Bonus',
             stdWins: 'Wins',
@@ -9316,7 +9392,7 @@
             relicAllDone: '🎉 Category 100% collected!',
             relicSourceChest: 'Map Chest',
             relicSourceNode: 'Stage Drop',
-            rankTitles: ['Squad Leader', '10-Man Cmdr', '50-Man Cmdr', '100-Man Cmdr', '300-Man Cmdr', '1000-Man Cmdr', '2000-Man Cmdr', '5000-Man Cmdr', 'General', 'Great General'],
+            rankTitles: ['Squad Leader', '10-Man Cmdr', '100-Man Cmdr', '300-Man Cmdr', '500-Man Cmdr', '1000-Man Cmdr', '2000-Man Cmdr', '3000-Man Cmdr', '5000-Man Cmdr', 'General', 'Vanguard Gen.', 'Conqueror Gen.', 'Eastern Gen.', 'Cavalry Gen.', 'Hi Shin War God', 'Qin Six Great', 'Warring Hegemon', 'Peerless God', 'Great General', 'Supreme General'],
             mapSafeCamp: 'Safe Camp (Rest)',
             mapEncRoadAvoid: 'Road · Avoid',
             mapEncRoadLure: 'Road · Lure',
@@ -9358,14 +9434,19 @@
             dlgClose: '▼ 닫기',
             noSave: '(저장 없음)',
             recLvFmt: '권장 Lv.{lv}',
-            statusCleared: '★ 제패',
+            statusCleared: '★ 표준 제패',
+            statusStoryCleared: '🌱 체험 완료',
+            statusHardCleared: '👑 천인장 제패',
             statusActive: '● 진행 중',
             statusUnlocked: '✓ 해금',
             statusLocked: '🔒 잠김',
-            shortCleared: '제패',
+            shortCleared: '표준 제패',
+            shortStoryCleared: '체험 완료',
+            shortHardCleared: '천인장 제패',
             shortActive: '진행 중',
             shortUnlocked: '해금',
             shortLocked: '잠김',
+            lockedNeedPrevFmt: '먼저 [{prev}] 클리어',
             squadName: '비신대',
             oukiSquad: '왕기(특전)',
             stdWins: '표준승',
@@ -9466,7 +9547,7 @@
             relicAllDone: '🎉 이 분류는 모두 수집 완료!',
             relicSourceChest: '현장 상자',
             relicSourceNode: '돌파 보상',
-            rankTitles: ['오장', '십장', '오십인장', '백인장', '삼백인장', '천인장', '이천인장', '오천인장', '장군', '천하대장군'],
+            rankTitles: ['오장', '십장', '백인장', '삼백인장', '오백인장', '천인장', '이천인장', '삼천인장', '오천인장', '대장군', '진국장군', '파로장군', '정동장군', '표기장군', '비신군신', '진국육장', '전국패장', '진세무신', '천하대장군', '천하무쌍대장군'],
             mapSafeCamp: '안전 구역 (휴식)',
             mapEncRoadAvoid: '대로 · 회피',
             mapEncRoadLure: '대로 · 유인',
@@ -15725,11 +15806,53 @@
     const CAMPAIGN_CHAPTER_MAP = Object.fromEntries(CAMPAIGN_CHAPTERS.map((ch) => [ch.id, ch]));
     const DEFAULT_PLAYABLE_CHAPTER_IDS = CAMPAIGN_CHAPTERS.filter((ch) => ch.status === 'playable').map((ch) => ch.id);
 
+    function normalizeClearsByDiff(rawDiff, fallbackCleared = false) {
+      const src = rawDiff && typeof rawDiff === 'object' ? rawDiff : {};
+      const kid = Boolean(src.kid);
+      let normal = Boolean(src.normal);
+      const hard = Boolean(src.hard);
+      // 舊檔無縫遷移：已有 cleared=true 但尚無 clearsByDiff 紀錄者，視為標準難度通關（不剝奪舊紀錄）
+      if (fallbackCleared && !kid && !normal && !hard) {
+        normal = true;
+      }
+      return { kid, normal, hard };
+    }
+
+    function computeSequentialUnlockedChapters(chaptersMap) {
+      const chMap = chaptersMap && typeof chaptersMap === 'object' ? chaptersMap : {};
+      const ordered = [...CAMPAIGN_CHAPTERS].sort((a, b) => (a.order || 0) - (b.order || 0));
+      const unlocked = [];
+      for (let i = 0; i < ordered.length; i += 1) {
+        const ch = ordered[i];
+        if (ch.status !== 'playable') continue;
+        if (i === 0 || ch.id === 'ch1') {
+          unlocked.push(ch.id);
+          continue;
+        }
+        const prev = ordered[i - 1];
+        const prevProg = prev ? chMap[prev.id] : null;
+        const selfProg = chMap[ch.id];
+        const prevCleared = Boolean(prevProg && prevProg.cleared);
+        const selfHasLegacyProgress = Boolean(
+          selfProg && (
+            selfProg.cleared ||
+            (Array.isArray(selfProg.clearedNodes) && selfProg.clearedNodes.length > 0) ||
+            (Array.isArray(selfProg.foundItems) && selfProg.foundItems.length > 0)
+          )
+        );
+        if (prevCleared || selfHasLegacyProgress) {
+          unlocked.push(ch.id);
+        }
+      }
+      return unlocked.length > 0 ? unlocked : ['ch1'];
+    }
+
     function createDefaultCampaignState() {
       const chapters = {};
       CAMPAIGN_CHAPTERS.forEach((ch) => {
         chapters[ch.id] = {
           cleared: false,
+          clearsByDiff: { kid: false, normal: false, hard: false },
           clearedNodes: [],
           solvedPuzzles: [],
           foundItems: []
@@ -15738,7 +15861,7 @@
       return {
         schemaVersion: 1,
         activeChapterId: 'ch1',
-        unlockedChapters: DEFAULT_PLAYABLE_CHAPTER_IDS.slice(),
+        unlockedChapters: ['ch1'],
         chapters
       };
     }
@@ -15763,16 +15886,6 @@
 
     function normalizeCampaignState(raw, savedMapState = null) {
       const src = raw && typeof raw === 'object' ? raw : {};
-      const activeCand = typeof src.activeChapterId === 'string' && CAMPAIGN_CHAPTER_MAP[src.activeChapterId]
-        && CAMPAIGN_CHAPTER_MAP[src.activeChapterId].status === 'playable'
-        ? src.activeChapterId
-        : 'ch1';
-      const unlockedSet = new Set(DEFAULT_PLAYABLE_CHAPTER_IDS);
-      if (Array.isArray(src.unlockedChapters)) {
-        src.unlockedChapters.forEach((id) => {
-          if (CAMPAIGN_CHAPTER_MAP[id]) unlockedSet.add(id);
-        });
-      }
       const chapters = {};
       CAMPAIGN_CHAPTERS.forEach((ch) => {
         const cRaw = src.chapters && src.chapters[ch.id] && typeof src.chapters[ch.id] === 'object'
@@ -15794,13 +15907,16 @@
         const finalNode = nodes.length > 0 ? nodes[nodes.length - 1] : null;
         let cleared = Boolean(cRaw.cleared);
         if (finalNode && clearedNodes.includes(finalNode.id)) cleared = true;
-        chapters[ch.id] = { cleared, clearedNodes, solvedPuzzles, foundItems };
+        const clearsByDiff = normalizeClearsByDiff(cRaw.clearsByDiff, cleared);
+        if (clearsByDiff.kid || clearsByDiff.normal || clearsByDiff.hard) cleared = true;
+        chapters[ch.id] = { cleared, clearsByDiff, clearedNodes, solvedPuzzles, foundItems };
       });
 
       // 舊檔無縫遷移：若舊存檔 mapState.bossCleared === true 或已開寶箱，自動同步回 Ch.1 戰役進度
       if (savedMapState && typeof savedMapState === 'object') {
         if (savedMapState.bossCleared) {
           chapters.ch1.cleared = true;
+          chapters.ch1.clearsByDiff = normalizeClearsByDiff(chapters.ch1.clearsByDiff, true);
           if (!chapters.ch1.clearedNodes.includes('shakan_boss')) {
             chapters.ch1.clearedNodes.push('shakan_boss');
           }
@@ -15815,10 +15931,18 @@
         }
       }
 
+      const unlockedChapters = computeSequentialUnlockedChapters(chapters);
+      const activeCand = typeof src.activeChapterId === 'string'
+        && CAMPAIGN_CHAPTER_MAP[src.activeChapterId]
+        && CAMPAIGN_CHAPTER_MAP[src.activeChapterId].status === 'playable'
+        && unlockedChapters.includes(src.activeChapterId)
+        ? src.activeChapterId
+        : 'ch1';
+
       return {
         schemaVersion: 1,
         activeChapterId: activeCand,
-        unlockedChapters: [...unlockedSet],
+        unlockedChapters,
         chapters
       };
     }
@@ -15830,19 +15954,34 @@
     function mergeCampaignState(target, incoming, adoptActive = false) {
       if (!incoming || typeof incoming !== 'object') return;
       const norm = normalizeCampaignState(incoming);
-      if (adoptActive && CAMPAIGN_CHAPTER_MAP[norm.activeChapterId]?.status === 'playable') {
-        target.activeChapterId = norm.activeChapterId;
-      }
-      target.unlockedChapters = [...new Set([...(target.unlockedChapters || DEFAULT_PLAYABLE_CHAPTER_IDS), ...norm.unlockedChapters])];
       CAMPAIGN_CHAPTERS.forEach((ch) => {
-        const t = target.chapters[ch.id] || { cleared: false, clearedNodes: [], solvedPuzzles: [], foundItems: [] };
+        const t = target.chapters[ch.id] || {
+          cleared: false,
+          clearsByDiff: { kid: false, normal: false, hard: false },
+          clearedNodes: [],
+          solvedPuzzles: [],
+          foundItems: []
+        };
         const s = norm.chapters[ch.id];
-        t.cleared = Boolean(t.cleared || s.cleared);
+        const tDiff = normalizeClearsByDiff(t.clearsByDiff, t.cleared);
+        const sDiff = normalizeClearsByDiff(s.clearsByDiff, s.cleared);
+        t.clearsByDiff = {
+          kid: Boolean(tDiff.kid || sDiff.kid),
+          normal: Boolean(tDiff.normal || sDiff.normal),
+          hard: Boolean(tDiff.hard || sDiff.hard)
+        };
+        t.cleared = Boolean(t.cleared || s.cleared || t.clearsByDiff.kid || t.clearsByDiff.normal || t.clearsByDiff.hard);
         t.clearedNodes = [...new Set([...t.clearedNodes, ...s.clearedNodes])];
         t.solvedPuzzles = [...new Set([...t.solvedPuzzles, ...s.solvedPuzzles])];
         t.foundItems = [...new Set([...t.foundItems, ...s.foundItems])];
         target.chapters[ch.id] = t;
       });
+      target.unlockedChapters = computeSequentialUnlockedChapters(target.chapters);
+      if (adoptActive && target.unlockedChapters.includes(norm.activeChapterId)) {
+        target.activeChapterId = norm.activeChapterId;
+      } else if (!target.unlockedChapters.includes(target.activeChapterId)) {
+        target.activeChapterId = 'ch1';
+      }
     }
 
     // 單一通關章節真相來源（與章節選單／存檔完全同源，並同步至編隊破章進度）
@@ -17145,9 +17284,88 @@
 
       function getProgress(chId = campaignState.activeChapterId) {
         if (!campaignState.chapters[chId]) {
-          campaignState.chapters[chId] = { cleared: false, clearedNodes: [], solvedPuzzles: [], foundItems: [] };
+          campaignState.chapters[chId] = {
+            cleared: false,
+            clearsByDiff: { kid: false, normal: false, hard: false },
+            clearedNodes: [],
+            solvedPuzzles: [],
+            foundItems: []
+          };
         }
-        return campaignState.chapters[chId];
+        const p = campaignState.chapters[chId];
+        if (!p.clearsByDiff || typeof p.clearsByDiff !== 'object') {
+          p.clearsByDiff = normalizeClearsByDiff(null, p.cleared);
+        }
+        return p;
+      }
+
+      function getPrevChapter(chId) {
+        const ch = CAMPAIGN_CHAPTER_MAP[chId];
+        if (!ch || (ch.order || 1) <= 1) return null;
+        return CAMPAIGN_CHAPTERS.find((c) => c.order === ch.order - 1) || null;
+      }
+
+      function isChapterUnlocked(chId) {
+        const ch = CAMPAIGN_CHAPTER_MAP[chId];
+        if (!ch || ch.status !== 'playable') return false;
+        if (ch.id === 'ch1' || (ch.order || 1) <= 1) return true;
+        const prev = getPrevChapter(ch.id);
+        if (!prev) return true;
+        const prevProg = getProgress(prev.id);
+        if (prevProg && prevProg.cleared) return true;
+        // 舊存檔向後相容：若該章本身已有實際進度（已通關／已破節點／已得暗寶），保持解鎖不反鎖老玩家
+        const selfProg = getProgress(ch.id);
+        if (selfProg && (selfProg.cleared || selfProg.clearedNodes.length > 0 || selfProg.foundItems.length > 0)) {
+          return true;
+        }
+        return false;
+      }
+
+      function markChapterDiffCleared(chId, diffKey = (v2Prefs.difficulty || 'normal')) {
+        const prog = getProgress(chId);
+        const dk = (diffKey === 'kid' || diffKey === 'hard') ? diffKey : 'normal';
+        prog.clearsByDiff = normalizeClearsByDiff(prog.clearsByDiff, prog.cleared);
+        // 只置亮當前難度旗標，絕不覆蓋或清除更高難度／其他難度既有紀錄
+        prog.clearsByDiff[dk] = true;
+        prog.cleared = true;
+        campaignState.unlockedChapters = computeSequentialUnlockedChapters(campaignState.chapters);
+        saveV2Meta();
+        return prog.clearsByDiff;
+      }
+
+      function getChapterBossChallengeState(chId = campaignState.activeChapterId, diffKey = (v2Prefs.difficulty || 'normal')) {
+        const ch = getChapter(chId);
+        const prog = getProgress(ch.id);
+        const clears = normalizeClearsByDiff(prog.clearsByDiff, prog.cleared);
+        const dk = (diffKey === 'kid' || diffKey === 'hard') ? diffKey : 'normal';
+        const isNode = isNodeChapter(ch.id);
+        const clearedOnCurDiff = Boolean(clears[dk]);
+        const anyCleared = Boolean(prog.cleared || clears.kid || clears.normal || clears.hard || (!isNode && mapState.bossCleared));
+
+        if (!isNode) {
+          if (!anyCleared) {
+            return { mode: 'boss', allowFight: true, isDiffRematch: false, isElite: false, clearedOnCurDiff, clears };
+          }
+          if (dk === 'kid') {
+            return { mode: 'done_story', allowFight: false, isDiffRematch: false, isElite: false, clearedOnCurDiff: true, clears };
+          }
+          if (!clearedOnCurDiff) {
+            return { mode: 'boss_diff_challenge', allowFight: true, isDiffRematch: true, isElite: false, clearedOnCurDiff: false, clears };
+          }
+          return { mode: 'elite', allowFight: true, isDiffRematch: false, isElite: true, clearedOnCurDiff: true, clears };
+        }
+
+        const nextNode = getNextNode(ch.id);
+        if (nextNode) {
+          return { mode: 'next_node', node: nextNode, allowFight: true, isDiffRematch: false, isElite: false, clearedOnCurDiff, clears };
+        }
+        if (dk === 'kid') {
+          return { mode: 'done_story', node: null, allowFight: false, isDiffRematch: false, isElite: false, clearedOnCurDiff: true, clears };
+        }
+        if (!clearedOnCurDiff) {
+          return { mode: 'final_diff_challenge', node: getFinalNode(ch.id), allowFight: true, isDiffRematch: true, isElite: false, clearedOnCurDiff: false, clears };
+        }
+        return { mode: 'done_current_diff', node: null, allowFight: false, isDiffRematch: false, isElite: false, clearedOnCurDiff: true, clears };
       }
 
       function getNode(chId, nodeId) {
@@ -17190,7 +17408,13 @@
           prog.foundItems.push(options.rewardItemId);
         }
         const finalNode = getFinalNode(chId);
-        if (finalNode && nodeId === finalNode.id) prog.cleared = true;
+        if ((finalNode && nodeId === finalNode.id) || (chId === 'ch1' && nodeId === 'shakan_boss')) {
+          const dk = options.diffKey || v2Prefs.difficulty || 'normal';
+          prog.clearsByDiff = normalizeClearsByDiff(prog.clearsByDiff, prog.cleared);
+          prog.clearsByDiff[(dk === 'kid' || dk === 'hard') ? dk : 'normal'] = true;
+          prog.cleared = true;
+          campaignState.unlockedChapters = computeSequentialUnlockedChapters(campaignState.chapters);
+        }
         mapRuntime.staticLayerDirty = true;
         saveV2Meta();
       }
@@ -17423,35 +17647,75 @@
         return enemies;
       }
 
+      function formatDiffBadgesHtml(clearsByDiff, lang) {
+        const c = normalizeClearsByDiff(clearsByDiff, false);
+        if (!c.kid && !c.normal && !c.hard) return '';
+        const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+        const labels = ({
+          zh: { kid: '🌱 體驗完成', normal: '★ 標準制霸', hard: '👑 千人將制霸' },
+          ja: { kid: '🌱 体験完了', normal: '★ 標準制覇', hard: '👑 千人将制覇' },
+          en: { kid: '🌱 Story', normal: '★ Std', hard: '👑 Grand' },
+          ko: { kid: '🌱 체험완료', normal: '★ 표준제패', hard: '👑 천인장제패' }
+        })[l] || { kid: '🌱 體驗完成', normal: '★ 標準制霸', hard: '👑 千人將制霸' };
+        const pills = [];
+        if (c.kid) pills.push(`<span class="diff-track-pill is-kid">${labels.kid}</span>`);
+        if (c.normal) pills.push(`<span class="diff-track-pill is-normal">${labels.normal}</span>`);
+        if (c.hard) pills.push(`<span class="diff-track-pill is-hard">${labels.hard}</span>`);
+        return `<div class="diff-track-strip">${pills.join('')}</div>`;
+      }
+
       function getChapterMetaBadge(chId = campaignState.activeChapterId, summary = null) {
         const ch = getChapter(chId);
         const prog = getProgress(ch.id);
         const pT = getPText();
         const recLevel = Math.max(1, Number(ch.order) || 1);
-        const isPlayable = ch.status === 'playable';
+        const unlocked = isChapterUnlocked(ch.id);
+        const prevCh = getPrevChapter(ch.id);
+        const prevLoc = prevCh ? getLocChapter(prevCh.id) : null;
+        const clears = normalizeClearsByDiff(prog.clearsByDiff, prog.cleared);
+        const clearTier = clears.hard ? 'hard' : (clears.normal ? 'normal' : (clears.kid || prog.cleared ? 'kid' : 'none'));
         const isActive = ch.id === campaignState.activeChapterId;
         const isSavedActive = Boolean(summary && summary.canContinue && summary.savedChapterId === ch.id);
-        const statusTag = prog.cleared
-          ? (pT.statusCleared || '★ 已通關')
-          : (isSavedActive || (isActive && summary && summary.canContinue))
-            ? (pT.statusActive || '● 進行中')
-            : isPlayable
-              ? (pT.statusUnlocked || '✓ 已解鎖')
-              : (pT.statusLocked || '🔒 未解鎖');
-        const shortStatus = prog.cleared
-          ? (pT.shortCleared || '已通關')
-          : isSavedActive
-            ? (pT.shortActive || '進行中')
-            : isPlayable
-              ? (pT.shortUnlocked || '已解鎖')
-              : (pT.shortLocked || '未解鎖');
+
+        let statusTag = pT.statusLocked || '🔒 未解鎖';
+        let shortStatus = pT.shortLocked || '未解鎖';
+        let statusCls = '';
+        if (clearTier === 'hard') {
+          statusTag = pT.statusHardCleared || '👑 千人將制霸';
+          shortStatus = pT.shortHardCleared || '千人將制霸';
+          statusCls = 'is-hard-clear';
+        } else if (clearTier === 'normal') {
+          statusTag = pT.statusCleared || '★ 標準制霸';
+          shortStatus = pT.shortCleared || '標準制霸';
+        } else if (clearTier === 'kid') {
+          statusTag = pT.statusStoryCleared || '🌱 體驗完成';
+          shortStatus = pT.shortStoryCleared || '體驗完成';
+          statusCls = 'is-story-clear';
+        } else if (!unlocked) {
+          statusTag = pT.statusLocked || '🔒 未解鎖';
+          shortStatus = pT.shortLocked || '未解鎖';
+        } else if (isSavedActive || (isActive && summary && summary.canContinue)) {
+          statusTag = pT.statusActive || '● 進行中';
+          shortStatus = pT.shortActive || '進行中';
+        } else {
+          statusTag = pT.statusUnlocked || '✓ 已解鎖';
+          shortStatus = pT.shortUnlocked || '已解鎖';
+        }
+
         const levelTag = (pT.recLvFmt || '建議 Lv.{lv}').replace('{lv}', String(recLevel));
+        const lockReason = !unlocked && prevLoc
+          ? (pT.lockedNeedPrevFmt || '須先通關【{prev}】').replace('{prev}', prevLoc.shortTitle || prevLoc.title)
+          : '';
         return {
           recLevel,
           levelTag,
           statusTag,
           shortStatus,
-          unlocked: isPlayable
+          statusCls,
+          clearTier,
+          clearsByDiff: clears,
+          unlocked,
+          lockReason
         };
       }
 
@@ -17478,6 +17742,14 @@
         const { enterMap = true, silent = false } = options;
         const ch = CAMPAIGN_CHAPTER_MAP[chId];
         if (!ch || ch.status !== 'playable') return false;
+        if (!isChapterUnlocked(ch.id)) {
+          const meta = getChapterMetaBadge(ch.id);
+          if (!silent) RetroSFX.debuff();
+          if (typeof MapExplorer !== 'undefined' && state.gamePhase === 'map') {
+            MapExplorer.showBanner(`🔒 ${meta.lockReason || '請先通關前一章解鎖！'}`, 2400);
+          }
+          return false;
+        }
         const changed = campaignState.activeChapterId !== chId;
         campaignState.activeChapterId = chId;
         syncCh1ChestsToMapState();
@@ -17515,7 +17787,7 @@
                     ? `[${locCh.title}] 출진! 다음 목표: ${nextLbl}`
                     : `[${locCh.title}] 출진! 금상자를 찾고 동북 관문을 돌파하라!`)
                 : (isNodeChapter(ch.id)
-                    ? `切入【${ch.title}】！下一目標：${nextNode ? nextNode.label : `${locCh.clearTag}（可重戰）`}`
+                    ? `切入【${ch.title}】！下一目標：${nextNode ? nextNode.label : locCh.clearTag}`
                     : `切入【${ch.title}】！搜尋金寶箱並突破東北隘口！`);
           enterMapPhase({ grantSafe: true, saveNow: true, announce });
         } else {
@@ -17551,6 +17823,11 @@
         chapters: CAMPAIGN_CHAPTERS,
         getChapter,
         getActiveChapter,
+        getPrevChapter,
+        isChapterUnlocked,
+        markChapterDiffCleared,
+        getChapterBossChallengeState,
+        formatDiffBadgesHtml,
         isNodeChapter,
         isCh8,
         getMapTheme,
@@ -17639,6 +17916,19 @@
       return V2_CONFIG.difficulties[v2Prefs.difficulty] || V2_CONFIG.difficulties.normal;
     }
 
+    function getMaxLevel() {
+      return Number(V2_CONFIG.maxLevel) || V2_CONFIG.ranks[V2_CONFIG.ranks.length - 1].lv;
+    }
+
+    function calcOverlevelXpFactor(curLv, recLv) {
+      const diffLv = (Number(curLv) || 1) - (Number(recLv) || 1);
+      if (diffLv <= -2) return 1.15;
+      if (diffLv <= 0) return 1.0;
+      if (diffLv === 1) return 0.70;
+      if (diffLv === 2) return 0.45;
+      return 0.25;
+    }
+
     function getCurrentRank() {
       let current = V2_CONFIG.ranks[0];
       for (let i = 0; i < V2_CONFIG.ranks.length; i += 1) {
@@ -17647,6 +17937,9 @@
       v2Progress.level = current.lv;
       return current;
     }
+    window[GAME_CONFIG.namespace].getMaxLevel = getMaxLevel;
+    window[GAME_CONFIG.namespace].calcOverlevelXpFactor = calcOverlevelXpFactor;
+    window[GAME_CONFIG.namespace].getCurrentRank = getCurrentRank;
 
     function getBattleDelay(ms) {
       return v2Prefs.battleSpeed === 2 ? Math.max(70, Math.round(ms * 0.48)) : ms;
@@ -19554,19 +19847,44 @@
 
     function resumeActiveBattleFromMap() {
       if (!state.hasActiveBattle || getLiving(state.enemies).length === 0 || getLiving(state.allies).length === 0) {
-        if (CampaignEngine.isNodeChapter()) {
-          const activeCh = CampaignEngine.getActiveChapter();
-          const nextNode = CampaignEngine.getNextNode(activeCh.id) || CampaignEngine.getFinalNode(activeCh.id);
-          if (nextNode && nextNode.type === 'puzzle') {
-            if (typeof WuzhangPuzzle !== 'undefined') WuzhangPuzzle.open(nextNode);
-          } else if (nextNode && typeof MapExplorer !== 'undefined') {
-            MapExplorer.openChapterNodeConfirm(nextNode);
+        const activeCh = CampaignEngine.getActiveChapter();
+        const challenge = CampaignEngine.getChapterBossChallengeState(activeCh.id, v2Prefs.difficulty);
+        if (!challenge.allowFight) {
+          RetroSFX.click();
+          const curLang = MuseCopy.getLang();
+          const nextCh = CAMPAIGN_CHAPTERS.find((c) => c.order === (activeCh.order || 1) + 1);
+          const nextLoc = nextCh ? getLocChapter(nextCh.id, curLang) : null;
+          const msg = challenge.mode === 'done_story'
+            ? (curLang === 'en'
+                ? `🌱 Story Clear! Boss already defeated (no repeat farming). ${nextLoc ? `Advance to ${nextLoc.shortTitle}` : 'All chapters done'} or switch to Normal/Hard!`
+                : curLang === 'ja'
+                  ? `🌱 体験完了！本章ボス討伐済（重複周回不可）。${nextLoc ? `【${nextLoc.shortTitle}】へ進む` : '全章クリア'}か伍長／千人将で制覇挑戦！`
+                  : curLang === 'ko'
+                    ? `🌱 체험 완료! 보스 토벌 완료(반복 불가). ${nextLoc ? `[${nextLoc.shortTitle}]` : '전장 완료'} 또는 표준/천인장 난이도 도전!`
+                    : `🌱 體驗完成！本章首領已討伐（不再重複刷王）。${nextLoc ? `請進【${nextLoc.shortTitle}】` : '全章已解鎖'}或切「伍長／千人將」挑戰高難度制霸！`)
+            : (curLang === 'en'
+                ? `👑 Boss defeated on current difficulty! ${nextLoc ? `Open Atlas → ${nextLoc.shortTitle}` : 'Try Hard / Boss Rush!'}`
+                : curLang === 'ja'
+                  ? `👑 現在難度で討伐済！${nextLoc ? `天下輿図から【${nextLoc.shortTitle}】へ` : '千人将や名将連戦へ挑戦！'}`
+                  : curLang === 'ko'
+                    ? `👑 현재 난이도 토벌 완료! ${nextLoc ? `천하 여도에서 [${nextLoc.shortTitle}] 이동` : '천인장/명장 연전에 도전!'}`
+                    : `👑 本章【${getDifficultyCfg().label}】已討伐制霸！${nextLoc ? `點左上標題開輿圖前進【${nextLoc.shortTitle}】` : '可切更高難度或挑戰名將連戰'}！`);
+          if (typeof MapExplorer !== 'undefined') MapExplorer.showBanner(msg, 3000);
+          return;
+        }
+
+        if (CampaignEngine.isNodeChapter(activeCh.id)) {
+          const targetNode = challenge.node;
+          if (targetNode && targetNode.type === 'puzzle') {
+            if (typeof WuzhangPuzzle !== 'undefined') WuzhangPuzzle.open(targetNode);
+          } else if (targetNode && typeof MapExplorer !== 'undefined') {
+            MapExplorer.openChapterNodeConfirm(targetNode, { isDiffRematch: challenge.isDiffRematch });
           }
           return;
         }
-        if (!mapState.bossCleared) {
-          if (typeof MapExplorer !== 'undefined') MapExplorer.openBossConfirm();
-        } else if (typeof MapExplorer !== 'undefined') {
+        if (challenge.mode === 'boss' || challenge.mode === 'boss_diff_challenge') {
+          if (typeof MapExplorer !== 'undefined') MapExplorer.openBossConfirm({ isDiffRematch: challenge.isDiffRematch });
+        } else if (challenge.mode === 'elite' && typeof MapExplorer !== 'undefined') {
           MapExplorer.openEliteConfirm();
         }
         return;
@@ -19719,7 +20037,8 @@
       const saved = readSaveData();
       if (!saved) { initNewBattle(false); return; }
 
-      if (saved.difficulty && V2_CONFIG.difficulties[saved.difficulty]) {
+      // v30：保留玩家剛於標題頁／設定頁選好的難度，僅當 prefs 無效時才回退讀檔難度
+      if (!V2_CONFIG.difficulties[v2Prefs.difficulty] && saved.difficulty && V2_CONFIG.difficulties[saved.difficulty]) {
         v2Prefs.difficulty = saved.difficulty;
       }
       if (saved.progression && typeof saved.progression === 'object') {
@@ -22825,6 +23144,14 @@
 
         const beatElite = !isNodeBattle && state.battleContext === 'elite';
         const beatBoss = !isNodeBattle && (state.battleContext === 'boss' || (!beatElite && state.enemies.some((e) => e.id === 'bakukoshin')));
+        const curDiffKey = (v2Prefs.difficulty === 'kid' || v2Prefs.difficulty === 'hard') ? v2Prefs.difficulty : 'normal';
+        const targetChId = (ownerChapter && ownerChapter.id) || 'ch1';
+        const chProgBefore = CampaignEngine.getProgress(targetChId);
+        const nodeWasClearedBefore = Boolean(chapterNode && chProgBefore.clearedNodes.includes(chapterNode.id));
+        const bossWasClearedBefore = Boolean(beatBoss && (mapState.bossCleared || chProgBefore.cleared));
+        const eliteWasClearedBefore = Boolean(beatElite && v2Progress.eliteCleared);
+        const diffWasClearedBefore = Boolean(chProgBefore.clearsByDiff && chProgBefore.clearsByDiff[curDiffKey]);
+        const chWasClearedBefore = Boolean(chProgBefore.cleared);
         let nodeRewardNote = '';
 
         if (chapterNode && ownerChapter) {
@@ -22834,7 +23161,8 @@
             ? (ownerChapter.mapChests || []).find((mc) => mc.id === chapterNode.rewardItemId)
             : null;
           CampaignEngine.markNodeCleared(ownerChapter.id, chapterNode.id, {
-            rewardItemId: linkedChest ? null : (chapterNode.rewardItemId || null)
+            rewardItemId: linkedChest ? null : (chapterNode.rewardItemId || null),
+            diffKey: curDiffKey
           });
           if (linkedChest && !alreadyGotItem) {
             state.allies.forEach((a) => {
@@ -22851,7 +23179,7 @@
         } else if (beatBoss) {
           mapState.bossCleared = true;
           mapRuntime.staticLayerDirty = true;
-          CampaignEngine.markNodeCleared('ch1', 'shakan_boss');
+          CampaignEngine.markNodeCleared('ch1', 'shakan_boss', { diffKey: curDiffKey });
         } else if (beatElite) {
           v2Progress.eliteCleared = true;
           mapState.randomWins += 1;
@@ -22912,7 +23240,7 @@
           });
         }
 
-        // 勝利慶祝 Q 版跳躍＋軍功經驗值（對齊 Lv.1–Lv.10 建議曲線）＋貼紙成就檢定
+        // 勝利慶祝 Q 版跳躍＋v30 軍功曲線（Lv.1–Lv.20＋高等野怪衰減＋已討伐防重刷）＋貼紙成就檢定
         getLiving(state.allies).forEach((u) => {
           triggerUnitAnimation(u.id, 'is-celebrating', 1100);
           const sp = allyRowSprites.get(u.id);
@@ -22920,19 +23248,39 @@
         });
         const activeChForXp = ownerChapter || CampaignEngine.getActiveChapter();
         const chOrder = activeChForXp ? activeChForXp.order : 1;
+        const curLvForXp = getCurrentRank().lv;
+        const overlevelMul = calcOverlevelXpFactor(curLvForXp, chOrder);
         const lureModeCfg = state.battleLureBonus ? getEncounterModeCfg('lure') : null;
-        const baseRandomXp = 65 + Math.max(0, chOrder - 1) * 10;
-        const xpGain = isDualFinale
-          ? 180 + chOrder * 15
+        const baseRandomXp = 26 + Math.max(0, chOrder - 1) * 8;
+        const rawXpGain = isDualFinale
+          ? 115 + chOrder * 15
           : isFinalChapterNode
-            ? 130 + chOrder * 12
+            ? 80 + chOrder * 14
             : chapterNode
-              ? 85 + chOrder * 8
+              ? 50 + chOrder * 10
               : beatElite
-                ? 180
+                ? 135
                 : beatBoss
-                  ? 140
+                  ? 80
                   : Math.round(baseRandomXp * (lureModeCfg ? lureModeCfg.xpMul : 1));
+        let xpGain = rawXpGain;
+        let xpTagNote = '';
+        if (state.battleContext === 'random') {
+          xpGain = Math.max(8, Math.round(rawXpGain * overlevelMul));
+          if (overlevelMul < 1) xpTagNote = '（等級領先衰減）';
+          else if (overlevelMul > 1) xpTagNote = '（越級鍛鍊加成）';
+        } else if (nodeWasClearedBefore || bossWasClearedBefore || eliteWasClearedBefore) {
+          if (curDiffKey === 'kid') {
+            xpGain = 0;
+            xpTagNote = '（體驗模式首領已討伐・不重領首通軍功）';
+          } else if ((isFinalChapterNode || beatBoss) && !diffWasClearedBefore) {
+            xpGain = Math.max(20, Math.round(rawXpGain * 0.70));
+            xpTagNote = curDiffKey === 'hard' ? '（👑 千人將首次制霸獎勵）' : '（★ 標準難度首次制霸獎勵）';
+          } else {
+            xpGain = Math.max(10, Math.round(rawXpGain * 0.25));
+            xpTagNote = '（已討伐演練）';
+          }
+        }
         let lureLootNote = '';
         if (state.battleContext === 'random' && lureModeCfg && lureModeCfg.rationBonus > 0) {
           const maxRations = getBaseRationsLimit();
@@ -22961,23 +23309,32 @@
         RetroSFX.setBgmMode('none');
         RetroSFX.victory();
         if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakVictory();
+        const clearTierBadge = (isFinalChapterNode || beatBoss)
+          ? (curDiffKey === 'hard' ? '【👑 千人將制霸】' : curDiffKey === 'kid' ? '【🌱 體驗完成】' : '【★ 標準制霸】')
+          : '';
+        const unlockedNextCh = (!chWasClearedBefore && (isFinalChapterNode || beatBoss))
+          ? CAMPAIGN_CHAPTERS.find((c) => c.order === chOrder + 1)
+          : null;
         addLog(
           isFinalChapterNode && ownerChapter
-            ? `🏆 ${ownerChapter.title}全破！擊潰【${chapterNode.label}】（軍功 +${lastBattleXpResult.gained}）！${nodeRewardNote ? ` ${nodeRewardNote}` : ''}`
+            ? `🏆 ${ownerChapter.title}${clearTierBadge}！擊潰【${chapterNode.label}】（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！${nodeRewardNote ? ` ${nodeRewardNote}` : ''}`
             : chapterNode && ownerChapter
-              ? `攻克 ${ownerChapter.shortTitle}【${chapterNode.label}】（軍功 +${lastBattleXpResult.gained}）！${nodeRewardNote}`
+              ? `攻克 ${ownerChapter.shortTitle}【${chapterNode.label}】（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！${nodeRewardNote}`
               : beatElite
-                ? `魏軍增援精銳崩潰！飛信隊威震中原（軍功 +${lastBattleXpResult.gained}）！`
+                ? `魏軍增援精銳崩潰！飛信隊威震中原（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！`
                 : beatBoss
-                  ? `縛虎申主力崩潰！飛信隊打通蛇甘平原隘口（軍功 +${lastBattleXpResult.gained}）！`
-                  : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}）！${lureLootNote}返回地圖享安全緩衝。`,
+                  ? `縛虎申主力崩潰！蛇甘平原隘口${clearTierBadge}（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！`
+                  : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！${lureLootNote}返回地圖享安全緩衝。`,
           'crit'
         );
+        if (unlockedNextCh) {
+          addLog(`🗺 已解鎖下一章【${unlockedNextCh.title}】！可於地圖左上「天下輿圖」切章前進！`, 'crit');
+        }
         if (lastNewlyRecruitedAllies.length > 0) {
           addLog(`🎖 新戰友【${lastNewlyRecruitedAllies.map((a) => a.name).join('、')}】正式加入飛信隊！可至軍營「⚔ 編隊」切換上陣！`, 'crit');
         }
         if (lastBattleXpResult.leveledUp) {
-          addLog(`⭐ 飛信隊晉升【Lv.${lastBattleXpResult.rank.lv} ${lastBattleXpResult.rank.title}】！全軍武力與兵力上限提升！`, 'crit');
+          addLog(`⭐ 飛信隊晉升【Lv.${lastBattleXpResult.rank.lv}/${getMaxLevel()} ${lastBattleXpResult.rank.title}】！全軍武力與兵力上限提升！`, 'crit');
         }
         showResultOverlay(true);
         return true;
@@ -27265,18 +27622,24 @@
         const totalChests = (MAP_CONFIG.chests || []).length;
         const gateInfo = getDistanceToTargetGate();
         const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
+        const isDiffRematch = Boolean(options.isDiffRematch);
+        const diffLabel = getDifficultyCfg().label;
 
-        DOM.bossConfirmTitle.textContent = isRemote
-          ? '快速決戰・終點隘口守將縛虎申'
-          : '終點隘口守將・縛虎申';
+        DOM.bossConfirmTitle.textContent = isDiffRematch
+          ? `高難度制霸戰（${diffLabel}）・縛虎申`
+          : isRemote
+            ? '快速決戰・終點隘口守將縛虎申'
+            : '終點隘口守將・縛虎申';
         DOM.bossConfirmQuote.textContent = DUEL_CONFIG.lines.open.enemy.bakukoshin;
-        DOM.bossConfirmDesc.textContent = isRemote
-          ? `⚠ 快速決戰提醒：目前距東北隘口約 ${gateInfo.steps} 步，立即開戰將跳過沿途探索與未開金箱（已開 ${chestCount}/${totalChests}）！亦可按「暫緩」自行行軍尋寶後迎戰。🛡 守將首回合持有鐵壁護盾！`
-          : `隘口條件：擊敗縛虎申打通蛇甘平原並開啟後方「王騎令旗金箱」（建議 Lv.1・已開金箱 ${chestCount}/${totalChests}｜領隊「${leader.name}」${aliveCount}/${state.allies.length} 人）。🛡 守將首回合持有鐵壁護盾，善用火計／一騎討破盾！`;
+        DOM.bossConfirmDesc.textContent = isDiffRematch
+          ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊敗縛虎申將寫入本章【${diffLabel}】獨立制霸紀錄（已開寶箱與首通獎勵不重複發放）。🛡 守將首回合持有鐵壁護盾！`
+          : isRemote
+            ? `⚠ 快速決戰提醒：目前距東北隘口約 ${gateInfo.steps} 步，立即開戰將跳過沿途探索與未開金箱（已開 ${chestCount}/${totalChests}）！亦可按「暫緩」自行行軍尋寶後迎戰。🛡 守將首回合持有鐵壁護盾！`
+            : `隘口條件：擊敗縛虎申打通蛇甘平原並開啟後方「王騎令旗金箱」（建議 Lv.1・已開金箱 ${chestCount}/${totalChests}｜領隊「${leader.name}」${aliveCount}/${state.allies.length} 人）。🛡 守將首回合持有鐵壁護盾，善用火計／一騎討破盾！`;
 
         applyBossConfirmVisual(
           BOSS_VISUAL_SIGNATURES.bakukoshin,
-          isRemote ? '快速開戰（跳過探索）' : '迎戰縛虎申！',
+          isDiffRematch ? `迎戰【${diffLabel}】縛虎申！` : (isRemote ? '快速開戰（跳過探索）' : '迎戰縛虎申！'),
           false
         );
         DOM.bossConfirmDialog.returnValue = '';
@@ -27324,6 +27687,8 @@
         const nodeIdx = Math.max(1, (activeCh.nodes || []).findIndex((n) => n.id === node.id) + 1);
         const gateInfo = getDistanceToTargetGate(node);
         const isRemote = Boolean(options.remote ?? gateInfo.isRemote);
+        const isDiffRematch = Boolean(options.isDiffRematch);
+        const diffLabel = getDifficultyCfg().label;
         bossDialogMode = 'chapter_node';
         pendingChapterNode = node;
         mapRuntime.moveTarget = null;
@@ -27332,21 +27697,27 @@
         mapRuntime.isMoving = false;
 
         const baseTitle = node.bossTitle || `${activeCh.shortTitle}・${node.label}`;
-        DOM.bossConfirmTitle.textContent = isRemote ? `快速攻關・${baseTitle}` : baseTitle;
+        DOM.bossConfirmTitle.textContent = isDiffRematch
+          ? `高難度制霸戰（${diffLabel}）・${baseTitle}`
+          : (isRemote ? `快速攻關・${baseTitle}` : baseTitle);
         DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
         const baseDesc = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
-        DOM.bossConfirmDesc.textContent = isRemote
-          ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）🛡 守將首回合持有鐵壁護盾！`
-          : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc} 🛡 守將首回合持有鐵壁護盾！`;
+        DOM.bossConfirmDesc.textContent = isDiffRematch
+          ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）。🛡 守將首回合持有鐵壁護盾！`
+          : isRemote
+            ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）🛡 守將首回合持有鐵壁護盾！`
+            : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc} 🛡 守將首回合持有鐵壁護盾！`;
 
         const isDual = node.type === 'dual_battle' && Array.isArray(node.waves) && node.waves.length > 1;
         const flagshipSig = isDual
           ? (resolveBossVisual(node, 1) || resolveBossVisual(node, 0))
           : resolveBossVisual(node, 0);
         const leadName = isDual ? node.waves[1].bossName : (node.bossName || node.label);
-        const fightLabel = isRemote
-          ? (isDual ? '快速開戰（雙連戰）' : '快速開戰（跳過行軍）')
-          : (isDual ? `迎戰雙連戰・${leadName}！` : `迎戰${leadName}！`);
+        const fightLabel = isDiffRematch
+          ? (isDual ? `挑戰【${diffLabel}】雙連戰！` : `挑戰【${diffLabel}】${leadName}！`)
+          : isRemote
+            ? (isDual ? '快速開戰（雙連戰）' : '快速開戰（跳過行軍）')
+            : (isDual ? `迎戰雙連戰・${leadName}！` : `迎戰${leadName}！`);
         applyBossConfirmVisual(
           flagshipSig,
           fightLabel,
@@ -28590,14 +28961,16 @@
           : safeSec > 0
             ? `${safeSec}s`
             : `${mapState.safeSteps}${stepUnit}`;
+        const chMeta = CampaignEngine.getChapterMetaBadge(activeCh.id);
+        const bossChallenge = CampaignEngine.getChapterBossChallengeState(activeCh.id, v2Prefs.difficulty);
         if (DOM.mapStatusTag) {
           if (safeSec > 0 || mapState.safeSteps > 0) {
             DOM.mapStatusTag.textContent = (pT.mapSafeBufFmt || '緩衝 {t}').replace('{t}', safeText);
             DOM.mapStatusTag.className = 'hud-tag safe-pill';
           } else if (isNodeCh) {
             if (chProg.cleared) {
-              DOM.mapStatusTag.textContent = locCh.clearTag || theme.clearTag;
-              DOM.mapStatusTag.className = 'hud-tag boss-clear';
+              DOM.mapStatusTag.textContent = chMeta.statusTag || locCh.clearTag || theme.clearTag;
+              DOM.mapStatusTag.className = `hud-tag boss-clear ${chMeta.statusCls || ''}`.trim();
             } else {
               DOM.mapStatusTag.textContent = (pT.mapNodeProgFmt || '節點 {c}/{t}')
                 .replace('{c}', String(chProg.clearedNodes.length))
@@ -28605,8 +28978,8 @@
               DOM.mapStatusTag.className = 'hud-tag';
             }
           } else if (mapState.bossCleared) {
-            DOM.mapStatusTag.textContent = pT.mapCh1ClearedShort || '隘口已克';
-            DOM.mapStatusTag.className = 'hud-tag boss-clear';
+            DOM.mapStatusTag.textContent = chMeta.statusTag || pT.mapCh1ClearedShort || '隘口已克';
+            DOM.mapStatusTag.className = `hud-tag boss-clear ${chMeta.statusCls || ''}`.trim();
           } else if (zone === 'camp') {
             DOM.mapStatusTag.textContent = pT.mapSafeZone || '安全區';
             DOM.mapStatusTag.className = 'hud-tag zone-camp';
@@ -28620,7 +28993,13 @@
           const canResume = state.hasActiveBattle && getLiving(state.enemies).length > 0 && getLiving(state.allies).length > 0;
           const gateInfo = getDistanceToTargetGate();
           const deepT = getDeepText(curLang);
-          if (isNodeCh) {
+          if (!canResume && !bossChallenge.allowFight) {
+            DOM.btnMapToBattle.textContent = curLang === 'en' ? 'Slain' : curLang === 'ja' ? '討伐済' : curLang === 'ko' ? '토벌완료' : '已討伐';
+            DOM.btnMapToBattle.title = chMeta.statusTag;
+          } else if (!canResume && bossChallenge.isDiffRematch) {
+            DOM.btnMapToBattle.textContent = curLang === 'en' ? 'Mastery' : curLang === 'ja' ? '制覇戦' : curLang === 'ko' ? '제패전' : '制霸戰';
+            DOM.btnMapToBattle.title = `${getDifficultyCfg().label}・${locCh.shortTitle}`;
+          } else if (isNodeCh) {
             const isRemoteBattle = Boolean(nextNode && nextNode.type !== 'puzzle' && gateInfo.isRemote);
             DOM.btnMapToBattle.textContent = curLang !== 'zh'
               ? deepT.mapBattle
@@ -28628,7 +29007,7 @@
                   ? '續戰'
                   : nextNode
                     ? (nextNode.type === 'puzzle' ? '機關' : (isRemoteBattle ? '速戰' : '攻關'))
-                    : '重戰');
+                    : '已討伐');
             DOM.btnMapToBattle.title = canResume
               ? '切回未完戰局'
               : nextNode
@@ -28660,15 +29039,10 @@
                   .replace('{t}', String(totalNodes))
                   .replace('{f}', String(chProg.foundItems.length))
                   .replace('{a}', String(totalItems))
-              : (pT.mapObjNodeClrFmt || '★ {clear}・暗寶 {f}/{a}')
-                  .replace('{clear}', locCh.clearTag || theme.clearTag)
-                  .replace('{f}', String(chProg.foundItems.length))
-                  .replace('{a}', String(totalItems));
+              : `${chMeta.statusTag}・${pT.relics || '暗寶'} ${chProg.foundItems.length}/${totalItems}`;
           } else {
             DOM.mapObjectiveChip.textContent = mapState.bossCleared
-              ? (pT.mapObjCh1ClrFmt || '★ 隘口已克・寶箱 {c}/{t}（可挑戰精銳）')
-                  .replace('{c}', String(chestCount))
-                  .replace('{t}', String(totalChests))
+              ? `${chMeta.statusTag}・${pT.relicSourceChest || '寶箱'} ${chestCount}/${totalChests}${bossChallenge.isElite ? '（可戰精銳）' : ''}`
               : (pT.mapObjCh1Fmt || '隘口：縛虎申（建議Lv.1・寶箱 {c}/{t}）')
                   .replace('{c}', String(chestCount))
                   .replace('{t}', String(totalChests));
@@ -30046,17 +30420,42 @@
 
       function renderStickers() {
         destroyCodexSprite();
+        const curLang = MuseCopy.getLang();
         const rank = getCurrentRank();
+        const maxLv = getMaxLevel();
+        const locRank = getLocRankTitle(rank.lv, rank.title, curLang);
         const nextRank = V2_CONFIG.ranks.find((r) => r.lv === rank.lv + 1);
-        const xpLine = nextRank ? `EXP ${v2Progress.xp} / ${nextRank.xp}（距 ${nextRank.title}）` : `EXP ${v2Progress.xp}（最高階級！）`;
+        const locNext = nextRank ? getLocRankTitle(nextRank.lv, nextRank.title, curLang) : '';
+        const xpLine = nextRank
+          ? (curLang === 'en'
+              ? `EXP ${v2Progress.xp} / ${nextRank.xp} (Next: ${locNext} · Max Lv.${maxLv})`
+              : curLang === 'ja'
+                ? `EXP ${v2Progress.xp} / ${nextRank.xp}（次：${locNext}・上限 Lv.${maxLv}）`
+                : curLang === 'ko'
+                  ? `EXP ${v2Progress.xp} / ${nextRank.xp} (다음: ${locNext} · 최대 Lv.${maxLv})`
+                  : `EXP ${v2Progress.xp} / ${nextRank.xp}（距 ${locNext}・上限 Lv.${maxLv}）`)
+          : (curLang === 'en'
+              ? `EXP ${v2Progress.xp} (MAX Lv.${maxLv} Reached!)`
+              : curLang === 'ja'
+                ? `EXP ${v2Progress.xp}（最高階級 Lv.${maxLv} 到達！）`
+                : curLang === 'ko'
+                  ? `EXP ${v2Progress.xp} (최고 계급 Lv.${maxLv} 달성!)`
+                  : `EXP ${v2Progress.xp}（已達最高等級 Lv.${maxLv}！）`);
         const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal };
         const bonusStats = v2Progress.bonusStats || { wins: 0, duelWins: 0 };
         const relics = getRelicBonuses();
+        const rankHead = curLang === 'en'
+          ? `Hi Shin Rank: Lv.${rank.lv}/${maxLv} ${locRank}`
+          : curLang === 'ja'
+            ? `飛信隊階級：Lv.${rank.lv}/${maxLv} ${locRank}`
+            : curLang === 'ko'
+              ? `비신대 계급: Lv.${rank.lv}/${maxLv} ${locRank}`
+              : `飛信隊階級：Lv.${rank.lv}/${maxLv} ${locRank}`;
 
         DOM.hubBody.innerHTML = `
           <div class="setting-row">
             <div>
-              <div class="setting-label" style="color:var(--accent-gold);">飛信隊階級：Lv.${rank.lv} ${rank.title}</div>
+              <div class="setting-label" style="color:var(--accent-gold);">${rankHead}</div>
               <div class="setting-sub">${xpLine}・標準勝 ${stdStats.wins}${bonusStats.wins > 0 || v2Progress.usedEasterEgg ? `・彩蛋勝 ${bonusStats.wins}` : ''}・暗寶 ${relics.foundCount}/${relics.totalCount}</div>
             </div>
             <button type="button" class="seg-btn is-active" id="btn-hub-share-card">📸 戰報卡</button>
@@ -30312,6 +30711,9 @@
             saveV2Prefs();
             applyV2VisualPrefs();
             syncSfxButtonUi();
+            if (key === 'difficulty' && state.gamePhase === 'map' && typeof MapExplorer !== 'undefined') {
+              MapExplorer.syncMapUi(true);
+            }
             renderSettings();
           });
         });
@@ -30590,35 +30992,55 @@
             actx.stroke();
           }
 
+          const chUnlocked = CampaignEngine.isChapterUnlocked(ch.id);
+          const chClears = normalizeClearsByDiff(prog.clearsByDiff, prog.cleared);
+          const pinTier = chClears.hard ? 'hard' : (chClears.normal ? 'normal' : (chClears.kid || prog.cleared ? 'kid' : 'none'));
           // 據點底座
-          actx.fillStyle = prog.cleared ? '#22593a' : '#1b1d2e';
+          actx.fillStyle = !chUnlocked
+            ? '#2a2d38'
+            : pinTier === 'hard'
+              ? '#7c2b12'
+              : pinTier === 'normal'
+                ? '#1f4e73'
+                : pinTier === 'kid'
+                  ? '#1f5a38'
+                  : '#1b1d2e';
           actx.beginPath();
           actx.arc(px, py, 8.5, 0, Math.PI * 2);
           actx.fill();
-          actx.strokeStyle = prog.cleared ? '#ffd84d' : bossSig.frameColor;
+          actx.strokeStyle = !chUnlocked
+            ? '#646c80'
+            : pinTier === 'hard'
+              ? '#ffd84d'
+              : pinTier === 'normal'
+                ? '#78d4ff'
+                : pinTier === 'kid'
+                  ? '#7be3a0'
+                  : bossSig.frameColor;
           actx.lineWidth = 2;
           actx.stroke();
 
           // 據點核心符號
-          actx.fillStyle = prog.cleared ? '#ffd84d' : '#ffffff';
+          actx.fillStyle = !chUnlocked ? '#9aa2b6' : (pinTier === 'hard' ? '#ffe885' : '#ffffff');
           actx.font = 'bold 9px "Noto Sans TC", monospace';
           actx.textAlign = 'center';
-          actx.fillText(prog.cleared ? '★' : String(ch.order), px, py + 3.2);
+          const pinGlyph = !chUnlocked ? '×' : (pinTier === 'hard' ? '♛' : pinTier === 'normal' ? '★' : pinTier === 'kid' ? '✓' : String(ch.order));
+          actx.fillText(pinGlyph, px, py + 3.2);
 
           // 精簡羊皮標牌（不遮擋相鄰據點）
           const locChPin = getLocChapter(ch.id);
           const shortLbl = (locChPin.shortTitle || ch.shortTitle).replace(/^Ch\.\d+\s*/, '');
-          const tagText = `${ch.order}.${shortLbl}`;
+          const tagText = `${!chUnlocked ? '🔒' : ''}${ch.order}.${shortLbl}`;
           actx.font = 'bold 10px "Noto Sans TC", monospace';
           const tw = actx.measureText(tagText).width + 8;
           const tx = clamp(px - tw * 0.5, 6, W - tw - 6);
           const ty = py > H * 0.72 ? py - 24 : py + 11;
-          actx.fillStyle = isSelected ? 'rgba(18, 28, 52, 0.96)' : 'rgba(255, 248, 232, 0.92)';
+          actx.fillStyle = isSelected ? 'rgba(18, 28, 52, 0.96)' : (!chUnlocked ? 'rgba(215, 212, 206, 0.75)' : 'rgba(255, 248, 232, 0.92)');
           actx.fillRect(tx, ty, tw, 14);
-          actx.strokeStyle = isSelected ? '#ffd84d' : (prog.cleared ? '#2a7a48' : '#5e401d');
+          actx.strokeStyle = isSelected ? '#ffd84d' : (!chUnlocked ? '#666c7a' : (prog.cleared ? '#2a7a48' : '#5e401d'));
           actx.lineWidth = isSelected ? 1.6 : 1;
           actx.strokeRect(tx, ty, tw, 14);
-          actx.fillStyle = isSelected ? '#ffd84d' : '#1b140d';
+          actx.fillStyle = isSelected ? '#ffd84d' : (!chUnlocked ? '#444954' : '#1b140d');
           actx.textAlign = 'center';
           actx.fillText(tagText, tx + tw * 0.5, ty + 10.5);
         });
@@ -30683,23 +31105,31 @@
               const bossCornerTxt = getLocBossTag(ch.id, bossSig);
               const meta = CampaignEngine.getChapterMetaBadge(ch.id);
               const curLv = getCurrentRank().lv;
-              const lvWarn = !prog.cleared && curLv < meta.recLevel;
-              const btnLabel = isActive ? (pT.atlasEnterMap || '▸ 進地圖') : (pT.atlasSwitchCh || '▸ 切換章節');
+              const lvWarn = meta.unlocked && !prog.cleared && curLv < meta.recLevel;
+              const btnLabel = !meta.unlocked
+                ? (pT.statusLocked || '🔒 未解鎖')
+                : isActive
+                  ? (pT.atlasEnterMap || '▸ 進地圖')
+                  : (pT.atlasSwitchCh || '▸ 切換章節');
+              const diffBadgesHtml = CampaignEngine.formatDiffBadgesHtml(meta.clearsByDiff, curLang);
               return `
-                <div class="campaign-card ${isActive ? 'is-active' : ''} ${isPlayable ? '' : 'is-roadmap'}" style="border-left:3px solid ${bossSig.frameColor};">
+                <div class="campaign-card ${isActive ? 'is-active' : ''} ${meta.unlocked ? '' : 'is-locked-ch'} ${isPlayable ? '' : 'is-roadmap'}" style="border-left:3px solid ${meta.unlocked ? bossSig.frameColor : '#5e6678'};">
                   <div class="campaign-card-head">
                     <span class="campaign-card-title">${MuseCopy.truncate(locCh.title, curLang === 'en' ? 30 : 16, 'truncate_ellipsis')}</span>
                     <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
                       <span class="ch-lv-pill ${lvWarn ? 'is-warn' : ''}">${meta.levelTag}</span>
                       <span class="boss-corner-pill" style="--boss-frame:${bossSig.frameColor};">${bossSig.classIcon}${bossCornerTxt}</span>
-                      <span class="hud-tag">${meta.statusTag}</span>
+                      <span class="hud-tag ${meta.statusCls || ''}">${meta.statusTag}</span>
                       ${isPlayable
-                        ? `<button type="button" class="seg-btn ${isActive ? 'is-active' : ''}" data-switch-ch="${ch.id}">${btnLabel}</button>`
+                        ? `<button type="button" class="seg-btn ${isActive ? 'is-active' : ''}" data-switch-ch="${ch.id}" ${meta.unlocked ? '' : 'disabled'}>${btnLabel}</button>`
                         : ''}
                     </div>
                   </div>
-                  <div class="campaign-card-meta">${pT.bossLabel || 'BOSS：'}${MuseCopy.truncate(locCh.bossSummary, curLang === 'en' ? 46 : 32, 'truncate_ellipsis')}｜${pT.relics || '暗寶'} ${prog.foundItems.length}/${(ch.hiddenItems || []).length}｜${pT.nodesTag || '節點'} ${clearedCount}/${totalNodes}</div>
-                  ${isPlayable && ch.id !== 'ch1' && (ch.nodes || []).length > 0 ? `
+                  <div class="campaign-card-meta">${meta.unlocked
+                    ? `${pT.bossLabel || 'BOSS：'}${MuseCopy.truncate(locCh.bossSummary, curLang === 'en' ? 46 : 32, 'truncate_ellipsis')}｜${pT.relics || '暗寶'} ${prog.foundItems.length}/${(ch.hiddenItems || []).length}｜${pT.nodesTag || '節點'} ${clearedCount}/${totalNodes}`
+                    : `🔒 ${meta.lockReason || (pT.statusLocked || '未解鎖')}`}</div>
+                  ${diffBadgesHtml}
+                  ${isPlayable && meta.unlocked && ch.id !== 'ch1' && (ch.nodes || []).length > 0 ? `
                     <div class="campaign-node-pills">
                       ${ch.nodes.map((nd) => {
                         const ndCleared = prog.clearedNodes.includes(nd.id);
@@ -30729,20 +31159,33 @@
           const isCur = ch.id === campaignState.activeChapterId;
           const curLv = getCurrentRank().lv;
           if (calloutEl) {
-            calloutEl.style.setProperty('--atlas-accent', bossSig.frameColor);
+            calloutEl.style.setProperty('--atlas-accent', meta.unlocked ? bossSig.frameColor : '#6a7284');
             const bossLine = curLang === 'zh'
               ? `${bossSig.classIcon} ${bossSig.unitClass}【${bossSig.cornerTag}】`
               : `${bossSig.classIcon} ${bossCornerTxt} (${locCh.faction || ''})`;
+            const diffBadges = CampaignEngine.formatDiffBadgesHtml(meta.clearsByDiff, curLang);
+            const launchTxt = !meta.unlocked
+              ? (pT.statusLocked || '🔒 未解鎖')
+              : isCur
+                ? (pT.atlasEnterMap || '▸ 進地圖')
+                : (pT.atlasLaunch || '▸ 出陣');
             calloutEl.innerHTML = `
               <div class="world-atlas-callout-info">
                 <div class="world-atlas-callout-title">📍 ${locCh.shortTitle}・${locCh.region} (${meta.levelTag}・${meta.shortStatus})</div>
-                <div class="world-atlas-callout-sub">${bossLine}｜${(pT.curLvFmt || '目前 Lv.{lv}').replace('{lv}', String(curLv))}｜${pT.nodesTag || '節點'} ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜${pT.relics || '暗寶'} ${prog.foundItems.length}/${(ch.hiddenItems || []).length}</div>
+                <div class="world-atlas-callout-sub">${meta.unlocked
+                  ? `${bossLine}｜${(pT.curLvFmt || '目前 Lv.{lv}').replace('{lv}', `${curLv}/${getMaxLevel()}`)}｜${pT.nodesTag || '節點'} ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜${pT.relics || '暗寶'} ${prog.foundItems.length}/${(ch.hiddenItems || []).length}`
+                  : `🔒 ${meta.lockReason || (pT.statusLocked || '未解鎖')}`}</div>
+                ${diffBadges}
               </div>
-              <button type="button" class="seg-btn is-active" id="btn-atlas-launch" data-atlas-ch="${ch.id}">${isCur ? (pT.atlasEnterMap || '▸ 進地圖') : (pT.atlasLaunch || '▸ 出陣')}</button>
+              <button type="button" class="seg-btn ${meta.unlocked ? 'is-active' : ''}" id="btn-atlas-launch" data-atlas-ch="${ch.id}" ${meta.unlocked ? '' : 'disabled'}>${launchTxt}</button>
             `;
             const launchBtn = document.getElementById('btn-atlas-launch');
             if (launchBtn) {
               launchBtn.addEventListener('click', () => {
+                if (!meta.unlocked) {
+                  RetroSFX.debuff();
+                  return;
+                }
                 DOM.hubDialog.close();
                 CampaignEngine.switchChapter(ch.id, { enterMap: true });
               });
@@ -30804,6 +31247,12 @@
             RetroSFX.click();
             const now = Date.now();
             if (lastTapCh === bestCh.id && now - lastTapMs < 450) {
+              if (!CampaignEngine.isChapterUnlocked(bestCh.id)) {
+                RetroSFX.debuff();
+                selectedAtlasChId = bestCh.id;
+                syncAtlasCallout();
+                return;
+              }
               DOM.hubDialog.close();
               CampaignEngine.switchChapter(bestCh.id, { enterMap: true });
               return;
@@ -30819,8 +31268,12 @@
         if (listEl) {
           listEl.addEventListener('click', (e) => {
             const btn = e.target.closest('button[data-switch-ch]');
-            if (!btn) return;
+            if (!btn || btn.disabled) return;
             const chId = btn.dataset.switchCh;
+            if (!CampaignEngine.isChapterUnlocked(chId)) {
+              RetroSFX.debuff();
+              return;
+            }
             DOM.hubDialog.close();
             CampaignEngine.switchChapter(chId, { enterMap: true });
           });
