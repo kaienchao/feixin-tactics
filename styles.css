@@ -6684,6 +6684,125 @@ button.audio-mixer-state.is-muted {
   100% { opacity: 0; }
 }
 
+/* v46：地圖出關動線＆撤出體感（實體門確認窗、動態下一章主鈕、左上標題▾下拉辨識、勝利結算直跳與原生 Modal 捲動隔離） */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+#map-hud-title.is-atlas-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 216, 77, 0.45);
+  border-radius: 3px;
+  background: rgba(255, 216, 77, 0.11);
+  line-height: 1.25;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+#map-hud-title.is-atlas-trigger::after {
+  content: '▾';
+  font-size: 0.78em;
+  color: var(--accent-gold);
+  opacity: 0.92;
+  margin-left: 1px;
+}
+#map-hud-title.is-atlas-trigger:hover,
+#map-hud-title.is-atlas-trigger:focus-visible {
+  background: rgba(255, 216, 77, 0.24);
+  border-color: rgba(255, 224, 112, 0.9);
+  color: #fff8cc;
+}
+
+.map-next-ch-btn {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 220, 92, 0.92);
+  background: linear-gradient(180deg, rgba(214, 146, 24, 0.88), rgba(146, 84, 12, 0.92));
+  color: #fff9d6;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 8px rgba(255, 216, 77, 0.42);
+  animation: v46PortalPulse 1.8s ease-in-out infinite;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+.map-next-ch-btn:hover {
+  filter: brightness(1.12);
+}
+.map-next-ch-btn:active {
+  transform: scale(0.95);
+}
+
+.map-intel-btn.is-next-ch {
+  grid-column: 1 / -1;
+  border-color: rgba(255, 220, 92, 0.92);
+  background: linear-gradient(180deg, rgba(204, 136, 22, 0.42), rgba(132, 72, 14, 0.56));
+  color: #fff4b8;
+  font-weight: 800;
+}
+.map-intel-btn.is-next-ch:hover {
+  background: linear-gradient(180deg, rgba(226, 156, 30, 0.56), rgba(152, 86, 18, 0.68));
+}
+
+.result-actions .confirm-btn.is-next-chapter {
+  grid-column: 1 / -1;
+  border-color: #ffd84d;
+  background: linear-gradient(180deg, #b87616, #7a450a);
+  color: #fff7cf;
+  font-weight: 900;
+  box-shadow: 0 0 12px rgba(255, 216, 77, 0.36);
+}
+.result-actions .confirm-btn.is-next-chapter:hover {
+  filter: brightness(1.12);
+}
+
+.map-portal-dialog .boss-dialog-shell {
+  gap: 8px;
+}
+.map-portal-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.map-portal-warn {
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: #ffe88a;
+  background: rgba(164, 108, 18, 0.26);
+  border: 1px solid rgba(255, 216, 77, 0.62);
+}
+.map-portal-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.map-portal-actions .confirm-btn {
+  min-height: 42px;
+  font-size: 12px;
+}
+.map-portal-actions .confirm-btn.is-portal-primary {
+  border-color: #ffd84d;
+  background: linear-gradient(180deg, #a86c16, #6b3d0b);
+  color: #fff6c8;
+  font-weight: 900;
+}
+
+@keyframes v46PortalPulse {
+  0%, 100% { box-shadow: 0 0 6px rgba(255, 216, 77, 0.34); }
+  50% { box-shadow: 0 0 13px rgba(255, 224, 102, 0.72); }
+}
+
 /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
 @media (prefers-reduced-motion: reduce) {
   #app.is-screen-shake,
@@ -6709,10 +6828,11 @@ button.audio-mixer-state.is-muted {
   .sb-flash-label,
   .duel-clash-fx,
   .duel-clash-beam,
-  .duel-clash-callout {
+  .duel-clash-callout,
+  .map-next-ch-btn {
     animation: none !important;
   }
-  .title-btn:active, .cmd-btn:active, .duel-move-btn:active {
+  .title-btn:active, .cmd-btn:active, .duel-move-btn:active, .map-next-ch-btn:active {
     transform: none !important;
   }
 }

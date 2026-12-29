@@ -1774,8 +1774,19 @@ const DOM = {
   mapHintText: document.getElementById('map-hint-text'),
   mapIntelCard: document.getElementById('map-intel-card'),
   btnMapAutoNav: document.getElementById('btn-map-autonav'),
+  btnMapNextCh: document.getElementById('btn-map-next-ch'),
   btnMapCampHeal: document.getElementById('btn-map-camp-heal'),
   mapDpad: document.getElementById('map-dpad'),
+
+  mapPortalDialog: document.getElementById('map-portal-dialog'),
+  mapPortalBadges: document.getElementById('map-portal-badges'),
+  mapPortalTitle: document.getElementById('map-portal-title'),
+  mapPortalDesc: document.getElementById('map-portal-desc'),
+  mapPortalWarn: document.getElementById('map-portal-warn'),
+  btnPortalPrimary: document.getElementById('btn-portal-primary'),
+  btnPortalSecondary: document.getElementById('btn-portal-secondary'),
+  btnPortalTertiary: document.getElementById('btn-portal-tertiary'),
+  btnPortalCancel: document.getElementById('btn-portal-cancel'),
 
   bossConfirmDialog: document.getElementById('boss-confirm-dialog'),
   bossConfirmPortrait: document.getElementById('boss-confirm-portrait'),
@@ -1938,6 +1949,7 @@ const DOM = {
   resultMuseTagline: document.getElementById('result-muse-tagline'),
   resultDesc: document.getElementById('result-desc'),
   resultStats: document.getElementById('result-stats'),
+  btnResultNextCh: document.getElementById('btn-result-next-ch'),
   btnResultMap: document.getElementById('btn-result-map'),
   btnResultShare: document.getElementById('btn-result-share'),
   btnResultRestart: document.getElementById('btn-result-restart'),
@@ -2143,6 +2155,23 @@ const CampaignEngine = (() => {
     const ch = CAMPAIGN_CHAPTER_MAP[chId];
     if (!ch || (ch.order || 1) <= 1) return null;
     return CAMPAIGN_CHAPTERS.find((c) => c.order === ch.order - 1) || null;
+  }
+
+  function getNextChapter(chId = campaignState.activeChapterId) {
+    const ch = CAMPAIGN_CHAPTER_MAP[chId];
+    if (!ch) return null;
+    return CAMPAIGN_CHAPTERS.find((c) => c.order === (ch.order || 1) + 1 && c.status === 'playable') || null;
+  }
+
+  function getUnopenedChapterChestCount(chId = campaignState.activeChapterId) {
+    const ch = getChapter(chId);
+    if (!ch) return 0;
+    if (!isNodeChapter(ch.id)) {
+      const opened = new Set(typeof syncCh1ChestsToMapState === 'function' ? syncCh1ChestsToMapState() : (mapState.openedChests || []));
+      return (MAP_CONFIG.chests || []).filter((c) => !opened.has(c.id) && (!c.requireBossClear || mapState.bossCleared)).length;
+    }
+    const found = new Set(getProgress(ch.id).foundItems || []);
+    return (ch.mapChests || []).filter((c) => !found.has(c.id) && (!c.requiresNode || isNodeCleared(ch.id, c.requiresNode))).length;
   }
 
   function isChapterUnlocked(chId) {
@@ -2666,6 +2695,8 @@ const CampaignEngine = (() => {
     getChapter,
     getActiveChapter,
     getPrevChapter,
+    getNextChapter,
+    getUnopenedChapterChestCount,
     isChapterUnlocked,
     markChapterDiffCleared,
     getChapterBossChallengeState,
@@ -8813,6 +8844,10 @@ function showResultOverlay(isWin) {
     : '';
 
   const dUi = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
+  if (DOM.btnResultNextCh) {
+    DOM.btnResultNextCh.classList.add('hidden');
+    delete DOM.btnResultNextCh.dataset.nextChId;
+  }
   if (DOM.btnResultTitle && dUi && dUi.resBtnTitle) {
     DOM.btnResultTitle.textContent = dUi.resBtnTitle;
   }
@@ -9047,6 +9082,28 @@ function showResultOverlay(isWin) {
           : '縛虎申與魏軍主力已被擊潰！東北隘口已正式打通，快去開啟隘口後方的「王騎令旗金箱」！';
       DOM.resultDesc.textContent = `${baseDesc}${recruitNote}`;
       if (DOM.btnResultMap) DOM.btnResultMap.textContent = isRandom ? '返回地圖' : '凱旋返回地圖';
+    }
+    // v46：章節主將擊破後，結算框直接提供一鍵「🚀 前進下一章」直跳（若有漏箱同步提示餘箱數）
+    if (DOM.btnResultNextCh) {
+      const clearedChapterId = clearedInfo && clearedInfo.isFinal
+        ? clearedInfo.chapter.id
+        : (!clearedInfo && !isRandom && (state.battleContext === 'boss' || state.battleContext === 'elite') ? 'ch1' : null);
+      if (clearedChapterId) {
+        const nextCh = CampaignEngine.getNextChapter(clearedChapterId);
+        if (nextCh && CampaignEngine.isChapterUnlocked(nextCh.id)) {
+          const mpUi = (typeof getMapPortalUiText === 'function') ? getMapPortalUiText() : null;
+          const locNext = getLocChapter(nextCh.id);
+          const remChests = CampaignEngine.getUnopenedChapterChestCount(clearedChapterId);
+          const fmt = remChests > 0
+            ? ((mpUi && mpUi.resNextChChestsFmt) || '🚀 前進 {ch}（餘 {n} 箱）')
+            : ((mpUi && mpUi.resNextChFmt) || '🚀 前進 {ch}');
+          DOM.btnResultNextCh.textContent = fmt
+            .replace('{ch}', locNext.shortTitle || nextCh.shortTitle)
+            .replace('{n}', String(remChests));
+          DOM.btnResultNextCh.dataset.nextChId = nextCh.id;
+          DOM.btnResultNextCh.classList.remove('hidden');
+        }
+      }
     }
   } else {
     if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';

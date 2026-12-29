@@ -202,6 +202,7 @@
             <span class="map-hint-text" id="map-hint-text">點擊地圖／WASD 行軍・尋找金寶箱</span>
             <div class="map-hint-actions">
               <button type="button" class="map-nav-btn" id="btn-map-autonav" title="一鍵自動行軍前往最近的寶箱或目標（再點或手動移動可取消）">🧭 導航</button>
+              <button type="button" class="map-next-ch-btn hidden" id="btn-map-next-ch" title="本章已破！立即前進下一章或開啟天下輿圖">🚀 下一章</button>
               <button type="button" class="map-camp-btn hidden" id="btn-map-camp-heal">營地休整</button>
             </div>
           </div>
@@ -414,6 +415,7 @@
           <p class="result-desc" id="result-desc"></p>
           <div class="result-stats" id="result-stats"></div>
           <div class="result-actions">
+            <button type="button" class="confirm-btn is-next-chapter hidden" id="btn-result-next-ch">🚀 前進下一章</button>
             <button type="button" class="confirm-btn" id="btn-result-map">返回蛇甘平原</button>
             <button type="button" class="confirm-btn hidden" id="btn-result-daily-copy">📋 複製試煉戰報</button>
             <button type="button" class="confirm-btn" id="btn-result-share">📸 分享戰績卡</button>
@@ -593,6 +595,24 @@
           <button type="submit" value="spar" class="confirm-btn danger" id="btn-traveler-spar">⚔ 切磋實戰</button>
           <button type="submit" value="study" class="confirm-btn" id="btn-traveler-study" autofocus>📜 請益兵法</button>
           <button type="submit" value="leave" class="confirm-btn" id="btn-traveler-leave">暫別</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- v46：地圖出關進軍／營地撤出／Esc 快捷選單（原生 <dialog>，<=92dvh，遵守 Modern Web Guidance） -->
+    <dialog id="map-portal-dialog" class="boss-dialog map-portal-dialog retro-box" closedby="any" aria-labelledby="map-portal-title">
+      <div class="boss-dialog-shell">
+        <div class="map-portal-head">
+          <div class="boss-dialog-badges" id="map-portal-badges"></div>
+          <h1 class="boss-dialog-title" id="map-portal-title">🚩 前進下一章</h1>
+        </div>
+        <p class="boss-dialog-desc" id="map-portal-desc"></p>
+        <div class="map-portal-warn hidden" id="map-portal-warn" role="status"></div>
+        <form method="dialog" class="map-portal-actions">
+          <button type="submit" value="primary" class="confirm-btn is-portal-primary" id="btn-portal-primary" autofocus>🚀 前進下一章</button>
+          <button type="submit" value="secondary" class="confirm-btn" id="btn-portal-secondary">🗺 天下輿圖</button>
+          <button type="submit" value="tertiary" class="confirm-btn hidden" id="btn-portal-tertiary">🏠 返回標題</button>
+          <button type="submit" value="stay" class="confirm-btn" id="btn-portal-cancel">留在地圖</button>
         </form>
       </div>
     </dialog>

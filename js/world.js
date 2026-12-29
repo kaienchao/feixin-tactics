@@ -9,6 +9,237 @@ const MapExplorer = (() => {
   let bossDialogMode = 'boss'; // 'boss' | 'elite' | 'chapter_node'
   let pendingChapterNode = null;
   let resizeRafId = null;
+  let portalCooldownUntilMs = 0;
+  let activePortalMode = null; // 'advance' | 'camp_exit' | 'esc_menu'
+  let pendingPortalNextChId = null;
+  let portalPrimaryAction = 'atlas';
+  let portalSecondaryAction = 'stay';
+  let portalTertiaryAction = '';
+
+  function isCurrentChapterCleared() {
+    const activeCh = CampaignEngine.getActiveChapter();
+    if (!activeCh) return false;
+    if (CampaignEngine.isNodeChapter(activeCh.id)) {
+      const chProg = CampaignEngine.getProgress(activeCh.id);
+      return Boolean((chProg && chProg.cleared) || !CampaignEngine.getNextNode(activeCh.id));
+    }
+    const ch1Prog = CampaignEngine.getProgress('ch1');
+    return Boolean(mapState.bossCleared || (ch1Prog && ch1Prog.cleared));
+  }
+
+  function getAvailableUnopenedChests() {
+    const activeCh = CampaignEngine.getActiveChapter();
+    if (!activeCh) return [];
+    if (CampaignEngine.isNodeChapter(activeCh.id)) {
+      const foundSet = new Set(CampaignEngine.getProgress(activeCh.id).foundItems || []);
+      return (activeCh.mapChests || []).filter(
+        (c) => !foundSet.has(c.id) && (!c.requiresNode || CampaignEngine.isNodeCleared(activeCh.id, c.requiresNode))
+      );
+    }
+    const openedSet = new Set(syncCh1ChestsToMapState());
+    return (MAP_CONFIG.chests || []).filter(
+      (c) => !openedSet.has(c.id) && (!c.requireBossClear || mapState.bossCleared)
+    );
+  }
+
+  function getCampExitPortal() {
+    const activeCh = CampaignEngine.getActiveChapter();
+    const cz = CampaignEngine.getMapCampZone(activeCh ? activeCh.id : undefined);
+    const ui = getMapPortalUiText();
+    let x = cz.x + 22;
+    let y = cz.y + cz.h * 0.52;
+    let edge = 'west';
+    if (cz.x >= MAP_CONFIG.width * 0.62) {
+      x = cz.x + cz.w - 22;
+      edge = 'east';
+    } else if (cz.x > 160 && cz.x + cz.w < MAP_CONFIG.width - 160) {
+      x = cz.x + cz.w * 0.5;
+      y = cz.y + cz.h - 18;
+      edge = 'south';
+    }
+    return {
+      x: clamp(x, 36, MAP_CONFIG.width - 36),
+      y: clamp(y, 34, MAP_CONFIG.height - 34),
+      radius: 26,
+      edge,
+      kind: 'camp_exit',
+      label: ui.gateCampExit || '🗺撤出輿圖'
+    };
+  }
+
+  function getAdvancePortal() {
+    if (!isCurrentChapterCleared()) return null;
+    const activeCh = CampaignEngine.getActiveChapter();
+    if (!activeCh) return null;
+    const ui = getMapPortalUiText();
+    const nextCh = CampaignEngine.getNextChapter(activeCh.id);
+    const hasNext = Boolean(nextCh && CampaignEngine.isChapterUnlocked(nextCh.id));
+    let x = 900;
+    let y = 148;
+    if (CampaignEngine.isNodeChapter(activeCh.id)) {
+      const finalNd = CampaignEngine.getFinalNode(activeCh.id);
+      const cz = CampaignEngine.getMapCampZone(activeCh.id);
+      if (finalNd) {
+        const campCx = cz.x + cz.w * 0.5;
+        const campCy = cz.y + cz.h * 0.5;
+        const dx = finalNd.x - campCx;
+        const dy = finalNd.y - campCy;
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          x = finalNd.x + (dx >= 0 ? 68 : -68);
+          y = finalNd.y;
+        } else {
+          x = finalNd.x;
+          y = finalNd.y + (dy >= 0 ? 64 : -64);
+        }
+        x = clamp(x, 58, MAP_CONFIG.width - 56);
+        y = clamp(y, 52, MAP_CONFIG.height - 52);
+      }
+    }
+    const label = hasNext
+      ? (ui.gateNextFmt || '🚩進軍Ch.{n}').replace('{n}', String(nextCh.order))
+      : (ui.gateGrand || '👑凱旋出關');
+    return {
+      x,
+      y,
+      radius: 28,
+      kind: hasNext ? 'next_chapter' : 'grand_atlas',
+      nextCh: hasNext ? nextCh : null,
+      label
+    };
+  }
+
+  function nudgeAwayFromPoint(px, py, targetX, targetY, distPx = 38) {
+    const dx = targetX - px;
+    const dy = targetY - py;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = clamp(px + (dx / len) * distPx, 24, MAP_CONFIG.width - 24);
+    const ny = clamp(py + (dy / len) * distPx, 24, MAP_CONFIG.height - 24);
+    if (canStandAt(nx, ny)) {
+      mapState.x = nx;
+      mapState.y = ny;
+    }
+  }
+
+  function openPortalDialog(mode = 'advance') {
+    if (!DOM.mapPortalDialog || DOM.mapPortalDialog.open || state.gamePhase !== 'map') return false;
+    const activeCh = CampaignEngine.getActiveChapter();
+    const ui = getMapPortalUiText();
+    const curLang = MuseCopy.getLang();
+    const advPortal = getAdvancePortal();
+    const nextCh = (advPortal && advPortal.nextCh) || CampaignEngine.getNextChapter(activeCh ? activeCh.id : 'ch1');
+    const hasNext = Boolean(nextCh && CampaignEngine.isChapterUnlocked(nextCh.id));
+    const locNextCh = hasNext ? getLocChapter(nextCh.id, curLang) : null;
+    const nextMeta = hasNext ? CampaignEngine.getChapterMetaBadge(nextCh.id) : null;
+    const unopenedCount = getAvailableUnopenedChests().length;
+
+    activePortalMode = mode;
+    pendingPortalNextChId = hasNext ? nextCh.id : null;
+    clearAutoNav(false);
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.pointerDown = false;
+    mapRuntime.isMoving = false;
+
+    const isAdvance = mode === 'advance';
+    const isEsc = mode === 'esc_menu';
+    if (DOM.mapPortalBadges) {
+      const badgeMain = isAdvance
+        ? (hasNext ? ui.advanceBadge : ui.grandBadge)
+        : (isEsc ? ui.escMenuBadge : ui.campExitBadge);
+      const locCur = activeCh ? getLocChapter(activeCh.id, curLang) : null;
+      DOM.mapPortalBadges.innerHTML = `
+        <span class="boss-dialog-badge is-primary">${badgeMain}</span>
+        ${locCur ? `<span class="boss-dialog-badge">${locCur.shortTitle}</span>` : ''}
+      `;
+    }
+    if (DOM.mapPortalTitle) {
+      if (isAdvance) {
+        DOM.mapPortalTitle.textContent = hasNext
+          ? ui.advanceTitleFmt.replace('{ch}', locNextCh.shortTitle)
+          : ui.grandTitle;
+      } else {
+        DOM.mapPortalTitle.textContent = isEsc ? ui.escMenuTitle : ui.campExitTitle;
+      }
+    }
+    if (DOM.mapPortalDesc) {
+      if (isAdvance) {
+        DOM.mapPortalDesc.textContent = hasNext
+          ? ui.advanceDescFmt
+              .replace('{ch}', locNextCh.title || locNextCh.shortTitle)
+              .replace('{lv}', nextMeta ? nextMeta.levelTag : `Lv.${nextCh.order}`)
+          : ui.grandDesc;
+      } else {
+        DOM.mapPortalDesc.textContent = isEsc ? ui.escMenuDesc : ui.campExitDesc;
+      }
+    }
+    if (DOM.mapPortalWarn) {
+      const showWarn = isAdvance && unopenedCount > 0;
+      DOM.mapPortalWarn.classList.toggle('hidden', !showWarn);
+      if (showWarn) {
+        DOM.mapPortalWarn.textContent = ui.warnChestsFmt.replace('{n}', String(unopenedCount));
+      }
+    }
+
+    if (isAdvance) {
+      portalPrimaryAction = hasNext ? 'advance' : 'atlas';
+      portalSecondaryAction = unopenedCount > 0 ? 'hunt' : 'atlas';
+      portalTertiaryAction = hasNext && unopenedCount > 0 ? 'atlas' : '';
+      if (DOM.btnPortalPrimary) {
+        DOM.btnPortalPrimary.textContent = hasNext
+          ? ui.btnAdvanceFmt.replace('{ch}', locNextCh.shortTitle)
+          : ui.btnOpenAtlas;
+      }
+      if (DOM.btnPortalSecondary) {
+        DOM.btnPortalSecondary.classList.toggle('hidden', !hasNext && unopenedCount === 0);
+        DOM.btnPortalSecondary.textContent = unopenedCount > 0
+          ? ui.btnHuntChestsFmt.replace('{n}', String(unopenedCount))
+          : ui.btnOpenAtlas;
+      }
+      if (DOM.btnPortalTertiary) {
+        DOM.btnPortalTertiary.classList.toggle('hidden', !portalTertiaryAction);
+        if (portalTertiaryAction === 'atlas') DOM.btnPortalTertiary.textContent = ui.btnOpenAtlas;
+      }
+    } else {
+      portalPrimaryAction = 'atlas';
+      portalSecondaryAction = 'squad';
+      portalTertiaryAction = 'title';
+      if (DOM.btnPortalPrimary) DOM.btnPortalPrimary.textContent = ui.btnOpenAtlas;
+      if (DOM.btnPortalSecondary) {
+        DOM.btnPortalSecondary.classList.remove('hidden');
+        DOM.btnPortalSecondary.textContent = ui.btnOpenSquad;
+      }
+      if (DOM.btnPortalTertiary) {
+        DOM.btnPortalTertiary.classList.remove('hidden');
+        DOM.btnPortalTertiary.textContent = ui.btnReturnTitle;
+      }
+    }
+    if (DOM.btnPortalCancel) {
+      DOM.btnPortalCancel.textContent = ui.btnStayMap;
+    }
+
+    DOM.mapPortalDialog.returnValue = '';
+    DOM.mapPortalDialog.showModal();
+    return true;
+  }
+
+  function triggerQuickNextChapter() {
+    if (state.gamePhase !== 'map' || mapRuntime.encounterLocked) return false;
+    const activeCh = CampaignEngine.getActiveChapter();
+    if (!activeCh || !isCurrentChapterCleared()) return false;
+    const nextCh = CampaignEngine.getNextChapter(activeCh.id);
+    if (nextCh && CampaignEngine.isChapterUnlocked(nextCh.id)) {
+      const unopenedCount = getAvailableUnopenedChests().length;
+      if (unopenedCount > 0) {
+        RetroSFX.click();
+        return openPortalDialog('advance');
+      }
+      RetroSFX.click();
+      return CampaignEngine.switchChapter(nextCh.id, { enterMap: true });
+    }
+    RetroSFX.click();
+    if (typeof CampHub !== 'undefined') CampHub.open('campaign');
+    return true;
+  }
 
   function inRect(x, y, r, pad = 0) {
     return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
@@ -1484,15 +1715,19 @@ const MapExplorer = (() => {
       if (mode === 'main') {
         if (nodePt) return nodePt;
         if (nearChest) return chestPt(nearChest);
+        const advPt = getAdvancePortal();
+        if (advPt) return { x: advPt.x, y: advPt.y, kind: 'portal', label: advPt.label };
         return campPt;
       }
       if (tokenChest) return chestPt(tokenChest);
       if (nearChest) return chestPt(nearChest);
       if (nodePt) return nodePt;
+      const advPt = getAdvancePortal();
+      if (advPt) return { x: advPt.x, y: advPt.y, kind: 'portal', label: advPt.label };
       return campPt;
     }
 
-    // Ch.1 蛇甘平原：支援 4 處金箱 + 東北隘口縛虎申 + 營地休整
+    // Ch.1 蛇甘平原：支援 4 處金箱 + 東北隘口縛虎申 + 通關出關旗門 + 營地休整
     const openedSet = new Set(syncCh1ChestsToMapState());
     const openCh1Chests = (MAP_CONFIG.chests || []).filter(
       (c) => !openedSet.has(c.id) && (!c.requireBossClear || mapState.bossCleared)
@@ -1515,10 +1750,14 @@ const MapExplorer = (() => {
     if (mode === 'main') {
       if (!mapState.bossCleared) return bossPt;
       if (nearCh1Chest) return ch1ChestPt(nearCh1Chest);
+      const advPt = getAdvancePortal();
+      if (advPt) return { x: advPt.x, y: advPt.y, kind: 'portal', label: advPt.label };
       return campPt;
     }
     if (nearCh1Chest) return ch1ChestPt(nearCh1Chest);
     if (!mapState.bossCleared) return bossPt;
+    const advPt = getAdvancePortal();
+    if (advPt) return { x: advPt.x, y: advPt.y, kind: 'portal', label: advPt.label };
     return campPt;
   }
 
@@ -1540,6 +1779,11 @@ const MapExplorer = (() => {
     }
     const target = getNextObjectivePoint(mode);
     if (!target) return null;
+    if (target.kind === 'portal' && Math.hypot(target.x - mapState.x, target.y - mapState.y) <= 36) {
+      RetroSFX.click();
+      openPortalDialog('advance');
+      return { active: false, target };
+    }
     const waypoints = buildAutoNavWaypoints(target.x, target.y);
     mapRuntime.moveTarget = waypoints.shift();
     mapRuntime.navQueue = waypoints;
@@ -1615,7 +1859,8 @@ const MapExplorer = (() => {
     const dialogueOpen = DOM.fcDialogueBar && !DOM.fcDialogueBar.classList.contains('hidden');
     const puzzleOpen = Boolean(DOM.puzzleDialog && DOM.puzzleDialog.open);
     const travelerOpen = Boolean(DOM.travelerDialog && DOM.travelerDialog.open);
-    if (mapRuntime.encounterLocked || (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) || puzzleOpen || dialogueOpen || travelerOpen) {
+    const portalOpen = Boolean(DOM.mapPortalDialog && DOM.mapPortalDialog.open);
+    if (mapRuntime.encounterLocked || (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) || puzzleOpen || dialogueOpen || travelerOpen || portalOpen) {
       mapRuntime.isMoving = false;
       updateFollowers(dt);
       return;
@@ -1791,6 +2036,22 @@ const MapExplorer = (() => {
       if (Math.hypot(mapState.x - bg.bossX, mapState.y - bg.bossY) <= bg.triggerRadius) {
         RetroSFX.target();
         openBossConfirm();
+        return;
+      }
+    }
+
+    // v46：實體出關進軍門（破關亮起）與起點營地撤軍邊界門踩點偵測
+    if (Date.now() >= portalCooldownUntilMs) {
+      const advPortal = getAdvancePortal();
+      if (advPortal && Math.hypot(mapState.x - advPortal.x, mapState.y - advPortal.y) <= advPortal.radius) {
+        RetroSFX.click();
+        openPortalDialog('advance');
+        return;
+      }
+      const campExit = getCampExitPortal();
+      if (campExit && Math.hypot(mapState.x - campExit.x, mapState.y - campExit.y) <= campExit.radius) {
+        RetroSFX.click();
+        openPortalDialog('camp_exit');
         return;
       }
     }
@@ -2146,6 +2407,71 @@ const MapExplorer = (() => {
       });
     }
 
+    // 5d. v46：實體營地撤出門（起點營地邊緣）與破關出關旗門（終點隘口）
+    const drawMapPortal = (portal, isAdvanceGate) => {
+      if (!portal) return;
+      const reduced = prefersReducedMotion();
+      const pulse = reduced ? 0.5 : (0.5 + 0.5 * Math.sin(t * (isAdvanceGate ? 5.2 : 3.2)));
+      const ringR = (isAdvanceGate ? 21 : 17) + (reduced ? 0 : pulse * 4);
+      ctx.save();
+      ctx.translate(portal.x, portal.y);
+
+      // 地面光暈
+      const glow = ctx.createRadialGradient(0, 2, 3, 0, 2, ringR + 8);
+      if (isAdvanceGate) {
+        glow.addColorStop(0, `rgba(255, 224, 96, ${0.48 + pulse * 0.24})`);
+        glow.addColorStop(0.65, `rgba(255, 168, 42, ${0.22 + pulse * 0.14})`);
+        glow.addColorStop(1, 'rgba(255, 168, 42, 0)');
+      } else {
+        glow.addColorStop(0, `rgba(77, 227, 255, ${0.34 + pulse * 0.18})`);
+        glow.addColorStop(0.7, 'rgba(84, 240, 120, 0.12)');
+        glow.addColorStop(1, 'rgba(77, 227, 255, 0)');
+      }
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 2, ringR + 8, 0, Math.PI * 2); ctx.fill();
+
+      // 脈衝傳送光環
+      ctx.strokeStyle = isAdvanceGate ? '#ffd84d' : '#4de3ff';
+      ctx.lineWidth = isAdvanceGate ? 2.1 : 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, 4, ringR, ringR * 0.52, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 復古戰國營門／雙柱旗門造型
+      ctx.fillStyle = isAdvanceGate ? '#8c531e' : '#2a4a6a';
+      ctx.fillRect(-13, -15, 4, 22);
+      ctx.fillRect(9, -15, 4, 22);
+      ctx.fillStyle = isAdvanceGate ? '#ffd84d' : '#56e6ff';
+      ctx.fillRect(-16, -18, 32, 4);
+      ctx.strokeStyle = '#0c1220';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-16, -18, 32, 4);
+
+      // 門內方向箭／星輝
+      ctx.fillStyle = isAdvanceGate ? '#fff5b8' : '#b8f6ff';
+      ctx.font = 'bold 11px "Noto Sans TC", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(isAdvanceGate ? '★' : (portal.edge === 'east' ? '▸' : portal.edge === 'south' ? '▾' : '◂'), 0, -2);
+
+      // 門牌標籤
+      ctx.font = 'bold 9.5px "Noto Sans TC", monospace';
+      const tw = ctx.measureText(portal.label).width + 10;
+      ctx.fillStyle = isAdvanceGate ? 'rgba(32, 18, 6, 0.92)' : 'rgba(8, 16, 28, 0.9)';
+      ctx.fillRect(-tw * 0.5, 11, tw, 13);
+      ctx.strokeStyle = isAdvanceGate ? '#ffd84d' : '#4de3ff';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(-tw * 0.5, 11, tw, 13);
+      ctx.fillStyle = isAdvanceGate ? '#ffe88a' : '#9ff2ff';
+      ctx.fillText(portal.label, 0, 20.5);
+      ctx.restore();
+    };
+    const campExitPortal = getCampExitPortal();
+    const advPortalRender = getAdvancePortal();
+    drawMapPortal(campExitPortal, false);
+    if (advPortalRender) drawMapPortal(advPortalRender, true);
+
     // 6. 點擊移動／一鍵導航目標波紋與路徑虛線
     if (mapRuntime.moveTarget) {
       const mt = mapRuntime.moveTarget;
@@ -2169,21 +2495,22 @@ const MapExplorer = (() => {
       ctx.beginPath(); ctx.arc(finalPt.x, finalPt.y, pulse, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // 7. 領隊目標指引羅盤箭頭（讓小孩與玩家一眼知道下一節點／寶箱／破關信物方向）
+    // 7. 領隊目標指引羅盤箭頭（讓小孩與玩家一眼知道下一節點／寶箱／出關旗門方向）
     const chFoundSetForGuide = isNodeCh && activeCh ? new Set(CampaignEngine.getProgress(activeCh.id).foundItems || []) : null;
     const nextNodeChest = isNodeCh && activeCh
       ? (activeCh.mapChests || []).find((c) => !chFoundSetForGuide.has(c.id) && (!c.requiresNode || CampaignEngine.isNodeCleared(activeCh.id, c.requiresNode)))
       : null;
     const nextChest = !isNodeCh ? (MAP_CONFIG.chests || []).find((c) => !openedSet.has(c.id) && (!c.requireBossClear || mapState.bossCleared)) : null;
+    const advGuide = advPortalRender ? { x: advPortalRender.x, y: advPortalRender.y, color: '#ffd84d' } : null;
     const guideTarget = isNodeCh
       ? (nextNode
           ? (nextNodeChest && nextNodeChest.kind === 'token'
               ? { x: nextNodeChest.x, y: nextNodeChest.y, color: '#4de3ff' }
               : { x: nextNode.x, y: nextNode.y, color: nextNode.type === 'puzzle' ? '#4de3ff' : '#ff8a7a' })
-          : (nextNodeChest ? { x: nextNodeChest.x, y: nextNodeChest.y, color: '#ffd84d' } : null))
+          : (nextNodeChest ? { x: nextNodeChest.x, y: nextNodeChest.y, color: '#ffd84d' } : advGuide))
       : !mapState.bossCleared
         ? { x: bg.bossX, y: bg.bossY, color: '#ff8a7a' }
-        : nextChest ? { x: nextChest.x, y: nextChest.y, color: '#ffd84d' } : null;
+        : nextChest ? { x: nextChest.x, y: nextChest.y, color: '#ffd84d' } : advGuide;
     if (guideTarget) {
       const gdx = guideTarget.x - mapState.x;
       const gdy = guideTarget.y - mapState.y;
@@ -2465,6 +2792,14 @@ const MapExplorer = (() => {
       ctx.fillStyle = mapState.bossCleared ? '#ffd84d' : '#ff5454';
       ctx.fillRect(mmX + bg.bossX * sx - 3, mmY + bg.bossY * sy - 3, 6, 6);
     }
+    if (campExitPortal) {
+      ctx.fillStyle = '#56e6ff';
+      ctx.fillRect(mmX + campExitPortal.x * sx - 2, mmY + campExitPortal.y * sy - 2, 4, 4);
+    }
+    if (advPortalRender) {
+      ctx.fillStyle = '#ffe56b';
+      ctx.fillRect(mmX + advPortalRender.x * sx - 2.5, mmY + advPortalRender.y * sy - 2.5, 5, 5);
+    }
     ctx.fillStyle = '#4de3ff';
     ctx.fillRect(mmX + mapState.x * sx - 2.5, mmY + mapState.y * sy - 2.5, 5, 5);
 
@@ -2687,17 +3022,48 @@ const MapExplorer = (() => {
       DOM.btnMapCampHeal.classList.toggle('hidden', !(zone === 'camp' && needsHeal));
     }
     const isAutoNav = Boolean(mapRuntime.autoNavLabel && mapRuntime.moveTarget);
+    const chCleared = isCurrentChapterCleared();
+    const mpUi = getMapPortalUiText(curLang);
+    const unopenedList = getAvailableUnopenedChests();
+    const unopenedCount = unopenedList.length;
+    const nextCh = activeCh ? CampaignEngine.getNextChapter(activeCh.id) : null;
+    const hasNextCh = Boolean(chCleared && nextCh && CampaignEngine.isChapterUnlocked(nextCh.id));
     if (DOM.btnMapAutoNav) {
       DOM.btnMapAutoNav.classList.toggle('is-active', isAutoNav);
-      DOM.btnMapAutoNav.textContent = isAutoNav
-        ? (curLang === 'en' ? '⏹ Stop' : curLang === 'ja' ? '⏹ 停止' : curLang === 'ko' ? '⏹ 정지' : '⏹ 停步')
-        : (curLang === 'en' ? '🧭 Auto-Walk' : curLang === 'ja' ? '🧭 自動移動' : curLang === 'ko' ? '🧭 자동이동' : '🧭 導航');
+      if (isAutoNav) {
+        DOM.btnMapAutoNav.textContent = curLang === 'en' ? '⏹ Stop' : curLang === 'ja' ? '⏹ 停止' : curLang === 'ko' ? '⏹ 정지' : '⏹ 停步';
+      } else if (chCleared && unopenedCount > 0) {
+        DOM.btnMapAutoNav.textContent = (mpUi.navChestsFmt || '🧭 尋箱({n})').replace('{n}', String(unopenedCount));
+      } else if (chCleared) {
+        DOM.btnMapAutoNav.textContent = mpUi.navPortal || '🚩 往出關口';
+      } else {
+        DOM.btnMapAutoNav.textContent = curLang === 'en' ? '🧭 Auto-Walk' : curLang === 'ja' ? '🧭 自動移動' : curLang === 'ko' ? '🧭 자동이동' : '🧭 導航';
+      }
+    }
+    if (DOM.btnMapNextCh) {
+      DOM.btnMapNextCh.classList.toggle('hidden', !chCleared);
+      if (chCleared) {
+        DOM.btnMapNextCh.textContent = hasNextCh
+          ? (mpUi.btnNextChFmt || '🚀 前進 Ch.{n}').replace('{n}', String(nextCh.order))
+          : (mpUi.btnAtlas || '🗺 天下輿圖');
+      }
     }
     if (DOM.mapObjectiveChip) {
       DOM.mapObjectiveChip.classList.toggle('is-autonav', isAutoNav);
     }
     if (DOM.mapHintText) {
-      if (isNodeCh) {
+      if (chCleared) {
+        if (hasNextCh) {
+          DOM.mapHintText.textContent = unopenedCount > 0
+            ? (mpUi.hintClearedChestsFmt || '★ 本章已破！尚餘 {n} 箱暗寶可尋，或走進終點旗門／點「🚀 前進 Ch.{next}」出關')
+                .replace('{n}', String(unopenedCount))
+                .replace('{next}', String(nextCh.order))
+            : (mpUi.hintClearedReadyFmt || '★ 本章全清！走進終點旗門或點「🚀 前進 Ch.{next}」進軍（按 M 開輿圖 / Esc 撤出）')
+                .replace('{next}', String(nextCh.order));
+        } else {
+          DOM.mapHintText.textContent = mpUi.hintGrandClearedFmt || '★ 天下制霸！走進終點旗門或按 M／Esc 開啟「天下輿圖」自由轉戰各章';
+        }
+      } else if (isNodeCh) {
         DOM.mapHintText.textContent = nextNode
           ? (pT.mapHintNodeFmt || '隘口條件：依序破 1→{t} 節點（下關：{node}・建議 Lv.{lv}）')
               .replace('{t}', String(totalNodes))
@@ -2706,15 +3072,13 @@ const MapExplorer = (() => {
           : (pT.mapHintNodeClrFmt || '★ {ch}已制霸・點左上標題可開「天下輿圖」切章')
               .replace('{ch}', locCh.shortTitle);
       } else {
-        DOM.mapHintText.textContent = mapState.bossCleared
-          ? (pT.mapHintCh1ClrFmt || '隘口已通・點「精銳」挑戰二番戰或點左上標題切章')
-          : (pT.mapHintCh1Fmt || '隘口條件：擊敗東北縛虎申開啟後方金箱（寶箱 {c}/{t}）')
-              .replace('{c}', String(chestCount))
-              .replace('{t}', String(totalChests));
+        DOM.mapHintText.textContent = (pT.mapHintCh1Fmt || '隘口條件：擊敗東北縛虎申開啟後方金箱（寶箱 {c}/{t}）')
+          .replace('{c}', String(chestCount))
+          .replace('{t}', String(totalChests));
       }
     }
 
-    // v39：桌機右欄充實情報卡（章節節點進度＋本章暗寶雷達＋輿圖／編隊快捷，依簽章快取免每步重繪）
+    // v39/v46：桌機右欄充實情報卡（章節節點進度＋本章暗寶雷達＋通關進軍下一章／輿圖／編隊快捷，依簽章快取免每步重繪）
     const intelEl = DOM.mapIntelCard || document.getElementById('map-intel-card');
     if (intelEl && activeCh) {
       const chFoundIds = isNodeCh
@@ -2723,7 +3087,7 @@ const MapExplorer = (() => {
       const totalAllRelics = (typeof getAllRelicStats === 'function')
         ? getAllRelicStats().foundCount
         : (v2Progress.foundItems ? v2Progress.foundItems.length : chFoundIds.length);
-      const intelSig = `${curLang}|${activeCh.id}|${zone}|${encModeCfg.id}|${mapState.bossCleared}|${chFoundIds.join(',')}|${chProg ? chProg.clearedNodes.join(',') : ''}|${totalAllRelics}`;
+      const intelSig = `${curLang}|${activeCh.id}|${zone}|${encModeCfg.id}|${mapState.bossCleared}|${chCleared}|${hasNextCh ? nextCh.id : ''}|${chFoundIds.join(',')}|${chProg ? chProg.clearedNodes.join(',') : ''}|${totalAllRelics}`;
       if (intelEl.dataset.sig !== intelSig) {
         intelEl.dataset.sig = intelSig;
         const headTitle = curLang === 'en' ? '📜 Field Intel & Relics' : curLang === 'ja' ? '📜 戦役情報・暗宝レーダー' : curLang === 'ko' ? '📜 전역 정보 · 비보 레이더' : '📜 戰役情報・暗寶雷達';
@@ -2758,6 +3122,9 @@ const MapExplorer = (() => {
         }).join('');
         const atlasBtnTxt = curLang === 'en' ? '🗺 World Atlas' : curLang === 'ja' ? '🗺 天下輿図' : curLang === 'ko' ? '🗺 천하여도' : '🗺 天下輿圖';
         const partyBtnTxt = curLang === 'en' ? '⚔ Squad & Gear' : curLang === 'ja' ? '⚔ 編隊・装備' : curLang === 'ko' ? '⚔ 편대·장비' : '⚔ 編隊與暗寶';
+        const nextBtnHtml = hasNextCh
+          ? `<button type="button" class="map-intel-btn is-next-ch" data-intel-action="next-ch">${(mpUi.intelNextChFmt || '🚀 前進 {ch}').replace('{ch}', getLocChapter(nextCh.id, curLang).shortTitle)}</button>`
+          : '';
         intelEl.innerHTML = `
           <div class="map-intel-head">
             <span>${headTitle}</span>
@@ -2766,13 +3133,19 @@ const MapExplorer = (() => {
           <div class="map-intel-nodes">${nodesHtml}</div>
           <div class="map-intel-relics">${relicsHtml}</div>
           <div class="map-intel-actions">
+            ${nextBtnHtml}
             <button type="button" class="map-intel-btn" data-intel-hub="campaign">${atlasBtnTxt}</button>
-            <button type="button" class="map-intel-btn" data-intel-hub="party">${partyBtnTxt}</button>
+            <button type="button" class="map-intel-btn" data-intel-hub="squad">${partyBtnTxt}</button>
           </div>
         `;
         if (!intelEl.dataset.bound) {
           intelEl.dataset.bound = '1';
           intelEl.addEventListener('click', (e) => {
+            const nextBtn = e.target.closest('button[data-intel-action="next-ch"]');
+            if (nextBtn) {
+              triggerQuickNextChapter();
+              return;
+            }
             const btn = e.target.closest('button[data-intel-hub]');
             if (!btn) return;
             RetroSFX.click();
@@ -2800,6 +3173,10 @@ const MapExplorer = (() => {
     mapRuntime.encounterTimer = null;
     mapRuntime.encounterLocked = false;
     mapRuntime.stepAccumPx = 0;
+    portalCooldownUntilMs = Date.now() + 1200;
+    if (DOM.mapPortalDialog && DOM.mapPortalDialog.open) {
+      DOM.mapPortalDialog.close('');
+    }
     if (DOM.mapEncounterFlash) DOM.mapEncounterFlash.classList.remove('active');
     mapRuntime.keysDown.clear();
     mapRuntime.dpadDirs.clear();
@@ -2846,6 +3223,9 @@ const MapExplorer = (() => {
     if (DOM.travelerDialog && DOM.travelerDialog.open) {
       DOM.travelerDialog.close('');
     }
+    if (DOM.mapPortalDialog && DOM.mapPortalDialog.open) {
+      DOM.mapPortalDialog.close('');
+    }
     if (DOM.puzzleDialog && DOM.puzzleDialog.open) {
       DOM.puzzleDialog.close('cancel');
     }
@@ -2889,6 +3269,13 @@ const MapExplorer = (() => {
       DOM.btnMapAutoNav.addEventListener('click', (e) => {
         e.stopPropagation();
         autoNavigateToObjective('auto');
+      });
+    }
+
+    if (DOM.btnMapNextCh) {
+      DOM.btnMapNextCh.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerQuickNextChapter();
       });
     }
 
@@ -2996,10 +3383,79 @@ const MapExplorer = (() => {
       });
     }
 
+    if (DOM.mapPortalDialog) {
+      DOM.mapPortalDialog.addEventListener('close', () => {
+        const rawChoice = DOM.mapPortalDialog.returnValue;
+        DOM.mapPortalDialog.returnValue = '';
+        const mode = activePortalMode;
+        const nextChId = pendingPortalNextChId;
+        const action = rawChoice === 'primary'
+          ? portalPrimaryAction
+          : rawChoice === 'secondary'
+            ? portalSecondaryAction
+            : rawChoice === 'tertiary'
+              ? portalTertiaryAction
+              : 'stay';
+        activePortalMode = null;
+        pendingPortalNextChId = null;
+
+        if (state.gamePhase !== 'map') return;
+        const ui = getMapPortalUiText();
+        const activeCh = CampaignEngine.getActiveChapter();
+        const sp = CampaignEngine.getMapSpawn(activeCh ? activeCh.id : undefined);
+
+        const nudgeAwayIfOnPortal = () => {
+          if (mode === 'camp_exit') {
+            const ce = getCampExitPortal();
+            if (ce && Math.hypot(mapState.x - ce.x, mapState.y - ce.y) <= ce.radius + 10) {
+              nudgeAwayFromPoint(ce.x, ce.y, sp.x, sp.y, 40);
+            }
+            portalCooldownUntilMs = Date.now() + 2600;
+          } else if (mode === 'advance') {
+            const ap = getAdvancePortal();
+            if (ap && Math.hypot(mapState.x - ap.x, mapState.y - ap.y) <= ap.radius + 10) {
+              nudgeAwayFromPoint(ap.x, ap.y, sp.x, sp.y, 42);
+            }
+            portalCooldownUntilMs = Date.now() + 2600;
+          } else {
+            portalCooldownUntilMs = Date.now() + 600;
+          }
+        };
+
+        if (action === 'advance' && nextChId) {
+          RetroSFX.click();
+          CampaignEngine.switchChapter(nextChId, { enterMap: true });
+        } else if (action === 'hunt') {
+          nudgeAwayIfOnPortal();
+          RetroSFX.click();
+          autoNavigateToObjective('auto');
+        } else if (action === 'atlas') {
+          nudgeAwayIfOnPortal();
+          RetroSFX.click();
+          if (typeof CampHub !== 'undefined') CampHub.open('campaign');
+        } else if (action === 'squad') {
+          nudgeAwayIfOnPortal();
+          RetroSFX.click();
+          if (typeof CampHub !== 'undefined') CampHub.open('squad');
+        } else if (action === 'title') {
+          RetroSFX.click();
+          saveProgress(false, 'map');
+          returnToTitle();
+        } else {
+          nudgeAwayIfOnPortal();
+          RetroSFX.click();
+          syncMapUi(true);
+          if (mode === 'camp_exit') showBanner(ui.bannerCampStay, 2000);
+          else if (mode === 'advance') showBanner(ui.bannerAdvanceStay, 2000);
+        }
+      });
+    }
+
     window.addEventListener('keydown', (e) => {
       if (state.gamePhase !== 'map') return;
       if (DOM.bossConfirmDialog && DOM.bossConfirmDialog.open) return;
       if (DOM.travelerDialog && DOM.travelerDialog.open) return;
+      if (DOM.mapPortalDialog && DOM.mapPortalDialog.open) return;
       if (DOM.puzzleDialog && DOM.puzzleDialog.open) return;
       if (DOM.hubDialog && DOM.hubDialog.open) return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
@@ -3040,6 +3496,10 @@ const MapExplorer = (() => {
     getActiveTraveler,
     openTravelerConfirm,
     launchTravelerSpar,
+    getCampExitPortal,
+    getAdvancePortal,
+    openPortalDialog,
+    triggerQuickNextChapter,
     stepBackFromNode,
     launchBossGateBattle,
     triggerRandomEncounter,
@@ -10268,6 +10728,7 @@ window[GAME_CONFIG.namespace].triggerDuelClashFx = triggerDuelClashFx;
 window[GAME_CONFIG.namespace].getLocBossVisual = getLocBossVisual;
 window[GAME_CONFIG.namespace].getLocDuelQuote = getLocDuelQuote;
 window[GAME_CONFIG.namespace].getDailyUiText = getDailyUiText;
+window[GAME_CONFIG.namespace].getMapPortalUiText = getMapPortalUiText;
 window[GAME_CONFIG.namespace].getLocDailyModifier = getLocDailyModifier;
 window[GAME_CONFIG.namespace].getLocDailyBossTitle = getLocDailyBossTitle;
 window[GAME_CONFIG.namespace].getPText = getPText;
@@ -10316,7 +10777,7 @@ if (DOM.titleCrest) {
   });
 }
 
-// 2. 經典 Konami Code 鍵盤秘技監聽（↑↑↓↓←→←→BA）＋ 提案 F 桌機戰鬥快捷鍵
+// 2. 經典 Konami Code 鍵盤秘技監聽（↑↑↓↓←→←→BA）＋ 提案 F 桌機戰鬥快捷鍵 ＋ v46 地圖 M/Esc 快捷鍵
 const KONAMI_SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
 let konamiIdx = 0;
 window.addEventListener('keydown', (e) => {
@@ -10370,8 +10831,29 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  // 其他 <dialog> 開啟或非戰鬥畫面時不攔截
+  // 其他 <dialog> 開啟時交由原生 <dialog> 處理 Esc，不攔截
   if (document.querySelector('dialog[open]')) return;
+
+  // v46：地圖探索快捷鍵（M 直開天下輿圖／Esc 開啟撤出與切章選單）
+  if (state.gamePhase === 'map') {
+    if (FCDialogue.isOpen() || mapRuntime.encounterLocked) return;
+    if (e.code === 'KeyM') {
+      e.preventDefault();
+      RetroSFX.click();
+      if (typeof CampHub !== 'undefined') CampHub.open('campaign');
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      RetroSFX.click();
+      if (typeof MapExplorer !== 'undefined' && MapExplorer.openPortalDialog) {
+        MapExplorer.openPortalDialog('esc_menu');
+      }
+      return;
+    }
+    return;
+  }
+
   if (state.gamePhase !== 'battle' || !DOM.resultOverlay.classList.contains('hidden')) return;
 
   // 戰鬥抽屜開啟時：1–5 快速選項目，Esc 關閉
@@ -10739,6 +11221,15 @@ if (DOM.btnResultDailyCopy) {
           : (state.battleContext === 'boss_rush' ? '📋 複製連戰戰報' : ((dUiReset && dUiReset.resBtnCopy) || '📋 複製試煉戰報'));
       }
     }, 2200);
+  });
+}
+if (DOM.btnResultNextCh) {
+  DOM.btnResultNextCh.addEventListener('click', () => {
+    const nextId = DOM.btnResultNextCh.dataset.nextChId;
+    if (!nextId) return;
+    RetroSFX.click();
+    DOM.resultOverlay.classList.add('hidden');
+    CampaignEngine.switchChapter(nextId, { enterMap: true });
   });
 }
 if (DOM.btnResultMap) {
