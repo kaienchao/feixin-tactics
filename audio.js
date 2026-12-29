@@ -91,20 +91,22 @@ const RetroSFX = (() => {
   let droneNodes = null;
 
   const ERA_CATALOG = ['8bit', 'hybrid', '16bit'];
-  const LOOP_CATALOG = ['title', 'map', 'map_march', 'camp', 'battle', 'boss_epic', 'duel'];
+  const LOOP_CATALOG = ['title', 'map', 'map_march', 'camp', 'battle', 'boss_epic', 'boss_houken', 'boss_riboku', 'duel'];
   const JINGLE_CATALOG = ['victory', 'levelUp', 'recruit'];
-  // v38：逐槽位三段音源分層清單（純 8-bit / 8+16 混合 / 純 16-bit）＋ 雙世代響度對齊 gainTrim8 / gainTrim16
+  // v38/v41：逐槽位三段音源分層清單（純 8-bit / 8+16 混合 / 純 16-bit）＋ 雙世代響度對齊 gainTrim8 / gainTrim16
   const SLOT_BASE_CONFIG = {
-    title:     { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.98, gainTrim16: 0.88 },
-    map:       { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.98, gainTrim16: 0.88 },
-    map_march: { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.99, gainTrim16: 0.88 },
-    camp:      { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.96, gainTrim16: 0.90 },
-    battle:    { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.88 },
-    boss_epic: { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.98, gainTrim16: 0.86 },
-    duel:      { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.88 },
-    victory:   { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 },
-    levelUp:   { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 },
-    recruit:   { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 }
+    title:       { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.98, gainTrim16: 0.88 },
+    map:         { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.98, gainTrim16: 0.88 },
+    map_march:   { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 0.99, gainTrim16: 0.88 },
+    camp:        { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.96, gainTrim16: 0.90 },
+    battle:      { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.88 },
+    boss_epic:   { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.98, gainTrim16: 0.86 },
+    boss_houken: { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.98, gainTrim16: 0.85 },
+    boss_riboku: { kind: 'loop',   hybridTier: '16bit', gainTrim8: 0.98, gainTrim16: 0.86 },
+    duel:        { kind: 'loop',   hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.88 },
+    victory:     { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 },
+    levelUp:     { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 },
+    recruit:     { kind: 'jingle', hybridTier: '8bit',  gainTrim8: 1.00, gainTrim16: 0.92 }
   };
 
   let enabled = false;           // v38：新局預設靜音（零背景排程），玩家手動開音後自動寫入 prefs 跨重整記憶
@@ -125,7 +127,7 @@ const RetroSFX = (() => {
   let hasUserGesture = false;
   let pendingGestureUnlock = false;
 
-  let bgmMode = 'none'; // 'none' | 'title' | 'map' | 'map_march' | 'camp' | 'battle' | 'boss_epic' | 'duel'
+  let bgmMode = 'none'; // 'none' | 'title' | 'map' | 'map_march' | 'camp' | 'battle' | 'boss_epic' | 'boss_houken' | 'boss_riboku' | 'duel'
   let rageIntensity = false; // Boss <50% HP 狂怒二階動態加速 (+15% tempo)
   let schedulerTimer = null;
   let fadeTimer = null;
@@ -144,6 +146,7 @@ const RetroSFX = (() => {
   let levelUpCount = 0;
   let recruitCount = 0;
   let timingComboCount = 0;
+  let shieldBreakHornCount = 0;
 
   // Muse-1 事件冷卻、優先級與聲部上限追蹤
   const eventLastPlayedMs = Object.create(null);
@@ -312,6 +315,117 @@ const RetroSFX = (() => {
         '1:0': { freqs: [207.65, 261.63, 311.13], dur: 1.42, level: 0.024 }, // Ab
         '2:0': { freqs: [233.08, 293.66, 349.23], dur: 1.42, level: 0.024 }, // Bb
         '3:0': { freqs: [196.00, 246.94, 293.66], dur: 1.42, level: 0.026 }  // G7 導音張力
+      }
+    },
+    // v41 Loop 6：武神龐煖專屬「武神降臨」（Ch.7 咸陽／車輪戰龐煖波：D 弗里吉亞低銅管壓迫＋狂暴雙鼓）
+    boss_houken: {
+      stepSec: 0.192,
+      tight: true,
+      targetGain: 1.0,
+      droneLevel: 0.056,
+      droneFreqs: [73.42, 77.78], // D2 + Eb2 弗里吉亞半音窒息壓迫
+      drums: [1.0, 0.52, 0.88, 0.44, 1.0, 0.56, 0.90, 0.68],
+      snare: [0, 0.44, 0.62, 0.46, 0.52, 0.58, 0.74, 0.84],
+      hornCycleBars: 4,
+      horns: {
+        '0:0': { freq: 146.83, dur: 0.86, level: 0.064 }, // D3
+        '1:0': { freq: 155.56, dur: 0.86, level: 0.064 }, // Eb3 凶煞半音
+        '2:0': { freq: 130.81, dur: 0.84, level: 0.060 }, // C3
+        '3:0': { freq: 110.00, dur: 0.88, level: 0.064 }, // A2
+        '3:4': { freq: 155.56, dur: 0.72, level: 0.064 }  // Eb3 回逼 D3
+      },
+      lead: {
+        '0:0': { freq: 587.33, dur: 0.22, level: 0.042 }, // D5
+        '0:2': { freq: 622.25, dur: 0.20, level: 0.042 }, // Eb5
+        '0:4': { freq: 698.46, dur: 0.20, level: 0.040 }, // F5
+        '0:6': { freq: 622.25, dur: 0.26, level: 0.042 }, // Eb5
+        '1:0': { freq: 783.99, dur: 0.24, level: 0.044 }, // G5
+        '1:2': { freq: 830.61, dur: 0.22, level: 0.044 }, // Ab5 武神殺氣
+        '1:4': { freq: 783.99, dur: 0.18, level: 0.040 }, // G5
+        '1:6': { freq: 622.25, dur: 0.28, level: 0.042 }, // Eb5
+        '2:0': { freq: 698.46, dur: 0.22, level: 0.040 }, // F5
+        '2:2': { freq: 622.25, dur: 0.18, level: 0.038 }, // Eb5
+        '2:4': { freq: 587.33, dur: 0.22, level: 0.040 }, // D5
+        '2:6': { freq: 523.25, dur: 0.26, level: 0.040 }, // C5
+        '3:0': { freq: 622.25, dur: 0.20, level: 0.042 }, // Eb5
+        '3:2': { freq: 587.33, dur: 0.18, level: 0.040 }, // D5
+        '3:4': { freq: 554.37, dur: 0.24, level: 0.042 }, // C#5
+        '3:6': { freq: 440.00, dur: 0.32, level: 0.044 }  // A4 猛劈起勢
+      },
+      bass: {
+        '0:0': { freq: 146.83, dur: 0.18, level: 0.066 },
+        '0:2': { freq: 146.83, dur: 0.18, level: 0.060 },
+        '0:4': { freq: 155.56, dur: 0.18, level: 0.064 },
+        '0:6': { freq: 146.83, dur: 0.18, level: 0.062 },
+        '1:0': { freq: 155.56, dur: 0.20, level: 0.066 },
+        '1:4': { freq: 116.54, dur: 0.20, level: 0.062 },
+        '2:0': { freq: 130.81, dur: 0.20, level: 0.062 },
+        '2:4': { freq: 116.54, dur: 0.20, level: 0.062 },
+        '3:0': { freq: 110.00, dur: 0.20, level: 0.066 },
+        '3:4': { freq: 155.56, dur: 0.22, level: 0.066 }
+      },
+      synth16Style: 'brass',
+      pad16: {
+        '0:0': { freqs: [146.83, 220.00, 293.66], dur: 1.38, level: 0.026 }, // D5 power
+        '1:0': { freqs: [155.56, 233.08, 311.13], dur: 1.38, level: 0.026 }, // Eb5 dark
+        '2:0': { freqs: [130.81, 196.00, 261.63], dur: 1.38, level: 0.025 }, // C5
+        '3:0': { freqs: [110.00, 164.81, 220.00], dur: 1.38, level: 0.028 }  // A5 tension
+      }
+    },
+    // v41 Loop 7：大將軍李牧專屬「天下棋局・終章」（Ch.8 洛陽終戰／車輪戰李牧波：E 和聲小調宮廷戰鼓＋壯烈弦銅管）
+    boss_riboku: {
+      stepSec: 0.188,
+      tight: true,
+      targetGain: 1.0,
+      droneLevel: 0.052,
+      droneFreqs: [82.41, 123.47], // E2 + B2 壯闊終戰五度
+      drums: [1.0, 0.34, 0.72, 0.50, 0.94, 0.38, 0.82, 0.60],
+      snare: [0.22, 0.42, 0.64, 0.36, 0.48, 0.56, 0.78, 0.86],
+      hornCycleBars: 4,
+      horns: {
+        '0:0': { freq: 164.81, dur: 0.92, level: 0.062 }, // E3
+        '1:0': { freq: 130.81, dur: 0.88, level: 0.060 }, // C3
+        '2:0': { freq: 110.00, dur: 0.88, level: 0.060 }, // A2
+        '3:0': { freq: 123.47, dur: 0.86, level: 0.062 }, // B2
+        '3:4': { freq: 246.94, dur: 0.74, level: 0.062 }  // B3 高鳴終章
+      },
+      lead: {
+        '0:0': { freq: 659.25, dur: 0.24, level: 0.042 }, // E5
+        '0:2': { freq: 739.99, dur: 0.18, level: 0.038 }, // F#5
+        '0:3': { freq: 783.99, dur: 0.18, level: 0.040 }, // G5
+        '0:4': { freq: 987.77, dur: 0.32, level: 0.044 }, // B5 史詩揚起
+        '0:6': { freq: 932.33, dur: 0.22, level: 0.040 }, // Bb5 -> A5
+        '1:0': { freq: 1046.50, dur: 0.28, level: 0.045 }, // C6 頂峰
+        '1:2': { freq: 987.77, dur: 0.20, level: 0.042 }, // B5
+        '1:4': { freq: 880.00, dur: 0.24, level: 0.042 }, // A5
+        '1:6': { freq: 783.99, dur: 0.26, level: 0.040 }, // G5
+        '2:0': { freq: 880.00, dur: 0.24, level: 0.042 }, // A5
+        '2:2': { freq: 783.99, dur: 0.18, level: 0.038 }, // G5
+        '2:4': { freq: 739.99, dur: 0.22, level: 0.040 }, // F#5
+        '2:6': { freq: 659.25, dur: 0.28, level: 0.040 }, // E5
+        '3:0': { freq: 739.99, dur: 0.20, level: 0.042 }, // F#5
+        '3:2': { freq: 783.99, dur: 0.18, level: 0.040 }, // G5
+        '3:4': { freq: 622.25, dur: 0.24, level: 0.042 }, // D#5 和聲小調導音
+        '3:6': { freq: 739.99, dur: 0.32, level: 0.044 }  // F#5 歸 E5
+      },
+      bass: {
+        '0:0': { freq: 164.81, dur: 0.18, level: 0.062 },
+        '0:2': { freq: 164.81, dur: 0.18, level: 0.056 },
+        '0:4': { freq: 196.00, dur: 0.18, level: 0.060 },
+        '0:6': { freq: 246.94, dur: 0.20, level: 0.062 },
+        '1:0': { freq: 130.81, dur: 0.20, level: 0.062 },
+        '1:4': { freq: 196.00, dur: 0.20, level: 0.060 },
+        '2:0': { freq: 110.00, dur: 0.20, level: 0.062 },
+        '2:4': { freq: 164.81, dur: 0.20, level: 0.060 },
+        '3:0': { freq: 123.47, dur: 0.20, level: 0.064 },
+        '3:4': { freq: 185.00, dur: 0.22, level: 0.064 }
+      },
+      synth16Style: 'brass',
+      pad16: {
+        '0:0': { freqs: [329.63, 392.00, 493.88], dur: 1.38, level: 0.025 }, // Em
+        '1:0': { freqs: [261.63, 329.63, 392.00], dur: 1.38, level: 0.025 }, // C
+        '2:0': { freqs: [220.00, 261.63, 329.63], dur: 1.38, level: 0.025 }, // Am
+        '3:0': { freqs: [246.94, 311.13, 369.99], dur: 1.38, level: 0.027 }  // B7 終章宏大張力
       }
     },
     // 一騎討單挑：緊湊雙鼓點（主戰鼓＋軍鼓/副鼓交錯推進）與低沉張力 Drone
@@ -1624,7 +1738,8 @@ const RetroSFX = (() => {
       nextNoteTime = now + 0.04;
     }
 
-    const isRageActive = rageIntensity && (bgmMode === 'battle' || bgmMode === 'boss_epic');
+    const isBossTrack = bgmMode === 'boss_epic' || bgmMode === 'boss_houken' || bgmMode === 'boss_riboku';
+    const isRageActive = rageIntensity && (bgmMode === 'battle' || isBossTrack);
     const tempoMult = isRageActive ? 1.15 : 1.0;
     const effectiveStepSec = preset.stepSec / tempoMult;
 
@@ -1655,7 +1770,8 @@ const RetroSFX = (() => {
         scheduleHorn(ctx, bgmMidBus, nextNoteTime, hornNote.freq, hornNote.dur / tempoMult, hornNote.level * hornMult);
       } else if (isRageActive && (barIndex % 2 === 1) && stepIndex === 4) {
         // 狂怒二階於偶數小節補一段低鳴急促戰號增強張力
-        scheduleHorn(ctx, bgmMidBus, nextNoteTime, bgmMode === 'boss_epic' ? 196.00 : 164.81, 0.56, 0.052);
+        const rageHornFreq = bgmMode === 'boss_houken' ? 155.56 : (bgmMode === 'boss_riboku' ? 246.94 : (bgmMode === 'boss_epic' ? 196.00 : 164.81));
+        scheduleHorn(ctx, bgmMidBus, nextNoteTime, rageHornFreq, 0.56, 0.052);
       }
 
       const leadNote = preset.lead && preset.lead[stepKey];
@@ -1694,9 +1810,11 @@ const RetroSFX = (() => {
     const was = rageIntensity;
     rageIntensity = next;
     // 僅在未靜音、前景分頁且處於戰場 BGM 時補一段低沉號角過渡，絕不在靜音/背景排程
-    if (next && !was && enabled && !document.hidden && (bgmMode === 'battle' || bgmMode === 'boss_epic') && ctx && bgmMidBus) {
+    const isCombatBgm = bgmMode === 'battle' || bgmMode === 'boss_epic' || bgmMode === 'boss_houken' || bgmMode === 'boss_riboku';
+    if (next && !was && enabled && !document.hidden && isCombatBgm && ctx && bgmMidBus) {
       try {
-        scheduleHorn(ctx, bgmMidBus, ctx.currentTime + 0.02, bgmMode === 'boss_epic' ? 130.81 : 146.83, 0.62, 0.068);
+        const freq = bgmMode === 'boss_houken' ? 146.83 : (bgmMode === 'boss_riboku' ? 164.81 : (bgmMode === 'boss_epic' ? 130.81 : 146.83));
+        scheduleHorn(ctx, bgmMidBus, ctx.currentTime + 0.02, freq, 0.62, 0.068);
       } catch (_) {}
     }
     return rageIntensity;
@@ -2208,6 +2326,29 @@ const RetroSFX = (() => {
     suspendAudioImmediately();
   });
 
+  function playShieldBreakHorn(baseDelay = 0) {
+    if (!enabled || document.hidden) return false;
+    const c = ensureCtx();
+    if (!c) return false;
+    try {
+      const nowT = c.currentTime + Math.max(0, Number(baseDelay) || 0);
+      const dest = combatBusGain || sfxGain || c.destination;
+      shieldBreakHornCount += 1;
+      duckBgm(240, 0.42);
+      // 破防碎裂聲＋激昂雙音銅管號角（D4 → A4 → D5）
+      tone(880, 0.05, 'square', 0.048, baseDelay, 'combat', -0.15);
+      tone(660, 0.06, 'sawtooth', 0.045, baseDelay + 0.035, 'combat', 0.15);
+      scheduleHorn(c, dest, nowT + 0.04, 293.66, 0.22, 0.064);
+      scheduleHorn(c, dest, nowT + 0.18, 440.00, 0.36, 0.072);
+      if (audioEra === '16bit' || audioEra === 'hybrid') {
+        schedule16BitBrass(c, dest, nowT + 0.18, [293.66, 440.00, 587.33], 0.34, 0.026);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   return {
     isEnabled: () => enabled,
     setEnabled,
@@ -2228,11 +2369,12 @@ const RetroSFX = (() => {
     getMuse1Spec: () => MUSE1_SPEC,
     playEvent,
     playTimingCombo,
+    shieldBreakHorn: playShieldBreakHorn,
     getState: () => {
       const m = getModeCfg();
       const preset = BGM_PRESETS[bgmMode] || null;
       const activeSlot = bgmMode !== 'none' ? resolveSlotConfig(bgmMode) : null;
-      const isRageActive = rageIntensity && (bgmMode === 'battle' || bgmMode === 'boss_epic');
+      const isRageActive = rageIntensity && (bgmMode === 'battle' || bgmMode === 'boss_epic' || bgmMode === 'boss_houken' || bgmMode === 'boss_riboku');
       const tempoMultiplier = isRageActive ? 1.15 : 1.0;
       return {
         enabled,
@@ -2283,6 +2425,7 @@ const RetroSFX = (() => {
         levelUpCount,
         recruitCount,
         timingComboCount,
+        shieldBreakHornCount,
         browserApproximationsCount: MUSE1_SPEC.browserApproximations.length,
         ctxState: ctx ? ctx.state : 'uninitialized'
       };

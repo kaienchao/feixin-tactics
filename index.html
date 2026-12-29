@@ -367,6 +367,11 @@
         <div class="boss-ko-stamp" id="boss-ko-stamp">討取！</div>
         <div class="boss-ko-sub" id="boss-ko-sub"></div>
       </div>
+      <!-- v42：Boss 護盾碎裂「破防一閃」全屏高光斬擊（pointer-events: none、支援 reduced-motion） -->
+      <div id="shield-break-flash" class="shield-break-flash hidden" aria-hidden="true">
+        <div class="sb-slash-beam"></div>
+        <div class="sb-flash-label" id="shield-break-flash-label">⚡ 破防一閃！</div>
+      </div>
 
       <!-- v26：回合「一閃連斬／見切格擋」即時判定疊層（AUTO 自動略過，支援點按/空白鍵） -->
       <div id="qte-timing-overlay" class="qte-timing-overlay hidden" role="region" aria-label="即時一閃與見切格擋判定">
@@ -454,6 +459,10 @@
 
         <section class="duel-arena" id="duel-arena" aria-label="單挑武將狀態">
           <canvas id="duel-vfx-canvas" class="duel-vfx-canvas" aria-hidden="true"></canvas>
+          <div id="duel-clash-fx" class="duel-clash-fx hidden" aria-hidden="true">
+            <div class="duel-clash-beam"></div>
+            <div class="duel-clash-callout" id="duel-clash-callout"></div>
+          </div>
           <article class="duel-card duel-card-enemy" id="duel-enemy-card">
             <span class="duel-portrait duel-portrait-enemy" id="duel-enemy-icon" aria-hidden="true"></span>
             <div class="duel-card-body">

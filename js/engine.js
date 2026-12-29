@@ -104,7 +104,8 @@ function createDefaultProgression() {
     bondComboUses: 0,
     interruptCount: 0,
     hardSeals: { manual: [], flawless: [] },
-    strategistId: 'karyoten'
+    strategistId: 'karyoten',
+    warSealId: 'breaker'
   };
 }
 
@@ -294,6 +295,10 @@ function normalizeProgression(raw) {
   const stratId = (typeof raw.strategistId === 'string' && validStrats.has(raw.strategistId))
     ? raw.strategistId
     : 'karyoten';
+  const validSeals = new Set((GAME_CONFIG.warSeals || []).map((s) => s.id));
+  const warSealId = (typeof raw.warSealId === 'string' && validSeals.has(raw.warSealId))
+    ? raw.warSealId
+    : 'breaker';
   return {
     xp,
     level,
@@ -323,7 +328,8 @@ function normalizeProgression(raw) {
     bondComboUses: Number.isFinite(Number(raw.bondComboUses)) ? Math.max(0, Math.floor(Number(raw.bondComboUses))) : 0,
     interruptCount: Number.isFinite(Number(raw.interruptCount)) ? Math.max(0, Math.floor(Number(raw.interruptCount))) : 0,
     hardSeals: normalizeHardSeals(raw.hardSeals),
-    strategistId: stratId
+    strategistId: stratId,
+    warSealId
   };
 }
 
@@ -376,6 +382,11 @@ function mergeProgressionFromRaw(target, raw, adoptSquad = false) {
     target.strategistId = norm.strategistId;
   } else if ((!target.strategistId || target.strategistId === 'karyoten') && norm.strategistId && norm.strategistId !== 'karyoten') {
     target.strategistId = norm.strategistId;
+  }
+  if (adoptSquad && raw.warSealId) {
+    target.warSealId = norm.warSealId;
+  } else if ((!target.warSealId || target.warSealId === 'breaker') && norm.warSealId && norm.warSealId !== 'breaker') {
+    target.warSealId = norm.warSealId;
   }
   if (!target.dailyChallenge) {
     target.dailyChallenge = norm.dailyChallenge;
@@ -1028,11 +1039,58 @@ function setActiveStrategist(stratId) {
   return { ok: true, strategist: found, msg };
 }
 
+function getActiveWarSeal() {
+  const list = GAME_CONFIG.warSeals || [];
+  const wantId = (typeof v2Progress !== 'undefined' && v2Progress.warSealId) ? v2Progress.warSealId : 'breaker';
+  const def = list.find((s) => s.id === wantId) || list[0] || {
+    id: 'breaker', icon: '⚔', name: '破陣猛攻印', archetype: '突擊破盾流',
+    tiers: [{ singleAtkBonus: 0.08, brokenAtkBonus: 0.15, chargeBreakBonus: 1, hitBondBonus: 0 }]
+  };
+  const foundRelics = (typeof getRelicBonuses === 'function') ? (getRelicBonuses().found || 0) : 0;
+  const tierIdx = foundRelics >= 13 ? 2 : (foundRelics >= 5 ? 1 : 0);
+  const tierRoman = tierIdx === 2 ? 'III' : (tierIdx === 1 ? 'II' : 'I');
+  const stats = (def.tiers && def.tiers[tierIdx]) || (def.tiers && def.tiers[0]) || {};
+  return {
+    id: def.id,
+    icon: def.icon,
+    name: def.name,
+    archetype: def.archetype,
+    tierIdx,
+    tierRoman,
+    foundRelics,
+    stats
+  };
+}
+
+function setActiveWarSeal(sealId) {
+  const list = GAME_CONFIG.warSeals || [];
+  const found = list.find((s) => s.id === sealId);
+  if (!found) return { ok: false, msg: '無效的戰印編號' };
+  v2Progress.warSealId = found.id;
+  saveV2Meta();
+  saveProgress(false);
+  const cur = getActiveWarSeal();
+  const langNow = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh';
+  const deepT = getDeepText(langNow);
+  const locSeal = (deepT && deepT.warSealUi && deepT.warSealUi.seals && deepT.warSealUi.seals[found.id]) || null;
+  const sName = (locSeal && locSeal.name) || found.name;
+  const msg = langNow === 'en'
+    ? `🔱 War Seal equipped: ${sName} (Tier ${cur.tierRoman})`
+    : langNow === 'ja'
+      ? `🔱 戦印装備：【${sName}】（共鳴 ${cur.tierRoman} 階）`
+      : langNow === 'ko'
+        ? `🔱 전인 장착: 【${sName}】 (공명 ${cur.tierRoman}단계)`
+        : `🔱 已配裝名器戰印：【${sName}】（暗寶共鳴 ${cur.tierRoman} 階）！`;
+  return { ok: true, seal: cur, msg };
+}
+
 function getEffectiveTacticSpCost(tactic) {
   if (!tactic) return 0;
   const base = Number(tactic.spCost || 0);
   const strat = getActiveStrategist();
   const stratFlat = (state.battleContext === 'daily') ? 0 : (strat.spCostFlat || 0);
+  const seal = (state.battleContext === 'daily') ? null : getActiveWarSeal();
+  const sealDisc = (seal && seal.id === 'tactician' && seal.stats.spDiscount) ? seal.stats.spDiscount : 0;
   const promoDisc = (state.battleContext === 'daily' || state.battleContext === 'boss_rush')
     ? 0
     : (getPromotionBonus().spDiscount || 0);
@@ -1040,7 +1098,7 @@ function getEffectiveTacticSpCost(tactic) {
   const dailyMod = getActiveDailyModifier();
   const dailyDisc = dailyMod && dailyMod.spDiscount ? dailyMod.spDiscount : 0;
   const rushDisc = getActiveRushModifiers().spDiscount || 0;
-  const mult = Math.max(0.45, 1 - promoDisc - bondDisc - dailyDisc - rushDisc);
+  const mult = Math.max(0.45, 1 - promoDisc - bondDisc - dailyDisc - rushDisc - sealDisc);
   return Math.max(4, Math.round(base * mult) + stratFlat);
 }
 
@@ -1786,6 +1844,8 @@ const DOM = {
   bossKoOverlay: document.getElementById('boss-ko-overlay'),
   bossKoStamp: document.getElementById('boss-ko-stamp'),
   bossKoSub: document.getElementById('boss-ko-sub'),
+  shieldBreakFlash: document.getElementById('shield-break-flash'),
+  shieldBreakFlashLabel: document.getElementById('shield-break-flash-label'),
   btnAllyGuard: document.getElementById('btn-ally-guard'),
   btnAllyGuardLabel: document.getElementById('btn-ally-guard-label'),
   btnAutoToggle: document.getElementById('btn-auto-toggle'),
@@ -1812,6 +1872,8 @@ const DOM = {
   duelGauntletBar: document.getElementById('duel-gauntlet-bar'),
   duelArena: document.getElementById('duel-arena'),
   duelVfxCanvas: document.getElementById('duel-vfx-canvas'),
+  duelClashFx: document.getElementById('duel-clash-fx'),
+  duelClashCallout: document.getElementById('duel-clash-callout'),
   duelRulesHint: document.getElementById('duel-rules-hint'),
   duelEnemyCard: document.getElementById('duel-enemy-card'),
   duelEnemyIcon: document.getElementById('duel-enemy-icon'),
@@ -2558,9 +2620,12 @@ const CampaignEngine = (() => {
     return true;
   }
 
-  function getEnemyFactionLabel(chId = campaignState.activeChapterId) {
-    const locCh = getLocChapter(chId);
-    if (locCh && locCh.faction) return locCh.faction;
+  function getEnemyFactionLabel(chId = campaignState.activeChapterId, lang = null) {
+    const targetLang = lang || MuseCopy.getLang();
+    if (targetLang !== 'zh') {
+      const locCh = getLocChapter(chId, targetLang);
+      if (locCh && locCh.faction) return locCh.faction;
+    }
     const map = {
       ch1: '魏軍',
       ch2: '趙軍・馬陽',
@@ -2571,8 +2636,7 @@ const CampaignEngine = (() => {
       ch7: '趙軍・東進',
       ch8: '天下聯軍'
     };
-    const curLang = MuseCopy.getLang();
-    return map[chId] || (curLang === 'en' ? 'Enemy Army' : curLang === 'ja' ? '敵軍' : curLang === 'ko' ? '적군' : '敵軍');
+    return map[chId] || (targetLang === 'en' ? 'Enemy Army' : targetLang === 'ja' ? '敵軍' : targetLang === 'ko' ? '적군' : '敵軍');
   }
 
   return {
@@ -4508,6 +4572,18 @@ function resolveMapBgmMode() {
 }
 
 function resolveBattleBgmMode() {
+  const enemies = Array.isArray(state.enemies) ? state.enemies : [];
+  const hasRiboku = enemies.some((e) => e && e.hp > 0 && (
+    e.bossKey === 'ch8_riboku' ||
+    /riboku|李牧/i.test(`${e.id || ''} ${e.bossKey || ''} ${e.name || ''}`)
+  ));
+  if (hasRiboku) return 'boss_riboku';
+  const hasHouken = enemies.some((e) => e && e.hp > 0 && (
+    e.bossKey === 'ch7_houken' ||
+    /houken|龐煖/i.test(`${e.id || ''} ${e.bossKey || ''} ${e.name || ''}`)
+  ));
+  if (hasHouken) return 'boss_houken';
+
   if (state.battleContext === 'daily' || state.battleContext === 'elite' || state.battleContext === 'ch8_node') {
     return 'boss_epic';
   }
@@ -4518,7 +4594,7 @@ function resolveBattleBgmMode() {
   if (state.battleContext === 'chapter_node' && typeof campaignState !== 'undefined') {
     const chId = campaignState.activeChapterId || 'ch1';
     const isLateCh = ['ch4', 'ch5', 'ch6', 'ch7', 'ch8'].includes(chId);
-    const hasBoss = Array.isArray(state.enemies) && state.enemies.some((e) => e && (e.isBossUnit || e.isGeneral));
+    const hasBoss = enemies.some((e) => e && (e.isBossUnit || e.isGeneral));
     if (isLateCh && hasBoss) return 'boss_epic';
   }
   return 'battle';
@@ -4695,7 +4771,7 @@ function startEncounterBattle(options = {}) {
   const diff = getDifficultyCfg();
   const faction = isTravelerSpar
     ? '神祕旅將'
-    : (isSquadVs ? '好友軍團' : (isBossRush ? '連戰名將軍' : (isDaily ? '試煉敵軍' : CampaignEngine.getEnemyFactionLabel())));
+    : (isSquadVs ? '好友軍團' : (isBossRush ? '連戰名將軍' : (isDaily ? '試煉敵軍' : CampaignEngine.getEnemyFactionLabel(undefined, 'zh'))));
   const isCritIntro = isIsolated || context === 'boss' || context === 'elite' || context === 'chapter_node' || context === 'ch8_node';
   const leadBoss = state.enemies.find((e) => e.bossShieldActive);
   const startEnemyForm = getEnemyFormation();
@@ -5282,7 +5358,12 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
       target.bossShieldMitigation = 0;
       target.bossShieldHitsLeft = 0;
       target.bossShieldBrokenRound = state.round;
-      RetroSFX.debuff();
+      if (typeof RetroSFX !== 'undefined' && typeof RetroSFX.shieldBreakHorn === 'function') {
+        RetroSFX.shieldBreakHorn();
+      } else {
+        RetroSFX.debuff();
+      }
+      if (typeof triggerShieldBreakFlash === 'function') triggerShieldBreakFlash(target.name);
       triggerScreenShake();
       spawnFloatingText(target.id, '🛡 破防!', 'crit');
       triggerCenterFx('破盾！', 'crit');
@@ -5837,8 +5918,10 @@ const BattleVfxEngine = (() => {
     if (!bossUnit || state.gamePhase !== 'battle') return false;
     bossSlaysTotal += 1;
     const v23T = getV23Text();
+    const curLangKo = MuseCopy.getLang();
+    const locBossNameKo = curLangKo === 'zh' ? bossUnit.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(bossUnit.name, curLangKo) : bossUnit.name);
     if (DOM.bossKoStamp) DOM.bossKoStamp.textContent = v23T.bossSlainStamp || '討取！';
-    if (DOM.bossKoSub) DOM.bossKoSub.textContent = `${bossUnit.name} ${v23T.bossSlainSub || '討伐成功！'}`;
+    if (DOM.bossKoSub) DOM.bossKoSub.textContent = `${locBossNameKo} ${v23T.bossSlainSub || '討伐成功！'}`;
     if (DOM.bossKoOverlay) {
       DOM.bossKoOverlay.classList.remove('hidden');
       if (!prefersReducedMotion()) {
@@ -5882,6 +5965,62 @@ const BattleVfxEngine = (() => {
   };
 })();
 window[GAME_CONFIG.namespace].BattleVfxEngine = BattleVfxEngine;
+
+let _shieldBreakFlashTimer = null;
+let _duelClashFxTimer = null;
+
+function triggerShieldBreakFlash(targetName = '') {
+  if (!DOM.shieldBreakFlash) return false;
+  const l = MuseCopy.getLang();
+  const locTarget = targetName
+    ? (l === 'zh' ? targetName : (typeof replaceV34Entities === 'function' ? replaceV34Entities(targetName, l) : targetName))
+    : '';
+  const baseTag = l === 'en' ? '⚡ SHIELD BREAK!' : l === 'ja' ? '⚡ 破防一閃！' : l === 'ko' ? '⚡ 파방 일섬!' : '⚡ 破防一閃！';
+  if (DOM.shieldBreakFlashLabel) {
+    DOM.shieldBreakFlashLabel.textContent = locTarget ? `${baseTag} ${locTarget}` : baseTag;
+  }
+  DOM.shieldBreakFlash.classList.remove('hidden');
+  if (!prefersReducedMotion()) {
+    DOM.shieldBreakFlash.style.animation = 'none';
+    void DOM.shieldBreakFlash.offsetWidth;
+    DOM.shieldBreakFlash.style.animation = '';
+  }
+  if (_shieldBreakFlashTimer !== null) clearTimeout(_shieldBreakFlashTimer);
+  const dur = prefersReducedMotion() ? 240 : (v2Prefs.battleSpeed === 2 ? 380 : 560);
+  _shieldBreakFlashTimer = setTimeout(() => {
+    _shieldBreakFlashTimer = null;
+    if (DOM.shieldBreakFlash) DOM.shieldBreakFlash.classList.add('hidden');
+  }, dur);
+  return true;
+}
+
+function triggerDuelClashFx(outcome = 'draw', moveLabel = '') {
+  if (!DOM.duelClashFx) return false;
+  const l = MuseCopy.getLang();
+  const safeOut = outcome === 'player' || outcome === 'enemy' ? outcome : 'draw';
+  const calloutMap = {
+    player: l === 'en' ? '⚡ DOMINANT STRIKE!' : l === 'ja' ? '⚡ 一閃圧倒！' : l === 'ko' ? '⚡ 일섬 압도!' : '⚡ 一閃壓制！',
+    enemy: l === 'en' ? '🔥 COUNTERED!' : l === 'ja' ? '🔥 敵将猛反撃！' : l === 'ko' ? '🔥 적장 맹반격!' : '🔥 敵將壓制！',
+    draw: l === 'en' ? '⚔ STEEL CLASH!' : l === 'ja' ? '⚔ 兵刃激突！' : l === 'ko' ? '⚔ 칼날 격돌!' : '⚔ 兵刃激撞！'
+  };
+  DOM.duelClashFx.dataset.outcome = safeOut;
+  if (DOM.duelClashCallout) {
+    DOM.duelClashCallout.textContent = moveLabel ? `${calloutMap[safeOut]} ${moveLabel}` : calloutMap[safeOut];
+  }
+  DOM.duelClashFx.classList.remove('hidden');
+  if (!prefersReducedMotion()) {
+    DOM.duelClashFx.style.animation = 'none';
+    void DOM.duelClashFx.offsetWidth;
+    DOM.duelClashFx.style.animation = '';
+  }
+  if (_duelClashFxTimer !== null) clearTimeout(_duelClashFxTimer);
+  const dur = prefersReducedMotion() ? 220 : 480;
+  _duelClashFxTimer = setTimeout(() => {
+    _duelClashFxTimer = null;
+    if (DOM.duelClashFx) DOM.duelClashFx.classList.add('hidden');
+  }, dur);
+  return true;
+}
 
 /* =======================================================================
    v26（v3.0 第一彈）：即時體素交鋒舞台 BattleClashStage（閒置自動停 rAF、背景零排程）
@@ -7749,6 +7888,13 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     const promo = (state.battleContext === 'daily' || state.battleContext === 'boss_rush') ? null : getPromotionBonus();
     const dailyMod = getActiveDailyModifier();
     const rushMod = getActiveRushModifiers();
+    const activeSeal = (state.battleContext === 'daily') ? null : getActiveWarSeal();
+    const isBreaker = Boolean(activeSeal && activeSeal.id === 'breaker' && attacker.side === 'ally' && !isAllOut);
+    const isBrokenBossNow = Boolean(!defender.bossShieldActive && defender.isBossUnit && defender.bossShieldBrokenRound > 0);
+    const breakerAtkBonus = isBreaker
+      ? (isBrokenBossNow ? (activeSeal.stats.brokenAtkBonus || 0) : (activeSeal.stats.singleAtkBonus || 0))
+      : 0;
+    const breakerChargeBreak = (isBreaker && isCharge && activeSeal.stats.chargeBreakBonus) ? activeSeal.stats.chargeBreakBonus : 0;
     const auraExtraBreak = (endgameAura && endgameAura.extraShieldBreak > 0 && (isCharge || qteGrade === 'perfect'))
       ? endgameAura.extraShieldBreak
       : 0;
@@ -7757,16 +7903,18 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       + (rushMod.extraBreak || 0)
       + (flank.extraBreak || 0)
       + (qteGrade === 'perfect' ? 1 : 0)
-      + auraExtraBreak;
-    const postBreakMult = (!defender.bossShieldActive && defender.isBossUnit && defender.bossShieldBrokenRound > 0 && dailyMod && dailyMod.postBreakMult)
+      + auraExtraBreak
+      + breakerChargeBreak;
+    const postBreakMult = (isBrokenBossNow && dailyMod && dailyMod.postBreakMult)
       ? dailyMod.postBreakMult
       : 1;
     const bondBonuses = (typeof AllyBondRelations !== 'undefined') ? AllyBondRelations.getCombatBonuses(state.allies) : null;
     const bondDuoMult = (bondBonuses && bondBonuses.duoAtkBonus > 0 && attacker.side === 'ally' && (attacker.id === 'shin' || attacker.id === 'kyokai'))
       ? (1 + bondBonuses.duoAtkBonus)
       : 1;
-    const dmgInput = Math.round(rawDamage * postBreakMult * bondDuoMult);
+    const dmgInput = Math.round(rawDamage * postBreakMult * bondDuoMult * (1 + breakerAtkBonus));
     if (postBreakMult > 1) modNotes.push(`鐵壁破防×${postBreakMult}`);
+    if (breakerAtkBonus > 0) modNotes.push(`🔱破陣戰印+${Math.round(breakerAtkBonus * 100)}%`);
     if (bondDuoMult > 1) modNotes.push('💞飛信雙璧+6%');
     const baseBreakTicks = isAllOut ? 1 : (isCharge ? 2 : 1);
     const effectiveExtraBreak = isAllOut ? 0 : extraBreak;
@@ -7775,7 +7923,8 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     shielded = appliedEnemy.shielded;
     if (attacker.side === 'ally') {
       BattleMvpAndTitles.recordDamage(attacker, damage, { shieldBroken: appliedEnemy.shieldBrokenNow, killed: defender.hp === 0 });
-      BondComboSystem.addGauge(((isCharge || flank.isPincer) ? 18 : (isAllOut ? 7 : 12)) + (qteGrade === 'perfect' ? 10 : 0));
+      const sealBondGain = (isBreaker && activeSeal.stats.hitBondBonus) ? activeSeal.stats.hitBondBonus : 0;
+      BondComboSystem.addGauge(((isCharge || flank.isPincer) ? 18 : (isAllOut ? 7 : 12)) + (qteGrade === 'perfect' ? 10 : 0) + sealBondGain);
       if (qteGrade === 'perfect') {
         if (typeof BattleMvpAndTitles !== 'undefined') {
           BattleMvpAndTitles.recordHighlight('⚡', `${attacker.name} 完美一閃 ${defender.name} (-${damage})`);
@@ -7811,10 +7960,16 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       modNotes.push('破防全額');
     }
   } else {
+    const activeSeal = (state.battleContext === 'daily') ? null : getActiveWarSeal();
+    const isIronwall = Boolean(activeSeal && activeSeal.id === 'ironwall');
     const bondDef = (typeof AllyBondRelations !== 'undefined') ? (AllyBondRelations.getCombatBonuses(state.allies).squadDefReduction || 0) : 0;
     if (bondDef > 0) {
       damage = Math.max(rules.minDamage, Math.round(damage * (1 - bondDef)));
       modNotes.push('💞鐵血老兵-4%');
+    }
+    if (isIronwall && activeSeal.stats.defCut > 0) {
+      damage = Math.max(rules.minDamage, Math.round(damage * (1 - activeSeal.stats.defCut)));
+      modNotes.push(`🔱鐵壁戰印-${Math.round(activeSeal.stats.defCut * 100)}%`);
     }
     if (defender.isGuarding) {
       damage = Math.max(rules.minDamage, Math.round(damage * 0.45));
@@ -7850,6 +8005,30 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       modNotes.push('格擋-20%');
     }
     defender.hp = Math.max(0, defender.hp - damage);
+    // v41 鐵壁反擊印：前排或固守受擊時觸發荊棘反震（二階起附帶微幅回血，三階附破盾 +1）
+    if (isIronwall && defender.hp > 0 && attacker.side === 'enemy' && attacker.hp > 0) {
+      const defLineNow = getUnitLinePos(defender, state.allies);
+      if (defender.isGuarding || defLineNow === 'front') {
+        const thornRaw = Math.max(16, Math.round((defender.str || 75) * (activeSeal.stats.thornPct || 0.22)));
+        const thornRes = applyDamageToEnemy(attacker, thornRaw, { breakTicks: activeSeal.stats.counterBreak || 0, isCrit: false });
+        let healNote = '';
+        if (activeSeal.stats.hitHeal > 0 && defender.hp < defender.maxHp) {
+          const prevHp = defender.hp;
+          defender.hp = Math.min(defender.maxHp, defender.hp + activeSeal.stats.hitHeal);
+          if (defender.hp > prevHp) healNote = `・回血+${defender.hp - prevHp}`;
+        }
+        if (typeof BattleMvpAndTitles !== 'undefined') {
+          BattleMvpAndTitles.recordDamage(defender, thornRes.damage, { shieldBroken: thornRes.shieldBrokenNow, killed: attacker.hp === 0 });
+        }
+        spawnFloatingText(attacker.id, `🔱反震 -${thornRes.damage}`, 'morale-down');
+        addLog(`🔱 鐵壁戰印反震！${defender.name} 反傷 ${attacker.name} ${thornRes.damage} 傷害${healNote}！`, 'sys');
+        updateUnitRowDom(attacker);
+        if (attacker.hp === 0) {
+          handleBossFallCollapse(attacker);
+          ensureValidLockedTarget();
+        }
+      }
+    }
     BattleMvpAndTitles.recordAllyTaken(damage, defender.hp === 0);
     BondComboSystem.addGauge(isHeavyCharge ? 14 : 8);
   }
@@ -8951,6 +9130,8 @@ async function executeTactic(tacticId) {
   updateCommandButtons();
 
   const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear', icon: '☀', fireMult: 1, waterMult: 1, healMult: 1, tacticMult: 1, extraFireBreak: 0, extraWaterBreak: 0, extraDispelBreak: 0 };
+  const activeSealTac = state.battleContext === 'daily' ? null : getActiveWarSeal();
+  const sealTacBonus = (activeSealTac && activeSealTac.id === 'tactician' && activeSealTac.stats.tacticDmgBonus) ? activeSealTac.stats.tacticDmgBonus : 0;
 
   if (tactic.type === 'damage_single') {
     const target = ensureValidLockedTarget();
@@ -8974,6 +9155,7 @@ async function executeTactic(tacticId) {
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus)
         * (countersYulin ? 1.15 : 1)
         * stratDmgMult
+        * (1 + sealTacBonus)
         * dailyFireMult
         * rushFireMult
         * terrainFireMult
@@ -9010,6 +9192,7 @@ async function executeTactic(tacticId) {
       const fireNotes = [];
       if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
       if (stratDmgMult > 1) fireNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
+      if (sealTacBonus > 0) fireNotes.push(`🔱智謀戰印+${Math.round(sealTacBonus * 100)}%`);
       if (terrainFireMult > 1) fireNotes.push(`${terrainAura.icon}密林火勢+${Math.round((terrainFireMult - 1) * 100)}%`);
       if (terrainExtraBreak > 0) fireNotes.push(`${terrainAura.icon}城關破盾+${terrainExtraBreak}`);
       if (activeWeather.id === 'gale') fireNotes.push(`🌪強風火+25%・破盾+1`);
@@ -9056,6 +9239,7 @@ async function executeTactic(tacticId) {
       const totalBreak = 2 + terrainExtraBreak + weatherWaterBreak + stratExtraBreak;
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight)
         * stratDmgMult
+        * (1 + sealTacBonus)
         * weatherWaterMult
         * randRange(0.95, 1.07);
       const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: false });
@@ -9090,6 +9274,7 @@ async function executeTactic(tacticId) {
       if (activeWeather.id === 'rain') waterNotes.push('🌧暴雨洪流+35%・破盾+1');
       else if (activeWeather.id === 'fog') waterNotes.push('🌫濃霧計-12%');
       if (stratDmgMult > 1) waterNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
+      if (sealTacBonus > 0) waterNotes.push(`🔱智謀戰印+${Math.round(sealTacBonus * 100)}%`);
       if (terrainExtraBreak > 0) waterNotes.push(`${terrainAura.icon}城關破盾+${terrainExtraBreak}`);
       if (applied.shieldBrokenNow) {
         waterNotes.push(`破盾一擊・護盾-${Math.round((applied.mitigation || 0.6) * 100)}%→碎裂`);
@@ -9159,7 +9344,7 @@ async function executeTactic(tacticId) {
           : state.battleContext === 'daily'
             ? '試煉敵軍'
             : (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node')
-              ? CampaignEngine.getEnemyFactionLabel()
+              ? CampaignEngine.getEnemyFactionLabel(undefined, 'zh')
               : '魏軍';
     addLog(`${ally.name} 策應軍師 ${strat.name} 施展【${tactic.name}】！${debuffFaction}全體軍心大亂，士氣大幅下降！`, 'debuff');
   } else if (tactic.type === 'dispel_enemy') {
@@ -9203,6 +9388,8 @@ async function executeTactic(tacticId) {
           e.bossShieldActive = false;
           e.bossShieldBrokenRound = state.round;
           shieldsBroken += 1;
+          if (typeof RetroSFX !== 'undefined' && typeof RetroSFX.shieldBreakHorn === 'function') RetroSFX.shieldBreakHorn();
+          if (typeof triggerShieldBreakFlash === 'function') triggerShieldBreakFlash(e.name);
           triggerScreenShake();
           if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.burst(e.id, 'shield_break');
           spawnFloatingText(e.id, '🛡 護盾破解!', 'crit');
@@ -9625,7 +9812,7 @@ async function runEnemyPhase(sessionId) {
         : state.battleContext === 'daily'
           ? '試煉敵軍'
           : (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node' || (state.battleContext === 'random' && CampaignEngine.isNodeChapter()))
-            ? CampaignEngine.getEnemyFactionLabel()
+            ? CampaignEngine.getEnemyFactionLabel(undefined, 'zh')
             : '魏軍';
   addLog(`— ${enemyPhaseFaction}反擊開始 —`, 'enemy');
   await sleep(getBattleDelay(240));
@@ -9773,7 +9960,9 @@ function endOfRoundCleanup() {
   const rushSpRegen = rushMod.spRegen || 0;
   const terrainAura = getActiveTerrainAura();
   const terrainSpRegen = (terrainAura && terrainAura.spRegen) ? terrainAura.spRegen : 0;
-  state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound + promoSpRegen + endgameSpRegen + dailySpRegen + rushSpRegen + terrainSpRegen);
+  const activeSealEnd = state.battleContext === 'daily' ? null : getActiveWarSeal();
+  const sealSpRegen = (activeSealEnd && activeSealEnd.id === 'tactician' && activeSealEnd.stats.spRegenBonus) ? activeSealEnd.stats.spRegenBonus : 0;
+  state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound + promoSpRegen + endgameSpRegen + dailySpRegen + rushSpRegen + terrainSpRegen + sealSpRegen);
   const spGain = state.sp - prevSp;
 
   // 提案 G：不屈飛信神裝共鳴（回合末回血與加士氣）
@@ -9970,13 +10159,24 @@ function openDrawer(kind) {
     const curForm = getFormation();
     const curLoc = (deepT.formations && deepT.formations[curForm.id]) || null;
     const activeEF = getEnemyFormation();
+    const locEfShort = activeEF
+      ? (langNow === 'zh' ? activeEF.shortTag : (typeof localizeGameLine === 'function' ? localizeGameLine(activeEF.shortTag, langNow) : activeEF.shortTag))
+      : '';
     const freeSwitch = Boolean(getActiveRushModifiers().freeFormSwitch);
+    const freeSwitchNote = langNow === 'en' ? ' (🐎 Red Hare: Unlimited shifts this round)'
+      : langNow === 'ja' ? '（🐎 赤兎疾走：本ターン無制限で陣形切替）'
+        : langNow === 'ko' ? ' (🐎 적토 질주: 이번 턴 진형 전환 무제한)'
+          : '（🐎 赤兔疾馳：本回合不限次數變陣）';
+    const switchedNote = langNow === 'en' ? ' (Switched this round; next turn available)'
+      : langNow === 'ja' ? '（本ターン変更済・次ターン再切替可）'
+        : langNow === 'ko' ? ' (이번 턴 변경 완료 · 다음 턴 재변경 가능)'
+          : '（本回合已變陣，下回合可再次切換）';
     DOM.drawerTitle.textContent = deepT.formTitle;
     DOM.drawerSub.textContent = freeSwitch
-      ? `${curLoc ? curLoc.name : curForm.name}（🐎 赤兔疾馳：本回合不限次數變陣）`
+      ? `${curLoc ? curLoc.name : curForm.name}${freeSwitchNote}`
       : state.formationChangedThisRound
-        ? `${curLoc ? curLoc.name : curForm.name}（本回合已變陣，下回合可再次切換）`
-        : `${curLoc ? curLoc.name : curForm.name}${activeEF ? ` ｜ ${activeEF.shortTag}` : ''}`;
+        ? `${curLoc ? curLoc.name : curForm.name}${switchedNote}`
+        : `${curLoc ? curLoc.name : curForm.name}${locEfShort ? ` ｜ ${locEfShort}` : ''}`;
 
     GAME_CONFIG.formations.forEach((f, idx) => {
       const isCurrent = f.id === state.formationId;
@@ -10004,6 +10204,7 @@ function openDrawer(kind) {
     const stratUi = (deepT && deepT.stratUi) || {};
     const rationsBlocked = state.rationsBlockedRound === state.round;
     const locUnitName = (u) => (!u ? '' : (langNow === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, langNow) : u.name)));
+    const moraleShort = langNow === 'en' ? 'Mor' : langNow === 'ko' ? '사' : '士';
     const fallenAllies = state.allies.filter((a) => a && a.hp <= 0);
     const defaultTabId = (fallenAllies.length > 0 && (state.items.revive_pill || 0) > 0)
       ? 'revive_pill'
@@ -10020,7 +10221,10 @@ function openDrawer(kind) {
       const cnt = state.items[activeItem.id] || 0;
       DOM.drawerTitle.textContent = `${deepT.itemTitle}：${activeItem.icon || ''} ${locIt.name}`;
       DOM.drawerSub.textContent = (activeItem.id === 'rations' && rationsBlocked)
-        ? (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)' : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）')
+        ? (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)'
+            : langNow === 'ja' ? '⚠ 本ターン【兵糧寸断】兵糧停止中（智復丹・招魂丹・火油は使用可！）'
+              : langNow === 'ko' ? '⚠ 이번 턴 【보급 차단】 군량 일시 중단 (지복단·초혼단·화유는 사용 가능!)'
+                : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）')
         : `×${cnt} ｜ ${locIt.desc}`;
 
       // 4-item tab strip
@@ -10050,7 +10254,11 @@ function openDrawer(kind) {
         blocked.className = 'drawer-confirm-text';
         blocked.textContent = langNow === 'en'
           ? 'Supply line disrupted this round! Rations are paused until next turn — switch to SP Tonic / Siege Oil or use Rally!'
-          : '⚠ 突發軍情【糧道受阻】：本回合暫停配發軍糧（下回合恢復），可改用智復丹／破城火油或發動「激勵」！';
+          : langNow === 'ja'
+            ? '⚠ 突発軍情【兵糧寸断】：本ターン兵糧は停止中（次ターン復旧）。智復丹・破城火油や「激励」をご活用ください！'
+            : langNow === 'ko'
+              ? '⚠ 돌발 군정 【보급 차단】: 이번 턴 군량 배급 중단(다음 턴 복구). 지복단·파성 화유 또는 「격려」를 사용하세요!'
+              : '⚠ 突發軍情【糧道受阻】：本回合暫停配發軍糧（下回合恢復），可改用智復丹／破城火油或發動「激勵」！';
         DOM.drawerBody.appendChild(blocked);
         return;
       }
@@ -10060,7 +10268,11 @@ function openDrawer(kind) {
         empty.className = 'drawer-confirm-text';
         empty.textContent = langNow === 'en'
           ? `Out of ${locIt.name}! Rest at Camp on the map to replenish your supply bag.`
-          : `【${locIt.name}】已用盡！戰後可於地圖「營地休整」補滿行囊。`;
+          : langNow === 'ja'
+            ? `【${locIt.name}】を使い切りました！戦後マップの「陣営休養」で補充できます。`
+            : langNow === 'ko'
+              ? `【${locIt.name}】 모두 소진! 전투 후 맵의 「진영 휴식」으로 배낭을 보충하세요.`
+              : `【${locIt.name}】已用盡！戰後可於地圖「營地休整」補滿行囊。`;
         DOM.drawerBody.appendChild(empty);
         return;
       }
@@ -10081,7 +10293,7 @@ function openDrawer(kind) {
           btn.innerHTML = `
             <div class="opt-left">
               <span class="opt-name">${locUnitName(ally)}<span class="kbd-hint">${idx + 1}</span>${isRec ? ' ★' : ''}</span>
-              <span class="opt-desc">HP ${ally.hp}/${ally.maxHp} ｜ ${langNow === 'en' ? 'Mor' : '士'} ${ally.morale}</span>
+              <span class="opt-desc">HP ${ally.hp}/${ally.maxHp} ｜ ${moraleShort} ${ally.morale}</span>
             </div>
             <span class="opt-cost">${isDead ? 'KO' : isFull ? '+Morale' : `+${Math.min(effHeal, ally.maxHp - ally.hp)} HP`}</span>
           `;
@@ -10119,7 +10331,7 @@ function openDrawer(kind) {
           btn.innerHTML = `
             <div class="opt-left">
               <span class="opt-name">✨ ${locUnitName(ally)}<span class="kbd-hint">${idx + 1}</span> ★</span>
-              <span class="opt-desc">KO → HP ${revHp}/${ally.maxHp} ｜ ${langNow === 'en' ? 'Mor' : '士'} ${activeItem.moraleSet || 68}</span>
+              <span class="opt-desc">KO → HP ${revHp}/${ally.maxHp} ｜ ${moraleShort} ${activeItem.moraleSet || 68}</span>
             </div>
             <span class="opt-cost">REVIVE</span>
           `;
@@ -10131,8 +10343,9 @@ function openDrawer(kind) {
         getLiving(state.enemies).forEach((enemy, idx) => {
           const isRec = (locked && locked.id === enemy.id) || Boolean(enemy.bossShieldActive);
           const shieldTxt = enemy.bossShieldActive
-            ? (langNow === 'en' ? ` · 🛡${enemy.bossShieldHitsLeft}` : ` ・🛡盾${enemy.bossShieldHitsLeft}`)
+            ? (langNow === 'en' ? ` · 🛡${enemy.bossShieldHitsLeft}` : langNow === 'ko' ? ` · 🛡방패${enemy.bossShieldHitsLeft}` : ` ・🛡盾${enemy.bossShieldHitsLeft}`)
             : '';
+          const breakTag = langNow === 'en' ? 'Break +2' : langNow === 'ja' ? '盾破壊 +2' : langNow === 'ko' ? '파방 +2' : '破盾 +2';
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `drawer-option ${isRec ? 'is-recommended' : ''}`;
@@ -10141,7 +10354,7 @@ function openDrawer(kind) {
               <span class="opt-name">🛢 ${locUnitName(enemy)}<span class="kbd-hint">${idx + 1}</span>${isRec ? ' ★' : ''}</span>
               <span class="opt-desc">HP ${enemy.hp}/${enemy.maxHp}${shieldTxt}</span>
             </div>
-            <span class="opt-cost">${langNow === 'en' ? 'Break +2' : '破盾 +2'}</span>
+            <span class="opt-cost">${breakTag}</span>
           `;
           btn.addEventListener('click', () => useItem(activeItem.id, enemy.id));
           DOM.drawerBody.appendChild(btn);
@@ -10683,11 +10896,13 @@ function renderDuelGauntletBar() {
     DOM.duelGauntletBar.innerHTML = '';
     return;
   }
+  const curLangG = MuseCopy.getLang();
   const renderSide = (queue, curIdx, sideLabel, cls) => {
     const pips = queue.map((u, idx) => {
       const isKo = idx < curIdx || (duelState.finished && idx === curIdx && ((cls === 'p1' && duelState.winner === 'enemy') || (cls === 'p2' && duelState.winner === 'player')));
       const isAct = !isKo && idx === curIdx;
-      return `<span class="duel-gauntlet-pip ${isAct ? 'is-active' : ''} ${isKo ? 'is-ko' : ''}">${idx + 1}.${u.name}</span>`;
+      const gName = curLangG === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, curLangG) : u.name);
+      return `<span class="duel-gauntlet-pip ${isAct ? 'is-active' : ''} ${isKo ? 'is-ko' : ''}">${idx + 1}.${gName}</span>`;
     }).join('');
     return `<div class="duel-gauntlet-side ${cls}"><strong style="color:${cls === 'p1' ? 'var(--accent-cyan)' : '#ff8f8f'};">${sideLabel}</strong>${pips}</div>`;
   };
@@ -10730,14 +10945,15 @@ function renderDuelControls() {
   if (DOM.duelKidHint) {
     if (showKidHint) {
       const { target } = getDuelFighters();
-      const tName = target?.name || (v23T.duelEnemyRole || '敵將');
+      const curLang = MuseCopy.getLang();
+      const rawTName = target?.name || (v23T.duelEnemyRole || '敵將');
+      const tName = curLang === 'zh' ? rawTName : (typeof replaceV34Entities === 'function' ? replaceV34Entities(rawTName, curLang) : rawTName);
       const eMove = getLocDuelMove(duelState.telegraphMove.id).locName;
       const cMove = getLocDuelMove(hintCounterId).locName;
       let lead = '💡 ';
       if (duelState.lastResult === 'player') lead = '🌟 ';
       else if (duelState.lastResult === 'enemy') lead = '💪 ';
       else if (duelState.lastResult === 'draw') lead = '✨ ';
-      const curLang = MuseCopy.getLang();
       DOM.duelKidHint.textContent = curLang === 'en'
         ? `${lead}Hint: ${tName} prepares [${eMove}] — tap glowing [${cMove}]!`
         : curLang === 'ja'
@@ -10900,10 +11116,16 @@ function renderDuelModal() {
   const { challenger, target } = getDuelFighters();
   if (!challenger || !target) return;
 
+  const curLang = MuseCopy.getLang();
+  const locDuelFighter = (u) => (!u ? '' : (curLang === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, curLang) : u.name)));
+  const allyNameLoc = locDuelFighter(challenger);
+  const enemyNameLoc = locDuelFighter(target);
+
   const v23T = getV23Text();
   const isPvp = duelState.mode === 'pvp';
   const is3v3 = isPvp && duelState.pvpFormat === '3v3';
   const enemyBossSig = !isPvp ? resolveBossVisual(target) : null;
+  const locEnemyBossVis = enemyBossSig && typeof getLocBossVisual === 'function' ? getLocBossVisual(enemyBossSig, curLang) : null;
   const allyStrVal = Number.isFinite(duelState.challengerStr) ? duelState.challengerStr : challenger.str;
   const enemyStrVal = Number.isFinite(duelState.targetStr) ? duelState.targetStr : target.str;
   if (DOM.duelTitle) {
@@ -10914,9 +11136,10 @@ function renderDuelModal() {
   }
   if (DOM.duelAllyRoleTag) DOM.duelAllyRoleTag.textContent = isPvp ? '1P' : (v23T.duelAllyRole || '我將');
   if (DOM.duelEnemyRoleTag) {
+    const cornerLoc = locEnemyBossVis ? locEnemyBossVis.cornerTag : (enemyBossSig ? enemyBossSig.cornerTag : '');
     DOM.duelEnemyRoleTag.textContent = isPvp
       ? '2P'
-      : (enemyBossSig ? `${enemyBossSig.classIcon}${enemyBossSig.cornerTag}` : (v23T.duelEnemyRole || '敵將'));
+      : (enemyBossSig ? `${enemyBossSig.classIcon}${cornerLoc}` : (v23T.duelEnemyRole || '敵將'));
     DOM.duelEnemyRoleTag.style.borderColor = enemyBossSig ? enemyBossSig.frameColor : '';
     DOM.duelEnemyRoleTag.style.color = enemyBossSig ? enemyBossSig.frameColor : '';
   }
@@ -10938,19 +11161,19 @@ function renderDuelModal() {
     const allowCancel = canCancelDuel();
     DOM.btnDuelCancel.classList.toggle('hidden', !allowCancel);
     DOM.btnDuelCancel.textContent = isPvp ? (v23T.duelEnd || '✕ 結束') : (v23T.duelCancel || '✕ 取消');
-    DOM.btnDuelCancel.title = isPvp ? '結束雙人單挑並返回' : '出招前可取消一騎討（不扣次數）';
+    DOM.btnDuelCancel.title = isPvp ? (v23T.duelEnd || '✕ 結束') : (v23T.duelCancel || '✕ 取消');
   }
 
   renderDuelGauntletBar();
 
   syncDuelEnemyAvatar(target);
-  DOM.duelEnemyName.textContent = target.name;
+  DOM.duelEnemyName.textContent = enemyNameLoc;
   DOM.duelEnemyStr.textContent = `${v23T.duelStrTag || '武'} ${enemyStrVal}`;
   renderDuelDots(DOM.duelEnemyDots, duelState.enemyWins);
   renderDuelHpBar(DOM.duelEnemyHpFill, DOM.duelEnemyHpText, duelState.enemyHp, duelState.enemyMaxHp);
 
   syncDuelAllyAvatar(challenger);
-  DOM.duelAllyName.textContent = challenger.name;
+  DOM.duelAllyName.textContent = allyNameLoc;
   DOM.duelAllyStr.textContent = `${v23T.duelStrTag || '武'} ${allyStrVal}`;
   renderDuelDots(DOM.duelAllyDots, duelState.playerWins);
   renderDuelHpBar(DOM.duelAllyHpFill, DOM.duelAllyHpText, duelState.playerHp, duelState.playerMaxHp);
@@ -10965,8 +11188,8 @@ function renderDuelModal() {
   DOM.duelAllyMove.textContent = allyMoveObj ? `${prevPrefix}${allyMoveObj.locName}` : waitTxt;
   DOM.duelAllyMove.className = `duel-move-badge ${allyMoveObj ? allyMoveObj.id : ''}`;
 
-  DOM.duelEnemyQuote.textContent = duelState.enemyQuote;
-  DOM.duelAllyQuote.textContent = duelState.allyQuote;
+  DOM.duelEnemyQuote.textContent = typeof getLocDuelQuote === 'function' ? getLocDuelQuote(duelState.enemyQuote, curLang, target.id) : duelState.enemyQuote;
+  DOM.duelAllyQuote.textContent = typeof getLocDuelQuote === 'function' ? getLocDuelQuote(duelState.allyQuote, curLang, challenger.id) : duelState.allyQuote;
 
   if (duelState.finished) {
     const koNote = duelState.koWin ? ' (KO)' : '';
@@ -10974,27 +11197,27 @@ function renderDuelModal() {
     if (duelState.winner === 'player') {
       if (is3v3 && pT && pT.duel3v3ChampP1) {
         DOM.duelClashBadge.textContent = pT.duel3v3ChampP1
-          .replace('{ally}', challenger.name)
+          .replace('{ally}', allyNameLoc)
           .replace('{s1}', String(duelState.pvpTeam1Wins))
           .replace('{s2}', String(duelState.pvpTeam2Wins));
       } else {
         DOM.duelClashBadge.textContent = (isPvp ? (v23T.duelResWinPvpFmt || '★ 1P {ally} 獲勝{ko}！') : (v23T.duelResWinBattleFmt || '★ 一騎討勝利{ko}！{ally} 擊潰 {enemy}！'))
           .replace('{ko}', koNote)
-          .replace('{ally}', challenger.name)
-          .replace('{enemy}', target.name);
+          .replace('{ally}', allyNameLoc)
+          .replace('{enemy}', enemyNameLoc);
       }
       DOM.duelClashBadge.className = 'duel-clash-badge win';
     } else if (duelState.winner === 'enemy') {
       if (is3v3 && pT && pT.duel3v3ChampP2) {
         DOM.duelClashBadge.textContent = pT.duel3v3ChampP2
-          .replace('{enemy}', target.name)
+          .replace('{enemy}', enemyNameLoc)
           .replace('{s1}', String(duelState.pvpTeam1Wins))
           .replace('{s2}', String(duelState.pvpTeam2Wins));
       } else {
         DOM.duelClashBadge.textContent = (isPvp ? (v23T.duelResLosePvpFmt || '★ 2P {enemy} 獲勝{ko}！') : (v23T.duelResLoseBattleFmt || '✕ 一騎討敗陣{ko}！{ally} 不敵 {enemy}…'))
           .replace('{ko}', koNote)
-          .replace('{ally}', challenger.name)
-          .replace('{enemy}', target.name);
+          .replace('{ally}', allyNameLoc)
+          .replace('{enemy}', enemyNameLoc);
       }
       DOM.duelClashBadge.className = 'duel-clash-badge lose';
     } else {
@@ -11003,11 +11226,11 @@ function renderDuelModal() {
     }
   } else if (isPvp && duelState.pvpStage === 'p1') {
     DOM.duelClashBadge.textContent = (v23T.duelTurnP1Fmt || '【輪到 1P {name}】請暗中選擇本合招式！')
-      .replace('{name}', challenger.name);
+      .replace('{name}', allyNameLoc);
     DOM.duelClashBadge.className = 'duel-clash-badge win';
   } else if (isPvp && duelState.pvpStage === 'p2') {
     DOM.duelClashBadge.textContent = (v23T.duelTurnP2Fmt || '【輪到 2P {name}】請選擇招式正面交鋒！')
-      .replace('{name}', target.name);
+      .replace('{name}', enemyNameLoc);
     DOM.duelClashBadge.className = 'duel-clash-badge lose';
   } else if (duelState.lastResult === 'player') {
     DOM.duelClashBadge.textContent = (v23T.duelWinFmt || '{side}得勢！【{winMove}】壓制【{loseMove}】')
@@ -11036,7 +11259,10 @@ function renderDuelModal() {
 
   const visibleLogs = duelState.log.slice(-3);
   DOM.duelLogBox.innerHTML = visibleLogs
-    .map((entry) => `<div class="duel-log-line ${entry.type}">${entry.text}</div>`)
+    .map((entry) => {
+      const locLine = curLang === 'zh' ? entry.text : (typeof localizeGameLine === 'function' ? localizeGameLine(entry.text, curLang) : entry.text);
+      return `<div class="duel-log-line ${entry.type}">${locLine}</div>`;
+    })
     .join('');
 
   renderDuelControls();
@@ -11163,6 +11389,10 @@ async function handleDuelMove(moveId) {
 
   const { challenger, target } = getDuelFighters();
   if (!challenger || !target) return;
+  const curLang = MuseCopy.getLang();
+  const locMoveName = (u) => (!u ? '' : (curLang === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, curLang) : u.name)));
+  const allyLocName = locMoveName(challenger);
+  const enemyLocName = locMoveName(target);
   const v23T = getV23Text();
   const isPvp = duelState.mode === 'pvp';
   const is3v3 = isPvp && duelState.pvpFormat === '3v3';
@@ -11187,23 +11417,25 @@ async function handleDuelMove(moveId) {
       }
       if (DOM.duelPassTitle) {
         DOM.duelPassTitle.textContent = (v23T.duelPassTitleFmt || '[密] 1P {name} 已密選招式！')
-          .replace('{name}', challenger.name);
+          .replace('{name}', allyLocName);
       }
       if (DOM.duelPassDesc) {
         DOM.duelPassDesc.textContent = (v23T.duelPassDescFmt || '請把畫面交給 2P（{name}），別偷看喔！準備好後按下按鈕出招！')
-          .replace('{name}', target.name);
+          .replace('{name}', enemyLocName);
       }
       if (DOM.btnDuelPassReady) {
         DOM.btnDuelPassReady.disabled = true;
         DOM.btnDuelPassReady.textContent = (v23T.duelPassWaitFmt || '請遞給 2P（{name}）…')
-          .replace('{name}', target.name);
+          .replace('{name}', enemyLocName);
         duelState._passArmTimer = setTimeout(() => {
           duelState._passArmTimer = null;
           if (duelState.active && duelState.mode === 'pvp' && duelState.pvpStage === 'pass' && DOM.btnDuelPassReady) {
             const curV23T = getV23Text();
+            const l2 = MuseCopy.getLang();
+            const e2Name = l2 === 'zh' ? target.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(target.name, l2) : target.name);
             DOM.btnDuelPassReady.disabled = false;
             DOM.btnDuelPassReady.textContent = (curV23T.duelPassReadyFmt || '▸ 我是 2P（{name}）・開始選招')
-              .replace('{name}', target.name);
+              .replace('{name}', e2Name);
           }
         }, 450);
       }
@@ -11244,6 +11476,7 @@ async function handleDuelMove(moveId) {
     RetroSFX.playDuelStrike(playerMove.id, 'player');
     RetroSFX.playDuelHit(true, 0.065);
     DuelVfxEngine.burst('player_win');
+    if (typeof triggerDuelClashFx === 'function') triggerDuelClashFx('player', `[${playerMove.locName}] -${enemyDmg}`);
     if (typeof VoiceAnnouncer !== 'undefined' && VoiceAnnouncer.speakDuel) {
       VoiceAnnouncer.speakDuel(playerMove.id, 'player', challenger.name);
     }
@@ -11265,6 +11498,7 @@ async function handleDuelMove(moveId) {
     RetroSFX.playDuelStrike(enemyMove.id, 'enemy');
     RetroSFX.playDuelHit(false, 0.065);
     DuelVfxEngine.burst('enemy_win');
+    if (typeof triggerDuelClashFx === 'function') triggerDuelClashFx('enemy', `[${enemyMove.locName}] -${playerDmg}`);
     if (typeof VoiceAnnouncer !== 'undefined' && VoiceAnnouncer.speakDuel) {
       VoiceAnnouncer.speakDuel(enemyMove.id, 'enemy', target.name);
     }
@@ -11285,6 +11519,7 @@ async function handleDuelMove(moveId) {
     RetroSFX.playDuelStrike(playerMove.id, 'draw');
     RetroSFX.duelClash();
     DuelVfxEngine.burst('clash');
+    if (typeof triggerDuelClashFx === 'function') triggerDuelClashFx('draw', `[${playerMove.locName}]`);
     if (typeof VoiceAnnouncer !== 'undefined' && VoiceAnnouncer.speakDuel) {
       VoiceAnnouncer.speakDuel(playerMove.id, 'draw', '');
     }
@@ -11955,7 +12190,10 @@ function updateHeaderAndHints() {
   const rawTerrainName = state.currentBattleTerrain || GAME_CONFIG.stage.terrain;
   const terrainName = curLang === 'zh' ? rawTerrainName : (typeof replaceV34Entities === 'function' ? replaceV34Entities(rawTerrainName, curLang) : rawTerrainName);
   const terrainShortLoc = (terrainAura && deepT.terrainShort && deepT.terrainShort[terrainAura.id]) || terrainName;
-  DOM.hudTerrain.textContent = `${terrainAura ? terrainAura.icon : ''}${curLang === 'en' && /[\u4e00-\u9fff]/.test(terrainName) ? terrainShortLoc.split('·')[0].trim() : terrainName}·${activeW.icon}${weatherLabel}`;
+  const terrainHudSafe = (curLang === 'en' || curLang === 'ko') && /[\u4e00-\u9fff]/.test(terrainName)
+    ? terrainShortLoc.split('·')[0].trim()
+    : terrainName;
+  DOM.hudTerrain.textContent = `${terrainAura ? terrainAura.icon : ''}${terrainHudSafe}·${activeW.icon}${weatherLabel}`;
   DOM.hudTerrain.dataset.weather = activeW.id || 'clear';
   DOM.hudTerrain.title = `${terrainAura ? `${terrainAura.icon} ${terrainShortLoc}` : terrainName}｜${activeW.icon}${weatherLabel}`;
   const activeStratHud = isDaily ? GAME_CONFIG.strategist : getActiveStrategist();

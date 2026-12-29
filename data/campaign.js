@@ -287,6 +287,43 @@ const GAME_CONFIG = {
       moraleDelta: -8,
       desc: '向鎖定敵軍投擲烈焰火油：不耗 SP 造成 155 基礎火傷、強破 2 層護盾並降士氣 -8！'
     }
+  ],
+
+  // v41：名器戰印 3 流派配裝（依已尋獲暗寶數 0–4 / 5–12 / 13+ 自動升級共鳴 I / II / III 階）
+  warSeals: [
+    {
+      id: 'breaker',
+      icon: '⚔',
+      name: '破陣猛攻印',
+      archetype: '突擊破盾流',
+      tiers: [
+        { singleAtkBonus: 0.08, brokenAtkBonus: 0.15, chargeBreakBonus: 1, hitBondBonus: 0 },
+        { singleAtkBonus: 0.12, brokenAtkBonus: 0.20, chargeBreakBonus: 1, hitBondBonus: 2 },
+        { singleAtkBonus: 0.16, brokenAtkBonus: 0.26, chargeBreakBonus: 1, hitBondBonus: 4 }
+      ]
+    },
+    {
+      id: 'tactician',
+      icon: '📜',
+      name: '智謀連計印',
+      archetype: '省策回藍流',
+      tiers: [
+        { tacticDmgBonus: 0.10, spDiscount: 0.10, spRegenBonus: 2 },
+        { tacticDmgBonus: 0.16, spDiscount: 0.15, spRegenBonus: 4 },
+        { tacticDmgBonus: 0.22, spDiscount: 0.20, spRegenBonus: 6 }
+      ]
+    },
+    {
+      id: 'ironwall',
+      icon: '🛡',
+      name: '鐵壁反擊印',
+      archetype: '減傷荊棘流',
+      tiers: [
+        { defCut: 0.08, thornPct: 0.22, hitHeal: 0, counterBreak: 0 },
+        { defCut: 0.12, thornPct: 0.32, hitHeal: 18, counterBreak: 0 },
+        { defCut: 0.16, thornPct: 0.45, hitHeal: 28, counterBreak: 1 }
+      ]
+    }
   ]
 };
 

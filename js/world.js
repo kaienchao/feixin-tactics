@@ -777,7 +777,7 @@ const MapExplorer = (() => {
     const activeCh = CampaignEngine.getActiveChapter();
     const chOrder = activeCh ? activeCh.order : 1;
     const isNodeCh = CampaignEngine.isNodeChapter();
-    const faction = isNodeCh ? CampaignEngine.getEnemyFactionLabel(activeCh.id) : '魏軍';
+    const faction = isNodeCh ? CampaignEngine.getEnemyFactionLabel(activeCh.id, 'zh') : '魏軍';
     const ambushZone = zone === 'tallgrass' ? getAmbushZoneAt(mapState.x, mapState.y) : null;
     const hpMul = isNodeCh ? (1 + (chOrder - 1) * 0.14) : 1;
     const strAdd = isNodeCh ? (chOrder - 1) * 3 : 0;
@@ -845,14 +845,15 @@ const MapExplorer = (() => {
     const curLang = MuseCopy.getLang();
     const bdT = (typeof V34_I18N !== 'undefined' && V34_I18N.bossDialog && V34_I18N.bossDialog[curLang]) || null;
     const v34T = typeof getV34Text === 'function' ? getV34Text(curLang) : null;
-    const locUnitClass = curLang === 'zh'
-      ? sig.unitClass
-      : (typeof localizeGameLine === 'function' ? localizeGameLine(sig.unitClass, curLang) : sig.unitClass);
-    const locCornerTag = curLang === 'zh'
-      ? sig.cornerTag
-      : (typeof replaceV34Entities === 'function' ? replaceV34Entities(sig.cornerTag, curLang) : sig.cornerTag);
-    const locCornerClean = curLang === 'en' && /[\u4e00-\u9fff]/.test(locCornerTag) ? 'BOSS' : locCornerTag;
-    const locClassClean = curLang === 'en' && /[\u4e00-\u9fff]/.test(locUnitClass) ? 'Boss Unit' : locUnitClass;
+    const locBossVis = typeof getLocBossVisual === 'function' ? getLocBossVisual(sig, curLang) : null;
+    const locUnitClass = locBossVis ? locBossVis.unitClass : (curLang === 'zh' ? sig.unitClass : (typeof localizeGameLine === 'function' ? localizeGameLine(sig.unitClass, curLang) : sig.unitClass));
+    const locCornerTag = locBossVis ? locBossVis.cornerTag : (curLang === 'zh' ? sig.cornerTag : (typeof replaceV34Entities === 'function' ? replaceV34Entities(sig.cornerTag, curLang) : sig.cornerTag));
+    const locCornerClean = (curLang === 'en' || curLang === 'ko') && /[\u4e00-\u9fff]/.test(locCornerTag)
+      ? (curLang === 'ko' ? '보스' : 'BOSS')
+      : locCornerTag;
+    const locClassClean = (curLang === 'en' || curLang === 'ko') && /[\u4e00-\u9fff]/.test(locUnitClass)
+      ? (curLang === 'ko' ? '적 수장' : 'Boss Unit')
+      : locUnitClass;
     const locW1 = curLang === 'zh' ? dualWave1Name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(dualWave1Name, curLang) : dualWave1Name);
     const locW2 = curLang === 'zh' ? dualWave2Name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(dualWave2Name, curLang) : dualWave2Name);
     if (DOM.bossConfirmDialog) {
@@ -872,7 +873,7 @@ const MapExplorer = (() => {
       DOM.bossConfirmBadges.innerHTML = `<span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">${sig.classIcon} ${locClassClean}</span><span class="boss-class-chip" style="--boss-frame:${sig.frameColor};">${curLang === 'en' ? `[${locCornerClean}]` : `【${locCornerClean}】`}</span>${dualChip}`;
     }
     if (DOM.btnBossFight) {
-      DOM.btnBossFight.textContent = fightLabel || (curLang === 'en' ? 'Engage!' : '立即迎戰！');
+      DOM.btnBossFight.textContent = fightLabel || (curLang === 'en' ? 'Engage!' : curLang === 'ja' ? 'ただちに迎撃！' : curLang === 'ko' ? '즉시 출격!' : '立即迎戰！');
     }
     destroyBossDialogSprite();
     if (DOM.bossConfirmPortrait) {
@@ -2538,7 +2539,7 @@ const MapExplorer = (() => {
     }
 
     const safeSec = Math.max(0, Math.ceil((mapState.safeUntilMs - now) / 1000));
-    const stepUnit = curLang === 'en' ? 'st' : curLang === 'ko' ? '보' : '步';
+    const stepUnit = curLang === 'en' ? 'st' : curLang === 'ko' ? '보' : curLang === 'ja' ? '歩' : '步';
     const safeText = safeSec > 0 && mapState.safeSteps > 0
       ? `${safeSec}s/${mapState.safeSteps}${stepUnit}`
       : safeSec > 0
@@ -3790,6 +3791,37 @@ const CampHub = (() => {
     const stratRoster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
     const activeStrat = getActiveStrategist();
     const locActiveStrat = getLocStrategist(activeStrat, curLang);
+    const sealUi = (deepTNow && deepTNow.warSealUi) || {};
+    const activeSeal = getActiveWarSeal();
+    const sealList = GAME_CONFIG.warSeals || [];
+    const formatSealDesc = (s) => {
+      const st = (s.tiers && s.tiers[activeSeal.tierIdx]) || (s.tiers && s.tiers[0]) || {};
+      const locS = (sealUi.seals && sealUi.seals[s.id]) || {};
+      const tpl = locS.descFmt || '';
+      if (s.id === 'breaker') {
+        const bondPart = st.hitBondBonus > 0
+          ? (curLang === 'en' ? `, +${st.hitBondBonus} Gauge/hit` : curLang === 'ja' ? `・攻撃時軍気+${st.hitBondBonus}` : curLang === 'ko' ? `, 타격당 군기+${st.hitBondBonus}` : `・攻擊額外軍氣+${st.hitBondBonus}`)
+          : '';
+        return tpl
+          .replace('{atk}', String(Math.round((st.singleAtkBonus || 0) * 100)))
+          .replace('{brk}', String(Math.round((st.brokenAtkBonus || 0) * 100)))
+          .replace('{bond}', bondPart);
+      }
+      if (s.id === 'tactician') {
+        return tpl
+          .replace('{tac}', String(Math.round((st.tacticDmgBonus || 0) * 100)))
+          .replace('{disc}', String(Math.round((st.spDiscount || 0) * 100)))
+          .replace('{reg}', String(st.spRegenBonus || 0));
+      }
+      const extraParts = [];
+      if (st.hitHeal > 0) extraParts.push(curLang === 'en' ? `Heal +${st.hitHeal}` : curLang === 'ja' ? `回復+${st.hitHeal}` : curLang === 'ko' ? `회복+${st.hitHeal}` : `受擊回血+${st.hitHeal}`);
+      if (st.counterBreak > 0) extraParts.push(curLang === 'en' ? `Counter Break +${st.counterBreak}` : curLang === 'ja' ? `反震盾破壊+${st.counterBreak}` : curLang === 'ko' ? `반사 방패파괴+${st.counterBreak}` : `反震破盾+${st.counterBreak}`);
+      const extraStr = extraParts.length ? (curLang === 'en' ? ` · ${extraParts.join(' · ')}` : `・${extraParts.join('・')}`) : '';
+      return tpl
+        .replace('{def}', String(Math.round((st.defCut || 0) * 100)))
+        .replace('{thorn}', String(Math.round((st.thornPct || 0) * 100)))
+        .replace('{extra}', extraStr);
+    };
 
     DOM.hubBody.innerHTML = `
       <div class="stats-split-grid" id="hub-stats-split">
@@ -3837,6 +3869,31 @@ const CampHub = (() => {
                 <div class="strategist-card-desc">${locS.passive}</div>
                 <div style="display:flex;justify-content:flex-end;margin-top:3px;">
                   <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-appoint-strat="${s.id}" ${isLocked ? 'disabled' : ''}>${isSel ? (stratUi.current || '✓ 現任軍師') : (isLocked ? (stratUi.locked || '🔒 需王騎令旗') : (stratUi.appoint || '▸ 任命軍師'))}</button>
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="setting-row" id="squad-warseal-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-gold);">${sealUi.head || '🔱 名器戰印配裝（3 流派暗寶共鳴）'}</span>
+          <span class="hud-tag" style="color:#ffe88f;">${(sealUi.tierFmt || '暗寶共鳴 {tier} 階（{found}/25）').replace('{tier}', activeSeal.tierRoman).replace('{found}', String(activeSeal.foundRelics))}</span>
+        </div>
+        <div class="setting-sub">${sealUi.sub || '依已尋獲暗寶數（0–4＝I 階｜5–12＝II 階｜13+＝III 階）動態升階！進場前自由切換主印流派（雙 F5 同步）。'}</div>
+        <div class="warseal-grid" id="squad-warseal-grid">
+          ${sealList.map((s) => {
+            const locS = (sealUi.seals && sealUi.seals[s.id]) || {};
+            const isSel = activeSeal.id === s.id;
+            return `
+              <div class="warseal-card ${isSel ? 'is-selected' : ''}" data-warseal-card="${s.id}">
+                <div class="warseal-card-head">
+                  <span>${s.icon} ${locS.name || s.name}</span>
+                  <span class="hud-tag">T.${activeSeal.tierRoman}</span>
+                </div>
+                <div class="strategist-card-role">${locS.role || s.archetype}</div>
+                <div class="strategist-card-desc">${formatSealDesc(s)}</div>
+                <div style="display:flex;justify-content:flex-end;margin-top:3px;">
+                  <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-equip-seal="${s.id}">${isSel ? (sealUi.active || '✓ 配裝中') : (sealUi.equip || '▸ 切換此戰印')}</button>
                 </div>
               </div>`;
           }).join('')}
@@ -4037,6 +4094,19 @@ const CampHub = (() => {
         const btn = e.target.closest('button[data-appoint-strat]');
         if (!btn || btn.disabled) return;
         const res = setActiveStrategist(btn.dataset.appointStrat);
+        if (res.ok) RetroSFX.formation();
+        else RetroSFX.debuff();
+        squadStatusMsg = res.msg;
+        renderSquad();
+      });
+    }
+
+    const warSealGrid = document.getElementById('squad-warseal-grid');
+    if (warSealGrid) {
+      warSealGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-equip-seal]');
+        if (!btn || btn.disabled) return;
+        const res = setActiveWarSeal(btn.dataset.equipSeal);
         if (res.ok) RetroSFX.formation();
         else RetroSFX.debuff();
         squadStatusMsg = res.msg;
@@ -9400,9 +9470,8 @@ const WeatherAndEvents = (() => {
     if (DOM.battleWeatherFx) DOM.battleWeatherFx.dataset.weather = w.id;
     if (DOM.hudTerrain) DOM.hudTerrain.dataset.weather = w.id;
     if (announce && state.gamePhase === 'battle') {
-      const langNow = MuseCopy.getLang();
-      const label = (w.labels && (w.labels[langNow] || w.labels.zh)) || w.id;
-      addLog(`🌦 戰場天象變化：【${w.icon} ${label}】— ${w.desc}`, 'sys');
+      const labelZh = (w.labels && w.labels.zh) || w.id;
+      addLog(`🌦 戰場天象變化：【${w.icon} ${labelZh}】— ${w.desc}`, 'sys');
       if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakWeather(w);
       updateHeaderAndHints();
     }
@@ -10011,6 +10080,13 @@ window[GAME_CONFIG.namespace].getLocStrategist = getLocStrategist;
 window[GAME_CONFIG.namespace].getLocItem = getLocItem;
 window[GAME_CONFIG.namespace].useItem = useItem;
 window[GAME_CONFIG.namespace].executeTactic = executeTactic;
+window[GAME_CONFIG.namespace].getActiveWarSeal = getActiveWarSeal;
+window[GAME_CONFIG.namespace].setActiveWarSeal = setActiveWarSeal;
+window[GAME_CONFIG.namespace].resolveBattleBgmMode = resolveBattleBgmMode;
+window[GAME_CONFIG.namespace].triggerShieldBreakFlash = triggerShieldBreakFlash;
+window[GAME_CONFIG.namespace].triggerDuelClashFx = triggerDuelClashFx;
+window[GAME_CONFIG.namespace].getLocBossVisual = getLocBossVisual;
+window[GAME_CONFIG.namespace].getLocDuelQuote = getLocDuelQuote;
 window[GAME_CONFIG.namespace].getPText = getPText;
 window[GAME_CONFIG.namespace].getLocChapter = getLocChapter;
 window[GAME_CONFIG.namespace].getLocCodex = getLocCodex;

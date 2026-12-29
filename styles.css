@@ -1921,6 +1921,9 @@ body[data-crt="off"]::after {
   .unit-row.is-attacking-enemy { animation: lungeRight 0.24s ease-out; }
 
   @media (max-width: 760px) {
+    .hud-bar { flex-wrap: nowrap; max-height: 56px; padding: 2px 5px; column-gap: 4px; }
+    .hud-left { flex-wrap: nowrap; gap: 3px; overflow: hidden; }
+    #hud-game-title { display: none; }
     .unit-row { padding: 2px 4px; column-gap: 2px; row-gap: 2px; }
     .unit-main { gap: 2px; }
     .unit-cursor { width: 11px; font-size: 10px; }
@@ -6472,10 +6475,161 @@ button.audio-mixer-state.is-muted {
   line-height: 1.38;
   flex: 1;
 }
+.warseal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 6px;
+}
+.warseal-card {
+  padding: 7px 8px;
+  border: 1.5px solid rgba(255, 216, 77, 0.28);
+  background: linear-gradient(180deg, rgba(24, 20, 42, 0.92), rgba(12, 14, 28, 0.96));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.warseal-card.is-selected {
+  border-color: var(--accent-gold);
+  background: linear-gradient(135deg, rgba(72, 46, 14, 0.9), rgba(20, 22, 42, 0.96));
+  box-shadow: inset 0 0 0 1px rgba(255, 216, 77, 0.36);
+}
+.warseal-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ffe896;
+}
 @media (max-width: 480px) {
   .item-bag-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* v42：Boss 護盾碎裂「破防一閃」與一騎討「出招互撞」視覺衝擊疊層（純 GPU transform/opacity、零排程、零位移） */
+.shield-break-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 245, 176, 0.32) 0%, rgba(72, 208, 255, 0.24) 45%, rgba(8, 14, 28, 0.42) 100%);
+  animation: sbFlashPulse 0.56s ease-out both;
+}
+.shield-break-flash.hidden { display: none; }
+.sb-slash-beam {
+  position: absolute;
+  width: 132%;
+  height: 7px;
+  background: linear-gradient(90deg, transparent 0%, #9ceeff 26%, #ffffff 50%, #ffd84d 74%, transparent 100%);
+  box-shadow: 0 0 18px #6ce8ff, 0 0 32px #ffd84d;
+  transform: rotate(-16deg);
+  animation: sbSlashSweep 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.sb-flash-label {
+  position: relative;
+  z-index: 2;
+  padding: 5px 18px;
+  border: 2px solid #8cf0ff;
+  outline: 2px solid rgba(255, 216, 77, 0.85);
+  outline-offset: 2px;
+  background: linear-gradient(135deg, rgba(12, 34, 62, 0.94), rgba(34, 18, 52, 0.94));
+  color: #fff6b8;
+  font-family: var(--font-retro);
+  font-size: clamp(18px, 3.6vw, 30px);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-shadow: 0 2px 0 #0a1830, 0 0 14px rgba(140, 240, 255, 0.9);
+  animation: sbLabelPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.duel-clash-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: duelClashPulse 0.48s ease-out both;
+}
+.duel-clash-fx.hidden { display: none; }
+.duel-clash-fx[data-outcome="player"] {
+  background: radial-gradient(circle, rgba(255, 232, 128, 0.3) 0%, rgba(44, 198, 255, 0.16) 55%, transparent 85%);
+}
+.duel-clash-fx[data-outcome="enemy"] {
+  background: radial-gradient(circle, rgba(255, 118, 92, 0.32) 0%, rgba(180, 24, 36, 0.18) 55%, transparent 85%);
+}
+.duel-clash-fx[data-outcome="draw"] {
+  background: radial-gradient(circle, rgba(255, 246, 192, 0.28) 0%, rgba(255, 180, 72, 0.16) 55%, transparent 85%);
+}
+.duel-clash-beam {
+  position: absolute;
+  width: 126%;
+  height: 5px;
+  background: linear-gradient(90deg, transparent 0%, #fff7cf 34%, #ffd84d 50%, #ff8248 68%, transparent 100%);
+  box-shadow: 0 0 14px #ffd84d, 0 0 22px rgba(255, 130, 72, 0.85);
+  transform: rotate(-10deg);
+  animation: sbSlashSweep 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.duel-clash-fx[data-outcome="player"] .duel-clash-beam {
+  background: linear-gradient(90deg, transparent 0%, #a8f4ff 32%, #ffffff 50%, #ffd84d 72%, transparent 100%);
+  box-shadow: 0 0 14px #7eeeff, 0 0 24px #ffd84d;
+}
+.duel-clash-fx[data-outcome="enemy"] .duel-clash-beam {
+  background: linear-gradient(90deg, transparent 0%, #ffb09c 32%, #ff5a45 50%, #ffd066 72%, transparent 100%);
+  box-shadow: 0 0 14px #ff5a45, 0 0 24px #ff2626;
+  transform: rotate(10deg);
+}
+.duel-clash-callout {
+  position: relative;
+  z-index: 2;
+  padding: 4px 14px;
+  border: 2px solid #ffd84d;
+  background: rgba(10, 14, 28, 0.92);
+  color: #fff5bf;
+  font-family: var(--font-retro);
+  font-size: clamp(14px, 2.8vw, 20px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 0 #1c0c08, 0 0 10px rgba(255, 216, 77, 0.78);
+  animation: sbLabelPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.duel-clash-fx[data-outcome="player"] .duel-clash-callout {
+  border-color: #7eeeff;
+  color: #e6fbff;
+}
+.duel-clash-fx[data-outcome="enemy"] .duel-clash-callout {
+  border-color: #ff6e54;
+  color: #ffe3dc;
+}
+@keyframes sbFlashPulse {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes sbSlashSweep {
+  0% { transform: rotate(-16deg) scaleX(0.06); opacity: 0.25; }
+  36% { transform: rotate(-16deg) scaleX(1.06); opacity: 1; }
+  100% { transform: rotate(-16deg) scaleX(1); opacity: 0.35; }
+}
+@keyframes sbLabelPop {
+  0% { transform: scale(1.42) rotate(-3deg); opacity: 0; }
+  58% { transform: scale(0.96) rotate(0.5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes duelClashPulse {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  76% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
@@ -6497,7 +6651,13 @@ button.audio-mixer-state.is-muted {
   .unit-intent-pill.is-charge,
   .boss-ko-overlay,
   .boss-ko-slash,
-  .boss-ko-stamp {
+  .boss-ko-stamp,
+  .shield-break-flash,
+  .sb-slash-beam,
+  .sb-flash-label,
+  .duel-clash-fx,
+  .duel-clash-beam,
+  .duel-clash-callout {
     animation: none !important;
   }
   .title-btn:active, .cmd-btn:active, .duel-move-btn:active {

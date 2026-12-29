@@ -2707,6 +2707,18 @@ const V2_CONFIG = {
         feint:       { name: '疑兵', desc: '動搖全體敵軍軍心，大幅降低敵軍士氣' },
         dispel:      { name: '解策計', desc: '破解敵軍奇陣、削弱 Boss 護盾 2 層並提振全軍士氣' }
       },
+      warSealUi: {
+        head: '🔱 名器戰印配裝（3 流派暗寶共鳴）',
+        sub: '依已尋獲暗寶數（0–4＝I 階｜5–12＝II 階｜13+＝III 階）動態升階！進場前自由切換主印流派（雙 F5 同步）。',
+        tierFmt: '暗寶共鳴 {tier} 階（{found}/25）',
+        active: '✓ 配裝中',
+        equip: '▸ 切換此戰印',
+        seals: {
+          breaker:   { name: '破陣猛攻印', role: '突擊破盾流', descFmt: '單點/突擊傷 +{atk}%（破防王 +{brk}%）、突擊額外破盾 +1{bond}' },
+          tactician: { name: '智謀連計印', role: '省策回藍流', descFmt: '火/水計威力 +{tac}%、計策省 SP -{disc}%、每回合額外回 SP +{reg}' },
+          ironwall:  { name: '鐵壁反擊印', role: '減傷荊棘流', descFmt: '全軍受損 -{def}%、前排/固守受擊反震 {thorn}% 武力{extra}' }
+        }
+      },
       formations: {
         dispersed:   { name: '散開陣', short: '攻防均衡', desc: '標準散開隊形，攻守平衡無破綻（攻100%／受損100%）' },
         fish_scale:  { name: '魚鱗陣', short: '受損-28%', desc: '重甲層層護衛，大幅降低敵軍傷害（受損-28%／攻-10%）' },
@@ -2758,6 +2770,18 @@ const V2_CONFIG = {
         rally:       { name: '激励', desc: '味方全体の兵力を回復し、士気+14' },
         feint:       { name: '疑兵', desc: '敵軍全体の戦意を揺さぶり士気を大幅低下' },
         dispel:      { name: '解策計', desc: '敵陣形を解除し、将盾2層削減＋味方士気上昇' }
+      },
+      warSealUi: {
+        head: '🔱 名器戦印ビルド（3 流派・秘宝共鳴）',
+        sub: '秘宝収集数（0–4＝I階／5–12＝II階／13+＝III階）で自動強化！出陣前に流派切替可能。',
+        tierFmt: '秘宝共鳴 {tier} 階（{found}/25）',
+        active: '✓ 装備中',
+        equip: '▸ 戦印を装備',
+        seals: {
+          breaker:   { name: '破陣猛攻印', role: '突撃破盾型', descFmt: '単体/突撃ダメ +{atk}%（破防王 +{brk}%）・突撃盾破壊 +1{bond}' },
+          tactician: { name: '智謀連計印', role: '省SP連計型', descFmt: '火/水計威力 +{tac}%・計略SP -{disc}%・毎ターンSP +{reg}' },
+          ironwall:  { name: '鉄壁反撃印', role: '軽減反震型', descFmt: '味方被ダメ -{def}%・前衛/固守被弾で武力{thorn}%反震{extra}' }
+        }
       },
       formations: {
         dispersed:   { name: '散開陣', short: '攻守均衡', desc: '隙のない標準陣形（攻撃100%／被ダメ100%）' },
@@ -2811,6 +2835,18 @@ const V2_CONFIG = {
         feint:       { name: 'Feint', desc: 'Rattle all enemies and sharply drop their Morale' },
         dispel:      { name: 'Dispel', desc: 'Shatter enemy formation, strip 2 Boss shield layers & +Morale' }
       },
+      warSealUi: {
+        head: '🔱 Relic War Seal Build (3 Archetypes)',
+        sub: 'Auto-scales with found Relics (0–4: Tier I · 5–12: Tier II · 13+: Tier III). Swap freely before battle!',
+        tierFmt: 'Relic Resonance Tier {tier} ({found}/25)',
+        active: '✓ Equipped',
+        equip: '▸ Equip Seal',
+        seals: {
+          breaker:   { name: 'Breaker Seal', role: 'Charge & Shield-Break', descFmt: 'Single/Charge DMG +{atk}% (+{brk}% vs Broken Boss), Charge breaks +1 shield{bond}' },
+          tactician: { name: 'Tactician Seal', role: 'Chain Stratagem & SP', descFmt: 'Fire/Water DMG +{tac}%, Tactics SP -{disc}%, +{reg} SP regen/turn' },
+          ironwall:  { name: 'Ironwall Seal', role: 'Guard & Thorn Counter', descFmt: 'Allies take -{def}% DMG; Front/Guard hits reflect {thorn}% STR thorn dmg{extra}' }
+        }
+      },
       formations: {
         dispersed:   { name: 'Dispersed', short: 'Balanced', desc: 'Versatile baseline formation (ATK 100% / Taken 100%)' },
         fish_scale:  { name: 'Fish Scale', short: 'DEF -28% DMG', desc: 'Armored defense formation (Taken -28% / ATK -10%)' },
@@ -2862,6 +2898,18 @@ const V2_CONFIG = {
         rally:       { name: '격려', desc: '아군 전체 병력 회복 및 사기 +14' },
         feint:       { name: '의병', desc: '적군 전체 사기를 크게 떨어뜨림' },
         dispel:      { name: '해책계', desc: '적 진형 해제, 보스 방패 2층 파괴 + 아군 사기 상승' }
+      },
+      warSealUi: {
+        head: '🔱 명기 전인 빌드 (3유파 비보 공명)',
+        sub: '수집한 비보 수(0–4: I단계 · 5–12: II단계 · 13+: III단계)로 자동 승급! 출전 전 자유 교체.',
+        tierFmt: '비보 공명 {tier}단계 ({found}/25)',
+        active: '✓ 장착 중',
+        equip: '▸ 전인 장착',
+        seals: {
+          breaker:   { name: '파진 맹공 전인', role: '돌격 파방형', descFmt: '단일/돌격 피해 +{atk}% (파방 보스 +{brk}%), 돌격 방패 파괴 +1{bond}' },
+          tactician: { name: '지모 연계 전인', role: '절약 연격형', descFmt: '화/수계 피해 +{tac}%, 전술 SP -{disc}%, 매 턴 SP +{reg}' },
+          ironwall:  { name: '철벽 반격 전인', role: '감경 반사형', descFmt: '아군 피격 -{def}%, 전열/고수 피격 시 무력 {thorn}% 반사{extra}' }
+        }
       },
       formations: {
         dispersed:   { name: '산개진', short: '공방균형', desc: '빈틈없는 표준 만능 진형 (공 100% / 피격 100%)' },
@@ -3399,11 +3447,20 @@ function getV34EntityPairs(lang) {
       '馬南慈': '馬南慈', '龐煖': '龐煖', '李牧': '李牧', '吳鳳明': '呉鳳明', '慶舍': '慶舎',
       '紀慧': '紀慧', '司馬尚': '司馬尚', '馬呈': '馬呈', '馮忌': '馮忌', '萬極': '万極',
       '魏重步兵甲': '魏重歩兵甲', '魏重步兵乙': '魏重歩兵乙', '魏弓手甲': '魏弓手甲', '魏弓手乙': '魏弓手乙',
-      '魏軍': '魏軍', '趙軍': '趙軍', '合縱軍': '合従軍', '敵軍': '敵軍', '秦軍': '秦軍',
-      '沖方陣': '沖方陣', '魚鱗陣': '魚鱗陣', '八卦陣': '八卦陣', '白馬陣': '白馬陣', '鶴翼陣': '鶴翼陣', '鋒矢陣': '鋒矢陣', '方圓陣': '方円陣',
-      '火計': '火計', '火攻': '火計', '解策計': '解策計', '鼓舞': '鼓舞', '回春計': '回春計', '疑心計': '疑心計', '激勵': '激励',
-      '行軍乾糧': '兵糧', '軍糧': '兵糧', '童子兵': '見習い', '伍長': '伍長', '千人將': '千人将',
-      '蛇甘平原': '蛇甘平原', '丘陵': '丘陵', '山道': '山道', '城壁': '城壁', '平原': '平原', '荒草': '草むら'
+      '趙重步兵甲': '趙重歩兵甲', '趙重步兵乙': '趙重歩兵乙', '趙弓手甲': '趙弓手甲', '趙弓手乙': '趙弓手乙',
+      '魏精銳步兵': '魏精鋭歩兵', '魏連弩弓手': '魏連弩弓手', '魏軍突騎長': '魏軍突騎長',
+      '精銳縛虎申': '精鋭縛虎申', '猛將輪虎': '猛将輪虎', '大將汗明': '大将汗明', '武神龐煖': '武神龐煖', '大將軍李牧': '大将軍李牧',
+      '魏軍': '魏軍', '趙軍': '趙軍', '合縱軍': '合従軍', '合縱聯軍': '合従連合軍', '天下聯軍': '天下連合軍',
+      '趙軍・馬陽': '趙軍・馬陽', '魏軍・山陽': '魏軍・山陽', '趙軍・鄴城': '趙軍・鄴城', '趙軍・朱海': '趙軍・朱海', '趙軍・東進': '趙軍・東進',
+      '敵軍': '敵軍', '秦軍': '秦軍', '神祕旅將': '謎の旅将', '好友軍團': 'フレンド軍団', '連戰名將軍': '連戦名将軍', '試煉敵軍': '試練敵軍',
+      '沖方陣': '沖方陣', '魚鱗陣': '魚鱗陣', '八卦陣': '八卦陣', '白馬陣': '白馬陣', '鶴翼陣': '鶴翼陣', '鋒矢陣': '鋒矢陣', '方圓陣': '方円陣', '散開陣': '散開陣',
+      '火計': '火計', '火攻': '火計', '水計': '水計', '水淹七軍': '水計', '解策計': '解策計', '鼓舞': '鼓舞', '回春計': '回春計', '疑心計': '疑心計', '激勵': '激励',
+      '行軍乾糧': '兵糧', '軍糧': '兵糧', '智復丹': '智復丹', '招魂丹': '招魂丹', '破城火油': '破城火油',
+      '童子兵': '見習い', '伍長': '伍長', '千人將': '千人将',
+      '蛇甘平原': '蛇甘平原', '馬陽山谷': '馬陽峡谷', '函谷關': '函谷関', '朱海平原': '朱海平原', '洛陽': '洛陽',
+      '東北隘口': '東北関所', '隘口': '関所', '城關': '城関', '山關': '山関', '峽谷': '峡谷', '原野': '原野', '密林': '密林',
+      '山林': '山林', '丘陵深草': '丘陵の深草', '蛇甘草叢': '蛇甘の草むら', '草叢': '草むら',
+      '丘陵': '丘陵', '山道': '山道', '城壁': '城壁', '平原': '平原', '荒草': '草むら', '高地': '高地'
     },
     en: {
       '飛信隊': 'Hi Shin Unit', '河了貂': 'Karyo Ten', '縛虎申': 'Bakukoshin', '王騎': 'Ouki',
@@ -3411,17 +3468,24 @@ function getV34EntityPairs(lang) {
       '趙莊': 'Chousou', '輪虎': 'Rinko', '臨武君': 'Rinbukun', '汗明': 'Kanmei', '堯雲': 'Gyouun',
       '馬南慈': 'Bananji', '龐煖': 'Houken', '李牧': 'Riboku', '吳鳳明': 'Gohoumei', '慶舍': 'Keisha',
       '紀慧': 'Kisui', '司馬尚': 'Shibashou', '馬呈': 'Batei', '馮忌': 'Fuuki', '萬極': 'Mangoku',
+      '精銳縛虎申': 'Elite Bakukoshin', '猛將輪虎': 'General Rinko', '大將汗明': 'Great Gen Kanmei',
+      '武神龐煖': 'Bushin Houken', '大將軍李牧': 'Great Gen Riboku',
       '魏重步兵甲': 'Wei Heavy Inf A', '魏重步兵乙': 'Wei Heavy Inf B', '魏弓手甲': 'Wei Archer A', '魏弓手乙': 'Wei Archer B',
       '魏精銳步兵': 'Wei Elite Inf', '魏連弩弓手': 'Wei Crossbow', '魏軍突騎長': 'Wei Raider Cpt',
       '趙重步兵甲': 'Zhao Heavy Inf A', '趙重步兵乙': 'Zhao Heavy Inf B', '趙弓手甲': 'Zhao Archer A', '趙弓手乙': 'Zhao Archer B',
       '趙前鋒': 'Zhao Vanguard', '先鋒馮忌': 'Vanguard Fuuki', '馮忌先鋒': 'Vanguard Fuuki',
       '魏軍斥候伏兵': 'Wei Scout Ambush', '魏重盾巡邏隊': 'Wei Shield Patrol', '蛇甘平原游擊隊': 'Dakan Skirmishers',
-      '魏軍': 'Wei Army', '趙軍': 'Zhao Army', '合縱軍': 'Coalition Army', '敵軍': 'Enemy Army', '秦軍': 'Qin Army',
+      '魏軍': 'Wei Army', '趙軍': 'Zhao Army', '合縱軍': 'Coalition Army', '合縱聯軍': 'Coalition Army', '天下聯軍': 'Imperial Alliance',
+      '趙軍・馬陽': 'Zhao · Bayou', '魏軍・山陽': 'Wei · Sanyou', '趙軍・鄴城': 'Zhao · Gyou', '趙軍・朱海': 'Zhao · Shukai', '趙軍・東進': 'Zhao · East',
+      '敵軍': 'Enemy Army', '秦軍': 'Qin Army', '神祕旅將': 'Mystery Wanderer', '好友軍團': 'Friend Squad', '連戰名將軍': 'Boss Rush Host', '試煉敵軍': 'Trial Garrison',
       '沖方陣': 'Wedge Form.', '魚鱗陣': 'Fish-Scale Form.', '八卦陣': 'Eight-Trigram Form.',
       '白馬陣': 'White Horse', '鶴翼陣': 'Crane Wing', '鋒矢陣': 'Arrowhead', '方圓陣': 'Square Guard', '散開陣': 'Scatter',
-      '火攻': 'Fire Tactic', '火計': 'Fire Tactic', '解策計': 'Dispel Tactic', '回春計': 'Recovery', '疑心計': 'Confusion', '激勵': 'Inspire', '軍師鼓舞': 'Tactician Rally',
-      '行軍乾糧': 'March Rations', '軍糧': 'Rations', '童子兵': 'Story', '伍長': 'Standard', '千人將': 'Grand Gen',
+      '火攻': 'Fire Tactic', '火計': 'Fire Tactic', '水計': 'Water Flood', '水淹七軍': 'Water Flood', '解策計': 'Dispel Tactic', '回春計': 'Recovery', '疑心計': 'Confusion', '激勵': 'Inspire', '軍師鼓舞': 'Tactician Rally',
+      '行軍乾糧': 'March Rations', '軍糧': 'Rations', '智復丹': 'SP Tonic', '招魂丹': 'Revive Pill', '破城火油': 'Siege Oil',
+      '童子兵': 'Story', '伍長': 'Standard', '千人將': 'Grand Gen',
       '蛇甘平原': 'Dakan Plains', '馬陽山谷': 'Bayou Valley', '函谷關': 'Kankoku Pass', '朱海平原': 'Shukai Plains', '洛陽': 'Luoyang',
+      '東北隘口': 'NE Pass', '隘口': 'Pass', '城關': 'Fort Gate', '山關': 'Mtn Gate', '峽谷': 'Canyon', '原野': 'Plains', '密林': 'Forest',
+      '山林': 'Woods', '丘陵深草': 'Hill Brush', '蛇甘草叢': 'Dakan Brush',
       '丘陵': 'Hills', '山道': 'Pass', '草叢': 'Grass', '晴空': 'Clear', '暴雨': 'Storm', '濃霧': 'Fog', '強風': 'Gale',
       '鐵壁護盾': 'Iron Shield', '激昂護盾': 'Enraged Shield', '血戰狂怒': 'Blood Fury', '不屈飛信': 'Unbroken Hi Shin',
       '雙連戰': '2-Wave Boss', '首戰勝利': 'Victory', '平手': 'Draw', '敵將勝': 'Enemy Win', '我方勝': 'Ally Win',
@@ -3433,13 +3497,26 @@ function getV34EntityPairs(lang) {
       '趙莊': '조장', '輪虎': '윤호', '臨武君': '임무군', '汗明': '한명', '堯雲': '요운',
       '馬南慈': '마남자', '龐煖': '방난', '李牧': '이목', '吳鳳明': '오봉명', '慶舍': '경사',
       '紀慧': '기혜', '司馬尚': '사마상', '馬呈': '마정', '馮忌': '풍기', '萬極': '만극',
+      '精銳縛虎申': '정예 박호신', '猛將輪虎': '맹장 윤호', '大將汗明': '대장 한명',
+      '武神龐煖': '무신 방난', '大將軍李牧': '대장군 이목',
       '魏重步兵甲': '위 중보병 갑', '魏重步兵乙': '위 중보병 을', '魏弓手甲': '위 궁수 갑', '魏弓手乙': '위 궁수 을',
+      '魏精銳步兵': '위 정예 보병', '魏連弩弓手': '위 연노 궁수', '魏軍突騎長': '위군 돌기장',
       '趙重步兵甲': '조 중보병 갑', '趙重步兵乙': '조 중보병 을', '趙弓手甲': '조 궁수 갑', '趙弓手乙': '조 궁수 을',
-      '魏軍': '위군', '趙軍': '조군', '合縱軍': '합종군', '敵軍': '적군', '秦軍': '진군',
-      '沖方陣': '충방진', '魚鱗陣': '어린진', '八卦陣': '팔괘진', '白馬陣': '백마진', '鶴翼陣': '학익진', '鋒矢陣': '봉시진', '方圓陣': '방원진',
-      '火攻': '화공', '火計': '화계', '解策計': '파책계', '回春計': '회춘계', '疑心計': '의심계', '激勵': '격려',
-      '行軍乾糧': '행군 건량', '軍糧': '군량', '童子兵': '견습', '伍長': '오장', '千人將': '천인장',
-      '蛇甘平原': '사감평원', '鐵壁護盾': '철벽 보호막', '激昂護盾': '격앙 보호막', '血戰狂怒': '혈전 광분',
+      '趙前鋒': '조 선봉', '先鋒馮忌': '선봉 풍기', '馮忌先鋒': '선봉 풍기',
+      '魏軍斥候伏兵': '위군 척후 복병', '魏重盾巡邏隊': '위 중방패 순찰대', '蛇甘平原游擊隊': '사감평원 유격대',
+      '魏軍': '위군', '趙軍': '조군', '合縱軍': '합종군', '合縱聯軍': '합종 연합군', '天下聯軍': '천하 연합군',
+      '趙軍・馬陽': '조군·마양', '魏軍・山陽': '위군·산양', '趙軍・鄴城': '조군·업성', '趙軍・朱海': '조군·주해', '趙軍・東進': '조군·동진',
+      '敵軍': '적군', '秦軍': '진군', '神祕旅將': '신비한 나그네 장수', '好友軍團': '친구 군단', '連戰名將軍': '연전 명장군', '試煉敵軍': '시련 적군',
+      '沖方陣': '충방진', '魚鱗陣': '어린진', '八卦陣': '팔괘진', '白馬陣': '백마진', '鶴翼陣': '학익진', '鋒矢陣': '봉시진', '方圓陣': '방원진', '散開陣': '산개진',
+      '火攻': '화공', '火計': '화계', '水計': '수계', '水淹七軍': '수계', '解策計': '파책계', '回春計': '회춘계', '疑心計': '의심계', '激勵': '격려', '軍師鼓舞': '군사 고무',
+      '行軍乾糧': '행군 건량', '軍糧': '군량', '智復丹': '지복단', '招魂丹': '초혼단', '破城火油': '파성 화유',
+      '童子兵': '견습', '伍長': '오장', '千人將': '천인장',
+      '蛇甘平原': '사감평원', '馬陽山谷': '마양 계곡', '函谷關': '함곡관', '朱海平原': '주해평원', '洛陽': '낙양',
+      '東北隘口': '동북 관문', '隘口': '관문', '城關': '성관', '山關': '산관', '峽谷': '협곡', '原野': '평원', '密林': '밀림',
+      '山林': '산림', '丘陵深草': '구릉 수풀', '蛇甘草叢': '사감 수풀', '草叢': '수풀', '荒草': '수풀',
+      '丘陵': '구릉', '山道': '산길', '城壁': '성벽', '平原': '평원', '高地': '고지', '晴空': '맑음', '暴雨': '폭우', '濃霧': '짙은 안개', '強風': '강풍',
+      '鐵壁護盾': '철벽 보호막', '激昂護盾': '격앙 보호막', '血戰狂怒': '혈전 광분', '不屈飛信': '불굴 비신',
+      '雙連戰': '2연전 보스', '首戰勝利': '첫 승리', '平手': '무승부', '敵將勝': '적장 승', '我方勝': '아군 승',
       '信': '신', '淵': '연', '崇': '숭'
     }
   };
@@ -3497,6 +3574,216 @@ function replaceV34Entities(str, lang) {
     if (out.includes(k)) out = out.split(k).join(v);
   }
   return out;
+}
+
+// v42: 4-language Boss visual signature chips (unitClass & cornerTag) for Boss Confirm & Duel
+const BOSS_VISUAL_I18N = {
+  ja: {
+    bakukoshin: { unitClass: '重戟猛将', cornerTag: '魏守将' },
+    bakukoshin_elite: { unitClass: '精鋭旗本', cornerTag: '二番戦' },
+    ch2_fengji: { unitClass: '軽騎先鋒', cornerTag: '趙前衛' },
+    ch2_mangoku: { unitClass: '復讐重騎', cornerTag: '趙重騎' },
+    ch2_zhaozhuang: { unitClass: '趙軍本陣', cornerTag: '趙総将' },
+    ch3_genpou: { unitClass: '智謀老将', cornerTag: '玄峰営' },
+    ch3_kyouen: { unitClass: '神弓伏撃', cornerTag: '中華十弓' },
+    ch3_rinko: { unitClass: '双刃猛将', cornerTag: '四天王' },
+    ch4_gohoumei: { unitClass: '攻城軍師', cornerTag: '魏火龍' },
+    ch4_chuvanguard: { unitClass: '火攻精鋭', cornerTag: '楚先陣' },
+    ch4_rinbukun: { unitClass: '巨錘悍将', cornerTag: '終戦1/2' },
+    ch4_kanmei: { unitClass: '楚国巨将', cornerTag: '終戦2/2' },
+    ch5_zhaovanguard: { unitClass: '城防前衛', cornerTag: '列尾守将' },
+    ch5_batei: { unitClass: '護糧重騎', cornerTag: '重騎長' },
+    ch5_gyoun: { unitClass: '剛槍老将', cornerTag: '趙老将' },
+    ch6_gakuei: { unitClass: '右翼突騎', cornerTag: '突騎営' },
+    ch6_chogaryu: { unitClass: '智勇旗将', cornerTag: '智将本隊' },
+    ch6_bananji: { unitClass: '鉄壁鬼神', cornerTag: '北方鬼神' },
+    ch7_futei: { unitClass: '疾風剣騎', cornerTag: '快騎隊' },
+    ch7_kisui: { unitClass: '離眼領主', cornerTag: '離眼城主' },
+    ch7_kinmou: { unitClass: '本陣副帥', cornerTag: '終戦1/2' },
+    ch7_houken: { unitClass: '三大天武神', cornerTag: '終戦2/2' },
+    ch8_weiwuzu: { unitClass: '鉄壁重歩', cornerTag: '魏武卒' },
+    ch8_xuanjia: { unitClass: '関中玄甲', cornerTag: '長安守将' },
+    ch8_halberd: { unitClass: '双戟近衛', cornerTag: '終戦1/2' },
+    ch8_riboku: { unitClass: '天下総帥', cornerTag: '終戦2/2' }
+  },
+  en: {
+    bakukoshin: { unitClass: 'Halberd General', cornerTag: 'Wei Guard' },
+    bakukoshin_elite: { unitClass: 'Elite Guard', cornerTag: 'Rematch' },
+    ch2_fengji: { unitClass: 'Light Cavalry', cornerTag: 'Zhao Van' },
+    ch2_mangoku: { unitClass: 'Vengeance Cav', cornerTag: 'Heavy Cav' },
+    ch2_zhaozhuang: { unitClass: 'Zhao HQ', cornerTag: 'Zhao Cmd' },
+    ch3_genpou: { unitClass: 'Grand Tactician', cornerTag: 'Genpou HQ' },
+    ch3_kyouen: { unitClass: 'Ten Bows', cornerTag: 'Master Bow' },
+    ch3_rinko: { unitClass: 'Twin-Blade Ace', cornerTag: '4 Heavens' },
+    ch4_gohoumei: { unitClass: 'Siege Master', cornerTag: 'Fire Dragon' },
+    ch4_chuvanguard: { unitClass: 'Fire Vanguard', cornerTag: 'Chu Elite' },
+    ch4_rinbukun: { unitClass: 'Great Mace', cornerTag: 'Final 1/2' },
+    ch4_kanmei: { unitClass: 'Chu Colossus', cornerTag: 'Final 2/2' },
+    ch5_zhaovanguard: { unitClass: 'Gate Sentinel', cornerTag: 'Retsubi' },
+    ch5_batei: { unitClass: 'Supply Heavy Cav', cornerTag: 'Cav Cpt' },
+    ch5_gyoun: { unitClass: 'Iron Spear Vet', cornerTag: 'Zhao Vet' },
+    ch6_gakuei: { unitClass: 'Right-Wing Cav', cornerTag: 'Raider HQ' },
+    ch6_chogaryu: { unitClass: 'Banner Tactician', cornerTag: 'Main Corps' },
+    ch6_bananji: { unitClass: 'Iron Demon', cornerTag: 'North Demon' },
+    ch7_futei: { unitClass: 'Gale Swordsman', cornerTag: 'Swift Cav' },
+    ch7_kisui: { unitClass: 'Lord of Rigan', cornerTag: 'Rigan Lord' },
+    ch7_kinmou: { unitClass: 'HQ Deputy', cornerTag: 'Final 1/2' },
+    ch7_houken: { unitClass: 'Three Heavens', cornerTag: 'Final 2/2' },
+    ch8_weiwuzu: { unitClass: 'Iron Heavy Inf', cornerTag: 'Wei Guard' },
+    ch8_xuanjia: { unitClass: 'Black Armor', cornerTag: 'Changan' },
+    ch8_halberd: { unitClass: 'Twin-Halberd', cornerTag: 'Final 1/2' },
+    ch8_riboku: { unitClass: 'Grand Marshal', cornerTag: 'Final 2/2' }
+  },
+  ko: {
+    bakukoshin: { unitClass: '중극 맹장', cornerTag: '위 수장' },
+    bakukoshin_elite: { unitClass: '정예 기병', cornerTag: '2차전' },
+    ch2_fengji: { unitClass: '경기 선봉', cornerTag: '조 선봉' },
+    ch2_mangoku: { unitClass: '복수 중기병', cornerTag: '조 중기병' },
+    ch2_zhaozhuang: { unitClass: '조군 본진', cornerTag: '조 총장' },
+    ch3_genpou: { unitClass: '지모 노장', cornerTag: '현봉영' },
+    ch3_kyouen: { unitClass: '신궁 복병', cornerTag: '중화십궁' },
+    ch3_rinko: { unitClass: '쌍인 맹장', cornerTag: '사천왕' },
+    ch4_gohoumei: { unitClass: '공성 군사', cornerTag: '위 화룡' },
+    ch4_chuvanguard: { unitClass: '화공 정예', cornerTag: '초 선진' },
+    ch4_rinbukun: { unitClass: '거추 한장', cornerTag: '종전 1/2' },
+    ch4_kanmei: { unitClass: '초국 거장', cornerTag: '종전 2/2' },
+    ch5_zhaovanguard: { unitClass: '성방 전위', cornerTag: '열미 수장' },
+    ch5_batei: { unitClass: '호량 중기병', cornerTag: '중기장' },
+    ch5_gyoun: { unitClass: '강창 노장', cornerTag: '조 노장' },
+    ch6_gakuei: { unitClass: '우익 돌기', cornerTag: '돌기영' },
+    ch6_chogaryu: { unitClass: '지용 기장', cornerTag: '지장 본대' },
+    ch6_bananji: { unitClass: '철벽 귀신', cornerTag: '북방 귀신' },
+    ch7_futei: { unitClass: '질풍 검기', cornerTag: '쾌기대' },
+    ch7_kisui: { unitClass: '이안 영주', cornerTag: '이안 성주' },
+    ch7_kinmou: { unitClass: '본진 부수', cornerTag: '종전 1/2' },
+    ch7_houken: { unitClass: '삼대천 무신', cornerTag: '종전 2/2' },
+    ch8_weiwuzu: { unitClass: '철벽 중보병', cornerTag: '위무졸' },
+    ch8_xuanjia: { unitClass: '관중 현갑', cornerTag: '장안 수장' },
+    ch8_halberd: { unitClass: '쌍극 근위', cornerTag: '종전 1/2' },
+    ch8_riboku: { unitClass: '천하 총수', cornerTag: '종전 2/2' }
+  }
+};
+
+function getLocBossVisual(sig, lang) {
+  if (!sig) return null;
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (lang || 'zh');
+  if (l === 'zh') return { unitClass: sig.unitClass, cornerTag: sig.cornerTag };
+  const entry = BOSS_VISUAL_I18N[l] && sig.key ? BOSS_VISUAL_I18N[l][sig.key] : null;
+  if (entry) return { unitClass: entry.unitClass, cornerTag: entry.cornerTag };
+  return {
+    unitClass: replaceV34Entities(sig.unitClass || '', l),
+    cornerTag: replaceV34Entities(sig.cornerTag || '', l)
+  };
+}
+
+// v42: 4-language Duel quotes (open, clash, finish, PvP named generals)
+const DUEL_QUOTES_I18N = {
+  '「縛虎申！由我信來砍下你的首級！」': {
+    ja: '「縛虎申！この信が貴様の首を討ち取ってやる！」',
+    en: '"Bakukoshin! I\'m Shin, and I\'m taking your head!"',
+    ko: '「박호신! 나 신이 네 목을 베어 주마!」'
+  },
+  '「巫舞將起……一決勝負吧。」': {
+    ja: '「巫舞が目を覚ます……勝負だ。」',
+    en: '"The priestess dance awakens... Let us settle this."',
+    ko: '「무무가 깨어난다…… 승부를 가리자.」'
+  },
+  '「敢與我飛信隊一騎討嗎！放馬過來！」': {
+    ja: '「飛信隊と一騎討ちとはな！かかって来い！」',
+    en: '"Daring to duel the Hi Shin Unit? Bring it on!"',
+    ko: '「비신대와 일기토라니! 덤벼라!」'
+  },
+  '「哼，無名小卒也敢叫陣？老夫一刀劈了你！」': {
+    ja: '「ふん、無名の小僧が吼えるな！一刀両断にしてくれる！」',
+    en: '"Hmph, a nameless brat dares challenge me? I\'ll cleave you in two!"',
+    ko: '「흥, 무명 졸개가 감히 도전하느냐? 단칼에 베어 주마!」'
+  },
+  '「休得狂妄！接本將一招！」': {
+    ja: '「生意気な！我が一撃を受けよ！」',
+    en: '"Insolent fool! Taste my blade!"',
+    ko: '「건방지구나! 본 장수의 일격을 받아라!」'
+  },
+  '全力劈斬，勢如破竹！': {
+    ja: '渾身の剛斬、破竹の勢い！',
+    en: 'All-out heavy cleave—unstoppable force!',
+    ko: '전력 강타, 파죽지세!'
+  },
+  '沉肩架盾，以靜制動！': {
+    ja: '盾を構え、静をもって動を制す！',
+    en: 'Braced guard—stillness counters haste!',
+    ko: '어깨를 낮추고 방패로 빈틈을 노린다!'
+  },
+  '疾電突進，直取要害！': {
+    ja: '電光石火の突刺、急所を貫く！',
+    en: 'Lightning thrust—straight for the vitals!',
+    ko: '전광석화 돌진, 급소를 꿰뚫는다!'
+  },
+  '「贏了！這就是飛信隊的氣魄！」': {
+    ja: '「勝った！これが飛信隊の気迫だ！」',
+    en: '"Victory! That\'s the spirit of the Hi Shin Unit!"',
+    ko: '「이겼다! 이것이 비신대의 기백이다!」'
+  },
+  '「可惡……竟然被這小子壓制了！」': {
+    ja: '「くそっ……この小僧に押し切られるとは！」',
+    en: '"Curse it... overwhelmed by this kid!"',
+    ko: '「제길…… 이 애송이에게 밀리다니!」'
+  },
+  '「唔……好沉重的刀勢……」': {
+    ja: '「ぐっ……なんという重い太刀筋だ……」',
+    en: '"Ugh... what crushing blade weight..."',
+    ko: '「으윽…… 엄청난 칼날의 무게로군……」'
+  },
+  '「哈哈！憑你們還不夠格！」': {
+    ja: '「ははは！貴様らごときでは役不足よ！」',
+    en: '"Hahaha! You\'re nowhere near my league!"',
+    ko: '「하하! 너희 실력으론 어림도 없다!」'
+  },
+  '「旗鼓相當……下次定分勝負！」': {
+    ja: '「互角か……次こそ決着をつける！」',
+    en: '"Evenly matched... Next time we settle it!"',
+    ko: '「막상막하군…… 다음엔 반드시 결판을 내자!」'
+  },
+  '「有點本事，暫且記下你的名字！」': {
+    ja: '「やるな……貴様の名、覚えておこう！」',
+    en: '"Not bad. I\'ll remember your name!"',
+    ko: '「제법이군, 네 이름을 기억해 두겠다!」'
+  },
+  '「飛信隊的信嗎？就讓我輪虎雙刃領教你的斤兩！」': {
+    ja: '「飛信隊の信か？この輪虎の双刃で試してやる！」',
+    en: '"Shin of Hi Shin? Let Rinko\'s twin blades test your mettle!"',
+    ko: '「비신대의 신인가? 나 윤호의 쌍검으로 실력을 시험해 주마!」'
+  },
+  '「老夫乃楚國至強大將汗明！擋路者盡數粉碎！」': {
+    ja: '「我こそ楚国最強の大将・汗明！阻む者は悉く粉砕する！」',
+    en: '"I am Kanmei, mightiest giant of Chu! All in my path shatter!"',
+    ko: '「나야말로 초국 최강의 대장 한명! 막아서는 자는 모두 분쇄한다!」'
+  },
+  '「吾乃武神龐煖！凡人豈能阻擋求道之刃！」': {
+    ja: '「我は武神・龐煖！凡夫が求道の刃を止められるか！」',
+    en: '"I am Bushin Houken! No mortal can halt the blade of the Path!"',
+    ko: '「나는 무신 방난! 범인이 구도의 칼날을 막을 수 있으랴!」'
+  },
+  '「能站到老夫面前，已值得讚賞。來一較高下吧！」': {
+    ja: '「私の前に立てただけでも称賛に値する。いざ勝負！」',
+    en: '"Standing before me earns respect. Let us cross blades!"',
+    ko: '「내 앞에 선 것만으로도 칭찬할 만하다. 자, 겨뤄 보자!」'
+  },
+  '「1P 參戰！」': { ja: '「1P 参戦！」', en: '"1P Enters the Ring!"', ko: '「1P 참전!」' },
+  '「2P 接招！」': { ja: '「2P 勝負！」', en: '"2P Ready to Clash!"', ko: '「2P 받아라!」' }
+};
+
+function getLocDuelQuote(rawQuote, lang, unitId = '') {
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (lang || 'zh');
+  const q = String(rawQuote || '');
+  if (l === 'zh' || !q) return q;
+  if (DUEL_QUOTES_I18N[q] && DUEL_QUOTES_I18N[q][l]) return DUEL_QUOTES_I18N[q][l];
+  if (unitId && typeof getLocCodex === 'function') {
+    const bio = getLocCodex(unitId, l);
+    if (bio && bio.quote && typeof V2_CONFIG !== 'undefined' && V2_CONFIG.codexBios && V2_CONFIG.codexBios[unitId] && V2_CONFIG.codexBios[unitId].quote === q) {
+      return bio.quote;
+    }
+  }
+  return typeof localizeGameLine === 'function' ? localizeGameLine(q, l) : replaceV34Entities(q, l);
 }
 
 function localizeGameLine(rawText, lang) {
@@ -3990,6 +4277,46 @@ function localizeGameLine(rawText, lang) {
       ja: `🪶 軍師【${m[1]}】の威光により開戦全軍士気 +${m[2]}！`,
       en: `🪶 Strategist [${m[1]}] Command Aura: All allies start with +${m[2]} Morale!`,
       ko: `🪶 군사 【${m[1]}】 위압 오라: 개전 아군 사기 +${m[2]}!`
+    })],
+    [/^🔱 鐵壁戰印反震！(.+?) 反傷 (.+?) (\d+) 傷害(.*)！$/, (m) => ({
+      ja: `🔱 鉄壁戦印反震！${m[1]}が${m[2]}へ${m[3]}反撃ダメージ${m[4]}！`,
+      en: `🔱 Ironwall Seal Thorns! ${m[1]} counters ${m[2]} for ${m[3]} dmg${m[4]}!`,
+      ko: `🔱 철벽 전인 반사! ${m[1]} → ${m[2]} ${m[3]} 반격 피해${m[4]}!`
+    })],
+    [/^暫返【(.+?)】（1\.8 秒／6 步安全緩衝，點「續戰」可回原戰局）$/, (m) => ({
+      ja: `【${m[1]}】へ一時退避（1.8秒／6歩安全保護、「続戦」で元の戦局へ復帰）`,
+      en: `Paused to [${m[1]}] (1.8s / 6-step grace; tap Resume to return to battle)`,
+      ko: `【${m[1]}】 임시 복귀 (1.8초/6보 안전 보호 · 「속전」으로 전투 복귀)`
+    })],
+    [/^返回【(.+?)】地圖（1\.8 秒／6 步安全緩衝）$/, (m) => ({
+      ja: `【${m[1]}】マップへ帰還（1.8秒／6歩安全保護）`,
+      en: `Returned to [${m[1]}] map (1.8s / 6-step grace)`,
+      ko: `【${m[1]}】 맵 복귀 (1.8초/6보 안전 보호)`
+    })],
+    [/^營地休整完成！全軍兵力、士氣、SP 與行軍行囊（共 ×(\d+)）恢復！$/, (m) => ({
+      ja: `陣営休養完了！全軍兵力・士気・SPと携行袋（計 ×${m[1]}）を全回復！`,
+      en: `Camp rest complete! Full HP, Morale, SP & Supply Bag (×${m[1]}) restored!`,
+      ko: `진영 휴식 완료! 아군 병력·사기·SP 및 행군 배낭(총 ×${m[1]}) 완전 회복!`
+    })],
+    [/^已取消一騎討，保留本場單挑次數。$/, {
+      ja: '一騎討ちをキャンセルしました（残り回数は消費されません）。',
+      en: 'Duel canceled—your duel uses remain intact.',
+      ko: '일기토를 취소했습니다 (이번 전투 잔여 횟수 보존).'
+    }],
+    [/^進入前進營地（安全區，可點擊休整）$/, {
+      ja: '前進陣営に入場（安全地帯・休養で全回復可能）',
+      en: 'Entered Forward Camp (Safe Zone — tap Rest to recover)',
+      ko: '전진 진영 진입 (안전 구역 · 휴식으로 완전 회복)'
+    }],
+    [/^暫緩攻關，.*$/, {
+      ja: '攻城を一時見合わせました。陣営で休養や探索をしてから挑めます！',
+      en: 'Assault postponed — explore chests or rest at Camp before engaging!',
+      ko: '공격을 잠시 보류했습니다. 보물 탐색이나 진영 휴식 후 재도전하세요!'
+    }],
+    [/^🔒 隘口條件：須先突破【(.+?)】才可挑戰【(.+?)】！$/, (m) => ({
+      ja: `🔒 関所条件：先に【${m[1]}】を突破してから【${m[2]}】へ挑もう！`,
+      en: `🔒 Gate Requirement: Clear [${m[1]}] first before challenging [${m[2]}]!`,
+      ko: `🔒 관문 조건: 먼저 【${m[1]}】 돌파 후 【${m[2]}】 도전 가능!`
     })]
   ];
 
@@ -4010,18 +4337,28 @@ function localizeGameLine(rawText, lang) {
     ja: [
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧豪雨濁流+35%・盾破壊+1'], ['軍師奇謀+12%', '軍師奇謀+12%'], ['軍師威懾+8%', '軍師威圧+8%'],
-      ['總攻×0.8', '総攻×0.8'], ['破防全額', '破防全額'], ['護盾-45%', '護盾-45%'], ['護盾-48%', '護盾-48%'], ['護盾-52%', '護盾-52%'],
-      ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['固守-55%', '固守-55%'], ['固守減傷', '固守減傷'],
-      ['敵守備-20%', '敵守備-20%'], ['潰散×1.5', '潰散×1.5'], ['白馬破沖方', '白馬破衝方'], ['八卦偏斜×0.45', '八卦偏向×0.45'],
+      ['🔱破陣戰印+', '🔱破陣戦印+'], ['🔱智謀戰印+', '🔱智謀戦印+'], ['🔱鐵壁戰印-', '🔱鉄壁戦印-'], ['・回血+', '・回復+'],
+      ['破盾！', '盾破壊！'], ['總攻×0.8', '総攻×0.8'], ['破防全額', '破防全額'], ['護盾-45%', '護盾-45%'], ['護盾-48%', '護盾-48%'], ['護盾-52%', '護盾-52%'],
+      ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['鐵壁護盾', '鉄壁護盾'], ['激昂護盾', '激昂護盾'],
+      ['固守減傷-55%', '固守-55%'], ['固守-55%', '固守-55%'], ['固守減傷', '固守減傷'], ['🛡見切格擋-45%', '🛡見切り-45%'],
+      ['格擋-20%', '防御-20%'], ['結陣回防-20%', '結陣回防-20%'], ['敵守備-20%', '敵守備-20%'], ['潰散×1.5', '潰散×1.5'],
+      ['白馬破沖方', '白馬破衝方'], ['八卦偏斜×0.45', '八卦偏向×0.45'], ['鐵壁破防×', '鉄壁破防×'],
       ['低士氣×0.75', '低士気×0.75'], ['連斬×1.1', '連斬×1.1'], ['💞飛信雙璧+6%', '💞飛信双璧+6%'], ['💞鐵血老兵-4%', '💞鉄血老兵-4%'],
       ['👑無雙突擊+18%', '👑無双突撃+18%'], ['⚡軍神突擊+10%', '⚡軍神突撃+10%'], ['💢蓄力斬×1.8', '💢千人将強斬×1.8'],
+      ['💢蓄力斬×1.65', '💢強斬×1.65'], ['⚡完美一閃×1.25', '⚡黄金一閃×1.25'],
+      ['前+後夾擊×', '前後挟撃×'], ['前+後', '前後'],
+      ['城關破盾+', '城関破盾+'], ['城關前排-', '城関前衛-'], ['密林火勢+', '密林火勢+'], ['原野騎陣+', '原野騎陣+'], ['峽谷後排+', '峡谷後衛+'],
+      ['前排+', '前衛+'], ['後排+', '後衛+'], ['高地+', '高地+'], ['破盾一擊', '破盾一撃'], ['→碎裂', '→砕裂'],
       ['火勢增強', '火勢増強'], ['雨勢減弱', '雨勢減弱'], ['強風助燃', '強風助燃'], ['霧中失準', '霧中減衰'],
       ['已行動減半', '行動済半減'], ['連攜增傷', '連携増強'], ['白馬陣二連', '白馬二連'],
-      ['主將陣亡潰散+50%', '大将討死・潰散+50%'], ['剩 ', '残'], [' 段', '段']
+      ['主將陣亡潰散+50%', '大将討死・潰散+50%'], ['軍氣+', '軍気+'], ['士氣+', '士気+'], ['士氣-', '士気-'], ['士氣 ', '士気 '],
+      ['☀ 晴', '☀ 晴'], ['🌧 暴雨', '🌧 豪雨'], ['🌫 濃霧', '🌫 濃霧'], ['💨 強風', '💨 強風'],
+      ['破盾+4', '破盾+4'], ['破盾+3', '破盾+3'], ['破盾+2', '破盾+2'], ['破盾+1', '破盾+1'], ['剩 ', '残'], [' 段', '段']
     ],
     en: [
       ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧Rain Torrent +35% · Break +1'], ['軍師奇謀+12%', 'Strategist +12%'], ['軍師威懾+8%', 'Strategist +8%'],
+      ['🔱破陣戰印+', '🔱Breaker Seal +'], ['🔱智謀戰印+', '🔱Tactician Seal +'], ['🔱鐵壁戰印-', '🔱Ironwall Seal -'], ['・回血+', ' · Heal +'],
       ['水淹七軍', 'Water Flood'], ['水計', 'Water Flood'], ['智復丹', 'SP Tonic'], ['招魂丹', 'Revive Pill'], ['破城火油', 'Siege Oil'],
       ['破盾！', 'Shield Break!'], ['總攻×0.8', 'All-Out ×0.8'], ['破防全額', 'BREAK Full DMG'],
       ['護盾-60%', 'Shield -60%'], ['護盾-52%', 'Shield -52%'], ['護盾-50%', 'Shield -50%'], ['護盾-48%', 'Shield -48%'], ['護盾-45%', 'Shield -45%'],
@@ -4040,21 +4377,32 @@ function localizeGameLine(rawText, lang) {
       ['火勢增強', 'Fire Boost'], ['雨勢減弱', 'Rain Dampened'], ['強風助燃', 'Gale Boost'], ['霧中失準', 'Fog Grazing'],
       ['已行動減半', 'Acted 50%'], ['連攜增傷', 'Bond Boost'], ['白馬陣二連', 'White Horse 2x'],
       ['主將陣亡潰散+50%', 'Routed +50%'], ['（剩 ', ' ('], [' 段）', ' hits left)'],
+      ['☀ 晴', '☀ Clear'], ['🌧 暴雨', '🌧 Storm'], ['🌫 濃霧', '🌫 Fog'], ['💨 強風', '💨 Gale'],
       ['剩 ', ''], [' 段', ' hits left'], ['破盾+4', 'Break +4'], ['破盾+3', 'Break +3'], ['破盾+2', 'Break +2'], ['破盾+1', 'Break +1'],
       ['軍氣+', 'Gauge +'], ['士氣+', 'Morale +'], ['士氣-', 'Morale -'], ['士氣 ', 'Morale '], ['兵力', 'HP'], ['全滿', 'FULL']
     ],
     ko: [
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧폭우 격류+35%·방패파괴+1'], ['軍師奇謀+12%', '군사 기모+12%'], ['軍師威懾+8%', '군사 위압+8%'],
-      ['總攻×0.8', '총공×0.8'], ['破防全額', '파방 전액'], ['護盾-45%', '보호막 -45%'], ['護盾-48%', '보호막 -48%'], ['護盾-52%', '보호막 -52%'],
-      ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['固守-55%', '고수 -55%'], ['固守減傷', '고수 감경'],
-      ['敵守備-20%', '적 수비 -20%'], ['潰散×1.5', '궤산 ×1.5'], ['白馬破沖方', '백마진 충방 파훼'], ['八卦偏斜×0.45', '팔괘 편향 ×0.45'],
+      ['🔱破陣戰印+', '🔱파진전인+'], ['🔱智謀戰印+', '🔱지모전인+'], ['🔱鐵壁戰印-', '🔱철벽전인-'], ['・回血+', '·회복+'],
+      ['破盾！', '방패 파괴!'], ['總攻×0.8', '총공×0.8'], ['破防全額', '파방 전액'], ['護盾-45%', '보호막 -45%'], ['護盾-48%', '보호막 -48%'], ['護盾-52%', '보호막 -52%'],
+      ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['鐵壁護盾', '철벽 보호막'], ['激昂護盾', '격앙 보호막'],
+      ['固守減傷-55%', '고수 -55%'], ['固守-55%', '고수 -55%'], ['固守減傷', '고수 감경'], ['🛡見切格擋-45%', '🛡간파 방어-45%'],
+      ['格擋-20%', '방어-20%'], ['結陣回防-20%', '진형 방어-20%'], ['敵守備-20%', '적 수비 -20%'], ['潰散×1.5', '궤산 ×1.5'],
+      ['白馬破沖方', '백마진 충방 파훼'], ['八卦偏斜×0.45', '팔괘 편향 ×0.45'], ['鐵壁破防×', '파방 증폭×'],
       ['低士氣×0.75', '저사기 ×0.75'], ['連斬×1.1', '연참 ×1.1'], ['💞飛信雙璧+6%', '💞비신 쌍벽 +6%'], ['💞鐵血老兵-4%', '💞철혈 노병 -4%'],
       ['👑無雙突擊+18%', '👑무쌍 돌격+18%'], ['⚡軍神突擊+10%', '⚡군신 돌격+10%'], ['💢蓄力斬×1.8', '💢천인장 강격×1.8'],
-      ['暴擊', '치명'], ['突擊', '돌격'], ['夾擊', '협공'], ['破防', '파방'],
+      ['💢蓄力斬×1.65', '💢강격×1.65'], ['⚡完美一閃×1.25', '⚡황금 일섬×1.25'],
+      ['前+後夾擊×', '전후 협공×'], ['前+後', '전후 '],
+      ['城關破盾+', '성관 파방+'], ['城關前排-', '성관 전열-'], ['密林火勢+', '밀림 화세+'], ['原野騎陣+', '평원 기진+'], ['峽谷後排+', '협곡 후열+'],
+      ['前排+', '전열+'], ['後排+', '후열+'], ['高地+', '고지+'], ['破盾一擊', '파방 일격'], ['→碎裂', '→파괴'],
+      ['暴擊', '치명'], ['突擊', '돌격'], ['夾擊', '협공'], ['破防', '파방'], ['弱點', '약점'],
       ['火勢增強', '화세 강화'], ['雨勢減弱', '우천 약화'], ['強風助燃', '강풍 화력↑'], ['霧中失準', '안개 명중↓'],
-      ['已行動減半', '행동완료 반감'], ['白馬陣二連', '백마진 2연격'],
-      ['主將陣亡潰散+50%', '주장 전사 붕괴+50%'], ['剩 ', '잔여 '], [' 段', '단']
+      ['已行動減半', '행동완료 반감'], ['連攜增傷', '연계 증폭'], ['白馬陣二連', '백마진 2연격'],
+      ['主將陣亡潰散+50%', '주장 전사 붕괴+50%'], ['（剩 ', ' (잔여 '], [' 段）', '단)'],
+      ['☀ 晴', '☀ 맑음'], ['🌧 暴雨', '🌧 폭우'], ['🌫 濃霧', '🌫 짙은 안개'], ['💨 強風', '💨 강풍'],
+      ['剩 ', '잔여 '], [' 段', '단'], ['破盾+4', '파방+4'], ['破盾+3', '파방+3'], ['破盾+2', '파방+2'], ['破盾+1', '파방+1'],
+      ['軍氣+', '군기+'], ['士氣+', '사기+'], ['士氣-', '사기-'], ['士氣 ', '사기 '], ['兵力', '병력'], ['全滿', '가득']
     ]
   };
   const noteList = inlineNotes[l] || [];
@@ -4065,29 +4413,78 @@ function localizeGameLine(rawText, lang) {
   // 3. Entity name replacement pass (allies, bosses, chapters, formations, tactics, relics)
   t = replaceV34Entities(t, l);
 
-  // 4. Residual English safety glossary so zero stray Chinese leaks on dynamic lines
-  if (l === 'en' && /[\u4e00-\u9fff]/.test(t)) {
-    const fallbackPairs = [
-      ['血戰狂怒！', 'Blood Fury! '], ['激昂護盾展開', 'Enraged Shield raised'],
-      ['主力崩潰！', ' HQ collapsed! '], ['已討伐演練', 'Practice Rematch'], ['制霸', ' Clear'],
-      ['童子兵', 'Story'], ['伍長', 'Standard'], ['千人將', 'Grand Gen'], ['標準', 'Standard'], ['體驗', 'Story'],
-      ['隘口', ' Pass '], ['初陣', ' First Clash'], ['高地', 'Hills'],
-      ['地形光環', 'Terrain Aura'], ['生效', 'Active'], ['傷害', ' dmg'], ['全額', ' Full'],
-      ['軍功', 'EXP'], ['士氣', 'Morale'], ['兵力', 'HP'], ['全軍', 'All Allies'],
-      ['我方', 'Allies'], ['敵方', 'Enemies'], ['回復', 'Recovers'], ['提升', 'Boosts'],
-      ['破盾', 'Shield Break'], ['減傷', 'DMG Cut'], ['回合', 'Turn'], ['連戰', 'Waves'],
-      ['第 ', 'No. '], ['波', ' Wave'], ['勝出', 'Wins'], ['勝利', 'Victory'], ['敗北', 'Defeat'],
-      ['切磋', 'Spar'], ['旅將', 'Wanderer'], ['暗寶', 'Relics'], ['寶箱', 'Chest'],
-      ['觸發', 'Triggers'], ['陣型', 'Formation'], ['護盾', 'Shield'], ['突擊', 'Charge'],
-      ['計策', 'Tactic'], ['總攻擊', 'All-Out'], ['總攻', 'All-Out'], ['固守', 'Guard'], ['一騎討', 'Duel'],
-      ['突破', 'Cleared'], ['擊破', 'Defeated'], ['退場', 'Down'], ['潰散', 'Routed'],
-      ['開戰', 'Battle Start'], ['存檔', 'Save'], ['難度', 'Mode'], ['反擊', 'Counter'],
-      ['進入', 'Entered '], ['安全區', 'Safe Zone'], ['高危伏兵帶', 'Ambush Zone'],
-      ['軍師', 'Strategist'], ['行囊', 'Bag'], ['暴雨', 'Rain'], ['洪流', 'Torrent'],
-      ['（', ' ('], ['）', ')'], ['【', '['], ['】', ']'], ['：', ': '], ['！', '!'], ['，', ', '], ['。', '.'], ['、', ', ']
+  // 4. Residual safety glossaries (EN & KO) + JA Shinjitai normalization so zero stray TC leaks
+  if (l === 'en') {
+    if (/[\u4e00-\u9fff]/.test(t)) {
+      const fallbackPairs = [
+        ['血戰狂怒！', 'Blood Fury! '], ['激昂護盾展開', 'Enraged Shield raised'],
+        ['主力崩潰！', ' HQ collapsed! '], ['已討伐演練', 'Practice Rematch'], ['制霸', ' Clear'],
+        ['童子兵', 'Story'], ['伍長', 'Standard'], ['千人將', 'Grand Gen'], ['標準', 'Standard'], ['體驗', 'Story'],
+        ['隘口', ' Pass '], ['初陣', ' First Clash'], ['高地', 'Hills'],
+        ['地形光環', 'Terrain Aura'], ['生效', 'Active'], ['傷害', ' dmg'], ['全額', ' Full'],
+        ['軍功', 'EXP'], ['士氣', 'Morale'], ['兵力', 'HP'], ['全軍', 'All Allies'],
+        ['我方', 'Allies'], ['敵方', 'Enemies'], ['回復', 'Recovers'], ['提升', 'Boosts'],
+        ['破盾', 'Shield Break'], ['減傷', 'DMG Cut'], ['回合', 'Turn'], ['連戰', 'Waves'],
+        ['第 ', 'No. '], ['波', ' Wave'], ['勝出', 'Wins'], ['勝利', 'Victory'], ['敗北', 'Defeat'],
+        ['切磋', 'Spar'], ['旅將', 'Wanderer'], ['暗寶', 'Relics'], ['寶箱', 'Chest'],
+        ['觸發', 'Triggers'], ['陣型', 'Formation'], ['護盾', 'Shield'], ['突擊', 'Charge'],
+        ['計策', 'Tactic'], ['總攻擊', 'All-Out'], ['總攻', 'All-Out'], ['固守', 'Guard'], ['一騎討', 'Duel'],
+        ['突破', 'Cleared'], ['擊破', 'Defeated'], ['退場', 'Down'], ['潰散', 'Routed'],
+        ['開戰', 'Battle Start'], ['存檔', 'Save'], ['難度', 'Mode'], ['反擊', 'Counter'],
+        ['進入', 'Entered '], ['安全區', 'Safe Zone'], ['高危伏兵帶', 'Ambush Zone'],
+        ['軍師', 'Strategist'], ['行囊', 'Bag'], ['暴雨', 'Rain'], ['洪流', 'Torrent']
+      ];
+      for (let i = 0; i < fallbackPairs.length; i += 1) {
+        if (t.includes(fallbackPairs[i][0])) t = t.split(fallbackPairs[i][0]).join(fallbackPairs[i][1]);
+      }
+    }
+    const enPunct = [['・', ' · '], ['（', ' ('], ['）', ')'], ['【', '['], ['】', ']'], ['：', ': '], ['！', '!'], ['，', ', '], ['。', '.'], ['、', ', ']];
+    for (let i = 0; i < enPunct.length; i += 1) {
+      if (t.includes(enPunct[i][0])) t = t.split(enPunct[i][0]).join(enPunct[i][1]);
+    }
+  } else if (l === 'ko' && /[\u4e00-\u9fff]/.test(t)) {
+    const koFallbackPairs = [
+      ['血戰狂怒！', '혈전 광분! '], ['激昂護盾展開', '격앙 보호막 전개'],
+      ['主力崩潰！', ' 본진 붕괴! '], ['已討伐演練', '토벌 완료 연습'], ['制霸', ' 제패'], ['初陣', ' 첫 출전'],
+      ['地形光環', '지형 오라'], ['生效', '발동'], ['傷害', ' 피해'], ['全額', ' 전액'],
+      ['軍功', '군공'], ['軍氣', '군기'], ['士氣', '사기'], ['兵力', '병력'], ['全軍', '아군 전체'],
+      ['我方', '아군'], ['敵方', '적군'], ['回復', '회복'], ['提升', '상승'], ['恢復', '회복'],
+      ['破盾', '방패 파괴'], ['破防', '파방'], ['減傷', '피해 감경'], ['回合', '턴'], ['連戰', '연전'],
+      ['第 ', '제 '], ['波', '파'], ['勝出', '승리'], ['勝利', '승리'], ['敗北', '패배'],
+      ['切磋', '대련'], ['旅將', '나그네 장수'], ['暗寶', '비보'], ['寶箱', '보물상자'],
+      ['觸發', '발동'], ['陣型', '진형'], ['護盾', '보호막'], ['突擊', '돌격'],
+      ['計策', '계책'], ['總攻擊', '총공격'], ['總攻', '총공'], ['固守', '고수'], ['一騎討', '일기토'],
+      ['突破', '돌파'], ['擊破', '격파'], ['退場', '퇴장'], ['潰散', '궤산'], ['碎裂', '파괴'],
+      ['開戰', '개전'], ['存檔', '저장'], ['難度', '난이도'], ['反擊', '반격'], ['續戰', '속전'],
+      ['進入', '진입 '], ['安全區', '안전 구역'], ['高危伏兵帶', '고위험 복병 지대'], ['緩衝', '보호'],
+      ['軍師', '군사'], ['行囊', '배낭'], ['暴雨', '폭우'], ['洪流', '격류'], ['前排', '전열'], ['後排', '후열'],
+      ['步', '보'], ['秒', '초'], ['段', '단'], ['層', '층'], ['點', '클릭']
     ];
-    for (let i = 0; i < fallbackPairs.length; i += 1) {
-      if (t.includes(fallbackPairs[i][0])) t = t.split(fallbackPairs[i][0]).join(fallbackPairs[i][1]);
+    for (let i = 0; i < koFallbackPairs.length; i += 1) {
+      if (t.includes(koFallbackPairs[i][0])) t = t.split(koFallbackPairs[i][0]).join(koFallbackPairs[i][1]);
+    }
+  } else if (l === 'ja') {
+    const jaShinjitai = [
+      ['鐵', '鉄'], ['關', '関'], ['氣', '気'], ['擊', '撃'], ['戰', '戦'], ['將', '将'],
+      ['步', '歩'], ['續', '続'], ['點', '点'], ['勵', '励'], ['實', '実'], ['營', '営'],
+      ['醫', '医'], ['縱', '縦'], ['莊', '荘'], ['吳', '呉'], ['萬', '万'], ['堯', '尭'],
+      ['舍', '舎'], ['雙', '双'], ['覺', '覚'], ['劍', '剣'], ['銳', '鋭'], ['險', '険'],
+      ['峽', '峡'], ['壓', '圧'], ['對', '対'], ['與', '与'], ['發', '発'], ['來', '来'],
+      ['從', '従'], ['應', '応'], ['當', '当'], ['讓', '譲'], ['圓', '円'], ['聲', '声'],
+      ['體', '体'], ['國', '国'], ['廣', '広'], ['歸', '帰'], ['會', '会'], ['經', '経'],
+      ['總', '総'], ['數', '数'], ['獨', '独'], ['壞', '壊'], ['殘', '残'], ['亂', '乱'],
+      ['變', '変'], ['傳', '伝'], ['轉', '転'], ['團', '団'], ['圖', '図'], ['龍', '竜'],
+      ['寶', '宝'], ['條', '条'], ['榮', '栄'], ['樂', '楽'], ['歡', '歓'], ['圍', '囲'],
+      ['邊', '辺'], ['遲', '遅'], ['隱', '隠'], ['雜', '雑'], ['靈', '霊'], ['餘', '余'],
+      ['驅', '駆'], ['驗', '験'], ['齊', '斉'], ['碎', '砕'], ['據', '拠'], ['擇', '択'],
+      ['擔', '担'], ['斷', '断'], ['盡', '尽'], ['禮', '礼'], ['稱', '称'], ['穩', '穏'],
+      ['繪', '絵'], ['絕', '絶'], ['繼', '継'], ['舉', '挙'], ['舊', '旧'], ['處', '処'],
+      ['號', '号'], ['裝', '装'], ['覽', '覧'], ['觀', '観'], ['觸', '触'], ['說', '説'],
+      ['證', '証'], ['讚', '賛'], ['豐', '豊'], ['輕', '軽'], ['辭', '辞'], ['遙', '遥'],
+      ['層', '層'], ['攜', '携']
+    ];
+    for (let i = 0; i < jaShinjitai.length; i += 1) {
+      if (t.includes(jaShinjitai[i][0])) t = t.split(jaShinjitai[i][0]).join(jaShinjitai[i][1]);
     }
   }
   return t;
