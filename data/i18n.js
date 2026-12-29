@@ -3037,7 +3037,7 @@ const V34_I18N = {
       pwLabel: '📜 FC 懷舊密碼存檔／秘技輸入', pwCopy: '複製目前密碼', pwApply: '套用密碼／秘技（試試輸入 OUKI）',
       pwCopied: '已複製軍令密碼！可傳給好友或換機延續軍功！',
       resetLabel: '🗑 清除存檔／重開新遊戲', resetSub: '清空所有進度、暗寶、貼紙與新手教學狀態（回到 Lv.1 全新開局）',
-      resetArm: '清除存檔', resetWarn: '⚠ 二次確認：此操作會永久刪除本機所有章節進度、25 件暗寶、軍功與教學紀錄並重新載入遊戲，確定要全新開始嗎？',
+      resetArm: '清除存檔', resetWarn: '⚠ 二次確認：此操作會永久刪除所有章節進度、25 件暗寶、軍功並重置教學（保留語言與音效設定），確定要全新開始嗎？',
       resetCancel: '取消保留', resetConfirm: '確定清除並重開',
       mixerMuted: '已靜音', mixerNight: '🌙 深夜', mixerOn: '啟用', mixerVoiceMuted: '靜音中',
       mixerFootNight: '深夜耳機：柔化高頻＋溫和動態，久聽不刺耳',
@@ -3081,7 +3081,7 @@ const V34_I18N = {
       pwLabel: '📜 FC 復活の呪文／秘技入力', pwCopy: '呪文をコピー', pwApply: '適用（OUKI を試そう）',
       pwCopied: '復活の呪文をコピーしました！',
       resetLabel: '🗑 セーブ消去／最初から', resetSub: '全進捗・暗宝・勲章・チュートリアルを初期化（Lv.1へ）',
-      resetArm: 'データ消去', resetWarn: '⚠ 最終確認：すべての戦役進捗・暗宝25種・軍功を削除して再起動します。よろしいですか？',
+      resetArm: 'データ消去', resetWarn: '⚠ 最終確認：すべての戦役進捗・暗宝25種・軍功を削除しガイドを初期化します（言語・音量設定は保持）。よろしいですか？',
       resetCancel: 'キャンセル', resetConfirm: '完全消去して再起動',
       mixerMuted: '消音中', mixerNight: '🌙 深夜', mixerOn: '有効', mixerVoiceMuted: '消音中',
       mixerFootNight: '深夜ヘッドホン：高域を柔化し長時間でも快適',
@@ -3125,7 +3125,7 @@ const V34_I18N = {
       pwLabel: '📜 Retro Password / Secret Code', pwCopy: 'Copy Code', pwApply: 'Apply Code (Try OUKI)',
       pwCopied: 'Password copied! Share or resume progress anytime.',
       resetLabel: '🗑 Reset Save / New Game', resetSub: 'Clear all chapters, 25 relics, badges & tutorials back to Lv.1',
-      resetArm: 'Clear Save', resetWarn: '⚠ Confirm Reset: Permanently erase all chapter progress, 25 relics, EXP & tutorials and reload?',
+      resetArm: 'Clear Save', resetWarn: '⚠ Confirm Reset: Permanently erase all chapter progress, 25 relics, EXP & tutorials (language & audio settings are kept)?',
       resetCancel: 'Keep Save', resetConfirm: 'Confirm & Restart',
       mixerMuted: 'Muted', mixerNight: '🌙 Night', mixerOn: 'Active', mixerVoiceMuted: 'Muted',
       mixerFootNight: 'Night Headphones: Soft highs & gentle dynamics for late-night play',
@@ -3169,7 +3169,7 @@ const V34_I18N = {
       pwLabel: '📜 레트로 암호 / 비기 입력', pwCopy: '암호 복사', pwApply: '적용 (OUKI 입력해 보기)',
       pwCopied: '군령 암호를 복사했습니다!',
       resetLabel: '🗑 저장 초기화 / 새 게임', resetSub: '모든 진행도·비보 25종·훈장·가이드를 Lv.1로 초기화',
-      resetArm: '저장 삭제', resetWarn: '⚠ 최종 확인: 모든 장 진행도, 비보 25종, 군공 및 가이드 기록을 영구 삭제하고 재시작할까요?',
+      resetArm: '저장 삭제', resetWarn: '⚠ 최종 확인: 모든 장 진행도, 비보 25종, 군공 및 가이드를 영구 삭제합니다 (언어·오디오 설정은 유지). 진행할까요?',
       resetCancel: '취소 유지', resetConfirm: '삭제 후 재시작',
       mixerMuted: '음소거', mixerNight: '🌙 심야', mixerOn: '활성', mixerVoiceMuted: '음소거',
       mixerFootNight: '심야 헤드폰: 고음 완화로 장시간 플레이에 편안함',
@@ -3835,6 +3835,31 @@ function localizeGameLine(rawText, lang) {
       en: '👑 [Grand General Gold Seal: Flawless] All allies survived on Grand General! Etched on Certificate!',
       ko: '👑 【천인장 금인: 무손실 제패】 전원 생존으로 천인장 제패! 영예 증서에 각인!'
     }],
+    [/^✅ 新手三步操演完成！.*$/, {
+      ja: '✅ 3ステップ入門完了！「一騎討」「戦術」「AUTO/2×」を活用して勝利を掴め！',
+      en: '✅ 3-Step Tutorial complete! Master Duel, Tactics & AUTO/2× to prevail!',
+      ko: '✅ 3단계 입문 완료! 「일기토」「전술」「AUTO/2×」로 승리를 거머쥐세요!'
+    }],
+    [/^💥 【(.+?)】(鐵壁護盾|激昂護盾)碎裂（破防生效）！.*$/, (m) => ({
+      ja: `💥【${m[1]}】の${m[2]}が砕裂（破防発動）！後続攻撃は全額命中・軽減なし！`,
+      en: `💥 [${m[1]}]'s ${m[2] === '激昂護盾' ? 'Enraged Shield' : 'Iron Shield'} shatters (BREAK)! Follow-up hits deal full damage!`,
+      ko: `💥 【${m[1]}】 ${m[2] === '激昂護盾' ? '격앙 보호막' : '철벽 보호막'} 분쇄 (파방 발동)! 후속 공격 전액 피해!`
+    })],
+    [/^🔥 【(.+?)】HP 跌破 50%（(\d+)\/(\d+)・(\d+)%），觸發二階「血戰狂怒」（激昂護盾 (\d+) 擊減傷 (\d+)%・士氣 \+(\d+)）！$/, (m) => ({
+      ja: `🔥【${m[1]}】HP50%未満（${m[2]}/${m[3]}・${m[4]}%）、二段階「血戦狂怒」発動（激昂護盾 ${m[5]}撃・軽減${m[6]}%・士気+${m[7]}）！`,
+      en: `🔥 [${m[1]}] drops below 50% HP (${m[2]}/${m[3]} · ${m[4]}%) — Phase 2 [Blood Fury]! (Enraged Shield ${m[5]} hits, -${m[6]}% dmg, +${m[7]} Morale)`,
+      ko: `🔥 【${m[1]}】 HP 50% 미만 (${m[2]}/${m[3]} · ${m[4]}%), 2단계 「혈전 광노」 발동 (격앙 보호막 ${m[5]}회·피해-${m[6]}%·사기+${m[7]})!`
+    })],
+    [/^【突擊】(.+?) 士氣高昂猛衝 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `🔥【突撃】${m[1]}が気迫の猛突進！${m[2]}に${m[3]}ダメージ${m[4]}`,
+      en: `🔥 [CHARGE] ${m[1]} charges fiercely at ${m[2]} for ${m[3]} dmg${m[4]}`,
+      ko: `🔥 【돌격】 ${m[1]} 사기 충천 맹돌진! ${m[2]}에게 ${m[3]} 피해${m[4]}`
+    })],
+    [/^⚡【側翼夾擊】(.+?) 配合陣位前後合擊 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `⚡【挟撃】${m[1]}が前後陣位連携で${m[2]}に${m[3]}ダメージ${m[4]}`,
+      en: `⚡ [Flank Strike] ${m[1]} coordinates a pincer on ${m[2]} for ${m[3]} dmg${m[4]}`,
+      ko: `⚡ 【측면 협공】 ${m[1]} 전후열 협공으로 ${m[2]}에게 ${m[3]} 피해${m[4]}`
+    })],
     [/^⚔【千人將精銳補齊】敵軍感應飛信隊 Lv\.(\d+) 威壓，精銳集結（兵力 ×([\d.]+)・武力 \+(\d+)(・守將護盾 \+1)?）！$/, (m) => ({
       ja: `⚔【千人将・精鋭補完】Lv.${m[1]}飛信隊に対抗し敵精鋭が集結（兵力 ×${m[2]}・武力 +${m[3]}${m[4] ? '・守将護盾 +1' : ''}）！`,
       en: `⚔ [Grand General Scaling] Enemies reinforce against Lv.${m[1]} Hi Shin Unit (HP ×${m[2]} · STR +${m[3]}${m[4] ? ' · Boss Shield +1' : ''})!`,
@@ -3858,7 +3883,10 @@ function localizeGameLine(rawText, lang) {
   const inlineNotes = {
     ja: [
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
-      ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['固守減傷', '固守減傷'],
+      ['總攻×0.8', '総攻×0.8'], ['破防全額', '破防全額'], ['護盾-45%', '護盾-45%'], ['護盾-48%', '護盾-48%'], ['護盾-52%', '護盾-52%'],
+      ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['固守-55%', '固守-55%'], ['固守減傷', '固守減傷'],
+      ['敵守備-20%', '敵守備-20%'], ['潰散×1.5', '潰散×1.5'], ['白馬破沖方', '白馬破衝方'], ['八卦偏斜×0.45', '八卦偏向×0.45'],
+      ['低士氣×0.75', '低士気×0.75'], ['連斬×1.1', '連斬×1.1'], ['💞飛信雙璧+6%', '💞飛信双璧+6%'], ['💞鐵血老兵-4%', '💞鉄血老兵-4%'],
       ['👑無雙突擊+18%', '👑無双突撃+18%'], ['⚡軍神突擊+10%', '⚡軍神突撃+10%'], ['💢蓄力斬×1.8', '💢千人将強斬×1.8'],
       ['火勢增強', '火勢増強'], ['雨勢減弱', '雨勢減弱'], ['強風助燃', '強風助燃'], ['霧中失準', '霧中減衰'],
       ['已行動減半', '行動済半減'], ['連攜增傷', '連携増強'], ['白馬陣二連', '白馬二連'],
@@ -3866,10 +3894,17 @@ function localizeGameLine(rawText, lang) {
     ],
     en: [
       ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
-      ['破盾！', 'Shield Break!'], ['護盾-60%', 'Shield -60%'], ['護盾-50%', 'Shield -50%'],
+      ['破盾！', 'Shield Break!'], ['總攻×0.8', 'All-Out ×0.8'], ['破防全額', 'BREAK Full DMG'],
+      ['護盾-60%', 'Shield -60%'], ['護盾-52%', 'Shield -52%'], ['護盾-50%', 'Shield -50%'], ['護盾-48%', 'Shield -48%'], ['護盾-45%', 'Shield -45%'],
+      ['鐵壁護盾', 'Iron Shield'], ['激昂護盾', 'Enraged Shield'],
       ['👑無雙突擊+18%', '👑Peerless +18%'], ['⚡軍神突擊+10%', '⚡War God +10%'], ['💢蓄力斬×1.8', '💢Grand Charge ×1.8'],
-      ['💢蓄力斬×1.65', '💢Charge ×1.65'],
-      ['固守減傷-55%', 'Guard -55%'], ['固守減傷', 'Guard'], ['結陣回防-20%', 'Fortify -20%'],
+      ['💢蓄力斬×1.65', '💢Charge ×1.65'], ['⚡完美一閃×1.25', '⚡Golden Flash ×1.25'], ['連斬×1.1', 'Chain ×1.1'],
+      ['💞飛信雙璧+6%', '💞Twin Blades +6%'], ['💞鐵血老兵-4%', '💞Iron Vets -4%'],
+      ['固守減傷-55%', 'Guard -55%'], ['固守-55%', 'Guard -55%'], ['固守減傷', 'Guard'], ['🛡見切格擋-45%', '🛡Deflect -45%'],
+      ['格擋-20%', 'Block -20%'], ['結陣回防-20%', 'Fortify -20%'], ['敵守備-20%', 'Enemy Guard -20%'],
+      ['潰散×1.5', 'Routed ×1.5'], ['白馬破沖方', 'White Horse Breaks Wedge'], ['八卦偏斜×0.45', 'Bagua Deflect ×0.45'],
+      ['低士氣×0.75', 'Low Morale ×0.75'], ['鐵壁破防×', 'Break Bonus ×'],
+      ['前+後夾擊×', 'Front+Back FLANK ×'], ['前+後', 'Front+Back '],
       ['前排+', 'Front +'], ['後排+', 'Back +'], ['高地+', 'Hills +'], ['破盾一擊', 'Shield Break'], ['→碎裂', '→Shattered'],
       ['暴擊', 'CRIT'], ['突擊', 'CHARGE'], ['夾擊', 'FLANK'], ['破防', 'BREAK'], ['弱點', 'WEAK'],
       ['火勢增強', 'Fire Boost'], ['雨勢減弱', 'Rain Dampened'], ['強風助燃', 'Gale Boost'], ['霧中失準', 'Fog Grazing'],
@@ -3880,7 +3915,10 @@ function localizeGameLine(rawText, lang) {
     ],
     ko: [
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
-      ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['固守減傷', '고수 감경'],
+      ['總攻×0.8', '총공×0.8'], ['破防全額', '파방 전액'], ['護盾-45%', '보호막 -45%'], ['護盾-48%', '보호막 -48%'], ['護盾-52%', '보호막 -52%'],
+      ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['固守-55%', '고수 -55%'], ['固守減傷', '고수 감경'],
+      ['敵守備-20%', '적 수비 -20%'], ['潰散×1.5', '궤산 ×1.5'], ['白馬破沖方', '백마진 충방 파훼'], ['八卦偏斜×0.45', '팔괘 편향 ×0.45'],
+      ['低士氣×0.75', '저사기 ×0.75'], ['連斬×1.1', '연참 ×1.1'], ['💞飛信雙璧+6%', '💞비신 쌍벽 +6%'], ['💞鐵血老兵-4%', '💞철혈 노병 -4%'],
       ['👑無雙突擊+18%', '👑무쌍 돌격+18%'], ['⚡軍神突擊+10%', '⚡군신 돌격+10%'], ['💢蓄力斬×1.8', '💢천인장 강격×1.8'],
       ['暴擊', '치명'], ['突擊', '돌격'], ['夾擊', '협공'], ['破防', '파방'],
       ['火勢增強', '화세 강화'], ['雨勢減弱', '우천 약화'], ['強風助燃', '강풍 화력↑'], ['霧中失準', '안개 명중↓'],
@@ -3901,15 +3939,16 @@ function localizeGameLine(rawText, lang) {
     const fallbackPairs = [
       ['血戰狂怒！', 'Blood Fury! '], ['激昂護盾展開', 'Enraged Shield raised'],
       ['主力崩潰！', ' HQ collapsed! '], ['已討伐演練', 'Practice Rematch'], ['制霸', ' Clear'],
+      ['童子兵', 'Story'], ['伍長', 'Standard'], ['千人將', 'Grand Gen'], ['標準', 'Standard'], ['體驗', 'Story'],
       ['隘口', ' Pass '], ['初陣', ' First Clash'], ['高地', 'Hills'],
-      ['地形光環', 'Terrain Aura'], ['生效', 'Active'], ['傷害', ' dmg'],
+      ['地形光環', 'Terrain Aura'], ['生效', 'Active'], ['傷害', ' dmg'], ['全額', ' Full'],
       ['軍功', 'EXP'], ['士氣', 'Morale'], ['兵力', 'HP'], ['全軍', 'All Allies'],
       ['我方', 'Allies'], ['敵方', 'Enemies'], ['回復', 'Recovers'], ['提升', 'Boosts'],
       ['破盾', 'Shield Break'], ['減傷', 'DMG Cut'], ['回合', 'Turn'], ['連戰', 'Waves'],
       ['第 ', 'No. '], ['波', ' Wave'], ['勝出', 'Wins'], ['勝利', 'Victory'], ['敗北', 'Defeat'],
       ['切磋', 'Spar'], ['旅將', 'Wanderer'], ['暗寶', 'Relics'], ['寶箱', 'Chest'],
       ['觸發', 'Triggers'], ['陣型', 'Formation'], ['護盾', 'Shield'], ['突擊', 'Charge'],
-      ['計策', 'Tactic'], ['總攻擊', 'All-Out'], ['固守', 'Guard'], ['一騎討', 'Duel'],
+      ['計策', 'Tactic'], ['總攻擊', 'All-Out'], ['總攻', 'All-Out'], ['固守', 'Guard'], ['一騎討', 'Duel'],
       ['突破', 'Cleared'], ['擊破', 'Defeated'], ['退場', 'Down'], ['潰散', 'Routed'],
       ['開戰', 'Battle Start'], ['存檔', 'Save'], ['難度', 'Mode'], ['反擊', 'Counter'],
       ['進入', 'Entered '], ['安全區', 'Safe Zone'], ['高危伏兵帶', 'Ambush Zone'],

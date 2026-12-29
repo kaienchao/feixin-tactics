@@ -1258,8 +1258,17 @@ function hardResetAllSaves() {
   isHardResetting = true;
   try {
     localStorage.removeItem(SAVE_KEY);
-    localStorage.removeItem(PREFS_KEY);
     localStorage.removeItem(META_KEY);
+    // v39：清除存檔僅刪除戰役進度與暗寶，保留玩家語言／靜音／音量／音源世代偏好，同時重置教學旗標讓新局仍可觸發導引
+    const rawPrefs = localStorage.getItem(PREFS_KEY);
+    if (rawPrefs) {
+      const parsed = JSON.parse(rawPrefs);
+      if (parsed && typeof parsed === 'object') {
+        parsed.battleTutorialDone = false;
+        parsed.mapTutorialDone = false;
+        localStorage.setItem(PREFS_KEY, JSON.stringify(parsed));
+      }
+    }
   } catch (_) {}
   window.location.reload();
 }
@@ -1576,6 +1585,7 @@ const DOM = {
   mapPartyCount: document.getElementById('map-party-count'),
   mapPartyPips: document.getElementById('map-party-pips'),
   mapHintText: document.getElementById('map-hint-text'),
+  mapIntelCard: document.getElementById('map-intel-card'),
   btnMapAutoNav: document.getElementById('btn-map-autonav'),
   btnMapCampHeal: document.getElementById('btn-map-camp-heal'),
   mapDpad: document.getElementById('map-dpad'),
@@ -2804,6 +2814,28 @@ function applyV2VisualPrefs(summary = null) {
     if (DOM.saveToast) {
       DOM.saveToast.textContent = curLang === 'en' ? 'Autosaved' : curLang === 'ja' ? '自動セーブ済' : curLang === 'ko' ? '자동 저장됨' : '已自動存檔';
     }
+    // v39：補齊標題主標、SW 更新膠囊、地圖十字鍵「行」、置中特效字與行軍橫幅四語同步
+    const titleLogoEl = document.getElementById('title-game-name');
+    if (titleLogoEl) {
+      titleLogoEl.textContent = curLang === 'en' ? 'Feixin Tactics' : curLang === 'ja' ? '呑食戦国：飛信伝' : curLang === 'ko' ? '천지전국: 비신전' : '吞食戰國：飛信傳';
+    }
+    const swPillTxt = curLang === 'en' ? '↻ Update' : curLang === 'ja' ? '↻ 更新' : curLang === 'ko' ? '↻ 업데이트' : '↻ 新版';
+    const swPillTitle = curLang === 'en' ? 'New version ready — tap to autosave & reload' : curLang === 'ja' ? '新バージョン検出：自動保存して更新' : curLang === 'ko' ? '새 버전 감지 — 자동 저장 후 업데이트' : '偵測到新版，點擊自動存檔並更新';
+    [DOM.btnTitleSwUpdate, DOM.btnMapSwUpdate, DOM.btnBattleSwUpdate].forEach((b) => {
+      if (!b) return;
+      b.textContent = swPillTxt;
+      b.title = swPillTitle;
+    });
+    const dpadMidEl = document.querySelector('#map-dpad .dpad-mid');
+    if (dpadMidEl) {
+      dpadMidEl.textContent = curLang === 'en' ? 'GO' : curLang === 'ko' ? '행' : '行';
+    }
+    if (DOM.centerFxBadge && !DOM.centerFxBadge.classList.contains('burst')) {
+      DOM.centerFxBadge.textContent = curLang === 'en' ? 'SLASH!' : curLang === 'ko' ? '참!' : '斬！';
+    }
+    if (typeof TitleMarchParade !== 'undefined' && typeof TitleMarchParade.syncLocale === 'function') {
+      TitleMarchParade.syncLocale();
+    }
     if (typeof syncSfxButtonUi === 'function' && typeof RetroSFX !== 'undefined') {
       syncSfxButtonUi();
     }
@@ -3421,15 +3453,27 @@ const TitleMarchParade = (() => {
     });
   }
 
+  function syncLocale() {
+    if (!DOM.titleMarchTag) return;
+    const ids = (squadIds && squadIds.length > 0) ? squadIds : resolveFiveSquadIds();
+    const curLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh';
+    const sep = curLang === 'en' ? ' · ' : '・';
+    const names = ids.map((id) => {
+      const raw = (allyRosterPresets[id] && allyRosterPresets[id].name) || id;
+      if (curLang === 'zh') return raw;
+      const loc = typeof getLocCodex === 'function' ? getLocCodex(id) : null;
+      if (loc && loc.name && (curLang !== 'en' || !/[\u4e00-\u9fff]/.test(loc.name))) return loc.name;
+      return typeof replaceV34Entities === 'function' ? replaceV34Entities(raw, curLang) : raw;
+    }).join(sep);
+    setTextWithSword(DOM.titleMarchTag, `⚔ ${names}`);
+  }
+
   function start(summary = null) {
     if (!DOM.titleMarchCanvas || state.gamePhase !== 'title') return;
     bindObserversOnce();
     squadIds = resolveFiveSquadIds(summary);
     syncSprites(squadIds);
-    if (DOM.titleMarchTag) {
-      const names = squadIds.map((id) => (allyRosterPresets[id] && allyRosterPresets[id].name) || id).join('・');
-      setTextWithSword(DOM.titleMarchTag, `⚔ ${names}`);
-    }
+    syncLocale();
     active = true;
     if (resizeCanvas()) {
       if (scrollX <= 0) scrollX = Math.round(viewW * 0.52);
@@ -3458,6 +3502,7 @@ const TitleMarchParade = (() => {
   return {
     start,
     stop,
+    syncLocale,
     getState: () => ({
       active,
       runningRaf: rafId !== null,
@@ -4094,7 +4139,7 @@ const BattleTutorial = (() => {
 
   function onRoundCompleted() {
     if (v2Prefs.battleTutorialDone || state.gamePhase !== 'battle') return;
-    if (step >= 2) {
+    if (step >= 1) {
       complete(true);
     }
   }
@@ -5014,7 +5059,8 @@ function initBossShieldOnEnemies(enemies) {
       );
       e.bossShieldActive = true;
       e.bossShieldMitigation = 0.60;
-      e.bossShieldHitsLeft = 4 + extraShield + hardBonusShield + hardAdaptiveShield;
+      const baseShieldHits = v2Prefs.difficulty === 'kid' ? 3 : 5;
+      e.bossShieldHitsLeft = baseShieldHits + extraShield + hardBonusShield + hardAdaptiveShield;
       e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.66);
       e.bossShieldBrokenRound = 0;
       const isRushBossRage = Boolean(
@@ -5068,7 +5114,7 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
   const hpBefore = target.hp;
   const phase2Ratio = typeof target.bossPhase2ThresholdRatio === 'number' ? target.bossPhase2ThresholdRatio : BOSS_PHASE2_HP_RATIO;
   const phase2Threshold = Math.floor(target.maxHp * phase2Ratio); // 嚴格 <= 50% HP 才觸發二階
-  const phase2Floor = Math.floor(target.maxHp * 0.40);
+  const phase2Floor = Math.floor(target.maxHp * (v2Prefs.difficulty === 'kid' ? 0.40 : 0.45));
 
   if (target.bossShieldActive) {
     shielded = true;
@@ -5119,15 +5165,15 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
     target.hp = nextHp;
     const hpPctNow = Math.round((target.hp / Math.max(1, target.maxHp)) * 100);
     const isCh1Light = Boolean(target.id === 'bakukoshin' && state.battleContext !== 'elite' && state.battleContext !== 'daily' && v2Prefs.difficulty !== 'hard');
-    const p2Hits = (isCh1Light ? 1 : 2) + (v2Prefs.difficulty === 'hard' ? 1 : 0);
-    const p2Mit = isCh1Light ? 0.45 : 0.50;
+    const p2Hits = (v2Prefs.difficulty === 'kid' ? 1 : 4) + (v2Prefs.difficulty === 'hard' ? 1 : 0);
+    const p2Mit = isCh1Light ? 0.48 : 0.52;
     target.bossPhase2Ready = false;
     target.bossPhase2Triggered = true;
     target.bossPhase2Reason = `HP≤50%（${target.hp}/${target.maxHp}・${hpPctNow}%）`;
     target.bossShieldActive = true;
     target.bossShieldMitigation = p2Mit;
     target.bossShieldHitsLeft = p2Hits;
-    target.bossShieldHpFloor = Math.ceil(target.maxHp * (isCh1Light ? 0.14 : 0.20));
+    target.bossShieldHpFloor = Math.ceil(target.maxHp * (v2Prefs.difficulty === 'kid' ? 0.14 : 0.25));
     phase2Triggered = true;
     adjustMorale(target, 15);
     RetroSFX.alarm();
@@ -7473,7 +7519,28 @@ function spawnFloatingText(unitId, text, variant = 'dmg') {
 
 function triggerCenterFx(label, styleClass = 'slash') {
   const badge = DOM.centerFxBadge;
-  badge.textContent = label;
+  const curLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh';
+  let displayLabel = label;
+  if (curLang !== 'zh' && label) {
+    const fxMap = {
+      '斬！': { ja: '斬！', en: 'SLASH!', ko: '참!' },
+      '破盾！': { ja: '破盾！', en: 'SHIELD BREAK!', ko: '파방!' },
+      '二階狂怒！': { ja: '二階狂怒！', en: 'BLOOD FURY!', ko: '광노!' },
+      '突擊！': { ja: '突撃！', en: 'CHARGE!', ko: '돌격!' },
+      '白馬突擊！': { ja: '白馬突撃！', en: 'CAVALRY CHARGE!', ko: '백마 돌격!' },
+      '白馬連擊！': { ja: '白馬連撃！', en: 'TWIN CHARGE!', ko: '백마 연격!' },
+      '側翼夾擊！': { ja: '挟撃！', en: 'FLANK!', ko: '협공!' },
+      '⚡ 完美一閃！': { ja: '⚡ 完璧一閃！', en: '⚡ GOLDEN FLASH!', ko: '⚡ 완벽 일섬!' },
+      '🛡 見切反震！': { ja: '🛡 見切り反撃！', en: '🛡 DEFLECT!', ko: '🛡 간파 반격!' },
+      '💢 蓄力重斬！': { ja: '💢 強撃！', en: '💢 HEAVY BLOW!', ko: '💢 차지 강격!' },
+      '固守擋下！': { ja: '固守防御！', en: 'GUARDED!', ko: '고수 방어!' },
+      '敵襲！': { ja: '敵襲！', en: 'ENEMY HIT!', ko: '적습!' }
+    };
+    const hit = fxMap[label];
+    if (hit && hit[curLang]) displayLabel = hit[curLang];
+    else if (typeof localizeGameLine === 'function') displayLabel = localizeGameLine(label, curLang);
+  }
+  badge.textContent = displayLabel;
   badge.className = `center-fx-badge ${styleClass}`;
   void badge.offsetWidth;
   badge.classList.add('burst');
@@ -7563,7 +7630,9 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     const dmgInput = Math.round(rawDamage * postBreakMult * bondDuoMult);
     if (postBreakMult > 1) modNotes.push(`鐵壁破防×${postBreakMult}`);
     if (bondDuoMult > 1) modNotes.push('💞飛信雙璧+6%');
-    appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: (isCharge ? 2 : 1) + extraBreak, isCrit: isCharge || flank.isPincer || qteGrade === 'perfect' });
+    const baseBreakTicks = isAllOut ? 1 : (isCharge ? 2 : 1);
+    const effectiveExtraBreak = isAllOut ? 0 : extraBreak;
+    appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: baseBreakTicks + effectiveExtraBreak, isCrit: isCharge || flank.isPincer || qteGrade === 'perfect' });
     damage = appliedEnemy.damage;
     shielded = appliedEnemy.shielded;
     if (attacker.side === 'ally') {

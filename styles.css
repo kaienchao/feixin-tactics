@@ -2598,13 +2598,128 @@ dialog::backdrop {
   #map-screen {
     grid-template-columns: minmax(0, 1fr) clamp(296px, 26vw, 340px);
   }
-  .map-controls { align-items: stretch; padding: 12px 12px; gap: 10px; }
-  .map-party-info { align-self: start; gap: 8px; }
+  .map-controls {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .map-party-info { align-self: start; gap: 7px; }
+  .map-intel-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 9px;
+    border: 1px solid rgba(77, 227, 255, 0.28);
+    background: linear-gradient(180deg, rgba(16, 25, 45, 0.92), rgba(10, 15, 28, 0.94));
+    font-size: 11px;
+  }
+  .map-intel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent-cyan);
+    padding-bottom: 4px;
+    border-bottom: 1px dashed rgba(240, 244, 255, 0.16);
+  }
+  .map-intel-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border: 1px solid rgba(255, 216, 77, 0.45);
+    color: var(--accent-gold);
+    background: rgba(255, 216, 77, 0.1);
+  }
+  .map-intel-nodes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .map-intel-node {
+    font-size: 10px;
+    padding: 2px 6px;
+    border: 1px solid rgba(240, 244, 255, 0.2);
+    background: rgba(18, 28, 48, 0.85);
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .map-intel-node.is-done {
+    border-color: rgba(84, 240, 120, 0.55);
+    color: #9cffb4;
+    background: rgba(84, 240, 120, 0.1);
+  }
+  .map-intel-node.is-now {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+    background: rgba(255, 216, 77, 0.14);
+    font-weight: 700;
+  }
+  .map-intel-relics {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .map-intel-relic {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 4px 6px;
+    border: 1px solid rgba(240, 244, 255, 0.14);
+    background: rgba(11, 17, 30, 0.85);
+  }
+  .map-intel-relic.is-found {
+    border-color: rgba(255, 216, 77, 0.45);
+    background: rgba(255, 216, 77, 0.08);
+  }
+  .map-intel-relic-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .map-intel-relic.is-found .map-intel-relic-name { color: var(--accent-gold); }
+  .map-intel-relic-eff {
+    font-size: 9.5px;
+    color: var(--text-dim);
+    line-height: 1.3;
+  }
+  .map-intel-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: auto;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(240, 244, 255, 0.14);
+  }
+  .map-intel-btn {
+    padding: 4px 6px;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    background: #142038;
+    border: 1px solid rgba(77, 227, 255, 0.45);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .map-intel-btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+    background: rgba(255, 216, 77, 0.12);
+  }
   .map-dpad { align-self: end; justify-self: center; }
   .map-leader-row { font-size: 12.5px; gap: 6px; }
   .map-pip { font-size: 11px; padding: 2px 6px; }
   .map-hint-row { font-size: 11.5px; }
   .map-hint-text { -webkit-line-clamp: 4; }
+}
+
+@media (max-width: 1023px), (max-height: 599px) {
+  .map-intel-card { display: none !important; }
 }
 
 /* ======================== V2 旗艦版視覺、親子友善與懷舊演出 ======================== */
@@ -5442,6 +5557,20 @@ button.audio-mixer-state.is-muted {
   .title-cta-duo .title-btn { font-size: 10px; padding: 3px 3px; }
 }
 
+/* v39：地圖開場／事件對話開啟時自動隱藏右側虛擬十字鍵，杜絕 ▲ 露頭穿幫 */
+#app:has(#fc-dialogue-bar:not(.hidden)) .map-dpad {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 960px) {
+  body[data-lang="en"] .unit-main { gap: 4px; }
+  body[data-lang="en"] .unit-name { font-size: 12px; }
+  body[data-lang="en"] .stat-str { font-size: 9.5px; }
+  body[data-lang="en"] .boss-corner-pill { padding: 0 3px; font-size: 8.5px; }
+}
+
 @media (orientation: landscape) and (max-width: 780px) {
   .cmd-top-strip { gap: 3px; }
   .cmd-top-strip .duel-entry-btn { padding: 2px 5px; gap: 3px; justify-content: center; }
@@ -5450,9 +5579,17 @@ button.audio-mixer-state.is-muted {
   .cmd-util-btn { min-width: 34px; padding: 0 3px; font-size: 9.5px; }
   .cmd-util-btn.is-guard { min-width: 38px; padding: 0 3px; }
   .cmd-util-btn.is-bond { min-width: 44px; padding: 0 3px; font-size: 9px; }
+  .unit-row { padding: 2px 3px; column-gap: 2px; }
+  .unit-cursor { display: none; }
+  .unit-voxel-slot,
+  .unit-row.is-boss-sig .unit-voxel-slot,
+  .unit-row.is-lt-unit .unit-voxel-slot { width: 15px; height: 15px; flex: 0 0 15px; }
+  .unit-line-pill { min-width: 12px; width: 12px; height: 12px; padding: 0; font-size: 7.5px; }
   .unit-main { gap: 2px; }
-  .unit-name { font-size: 10.5px; min-width: 0; }
-  .boss-corner-pill { font-size: 7.5px; padding: 0 2px; }
+  .unit-name { font-size: 10px; min-width: 0; letter-spacing: -0.2px; }
+  .morale-badge { min-width: 22px; font-size: 8px; padding: 0 1.5px; }
+  .boss-corner-pill { font-size: 7px; padding: 0 2px; line-height: 1.1; }
+  .battle-tut-bar .tut-pill:not(.is-now) { display: none; }
   .enemy-unit .unit-hp-wrap { padding-right: 53px; gap: 3px; }
   .enemy-unit .hp-text { min-width: 38px; font-size: 9px; }
   .enemy-unit .unit-intent-pill {

@@ -2709,6 +2709,74 @@ const MapExplorer = (() => {
               .replace('{t}', String(totalChests));
       }
     }
+
+    // v39：桌機右欄充實情報卡（章節節點進度＋本章暗寶雷達＋輿圖／編隊快捷，依簽章快取免每步重繪）
+    const intelEl = DOM.mapIntelCard || document.getElementById('map-intel-card');
+    if (intelEl && activeCh) {
+      const chFoundIds = isNodeCh
+        ? (chProg ? chProg.foundItems : [])
+        : syncCh1ChestsToMapState();
+      const totalAllRelics = (typeof getAllRelicStats === 'function')
+        ? getAllRelicStats().foundCount
+        : (v2Progress.foundItems ? v2Progress.foundItems.length : chFoundIds.length);
+      const intelSig = `${curLang}|${activeCh.id}|${zone}|${encModeCfg.id}|${mapState.bossCleared}|${chFoundIds.join(',')}|${chProg ? chProg.clearedNodes.join(',') : ''}|${totalAllRelics}`;
+      if (intelEl.dataset.sig !== intelSig) {
+        intelEl.dataset.sig = intelSig;
+        const headTitle = curLang === 'en' ? '📜 Field Intel & Relics' : curLang === 'ja' ? '📜 戦役情報・暗宝レーダー' : curLang === 'ko' ? '📜 전역 정보 · 비보 레이더' : '📜 戰役情報・暗寶雷達';
+        const totalBadge = curLang === 'en' ? `Relics ${chFoundIds.length}/${totalItems}` : curLang === 'ja' ? `暗宝 ${chFoundIds.length}/${totalItems}` : curLang === 'ko' ? `비보 ${chFoundIds.length}/${totalItems}` : `暗寶 ${chFoundIds.length}/${totalItems}`;
+        let nodesHtml = '';
+        if (isNodeCh && Array.isArray(activeCh.nodes)) {
+          nodesHtml = activeCh.nodes.map((n, idx) => {
+            const done = chProg && chProg.clearedNodes.includes(n.id);
+            const isNow = nextNode && nextNode.id === n.id;
+            const nLbl = locCh.nodeLabel(n.id, n.label);
+            return `<span class="map-intel-node ${done ? 'is-done' : isNow ? 'is-now' : ''}">${done ? '✓' : isNow ? '▸' : `${idx + 1}.`} ${nLbl}</span>`;
+          }).join('');
+        } else {
+          const ch1Step1 = curLang === 'en' ? 'Base Camp' : curLang === 'ja' ? '起点陣地' : curLang === 'ko' ? '기점 영지' : '起點營地';
+          const ch1Step2 = curLang === 'en' ? `Chests ${chestCount}/${totalChests}` : curLang === 'ja' ? `金箱 ${chestCount}/${totalChests}` : curLang === 'ko' ? `보물상자 ${chestCount}/${totalChests}` : `金寶箱 ${chestCount}/${totalChests}`;
+          const ch1Step3 = curLang === 'en' ? 'NE Gate · Bakukoshin' : curLang === 'ja' ? '東北関所・縛虎申' : curLang === 'ko' ? '동북 관문 · 박호신' : '東北隘口・縛虎申';
+          nodesHtml = `
+            <span class="map-intel-node is-done">✓ ${ch1Step1}</span>
+            <span class="map-intel-node ${chestCount >= totalChests ? 'is-done' : 'is-now'}">${chestCount >= totalChests ? '✓' : '▸'} ${ch1Step2}</span>
+            <span class="map-intel-node ${mapState.bossCleared ? 'is-done' : 'is-now'}">${mapState.bossCleared ? '✓' : '⚔'} ${ch1Step3}</span>
+          `;
+        }
+        const relicsHtml = (activeCh.hiddenItems || []).map((it) => {
+          const found = chFoundIds.includes(it.id);
+          const locR = typeof getLocRelic === 'function' ? getLocRelic(it, curLang) : { name: it.name, effect: it.effect || '' };
+          return `
+            <div class="map-intel-relic ${found ? 'is-found' : ''}">
+              <span class="map-intel-relic-name">${found ? '◆' : '◇'} ${locR.name}</span>
+              <span class="map-intel-relic-eff">${locR.effect}</span>
+            </div>
+          `;
+        }).join('');
+        const atlasBtnTxt = curLang === 'en' ? '🗺 World Atlas' : curLang === 'ja' ? '🗺 天下輿図' : curLang === 'ko' ? '🗺 천하여도' : '🗺 天下輿圖';
+        const partyBtnTxt = curLang === 'en' ? '⚔ Squad & Gear' : curLang === 'ja' ? '⚔ 編隊・装備' : curLang === 'ko' ? '⚔ 편대·장비' : '⚔ 編隊與暗寶';
+        intelEl.innerHTML = `
+          <div class="map-intel-head">
+            <span>${headTitle}</span>
+            <span class="map-intel-badge">${totalBadge}</span>
+          </div>
+          <div class="map-intel-nodes">${nodesHtml}</div>
+          <div class="map-intel-relics">${relicsHtml}</div>
+          <div class="map-intel-actions">
+            <button type="button" class="map-intel-btn" data-intel-hub="campaign">${atlasBtnTxt}</button>
+            <button type="button" class="map-intel-btn" data-intel-hub="party">${partyBtnTxt}</button>
+          </div>
+        `;
+        if (!intelEl.dataset.bound) {
+          intelEl.dataset.bound = '1';
+          intelEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-intel-hub]');
+            if (!btn) return;
+            RetroSFX.click();
+            if (typeof CampHub !== 'undefined') CampHub.open(btn.dataset.intelHub);
+          });
+        }
+      }
+    }
   }
 
   function loop(nowMs) {
@@ -5665,9 +5733,25 @@ const PvpSetup = (() => {
           : (v23T.pvpLaunch1v1 || '⚔ 開始 1v1 雙人一騎討！');
       setTextWithSword(DOM.btnPvpLaunch, lbl);
     }
+    if (DOM.pvpSetupDialog && DOM.pvpSetupDialog.open) {
+      renderLists(true);
+      if (activeTab === 'squad_code') renderSquadCodeTab();
+    }
   }
 
-  function renderLists() {
+  function getLocPvpName(id) {
+    const curLang = MuseCopy.getLang();
+    const p = allyRosterPresets[id] || enemyRosterPresets[id] || PVP_NAMED_GENERALS.find((g) => g.id === id);
+    const raw = p ? p.name : id;
+    if (curLang === 'zh') return raw;
+    const codexHit = typeof getLocCodex === 'function' ? getLocCodex(id) : null;
+    if (codexHit && codexHit.name && (curLang !== 'en' || !/[\u4e00-\u9fff]/.test(codexHit.name))) {
+      return codexHit.name;
+    }
+    return typeof replaceV34Entities === 'function' ? replaceV34Entities(raw, curLang) : raw;
+  }
+
+  function renderLists(skipSync = false) {
     const pool = getPool();
     const is3v3 = format === '3v3';
     const toggleTeamPick = (team, id) => {
@@ -5684,8 +5768,7 @@ const PvpSetup = (() => {
     const renderSide = (container, singleSelected, teamArr, onPickSingle) => {
       if (!container) return;
       container.innerHTML = pool.map((id) => {
-        const p = allyRosterPresets[id] || enemyRosterPresets[id] || PVP_NAMED_GENERALS.find((g) => g.id === id);
-        const name = p ? p.name : id;
+        const name = getLocPvpName(id);
         if (is3v3) {
           const order = teamArr.indexOf(id);
           const isActive = order >= 0;
@@ -5704,7 +5787,7 @@ const PvpSetup = (() => {
     };
     renderSide(DOM.pvpP1List, p1Id, p1Team, (v) => { p1Id = v; });
     renderSide(DOM.pvpP2List, p2Id, p2Team, (v) => { p2Id = v; });
-    syncLocale();
+    if (!skipSync) syncLocale();
   }
 
   function setFormat(nextFmt = '1v1') {
@@ -5714,8 +5797,41 @@ const PvpSetup = (() => {
 
   function renderSquadCodeTab(prefillCode = '') {
     if (typeof SquadChallengeArena === 'undefined') return;
+    const curLang = MuseCopy.getLang();
     const myCode = SquadChallengeArena.encodeMySquadCode();
     const myMeta = SquadChallengeArena.decodeSquadCode(myCode);
+    const pane = DOM.pvpPaneSquadCode;
+    if (pane) {
+      const boxes = pane.querySelectorAll('.squad-code-box');
+      if (boxes[0] && boxes[0].firstElementChild) {
+        boxes[0].firstElementChild.textContent = curLang === 'en'
+          ? 'Your 6-char Hi Shin Squad Code (encodes Rank, Class, Formation, Relics & Squad — zero impact on main save):'
+          : curLang === 'ja'
+            ? 'あなたの6文字飛信軍団対戦コード（階級・転職・陣形・暗宝・編隊を格納／本編セーブ影響なし）：'
+            : curLang === 'ko'
+              ? '내 6자리 비신 군단 대전 코드 (계급·전직·진형·비보·편대 포함, 메인 세이브 무영향):'
+              : '你的 6 字飛信軍團約戰碼（編碼軍階、轉職、陣型、暗寶與編隊，不影響雙方主線存檔）：';
+      }
+      const lblIn = pane.querySelector('label[for="input-squad-code"]');
+      if (lblIn) {
+        lblIn.textContent = curLang === 'en'
+          ? 'Enter a friend\'s 6-char Squad Code (async 5v5 AI friendly spar):'
+          : curLang === 'ja'
+            ? 'フレンドの6文字対戦コードを入力（非同期5v5 AI模擬戦）：'
+            : curLang === 'ko'
+              ? '친구의 6자리 대전 코드 입력 (비동기 5v5 AI 대련):'
+              : '輸入好友 6 字約戰碼（與好友編隊展開非同步 5v5 AI 切磋）：';
+      }
+      const btnCopyCode = document.getElementById('btn-squad-copy-code');
+      const btnCopyLink = document.getElementById('btn-squad-copy-link');
+      const btnChall = document.getElementById('btn-squad-challenge');
+      if (btnCopyCode) btnCopyCode.textContent = curLang === 'en' ? '📋 Copy Code' : curLang === 'ja' ? '📋 コード複製' : curLang === 'ko' ? '📋 코드 복사' : '📋 複製約戰碼';
+      if (btnCopyLink) btnCopyLink.textContent = curLang === 'en' ? '🔗 Copy Link' : curLang === 'ja' ? '🔗 リンク複製' : curLang === 'ko' ? '🔗 링크 복사' : '🔗 複製連結';
+      if (btnChall) btnChall.textContent = curLang === 'en' ? 'Start Spar' : curLang === 'ja' ? '模擬戦開始' : curLang === 'ko' ? '대련 시작' : '開打切磋';
+      if (DOM.inputSquadCode) {
+        DOM.inputSquadCode.placeholder = curLang === 'en' ? 'Enter 6-char code (e.g. A3K9Q2)' : curLang === 'ja' ? '6文字コード（例：A3K9Q2）' : curLang === 'ko' ? '6자리 코드 (예: A3K9Q2)' : '輸入 6 字碼（例：A3K9Q2）';
+      }
+    }
     if (DOM.squadMyCode) DOM.squadMyCode.textContent = myCode;
     if (DOM.squadMySummary && myMeta) {
       DOM.squadMySummary.textContent = SquadChallengeArena.formatSquadSummary(myMeta);
@@ -5728,11 +5844,29 @@ const PvpSetup = (() => {
         const parsed = SquadChallengeArena.decodeSquadCode(prefillCode);
         DOM.squadCodeStatus.style.color = parsed ? 'var(--accent-green)' : '#ff9b9b';
         DOM.squadCodeStatus.textContent = parsed
-          ? `✅ 已載入約戰碼【${parsed.code}】：${SquadChallengeArena.formatSquadSummary(parsed)}`
-          : '⚠ 約戰碼格式或校驗碼有誤，請確認 6 字英數碼。';
+          ? (curLang === 'en'
+              ? `✅ Loaded Squad Code [${parsed.code}]: ${SquadChallengeArena.formatSquadSummary(parsed)}`
+              : curLang === 'ja'
+                ? `✅ 対戦コード【${parsed.code}】読込済：${SquadChallengeArena.formatSquadSummary(parsed)}`
+                : curLang === 'ko'
+                  ? `✅ 대전 코드 【${parsed.code}】 불러옴: ${SquadChallengeArena.formatSquadSummary(parsed)}`
+                  : `✅ 已載入約戰碼【${parsed.code}】：${SquadChallengeArena.formatSquadSummary(parsed)}`)
+          : (curLang === 'en'
+              ? '⚠ Invalid 6-char Squad Code format or checksum.'
+              : curLang === 'ja'
+                ? '⚠ 対戦コード形式またはチェックサムが不正です（6文字英数）。'
+                : curLang === 'ko'
+                  ? '⚠ 6자리 영숫자 대전 코드 형식 또는 체크섬이 올바르지 않습니다.'
+                  : '⚠ 約戰碼格式或校驗碼有誤，請確認 6 字英數碼。');
       } else {
         DOM.squadCodeStatus.style.color = 'var(--text-dim)';
-        DOM.squadCodeStatus.textContent = '貼上好友約戰碼或點「複製連結」邀戰，勝敗不影響主線存檔！';
+        DOM.squadCodeStatus.textContent = curLang === 'en'
+          ? 'Paste a friend\'s Squad Code or copy invite link—zero impact on main save!'
+          : curLang === 'ja'
+            ? 'フレンドの対戦コードを貼り付けるかリンク共有—本編セーブには影響なし！'
+            : curLang === 'ko'
+              ? '친구의 대전 코드를 붙여넣거나 초대 링크를 복사하세요 (메인 세이브 무영향)!'
+              : '貼上好友約戰碼或點「複製連結」邀戰，勝敗不影響主線存檔！';
       }
     }
   }
@@ -9624,11 +9758,17 @@ const SquadChallengeArena = (() => {
 
   function formatSquadSummary(meta) {
     if (!meta) return '';
+    const curLang = MuseCopy.getLang();
     const rankDef = (V2_CONFIG.ranks || []).find((r) => r.lv === meta.lv) || { title: '伍長' };
+    const locRank = typeof getLocRankTitle === 'function' ? getLocRankTitle(meta.lv, rankDef.title) : rankDef.title;
     const branchDef = meta.branchId !== 'none' && V2_CONFIG.promotionBranches ? V2_CONFIG.promotionBranches[meta.branchId] : null;
     const formDef = GAME_CONFIG.formations.find((f) => f.id === meta.formationId) || GAME_CONFIG.formations[0];
-    const branchLabel = branchDef ? `${branchDef.icon}${branchDef.name}` : '未轉職';
-    return `Lv.${meta.lv} ${rankDef.title}｜${branchLabel}｜${formDef.name}｜暗寶 ${meta.relicCount}/25｜連戰 W.${meta.rushBest}`;
+    const locForm = (curLang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(formDef.name, curLang) : formDef.name;
+    const rawBranch = branchDef ? `${branchDef.icon}${branchDef.name}` : (curLang === 'en' ? 'Base Class' : curLang === 'ja' ? '未転職' : curLang === 'ko' ? '미전직' : '未轉職');
+    const branchLabel = (curLang !== 'zh' && branchDef && typeof replaceV34Entities === 'function') ? replaceV34Entities(rawBranch, curLang) : rawBranch;
+    const relicLbl = curLang === 'en' ? 'Relics' : curLang === 'ja' ? '暗宝' : curLang === 'ko' ? '비보' : '暗寶';
+    const rushLbl = curLang === 'en' ? 'Rush' : curLang === 'ja' ? '連戦' : curLang === 'ko' ? '연전' : '連戰';
+    return `Lv.${meta.lv} ${locRank}｜${branchLabel}｜${locForm}｜${relicLbl} ${meta.relicCount}/25｜${rushLbl} W.${meta.rushBest}`;
   }
 
   function buildChallengeUrl(code = encodeMySquadCode()) {
