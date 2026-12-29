@@ -6595,13 +6595,19 @@ const ShareCard = (() => {
     tempSprite.destroy();
     drawTitleSealStamp(c, 40, 52, eqTitle);
 
+    const locBossVis = (typeof getLocBossVisual === 'function') ? getLocBossVisual(trial.bossSig, lang) : trial.bossSig;
+    const locBossName = (typeof replaceV34Entities === 'function') ? replaceV34Entities(trial.bossDef.name, lang) : trial.bossDef.name;
+    const locTitle = (typeof getLocDailyBossTitle === 'function') ? getLocDailyBossTitle(trial.bossDef, lang) : trial.title;
+    const locMod = (typeof getLocDailyModifier === 'function') ? getLocDailyModifier(trial.modifier, lang) : trial.modifier;
+    const hasShura = Boolean(rec && (rec.shuraCleared || rec.tier === 'shura'));
+
     // 名將底標籤
     c.fillStyle = 'rgba(12, 16, 28, 0.9)';
     c.fillRect(36, 194, 170, 24);
     c.fillStyle = '#ffe588';
     c.font = 'bold 13px "Noto Sans TC", sans-serif';
     c.textAlign = 'center';
-    c.fillText(`${trial.bossDef.name}・${trial.bossSig.cornerTag}`, 121, 211);
+    c.fillText(fitCanvasText(c, `${locBossName}・${locBossVis.cornerTag}`, 162), 121, 211);
     c.textAlign = 'left';
 
     // 標題與日期編號
@@ -6611,7 +6617,7 @@ const ShareCard = (() => {
 
     c.fillStyle = '#4de3ff';
     c.font = 'bold 14px Consolas, "Noto Sans TC", monospace';
-    c.fillText(fitCanvasText(c, `#${dateKey}｜${trial.title}`, 300), 228, 94);
+    c.fillText(fitCanvasText(c, `#${dateKey}${hasShura ? ' 🔥' : ''}｜${locTitle}`, 300), 228, 94);
 
     // 右上角 S / A / B 巨大評級金印
     const grade = rec ? rec.grade : 'VS';
@@ -6640,19 +6646,42 @@ const ShareCard = (() => {
 
     // 4 格試煉數據卡
     const statLabels = lang === 'en'
-      ? ['GRADE / STREAK', 'CLEAR ROUNDS', 'SURVIVORS', 'DAILY MODIFIER']
+      ? ['RANK / STREAK', 'CLEAR TURNS', 'SURVIVORS', 'DAILY MODIFIER']
       : lang === 'ja'
-        ? ['評級 / 連勝', 'クリアターン', '生存将兵', '本日の詞条']
+        ? ['評価 / 連続記録', 'クリアターン', '生存将兵', '本日の双刃ルール']
         : lang === 'ko'
           ? ['등급 / 연승', '클리어 턴', '생존 장수', '오늘의 규칙']
-          : ['試煉評級 / 連勝', '通關回合數', '存活將士', '今日戰場詞條'];
+          : ['試煉評級 / 連勝', '通關回合數', '存活將士', '今日雙刃詞條'];
 
-    const stats = [
-      [statLabels[0], rec ? `${rec.grade} 級・連勝 ${dc.streak || 1} 天` : `待挑戰・累計 ${dc.totalClears || 0} 勝`],
-      [statLabels[1], rec ? `R.${rec.rounds}（公平 Lv.5）` : '目標 ≤ R.4 拚 S 級'],
-      [statLabels[2], rec ? `${rec.survivors} / ${rec.totalAllies || 5} 生存` : '統一 5 人標準編制'],
-      [statLabels[3], `${trial.modifier.icon} ${trial.modifier.name}`]
-    ];
+    const statVals = lang === 'en'
+      ? [
+          rec ? `${hasShura ? '🔥 ' : ''}Rank ${rec.grade} · ${dc.streak || 1}d` : `Open · ${dc.totalClears || 0} Wins`,
+          rec ? `R.${rec.rounds} (Lv.5 Fair)` : 'Goal ≤ R.5 for S-Rank',
+          rec ? `${rec.survivors} / ${rec.totalAllies || 5} Alive` : 'Lv.5 Fixed 5-Unit Squad',
+          `${locMod.icon} ${locMod.name}`
+        ]
+      : lang === 'ja'
+        ? [
+            rec ? `${hasShura ? '🔥 ' : ''}${rec.grade}級・連続 ${dc.streak || 1}日` : `未挑戦・累計 ${dc.totalClears || 0}勝`,
+            rec ? `R.${rec.rounds}（公平 Lv.5）` : '目標 ≤ R.5 で S級',
+            rec ? `${rec.survivors} / ${rec.totalAllies || 5} 生存` : '統一 Lv.5 五将編制',
+            `${locMod.icon} ${locMod.name}`
+          ]
+        : lang === 'ko'
+          ? [
+              rec ? `${hasShura ? '🔥 ' : ''}${rec.grade}등급 · ${dc.streak || 1}일 연속` : `도전 대기 · 누적 ${dc.totalClears || 0}승`,
+              rec ? `R.${rec.rounds} (공정 Lv.5)` : '목표 ≤ R.5 S등급',
+              rec ? `${rec.survivors} / ${rec.totalAllies || 5} 생존` : '공정 Lv.5 5장 편성',
+              `${locMod.icon} ${locMod.name}`
+            ]
+          : [
+              rec ? `${hasShura ? '🔥 ' : ''}${rec.grade} 級・連勝 ${dc.streak || 1} 天` : `待挑戰・累計 ${dc.totalClears || 0} 勝`,
+              rec ? `R.${rec.rounds}（公平 Lv.5）` : '目標 ≤ R.5 拚 S 級',
+              rec ? `${rec.survivors} / ${rec.totalAllies || 5} 生存` : '統一 5 人標準編制',
+              `${locMod.icon} ${locMod.name}`
+            ];
+
+    const stats = statLabels.map((lbl, i) => [lbl, statVals[i]]);
     stats.forEach(([lbl, val], i) => {
       const sx = 228 + (i % 2) * 190;
       const sy = 114 + Math.floor(i / 2) * 54;
@@ -6678,7 +6707,7 @@ const ShareCard = (() => {
 
     const gridLines = rec && rec.gridEmoji
       ? rec.gridEmoji.split('\n')
-      : [`⚔ ${MuseCopy.getHeaderBadge()}｜${trial.modifier.icon} ${trial.modifier.name}`, `Lv.5 Fair Seed #${dateKey} — Can you beat R.4?`];
+      : [`⚔ ${MuseCopy.getHeaderBadge()}｜${locMod.icon} ${locMod.name}`, `Lv.5 Fair Seed #${dateKey} — Can you beat R.5?`];
     c.fillStyle = '#f4f7ff';
     c.font = 'bold 18px "Noto Sans TC", "Segoe UI Emoji", monospace';
     c.fillText(fitCanvasText(c, gridLines[0] || '', W - 96), 50, 265);
@@ -7227,53 +7256,73 @@ const DailyTrialEngine = (() => {
   const BOSS_POOL = [
     {
       id: 'daily_bakukoshin', bossKey: 'bakukoshin', name: '縛虎申',
-      title: '蛇甘鐵戟・縛虎申試煉', terrain: '丘陵', hp: 920, str: 92, morale: 80,
+      title: '蛇甘鐵戟・縛虎申試煉', terrain: '丘陵', hp: 1480, str: 96, morale: 84,
       guardLabel: '魏精銳步兵', archLabel: '魏連弩弓手', ltName: '魏軍突騎長', ltPreset: 'wei_inf_b', ltTag: '突騎'
     },
     {
       id: 'daily_zhaozhuang', bossKey: 'ch2_zhaozhuang', name: '趙莊',
-      title: '馬陽伏陣・趙莊試煉', terrain: '山道', hp: 940, str: 93, morale: 82,
+      title: '馬陽伏陣・趙莊試煉', terrain: '山道', hp: 1520, str: 97, morale: 85,
       guardLabel: '趙重盾步兵', archLabel: '趙山林弓手', ltName: '先鋒馮忌', ltPreset: 'wei_inf_a', ltTag: '先鋒'
     },
     {
       id: 'daily_rinko', bossKey: 'ch3_rinko', name: '輪虎',
-      title: '山陽雙刃・輪虎試煉', terrain: '密林', hp: 960, str: 96, morale: 86,
+      title: '山陽雙刃・輪虎試煉', terrain: '密林', hp: 1560, str: 100, morale: 88,
       guardLabel: '廉頗親衛步', archLabel: '姜燕神弓手', ltName: '輪動精銳隊', ltPreset: 'rinko_dual', ltTag: '親衛'
     },
     {
       id: 'daily_kanmei', bossKey: 'ch4_kanmei', name: '汗明',
-      title: '函谷巨錘・汗明試煉', terrain: '城垛', hp: 1020, str: 98, morale: 86,
+      title: '函谷巨錘・汗明試煉', terrain: '城垛', hp: 1640, str: 102, morale: 88,
       guardLabel: '楚軍重步兵', archLabel: '合縱連弩手', ltName: '臨武君先鋒', ltPreset: 'kanmei_mace', ltTag: '巨將'
     },
     {
       id: 'daily_gyoun', bossKey: 'ch5_gyoun', name: '堯雲',
-      title: '鄴城剛槍・堯雲試煉', terrain: '原野', hp: 980, str: 96, morale: 84,
+      title: '鄴城剛槍・堯雲試煉', terrain: '原野', hp: 1580, str: 100, morale: 86,
       guardLabel: '雷雲重步隊', archLabel: '趙軍強弓隊', ltName: '馬呈重騎長', ltPreset: 'wei_inf_b', ltTag: '重騎'
     },
     {
       id: 'daily_bananji', bossKey: 'ch6_bananji', name: '馬南慈',
-      title: '朱海鬼神・馬南慈試煉', terrain: '平原', hp: 1010, str: 97, morale: 86,
+      title: '朱海鬼神・馬南慈試煉', terrain: '平原', hp: 1620, str: 101, morale: 88,
       guardLabel: '雁門鐵壁步', archLabel: '趙北境弓隊', ltName: '岳嬰突騎將', ltPreset: 'kanmei_mace', ltTag: '鬼神'
     },
     {
       id: 'daily_houken', bossKey: 'ch7_houken', name: '龐煖',
-      title: '三大天武神・龐煖試煉', terrain: '荒谷', hp: 1040, str: 100, morale: 90,
+      title: '三大天武神・龐煖試煉', terrain: '荒谷', hp: 1680, str: 104, morale: 92,
       guardLabel: '趙本陣重衛', archLabel: '趙精銳箭隊', ltName: '紀慧離眼將', ltPreset: 'rinko_dual', ltTag: '離眼'
     },
     {
       id: 'daily_riboku', bossKey: 'ch8_riboku', name: '李牧',
-      title: '天下棋局・李牧試煉', terrain: '關隘', hp: 990, str: 95, morale: 88,
+      title: '天下棋局・李牧試煉', terrain: '關隘', hp: 1600, str: 99, morale: 90,
       guardLabel: '洛陽御林衛', archLabel: '八卦強弓隊', ltName: '司馬尚親衛', ltPreset: 'riboku_strat', ltTag: '青歌'
     }
   ];
 
   const FORM_KEYS = ['chongfang', 'yulin_e', 'bagua'];
   const GRADE_ORDER = { S: 3, A: 2, B: 1 };
+  const GRADE_XP = { B: 60, A: 95, S: 140 };
+  const SHURA_BONUS_XP = 50;
   let activeDateKey = null;
+  let selectedTier = 'standard';
   let dialogSprite = null;
   let lastRun = null;
   let campaignBackup = null;
   let activeRival = null;
+
+  function normalizeTier(raw) {
+    return raw === 'shura' ? 'shura' : 'standard';
+  }
+
+  function getSelectedTier() {
+    return selectedTier;
+  }
+
+  function setSelectedTier(tier) {
+    selectedTier = normalizeTier(tier);
+    return selectedTier;
+  }
+
+  function getGradeXpTable() {
+    return { ...GRADE_XP, shuraBonus: SHURA_BONUS_XP };
+  }
 
   function escapeRivalHtml(raw) {
     return String(raw || '').replace(/[&<>"']/g, (ch) => (
@@ -7492,8 +7541,10 @@ const DailyTrialEngine = (() => {
     return diffDays === 1;
   }
 
-  function buildTrial(dateKeyInput) {
+  function buildTrial(dateKeyInput, tierInput = null) {
     const dateKey = normalizeDateKey(dateKeyInput);
+    const tier = (tierInput === 'shura' || tierInput === 'standard') ? tierInput : selectedTier;
+    const isShura = tier === 'shura';
     const seed = hashDateSeed(dateKey);
     const rng = mulberry32(seed);
     const bossDef = BOSS_POOL[Math.floor(rng() * BOSS_POOL.length)];
@@ -7503,10 +7554,14 @@ const DailyTrialEngine = (() => {
     const enemyFormation = ENEMY_FORMATIONS[enemyFormationId] || null;
     const bossSig = BOSS_VISUAL_SIGNATURES[bossDef.bossKey] || BOSS_VISUAL_SIGNATURES.bakukoshin;
     const hpJitter = Math.round((rng() - 0.5) * 60);
-    const bossHp = Math.max(840, bossDef.hp + hpJitter);
-    const guardHp = Math.round(350 + rng() * 40);
-    const archHp = Math.round(295 + rng() * 35);
-    const ltHp = Math.round(470 + rng() * 45);
+    const tierHpMult = isShura ? 1.24 : 1.0;
+    const tierSubMult = isShura ? 1.20 : 1.0;
+    const tierStrBonus = isShura ? 4 : 0;
+    const modStrBonus = (modifier && modifier.enemyStrBonus) ? modifier.enemyStrBonus : 0;
+    const bossHp = Math.round(Math.max(1380, bossDef.hp + hpJitter) * tierHpMult);
+    const guardHp = Math.round((430 + rng() * 45) * tierSubMult);
+    const archHp = Math.round((360 + rng() * 40) * tierSubMult);
+    const ltHp = Math.round((590 + rng() * 55) * tierSubMult);
 
     const enemies = [
       {
@@ -7519,8 +7574,8 @@ const DailyTrialEngine = (() => {
         isGeneral: true,
         hp: bossHp,
         maxHp: bossHp,
-        str: bossDef.str,
-        morale: bossDef.morale,
+        str: bossDef.str + tierStrBonus + modStrBonus,
+        morale: clamp(bossDef.morale + (isShura ? 6 : 0), 0, 100),
         isRouting: false,
         isGuarding: false
       },
@@ -7535,8 +7590,8 @@ const DailyTrialEngine = (() => {
         lieutenantTag: bossDef.ltTag,
         hp: ltHp,
         maxHp: ltHp,
-        str: Math.max(76, bossDef.str - 11),
-        morale: 76,
+        str: Math.max(82, bossDef.str - 8) + tierStrBonus + Math.round(modStrBonus * 0.5),
+        morale: isShura ? 84 : 78,
         isRouting: false,
         isGuarding: false
       },
@@ -7549,8 +7604,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_inf_a',
         hp: guardHp,
         maxHp: guardHp,
-        str: 74,
-        morale: 72,
+        str: 80 + tierStrBonus,
+        morale: isShura ? 80 : 74,
         isRouting: false,
         isGuarding: false
       },
@@ -7563,8 +7618,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_arc_a',
         hp: archHp,
         maxHp: archHp,
-        str: 70,
-        morale: 70,
+        str: 76 + tierStrBonus,
+        morale: isShura ? 78 : 72,
         isRouting: false,
         isGuarding: false
       },
@@ -7577,8 +7632,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_arc_b',
         hp: archHp,
         maxHp: archHp,
-        str: 69,
-        morale: 68,
+        str: 75 + tierStrBonus,
+        morale: isShura ? 76 : 70,
         isRouting: false,
         isGuarding: false
       }
@@ -7587,11 +7642,15 @@ const DailyTrialEngine = (() => {
     return {
       dateKey,
       seed,
+      tier,
+      isShura,
       title: bossDef.title,
+      locTitle: (typeof getLocDailyBossTitle === 'function') ? getLocDailyBossTitle(bossDef) : bossDef.title,
       terrain: bossDef.terrain,
       bossDef,
       bossSig,
       modifier,
+      locMod: (typeof getLocDailyModifier === 'function') ? getLocDailyModifier(modifier) : modifier,
       enemyFormationId,
       enemyFormation,
       enemies
@@ -7601,11 +7660,11 @@ const DailyTrialEngine = (() => {
   function buildStandardSquad(modifier) {
     const moraleBonus = (modifier && modifier.startMorale) ? modifier.startMorale : 0;
     const specs = [
-      { id: 'shin',   hp: 560, str: 116, morale: 78 },
-      { id: 'kyokai', hp: 510, str: 118, morale: 82 },
-      { id: 'en',     hp: 530, str: 96,  morale: 76 },
-      { id: 'bihei',  hp: 490, str: 92,  morale: 74 },
-      { id: 'suugen', hp: 510, str: 104, morale: 78 }
+      { id: 'shin',   hp: 540, str: 104, morale: 78 },
+      { id: 'kyokai', hp: 490, str: 106, morale: 82 },
+      { id: 'en',     hp: 510, str: 88,  morale: 76 },
+      { id: 'bihei',  hp: 470, str: 84,  morale: 74 },
+      { id: 'suugen', hp: 490, str: 94,  morale: 78 }
     ];
     return specs.map((sp) => {
       const base = GAME_CONFIG.allies.find((a) => a.id === sp.id) || GAME_CONFIG.allies[0];
@@ -7624,16 +7683,16 @@ const DailyTrialEngine = (() => {
   }
 
   function calcGrade(rounds, survivors, totalAllies) {
-    if (rounds <= 4 && survivors >= totalAllies) return 'S';
-    if (rounds <= 6 && survivors >= Math.max(3, totalAllies - 1)) return 'A';
+    if (rounds <= 5 && survivors >= totalAllies) return 'S';
+    if (rounds <= 7 && survivors >= Math.max(3, totalAllies - 1)) return 'A';
     return 'B';
   }
 
   function buildEmojiGrid(grade, rounds, survivors, totalAllies, modIcon) {
-    const cappedR = clamp(rounds, 1, 8);
+    const cappedR = clamp(rounds, 1, 9);
     let row1 = '';
     for (let i = 1; i <= cappedR; i += 1) {
-      row1 += i <= 4 ? '🟩' : i <= 6 ? '🟨' : '🟧';
+      row1 += i <= 5 ? '🟩' : i <= 7 ? '🟨' : '🟧';
     }
     row1 += grade === 'S' ? '🏆' : grade === 'A' ? '🎖️' : '⚔️';
     let row2 = '';
@@ -7655,7 +7714,7 @@ const DailyTrialEngine = (() => {
       const fallbackName = lang === 'en' ? 'HiShinCmdr' : lang === 'ko' ? '비신대장' : '飛信隊長';
       const rawLabel = (equipped && equipped.name) ? equipped.name : fallbackName;
       const safeName = sanitizeRivalName(rawLabel).slice(0, 12);
-      const safeRounds = clamp(Math.floor(Number(rec.rounds) || 4), 1, 30);
+      const safeRounds = clamp(Math.floor(Number(rec.rounds) || 5), 1, 30);
       const safeGrade = GRADE_ORDER[rec.grade] ? rec.grade : 'B';
       const safeTotal = clamp(Math.floor(Number(rec.totalAllies) || 5), 1, 6);
       const safeSurv = clamp(Math.floor(Number(rec.survivors) || safeTotal), 1, safeTotal);
@@ -7676,33 +7735,37 @@ const DailyTrialEngine = (() => {
       : (dc.bestByDate && dc.bestByDate[dateKey]) || null;
     const url = getChallengeUrl(dateKey, rec);
     const lang = MuseCopy.getLang();
+    const locMod = (typeof getLocDailyModifier === 'function') ? getLocDailyModifier(trial.modifier, lang) : trial.modifier;
+    const locTitle = (typeof getLocDailyBossTitle === 'function') ? getLocDailyBossTitle(trial.bossDef, lang) : trial.title;
+    const hasShura = Boolean(rec && (rec.shuraCleared || rec.tier === 'shura'));
+    const shuraTag = hasShura ? (lang === 'en' ? ' 🔥SHURA' : lang === 'ko' ? ' 🔥수라' : ' 🔥修羅') : '';
     const hdr = lang === 'en'
-      ? `⚔ Hi Shin Tactics · Daily Trial #${dateKey}`
+      ? `⚔ Hi Shin Tactics · Daily Trial #${dateKey}${shuraTag}`
       : lang === 'ja'
-        ? `⚔ 吞食戦国：飛信伝 日替試練 #${dateKey}`
+        ? `⚔ 吞食戦国：飛信伝 日替試練 #${dateKey}${shuraTag}`
         : lang === 'ko'
-          ? `⚔ 비신전 일일 전국 시련 #${dateKey}`
-          : `⚔ 吞食戰國：飛信傳 每日試煉 #${dateKey}`;
+          ? `⚔ 비신전 일일 전국 시련 #${dateKey}${shuraTag}`
+          : `⚔ 吞食戰國：飛信傳 每日試煉 #${dateKey}${shuraTag}`;
     const cta = lang === 'en' ? '👉 Same Seed Challenge: ' : lang === 'ja' ? '👉 同題挑戦: ' : lang === 'ko' ? '👉 동일 시드 도전: ' : '👉 同題約戰：';
     if (rec) {
-      const grid = rec.gridEmoji || buildEmojiGrid(rec.grade, rec.rounds, rec.survivors, rec.totalAllies || 5, trial.modifier.icon);
+      const grid = rec.gridEmoji || buildEmojiGrid(rec.grade, rec.rounds, rec.survivors, rec.totalAllies || 5, locMod.icon);
       const statLine = lang === 'en'
-        ? `🏆 Grade ${rec.grade} | R.${rec.rounds} Clear | ${rec.survivors}/${rec.totalAllies || 5} Alive | ${trial.modifier.icon} ${trial.modifier.name}`
+        ? `🏆 Rank ${rec.grade} | R.${rec.rounds} Clear | ${rec.survivors}/${rec.totalAllies || 5} Alive | ${locMod.icon} ${locMod.name}`
         : lang === 'ja'
-          ? `🏆 評級 ${rec.grade}｜R.${rec.rounds} 撃破｜生存 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`
+          ? `🏆 評価 ${rec.grade}｜R.${rec.rounds} 撃破｜生存 ${rec.survivors}/${rec.totalAllies || 5}｜${locMod.icon} ${locMod.name}`
           : lang === 'ko'
-            ? `🏆 등급 ${rec.grade}｜R.${rec.rounds} 클리어｜생존 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`
-            : `🏆 評級 ${rec.grade}｜R.${rec.rounds} 破陣｜存活 ${rec.survivors}/${rec.totalAllies || 5}｜${trial.modifier.icon} ${trial.modifier.name}`;
+            ? `🏆 등급 ${rec.grade}｜R.${rec.rounds} 클리어｜생존 ${rec.survivors}/${rec.totalAllies || 5}｜${locMod.icon} ${locMod.name}`
+            : `🏆 評級 ${rec.grade}｜R.${rec.rounds} 破陣｜存活 ${rec.survivors}/${rec.totalAllies || 5}｜${locMod.icon} ${locMod.name}`;
       return `${hdr}\n${statLine}\n${grid}\n${cta}${url}`;
     }
     const inviteLine = lang === 'en'
-      ? `Lv.5 Fair Seed — Can you score S-Rank in ≤4 turns?`
+      ? `Fair Lv.5 Seed + Shura Mode — Can you score S-Rank in ≤5 turns?`
       : lang === 'ja'
-        ? `公平 Lv.5 統編対決、4 ターン以内 S 級に挑もう！`
+        ? `公平 Lv.5 統編＆修羅モード、5ターン以内 S 級に挑もう！`
         : lang === 'ko'
-          ? `공정 Lv.5 표준편성 — 4턴 이내 S등급 도전!`
-          : `公平 Lv.5 統編對決，敢來拚 4 回合 S 級嗎？`;
-    return `${hdr}\n📅 ${trial.title}｜${trial.modifier.icon} ${trial.modifier.name}\n${inviteLine}\n${cta}${url}`;
+          ? `공정 Lv.5 편성 & 수라 모드 — 5턴 이내 S등급 도전!`
+          : `公平 Lv.5 統編＋修羅試煉，敢來拚 5 回合全員存活 S 級嗎？`;
+    return `${hdr}\n📅 ${locTitle}｜${locMod.icon} ${locMod.name}\n${inviteLine}\n${cta}${url}`;
   }
 
   function snapshotCampaignState() {
@@ -7757,7 +7820,7 @@ const DailyTrialEngine = (() => {
     const dc = v2Progress.dailyChallenge || { bestByDate: {} };
     const rec = dc.bestByDate && dc.bestByDate[today];
     if (rec && rec.grade) {
-      DOM.titleDailyBadge.textContent = `★${rec.grade}`;
+      DOM.titleDailyBadge.textContent = rec.shuraCleared ? `🔥★${rec.grade}` : `★${rec.grade}`;
       DOM.titleDailyBadge.classList.add('is-done');
     } else {
       DOM.titleDailyBadge.textContent = getUiText().dailyTodo;
@@ -7765,9 +7828,11 @@ const DailyTrialEngine = (() => {
     }
   }
 
-  function recordVictory({ dateKey: rawKey, rounds, survivors, totalAllies }) {
+  function recordVictory({ dateKey: rawKey, rounds, survivors, totalAllies, tier: rawTier, skipTitleEval = false }) {
     const dateKey = normalizeDateKey(rawKey || activeDateKey);
-    const trial = buildTrial(dateKey);
+    const tier = normalizeTier(rawTier || state.dailyTrialTier || selectedTier);
+    const isShura = tier === 'shura';
+    const trial = buildTrial(dateKey, tier);
     const safeRounds = Math.max(1, Math.floor(Number(rounds) || 1));
     const safeTotal = Math.max(1, Math.floor(Number(totalAllies) || 5));
     const safeSurv = clamp(Math.floor(Number(survivors) || 1), 1, safeTotal);
@@ -7781,22 +7846,48 @@ const DailyTrialEngine = (() => {
     const prevBest = dc.bestByDate[dateKey] || null;
     const isFirstClearToday = !prevBest;
 
+    const prevGradeOrder = prevBest ? (GRADE_ORDER[prevBest.grade] || 0) : 0;
+    const curGradeOrder = GRADE_ORDER[grade] || 1;
+    const bestGrade = curGradeOrder >= prevGradeOrder ? grade : prevBest.grade;
+    const shuraCleared = Boolean((prevBest && prevBest.shuraCleared) || isShura);
+    const prevClaimedXp = prevBest
+      ? (Number.isFinite(Number(prevBest.claimedXp)) ? Math.max(0, Math.floor(Number(prevBest.claimedXp))) : (GRADE_XP[prevBest.grade] || 80))
+      : 0;
+    const targetXp = (GRADE_XP[bestGrade] || 60) + (shuraCleared ? SHURA_BONUS_XP : 0);
+    const xpDelta = Math.max(0, targetXp - prevClaimedXp);
+    const newClaimedXp = Math.max(prevClaimedXp, targetXp);
+
+    const prevClaimedSupply = Boolean(prevBest && prevBest.claimedSupply);
+    const supplyBonusGranted = Boolean(grade === 'S' && !prevClaimedSupply);
+    if (supplyBonusGranted) {
+      const targetBag = (campaignBackup && campaignBackup.items) ? campaignBackup.items : (state.items || (state.items = {}));
+      targetBag.rations = Math.min(9, (targetBag.rations || 0) + 1);
+      targetBag.siege_oil = Math.min(9, (targetBag.siege_oil || 0) + 1);
+    }
+
     const shouldReplace = !prevBest
-      || (GRADE_ORDER[grade] || 0) > (GRADE_ORDER[prevBest.grade] || 0)
+      || curGradeOrder > prevGradeOrder
       || (grade === prevBest.grade && safeRounds < prevBest.rounds)
       || (grade === prevBest.grade && safeRounds === prevBest.rounds && safeSurv > prevBest.survivors);
 
-    if (shouldReplace) {
-      dc.bestByDate[dateKey] = {
-        grade,
-        rounds: safeRounds,
-        survivors: safeSurv,
-        totalAllies: safeTotal,
-        title: trial.title,
-        modId: trial.modifier.id,
-        gridEmoji
-      };
-    }
+    const baseStats = shouldReplace
+      ? {
+          grade,
+          rounds: safeRounds,
+          survivors: safeSurv,
+          totalAllies: safeTotal,
+          title: trial.title,
+          modId: trial.modifier.id,
+          gridEmoji
+        }
+      : { ...prevBest };
+
+    dc.bestByDate[dateKey] = {
+      ...baseStats,
+      shuraCleared,
+      claimedXp: newClaimedXp,
+      claimedSupply: prevClaimedSupply || supplyBonusGranted
+    };
 
     if (isFirstClearToday) {
       dc.totalClears = Math.max(Object.keys(dc.bestByDate).length, (dc.totalClears || 0) + 1);
@@ -7818,11 +7909,20 @@ const DailyTrialEngine = (() => {
     }
 
     let xpResult = { leveledUp: false, rank: getCurrentRank(), gained: 0 };
-    if (isFirstClearToday) {
-      xpResult = grantPartyXp(80);
+    if (xpDelta > 0) {
+      xpResult = grantPartyXp(xpDelta, { flat: true });
     } else {
       saveV2Meta();
     }
+
+    let newlyUnlockedTitles = [];
+    if (!skipTitleEval && typeof BattleMvpAndTitles !== 'undefined' && typeof BattleMvpAndTitles.evaluateAndUnlockTitles === 'function') {
+      newlyUnlockedTitles = BattleMvpAndTitles.evaluateAndUnlockTitles({
+        dailyStreak: dc.streak,
+        dailyShuraCleared: shuraCleared
+      });
+    }
+
     syncTitleBadge();
 
     const rivalForDate = getRivalForDate(dateKey);
@@ -7832,6 +7932,9 @@ const DailyTrialEngine = (() => {
 
     lastRun = {
       dateKey,
+      tier,
+      isShura,
+      shuraCleared,
       grade,
       rounds: safeRounds,
       survivors: safeSurv,
@@ -7841,7 +7944,10 @@ const DailyTrialEngine = (() => {
       gridEmoji,
       isFirstClearToday,
       xpGained: xpResult.gained,
+      claimedXp: newClaimedXp,
+      supplyBonusGranted,
       xpResult,
+      newlyUnlockedTitles,
       rivalVerdict
     };
     return lastRun;
@@ -7860,62 +7966,106 @@ const DailyTrialEngine = (() => {
     const dateKey = normalizeDateKey(dateKeyInput || activeDateKey);
     activeDateKey = dateKey;
     const todayKey = getTodayKey();
+    const lang = MuseCopy.getLang();
     const uiT = getUiText();
-    const trial = buildTrial(dateKey);
+    const dUi = getDailyUiText(lang);
+    const trial = buildTrial(dateKey, selectedTier);
+    const isShura = trial.tier === 'shura';
+    const locMod = getLocDailyModifier(trial.modifier, lang);
+    const locTitle = getLocDailyBossTitle(trial.bossDef, lang);
+    const locBossVis = (typeof getLocBossVisual === 'function') ? getLocBossVisual(trial.bossSig, lang) : trial.bossSig;
+    const locBossName = (typeof replaceV34Entities === 'function') ? replaceV34Entities(trial.bossDef.name, lang) : trial.bossDef.name;
+    const locTerrain = (typeof replaceV34Entities === 'function') ? replaceV34Entities(trial.terrain, lang) : trial.terrain;
+    const locFormName = trial.enemyFormation
+      ? ((typeof replaceV34Entities === 'function') ? replaceV34Entities(trial.enemyFormation.name, lang) : trial.enemyFormation.name)
+      : dUi.formNone;
     const dc = v2Progress.dailyChallenge || normalizeDailyChallenge(null);
     const bestRec = dc.bestByDate && dc.bestByDate[dateKey];
     const rival = getRivalForDate(dateKey);
     const rivalBannerHtml = formatRivalBannerHtml(rival, bestRec);
     const sharePreview = buildWordleShareText(bestRec ? { ...bestRec, dateKey } : dateKey);
+    const claimedToday = bestRec
+      ? (Number.isFinite(Number(bestRec.claimedXp)) ? Number(bestRec.claimedXp) : (GRADE_XP[bestRec.grade] || 80))
+      : 0;
+    const supplyTag = (bestRec && bestRec.claimedSupply) ? dUi.supplyClaimedTag : dUi.supplyBonusTag;
 
     if (DOM.dailyDialogTitle) {
       DOM.dailyDialogTitle.textContent = `${uiT.dailyDialogPrefix} #${dateKey}`;
     }
 
+    const bossMetaLine = dUi.bossMetaFmt
+      .replace('{boss}', locBossName)
+      .replace('{hp}', String(trial.enemies[0].maxHp))
+      .replace('{str}', String(trial.enemies[0].str))
+      .replace('{terrain}', locTerrain)
+      .replace('{form}', locFormName);
+    const modHeaderLine = dUi.modHeaderFmt
+      .replace('{icon}', locMod.icon)
+      .replace('{name}', locMod.name);
+    const streakLine = dUi.streakFmt
+      .replace('{streak}', String(dc.streak || 0))
+      .replace('{total}', String(dc.totalClears || 0));
+    const rewardStripLine = dUi.rewardStripFmt
+      .replace('{claimed}', String(claimedToday))
+      .replace('{supplyTag}', supplyTag);
+    const launchLabel = isShura
+      ? ((bestRec && bestRec.shuraCleared) ? dUi.launchShuraRetry : dUi.launchShuraNew)
+      : (bestRec ? dUi.launchStdRetry : dUi.launchStdNew);
+
     DOM.dailyDialogBody.innerHTML = `
       ${rivalBannerHtml}
+      <div class="daily-tier-bar" id="daily-tier-bar" role="group">
+        <button type="button" class="daily-tier-btn${!isShura ? ' is-active' : ''}" data-daily-tier="standard">
+          <strong>${dUi.tierStd}</strong>
+          <span>${dUi.tierStdSub}</span>
+        </button>
+        <button type="button" class="daily-tier-btn is-shura${isShura ? ' is-active' : ''}" data-daily-tier="shura">
+          <strong>${dUi.tierShura}</strong>
+          <span>${dUi.tierShuraSub}</span>
+        </button>
+      </div>
+
       <div class="daily-hero-banner">
         <div class="daily-boss-slot" id="daily-boss-slot"></div>
         <div style="min-width:0;display:flex;flex-direction:column;gap:3px;">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-            <strong style="font-size:13px;color:var(--accent-gold);">${trial.title}</strong>
-            <span class="hud-tag">${trial.bossSig.cornerTag}</span>
-            ${bestRec ? `<span class="daily-grade-pill is-${bestRec.grade}">★ ${bestRec.grade}（R.${bestRec.rounds}）</span>` : `<span class="hud-tag">${uiT.dailyTodo}</span>`}
+            <strong style="font-size:13px;color:var(--accent-gold);">${locTitle}</strong>
+            <span class="hud-tag">${locBossVis.cornerTag}</span>
+            ${bestRec ? `<span class="daily-grade-pill is-${bestRec.grade}">${bestRec.shuraCleared ? '🔥' : ''}★ ${bestRec.grade}（R.${bestRec.rounds}）</span>` : `<span class="hud-tag">${uiT.dailyTodo}</span>`}
           </div>
-          <div style="font-size:10.5px;color:var(--text-dim);">
-            主將：${trial.bossDef.name}（兵 ${trial.enemies[0].maxHp}・武 ${trial.enemies[0].str}）｜地形：${trial.terrain}｜敵陣：${trial.enemyFormation ? trial.enemyFormation.name : '無'}
-          </div>
-          <div style="font-size:10px;color:#b8f0d8;">
-            ⚖ 公平標準賽：統一 Lv.5 飛信五將出陣・不影響主線存檔（首通 +80 軍功）
-          </div>
+          <div style="font-size:10.5px;color:var(--text-dim);">${bossMetaLine}</div>
+          <div style="font-size:10px;color:${isShura ? '#ffb8a0' : '#b8f0d8'};">${isShura ? dUi.fairRuleShura : dUi.fairRuleStd}</div>
         </div>
       </div>
 
       <div class="daily-mod-box">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <strong style="font-size:11.5px;color:var(--accent-cyan);">${trial.modifier.icon} 今日戰場詞條：${trial.modifier.name}</strong>
-          <span style="font-size:10px;color:var(--accent-gold);">連勝 ${dc.streak || 0} 天｜累計 ${dc.totalClears || 0} 勝</span>
+          <strong style="font-size:11.5px;color:var(--accent-cyan);">${modHeaderLine}</strong>
+          <span style="font-size:10px;color:var(--accent-gold);">${streakLine}</span>
         </div>
-        <div style="font-size:10.5px;color:#e6f2ff;">${trial.modifier.desc}</div>
-        <div style="font-size:9.5px;color:var(--text-dim);">
-          評級門檻：<strong>S 級</strong>（≤4 回合且全員存活）｜<strong>A 級</strong>（≤6 回合且≥4 人存活）｜<strong>B 級</strong>（通關即可）
-        </div>
+        <div style="font-size:10.5px;color:#e6f2ff;">${locMod.desc}</div>
+        <div style="font-size:9.5px;color:var(--text-dim);">${dUi.gradeRule}</div>
+      </div>
+
+      <div class="daily-reward-strip" id="daily-reward-strip">
+        <div><strong>${rewardStripLine}</strong></div>
+        <div style="color:var(--text-dim);">${dUi.streakMileFmt}</div>
       </div>
 
       <div class="daily-emoji-preview" id="daily-emoji-preview">${sharePreview}</div>
 
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
-        <button type="button" class="title-btn is-start" id="btn-daily-launch" style="flex:1.25;min-height:36px;">
-          ${bestRec ? uiT.dailyLaunchRetry : uiT.dailyLaunchNew}
+        <button type="button" class="title-btn ${isShura ? 'is-pvp' : 'is-start'}" id="btn-daily-launch" style="flex:1.35;min-height:36px;">
+          ${launchLabel}
         </button>
         <button type="button" class="title-btn is-pvp" id="btn-daily-copy-link" style="flex:1;min-height:36px;">
           ${bestRec ? uiT.dailyCopyDone : uiT.dailyCopyInvite}
         </button>
-        <button type="button" class="title-mini-btn is-codex" id="btn-daily-cert" style="min-height:36px;padding:0 9px;" title="開啟每日試煉專屬 PNG 戰績證書">${uiT.dailyCertBtn}</button>
-        ${dateKey !== todayKey ? '<button type="button" class="title-mini-btn" id="btn-daily-today" style="min-height:36px;padding:0 9px;">↻ 今日</button>' : ''}
+        <button type="button" class="title-mini-btn is-codex" id="btn-daily-cert" style="min-height:36px;padding:0 9px;" title="${dUi.btnCertTitle}">${uiT.dailyCertBtn}</button>
+        ${dateKey !== todayKey ? `<button type="button" class="title-mini-btn" id="btn-daily-today" style="min-height:36px;padding:0 9px;">${dUi.btnToday}</button>` : ''}
       </div>
-      <div id="daily-dialog-status" style="font-size:10.5px;color:var(--text-dim);text-align:center;">
-        全球玩家同一天抽到相同主將、陣型與詞條，複製連結或下載專屬證書圖即可約戰！
+      <div id="daily-dialog-status" style="font-size:10px;color:var(--text-dim);text-align:center;">
+        ${dUi.lobbyFoot}
       </div>
     `;
 
@@ -7937,11 +8087,24 @@ const DailyTrialEngine = (() => {
       });
     }
 
+    const tierBar = document.getElementById('daily-tier-bar');
+    if (tierBar) {
+      tierBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-daily-tier]');
+        if (!btn) return;
+        const nextTier = normalizeTier(btn.dataset.dailyTier);
+        if (nextTier === selectedTier) return;
+        RetroSFX.click();
+        selectedTier = nextTier;
+        renderDialog(dateKey);
+      });
+    }
+
     const btnLaunch = document.getElementById('btn-daily-launch');
     if (btnLaunch) {
       btnLaunch.addEventListener('click', () => {
         RetroSFX.click();
-        launch(dateKey);
+        launch(dateKey, selectedTier);
       });
     }
 
@@ -7954,9 +8117,7 @@ const DailyTrialEngine = (() => {
         const ok = await ShareCard.copyTextSafe(text);
         if (statusEl) {
           statusEl.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
-          statusEl.textContent = ok
-            ? '✅ 已複製不劇透 Emoji 戰報與 ?daily= 約戰連結，快貼到群組開戰！'
-            : 'ℹ 可直接選取上方虛線框內文字複製分享給好友！';
+          statusEl.textContent = ok ? dUi.copiedOk : dUi.copiedFallback;
         }
       });
     }
@@ -7995,14 +8156,24 @@ const DailyTrialEngine = (() => {
     }
   }
 
-  function launch(dateKeyInput) {
+  function launch(dateKeyInput, tierInput = null) {
     const dateKey = normalizeDateKey(dateKeyInput || activeDateKey || getTodayKey());
+    const useTier = (tierInput === 'shura' || tierInput === 'standard') ? tierInput : selectedTier;
+    selectedTier = useTier;
     activeDateKey = dateKey;
-    const trial = buildTrial(dateKey);
+    const trial = buildTrial(dateKey, useTier);
     close();
     snapshotCampaignState();
     const squad = buildStandardSquad(trial.modifier);
-    const rationsCount = trial.modifier.banRations ? 0 : 4;
+    const customItems = {
+      rations: trial.modifier.banRations ? 0 : 3,
+      sp_tonic: 1,
+      revive_pill: 1,
+      siege_oil: 1 + (trial.modifier.bonusOil || 0)
+    };
+    const introLog = useTier === 'shura'
+      ? `🔥 修羅每日試煉 #${dateKey}【${trial.title}】開戰！禁 AUTO・重盾雙階強敵，親手指揮破陣奪「👹 修羅破軍者」！`
+      : `📅 每日戰國試煉 #${dateKey}【${trial.title}】開戰！統一 Lv.5 公平編制＋完整行囊，力拚 5 回合全員存活 S 級！`;
     startEncounterBattle({
       context: 'daily',
       title: trial.title,
@@ -8012,10 +8183,11 @@ const DailyTrialEngine = (() => {
       customAllies: squad,
       customMaxSp: 90,
       customSp: 90,
-      customItems: { rations: rationsCount },
+      customItems,
       dailyDateKey: dateKey,
       dailyModId: trial.modifier.id,
-      introLog: `📅 每日戰國試煉 #${dateKey}【${trial.title}】開戰！統一 Lv.5 公平編制，力拚 4 回合全員存活 S 級！`
+      dailyTier: useTier,
+      introLog
     });
   }
 
@@ -8032,6 +8204,9 @@ const DailyTrialEngine = (() => {
     setActiveRival,
     getActiveRival: () => activeRival,
     formatRivalVerdictHtml,
+    getSelectedTier,
+    setSelectedTier,
+    getGradeXpTable,
     buildTrial,
     open,
     close,
@@ -10087,6 +10262,9 @@ window[GAME_CONFIG.namespace].triggerShieldBreakFlash = triggerShieldBreakFlash;
 window[GAME_CONFIG.namespace].triggerDuelClashFx = triggerDuelClashFx;
 window[GAME_CONFIG.namespace].getLocBossVisual = getLocBossVisual;
 window[GAME_CONFIG.namespace].getLocDuelQuote = getLocDuelQuote;
+window[GAME_CONFIG.namespace].getDailyUiText = getDailyUiText;
+window[GAME_CONFIG.namespace].getLocDailyModifier = getLocDailyModifier;
+window[GAME_CONFIG.namespace].getLocDailyBossTitle = getLocDailyBossTitle;
 window[GAME_CONFIG.namespace].getPText = getPText;
 window[GAME_CONFIG.namespace].getLocChapter = getLocChapter;
 window[GAME_CONFIG.namespace].getLocCodex = getLocCodex;
@@ -10256,6 +10434,12 @@ if (DOM.btnBattleHub) DOM.btnBattleHub.addEventListener('click', () => { RetroSF
 // 3. 戰鬥 AUTO 與 1×/2× 加速切換
 if (DOM.btnAutoToggle) {
   DOM.btnAutoToggle.addEventListener('click', () => {
+    if (state.gamePhase === 'battle' && state.battleContext === 'daily' && state.dailyTrialTier === 'shura') {
+      RetroSFX.debuff();
+      addLog('🔥 修羅試煉禁止使用 AUTO，請親手指揮破盾剋陣！', 'sys');
+      applyV2VisualPrefs();
+      return;
+    }
     RetroSFX.click();
     v2Prefs.autoBattle = !v2Prefs.autoBattle;
     if (v2Prefs.autoBattle && state.gamePhase === 'battle') state.battleUsedAuto = true;
@@ -10538,14 +10722,16 @@ if (DOM.btnResultDailyCopy) {
         ? BossRushEngine.buildShareText()
         : DailyTrialEngine.buildWordleShareText(DailyTrialEngine.getLastRun() || state.dailyTrialDateKey);
     const ok = await ShareCard.copyTextSafe(text);
+    const dUiCopy = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
     DOM.btnResultDailyCopy.textContent = ok
-      ? (isSquadVs ? `✅ 已複製約戰碼 ${myCode}！` : isRush ? '✅ 已複製連戰戰報！' : '✅ 已複製戰報與約戰連結！')
-      : (isSquadVs ? `📋 我的約戰碼：${myCode}` : isRush ? '📋 請點「分享戰報卡」' : '📋 請點「檢視今日試煉」複製');
+      ? (isSquadVs ? `✅ 已複製約戰碼 ${myCode}！` : isRush ? '✅ 已複製連戰戰報！' : ((dUiCopy && dUiCopy.copiedOk) || '✅ 已複製戰報與約戰連結！'))
+      : (isSquadVs ? `📋 我的約戰碼：${myCode}` : isRush ? '📋 請點「分享戰報卡」' : ((dUiCopy && dUiCopy.copiedFallback) || '📋 請點「檢視今日試煉」複製'));
     setTimeout(() => {
       if (DOM.btnResultDailyCopy) {
+        const dUiReset = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
         DOM.btnResultDailyCopy.textContent = state.battleContext === 'squad_vs'
           ? '📋 複製我的約戰碼'
-          : (state.battleContext === 'boss_rush' ? '📋 複製連戰戰報' : '📋 複製試煉戰報');
+          : (state.battleContext === 'boss_rush' ? '📋 複製連戰戰報' : ((dUiReset && dUiReset.resBtnCopy) || '📋 複製試煉戰報'));
       }
     }, 2200);
   });
@@ -10625,7 +10811,7 @@ DOM.btnResultRestart.addEventListener('click', () => {
   } else if (state.battleContext === 'boss_rush') {
     BossRushEngine.startRun();
   } else if (state.battleContext === 'daily') {
-    DailyTrialEngine.launch(state.dailyTrialDateKey);
+    DailyTrialEngine.launch(state.dailyTrialDateKey, state.dailyTrialTier || 'standard');
   } else {
     initNewBattle(true);
   }

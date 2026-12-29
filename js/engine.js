@@ -221,6 +221,7 @@ function normalizeDailyChallenge(raw) {
     keys.forEach((k) => {
       const r = raw.bestByDate[k];
       if (r && typeof r === 'object' && ['S', 'A', 'B'].includes(r.grade)) {
+        const legacyXp = r.grade === 'S' ? 80 : r.grade === 'A' ? 80 : 60;
         bestByDate[k] = {
           grade: r.grade,
           rounds: Math.max(1, Math.floor(Number(r.rounds) || 1)),
@@ -228,7 +229,10 @@ function normalizeDailyChallenge(raw) {
           totalAllies: Math.max(1, Math.floor(Number(r.totalAllies) || 5)),
           title: typeof r.title === 'string' ? r.title.slice(0, 40) : '',
           modId: typeof r.modId === 'string' ? r.modId : '',
-          gridEmoji: typeof r.gridEmoji === 'string' ? r.gridEmoji.slice(0, 60) : ''
+          gridEmoji: typeof r.gridEmoji === 'string' ? r.gridEmoji.slice(0, 60) : '',
+          shuraCleared: Boolean(r.shuraCleared),
+          claimedXp: Number.isFinite(Number(r.claimedXp)) ? Math.max(0, Math.floor(Number(r.claimedXp))) : legacyXp,
+          claimedSupply: Boolean(r.claimedSupply)
         };
       }
     });
@@ -391,7 +395,24 @@ function mergeProgressionFromRaw(target, raw, adoptSquad = false) {
   if (!target.dailyChallenge) {
     target.dailyChallenge = norm.dailyChallenge;
   } else if (norm.dailyChallenge) {
-    const mergedDates = { ...(target.dailyChallenge.bestByDate || {}), ...(norm.dailyChallenge.bestByDate || {}) };
+    const gOrd = { S: 3, A: 2, B: 1 };
+    const mergedDates = { ...(target.dailyChallenge.bestByDate || {}) };
+    Object.entries(norm.dailyChallenge.bestByDate || {}).forEach(([k, nRec]) => {
+      if (!nRec) return;
+      const tRec = mergedDates[k];
+      if (!tRec) {
+        mergedDates[k] = { ...nRec };
+      } else {
+        const nBetter = (gOrd[nRec.grade] || 0) > (gOrd[tRec.grade] || 0)
+          || (nRec.grade === tRec.grade && (nRec.rounds || 99) < (tRec.rounds || 99));
+        mergedDates[k] = {
+          ...(nBetter ? nRec : tRec),
+          shuraCleared: Boolean(tRec.shuraCleared || nRec.shuraCleared),
+          claimedXp: Math.max(tRec.claimedXp || 0, nRec.claimedXp || 0),
+          claimedSupply: Boolean(tRec.claimedSupply || nRec.claimedSupply)
+        };
+      }
+    });
     target.dailyChallenge.bestByDate = mergedDates;
     target.dailyChallenge.streak = Math.max(target.dailyChallenge.streak || 0, norm.dailyChallenge.streak || 0);
     target.dailyChallenge.totalClears = Math.max(target.dailyChallenge.totalClears || 0, norm.dailyChallenge.totalClears || 0, Object.keys(mergedDates).length);
@@ -1456,6 +1477,7 @@ const state = {
   battleUsedEasterEgg: false,
   dailyTrialDateKey: null,
   dailyTrialModId: null,
+  dailyTrialTier: 'standard',
   squadChallengeCode: null,
   weatherId: 'clear',           // 僅存於戰鬥記憶體（不寫入永久存檔）
   battleEventTriggered: false,  // 單場突發軍情只觸發一次（僅記憶體）
@@ -3023,8 +3045,18 @@ function applyV2VisualPrefs(summary = null) {
     DOM.perfHud.classList.toggle('hidden', !v2Prefs.showFps);
   }
   if (DOM.btnAutoToggle) {
-    DOM.btnAutoToggle.classList.toggle('is-active', Boolean(v2Prefs.autoBattle));
-    DOM.btnAutoToggle.setAttribute('aria-pressed', String(Boolean(v2Prefs.autoBattle)));
+    const shuraNoAuto = state.gamePhase === 'battle' && state.battleContext === 'daily' && state.dailyTrialTier === 'shura';
+    if (shuraNoAuto && v2Prefs.autoBattle) v2Prefs.autoBattle = false;
+    DOM.btnAutoToggle.disabled = shuraNoAuto;
+    DOM.btnAutoToggle.classList.toggle('is-active', !shuraNoAuto && Boolean(v2Prefs.autoBattle));
+    DOM.btnAutoToggle.setAttribute('aria-pressed', String(!shuraNoAuto && Boolean(v2Prefs.autoBattle)));
+    const lAuto = MuseCopy.getLang();
+    DOM.btnAutoToggle.textContent = shuraNoAuto
+      ? (lAuto === 'en' ? 'MANUAL' : lAuto === 'ja' ? '手動' : lAuto === 'ko' ? '수동' : '禁AUTO')
+      : 'AUTO';
+    DOM.btnAutoToggle.title = shuraNoAuto
+      ? (lAuto === 'en' ? 'Shura Daily Trial: Manual Command Only' : lAuto === 'ja' ? '修羅試練：完全手動指揮限定' : lAuto === 'ko' ? '수라 시련: 수동 지휘 전용' : '🔥 修羅試煉：限純手動指揮（禁用 AUTO）')
+      : 'AUTO (V)';
   }
   if (DOM.btnSpeedToggle) {
     DOM.btnSpeedToggle.textContent = v2Prefs.battleSpeed === 2 ? '2×' : '1×';
@@ -3158,10 +3190,10 @@ function toggleSquadMember(allyId) {
   return { ok: true, msg };
 }
 
-function grantPartyXp(amount) {
+function grantPartyXp(amount, opts = {}) {
   if (!amount || amount <= 0) return { leveledUp: false, rank: getCurrentRank(), gained: 0 };
   const diff = getDifficultyCfg();
-  const gained = Math.round(amount * (diff.xpMult || 1));
+  const gained = (opts && opts.flat) ? Math.round(amount) : Math.round(amount * (diff.xpMult || 1));
   const beforeRank = getCurrentRank();
   v2Progress.xp += gained;
   const afterRank = getCurrentRank();
@@ -4543,6 +4575,7 @@ function enterMapPhase(options = {}) {
   if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.reset();
   state.dailyTrialDateKey = null;
   state.dailyTrialModId = null;
+  state.dailyTrialTier = 'standard';
   state.squadChallengeCode = null;
   state.rationsBlockedRound = 0;
   state.battleEventTriggered = false;
@@ -4624,6 +4657,7 @@ function startEncounterBattle(options = {}) {
     customItems = null,
     dailyDateKey = null,
     dailyModId = null,
+    dailyTier = 'standard',
     squadChallengeCode = null,
     weatherId = null,
     travelerRef = null
@@ -4675,6 +4709,7 @@ function startEncounterBattle(options = {}) {
   state.isTravelerSpar = isTravelerSpar;
   state.dailyTrialDateKey = isDaily ? dailyDateKey : null;
   state.dailyTrialModId = isDaily ? dailyModId : null;
+  state.dailyTrialTier = isDaily && dailyTier === 'shura' ? 'shura' : 'standard';
   state.squadChallengeCode = isSquadVs ? squadChallengeCode : null;
   state.battleEventTriggered = false;
   state.rationsBlockedRound = 0;
@@ -4808,7 +4843,13 @@ function startEncounterBattle(options = {}) {
     addLog(`${startWeather.icon} 戰場天候【${wLbl}】：${startWeather.desc}！`, 'sys');
   }
   if (dailyMod) {
-    addLog(`📅 今日詞條【${dailyMod.icon} ${dailyMod.name}】：${dailyMod.desc}`, 'crit');
+    const dUiStart = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
+    const locModStart = (typeof getLocDailyModifier === 'function') ? getLocDailyModifier(dailyMod) : dailyMod;
+    if (dUiStart && dUiStart.modHeaderFmt) {
+      addLog(`${dUiStart.modHeaderFmt.replace('{icon}', locModStart.icon).replace('{name}', locModStart.name)} — ${locModStart.desc}`, 'crit');
+    } else {
+      addLog(`📅 今日詞條【${dailyMod.icon} ${dailyMod.name}】：${dailyMod.desc}`, 'crit');
+    }
   }
   if (isBossRush && typeof BossRushEngine !== 'undefined') {
     const activeB = BossRushEngine.getActiveBlessingDefs();
@@ -4831,7 +4872,8 @@ function startEncounterBattle(options = {}) {
     }
   }
   if (leadBoss) {
-    addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 60%，火計／突擊／一騎討可速破盾）！`, 'sys');
+    const shieldPct = Math.round((leadBoss.bossShieldMitigation || 0.6) * 100);
+    addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 ${shieldPct}%，火計／突擊／一騎討可速破盾）！`, 'sys');
   }
   if (startEnemyForm) {
     addLog(`🚩 敵軍擺出【${startEnemyForm.name}】！${startEnemyForm.counterHint}`, 'crit');
@@ -4848,6 +4890,7 @@ function startEncounterBattle(options = {}) {
   closeDrawer(false);
   buildUnitRowsOnce();
   renderAll();
+  applyV2VisualPrefs();
   if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
   if (!isIsolated) BattleTutorial.startIfNeeded();
   saveProgress(false);
@@ -5264,25 +5307,27 @@ function initBossShieldOnEnemies(enemies) {
     e.isBossUnit = isBoss;
     if (isBoss) {
       const dailyMod = getActiveDailyModifier();
+      const isDailyCtx = state.battleContext === 'daily';
+      const isShuraDaily = isDailyCtx && state.dailyTrialTier === 'shura';
       const extraShield = (dailyMod && dailyMod.extraBossShield) ? dailyMod.extraBossShield : 0;
-      const hardBonusShield = v2Prefs.difficulty === 'hard' ? 1 : 0;
+      const hardBonusShield = (!isDailyCtx && v2Prefs.difficulty === 'hard') ? 1 : 0;
       const isCh1BossNonKid = Boolean(
         e.id === 'bakukoshin' &&
         v2Prefs.difficulty !== 'kid' &&
         (state.battleContext === 'direct' || state.battleContext === 'boss' || state.battleContext === 'chapter_node')
       );
       e.bossShieldActive = true;
-      e.bossShieldMitigation = 0.60;
-      const baseShieldHits = v2Prefs.difficulty === 'kid' ? 3 : 5;
+      e.bossShieldMitigation = isShuraDaily ? 0.64 : 0.60;
+      const baseShieldHits = isDailyCtx ? (isShuraDaily ? 6 : 5) : (v2Prefs.difficulty === 'kid' ? 3 : 5);
       e.bossShieldHitsLeft = baseShieldHits + extraShield + hardBonusShield + hardAdaptiveShield;
-      e.bossShieldHpFloor = Math.ceil(e.maxHp * 0.66);
+      e.bossShieldHpFloor = Math.ceil(e.maxHp * (isShuraDaily ? 0.68 : 0.66));
       e.bossShieldBrokenRound = 0;
       const isRushBossRage = Boolean(
         state.battleContext === 'boss_rush' &&
         typeof BossRushEngine !== 'undefined' &&
         BossRushEngine.getRunState().wave >= 2
       );
-      e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || state.battleContext === 'daily' || isRushBossRage || v2Prefs.difficulty === 'hard');
+      e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || isDailyCtx || isRushBossRage || v2Prefs.difficulty === 'hard');
       e.bossPhase2Triggered = false;
       e.bossPhase2ThresholdRatio = BOSS_PHASE2_HP_RATIO;
       e.bossPhase2Reason = '';
@@ -5383,25 +5428,31 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
     dmg = Math.max(minDmg, hpBefore - nextHp);
     target.hp = nextHp;
     const hpPctNow = Math.round((target.hp / Math.max(1, target.maxHp)) * 100);
-    const isCh1Light = Boolean(target.id === 'bakukoshin' && state.battleContext !== 'elite' && state.battleContext !== 'daily' && v2Prefs.difficulty !== 'hard');
-    const p2Hits = (v2Prefs.difficulty === 'kid' ? 1 : 4) + (v2Prefs.difficulty === 'hard' ? 1 : 0);
-    const p2Mit = isCh1Light ? 0.48 : 0.52;
+    const isDailyCtxP2 = state.battleContext === 'daily';
+    const isShuraDailyP2 = isDailyCtxP2 && state.dailyTrialTier === 'shura';
+    const dailyModP2 = getActiveDailyModifier();
+    const extraP2 = (dailyModP2 && dailyModP2.extraP2Shield) ? dailyModP2.extraP2Shield : 0;
+    const isCh1Light = Boolean(target.id === 'bakukoshin' && state.battleContext !== 'elite' && !isDailyCtxP2 && v2Prefs.difficulty !== 'hard');
+    const p2Hits = isDailyCtxP2
+      ? (isShuraDailyP2 ? 5 : 4) + extraP2
+      : ((v2Prefs.difficulty === 'kid' ? 1 : 4) + (v2Prefs.difficulty === 'hard' ? 1 : 0));
+    const p2Mit = isShuraDailyP2 ? 0.56 : (isCh1Light ? 0.48 : 0.52);
     target.bossPhase2Ready = false;
     target.bossPhase2Triggered = true;
     target.bossPhase2Reason = `HP≤50%（${target.hp}/${target.maxHp}・${hpPctNow}%）`;
     target.bossShieldActive = true;
     target.bossShieldMitigation = p2Mit;
     target.bossShieldHitsLeft = p2Hits;
-    target.bossShieldHpFloor = Math.ceil(target.maxHp * (v2Prefs.difficulty === 'kid' ? 0.14 : 0.25));
+    target.bossShieldHpFloor = Math.ceil(target.maxHp * (isShuraDailyP2 ? 0.28 : (isDailyCtxP2 ? 0.25 : (v2Prefs.difficulty === 'kid' ? 0.14 : 0.25))));
     phase2Triggered = true;
-    adjustMorale(target, 15);
+    adjustMorale(target, isShuraDailyP2 ? 20 : 15);
     RetroSFX.alarm();
     RetroSFX.setRageIntensity(true);
     triggerScreenShake();
     spawnFloatingText(target.id, '🔥 二階狂怒!', 'crit');
     triggerCenterFx('二階狂怒！', 'fire');
     postLogs.push({
-      text: `🔥 【${target.name}】HP 跌破 50%（${target.hp}/${target.maxHp}・${hpPctNow}%），觸發二階「血戰狂怒」（激昂護盾 ${p2Hits} 擊減傷 ${Math.round(p2Mit * 100)}%・士氣 +15）！`,
+      text: `🔥 【${target.name}】HP 跌破 50%（${target.hp}/${target.maxHp}・${hpPctNow}%），觸發二階「血戰狂怒」（激昂護盾 ${p2Hits} 擊減傷 ${Math.round(p2Mit * 100)}%・士氣 +${isShuraDailyP2 ? 20 : 15}）！`,
       type: 'crit'
     });
   } else {
@@ -5430,10 +5481,15 @@ function checkRoutingMinionsAutoSurrender() {
 
   const totalHp = livingMinions.reduce((sum, m) => sum + m.hp, 0);
   const totalMax = Math.max(1, livingMinions.reduce((sum, m) => sum + m.maxHp, 0));
-  const shouldRout = livingMinions.length <= 2
-    || (totalHp / totalMax) <= 0.48
-    || livingMinions.every((m) => m.morale <= 45);
-  if (!shouldRout) return false;
+  if (state.battleContext === 'daily') {
+    if (state.dailyTrialTier === 'shura') return false;
+    if (!(livingMinions.length === 1 && (totalHp / totalMax) <= 0.35)) return false;
+  } else {
+    const shouldRout = livingMinions.length <= 2
+      || (totalHp / totalMax) <= 0.48
+      || livingMinions.every((m) => m.morale <= 45);
+    if (!shouldRout) return false;
+  }
 
   livingMinions.forEach((m) => {
     m.hp = 0;
@@ -5497,7 +5553,13 @@ function calcNormalAttack(attacker, defender = null) {
   dmg *= attacker.side === 'ally' ? allyFormation.atkMult : allyFormation.defMult;
   if (attacker.side === 'enemy') {
     if (enemyForm) dmg *= enemyForm.atkMult;
-    dmg *= diff.enemyDmgMult;
+    if (state.battleContext === 'daily') {
+      const dMod = getActiveDailyModifier();
+      const baseDailyMult = state.dailyTrialTier === 'shura' ? 1.32 : 1.14;
+      dmg *= (baseDailyMult + ((dMod && dMod.enemyDmgBonus) ? dMod.enemyDmgBonus : 0));
+    } else {
+      dmg *= diff.enemyDmgMult;
+    }
     if (attacker.isRouting) dmg *= 0.7;
   } else if (enemyForm) {
     if (allyFormation.id === 'white_horse' && enemyForm.id === 'chongfang') {
@@ -7236,6 +7298,12 @@ const BattleMvpAndTitles = (() => {
     const ch8Cleared = Boolean(campaignState.chapters.ch8 && campaignState.chapters.ch8.cleared);
     const relicsFound = getRelicBonuses().foundCount || 0;
     const rushBest = (v2Progress.bossRush && v2Progress.bossRush.bestStreak) || 0;
+    const dc = v2Progress.dailyChallenge || {};
+    const dailyStreak = Math.max(dc.streak || 0, opts.dailyStreak || 0);
+    const hasShuraClear = Boolean(
+      opts.dailyShuraCleared ||
+      (dc.bestByDate && Object.values(dc.bestByDate).some((r) => r && r.shuraCleared))
+    );
 
     if (ch1Cleared) unlockTitle('shakan_breaker', newly);
     if (ch8Cleared) unlockTitle('wuzhang_sage', newly);
@@ -7245,6 +7313,9 @@ const BattleMvpAndTitles = (() => {
     if (rushBest >= 3 || (opts.rushWaveCleared && opts.rushWaveCleared >= 3)) unlockTitle('rush_veteran', newly);
     if (relicsFound >= 10) unlockTitle('relic_collector', newly);
     if ((v2Progress.mvpCount || 0) >= 3) unlockTitle('mvp_commander', newly);
+    if (dailyStreak >= 3) unlockTitle('daily_streak_3', newly);
+    if (dailyStreak >= 7) unlockTitle('daily_streak_7', newly);
+    if (hasShuraClear) unlockTitle('daily_shura_master', newly);
 
     if (newly.length > 0) saveV2Meta();
     return newly;
@@ -8253,12 +8324,16 @@ function checkBattleOutcome() {
         dateKey: state.dailyTrialDateKey,
         rounds: state.round,
         survivors: getLiving(state.allies).length,
-        totalAllies: state.allies.length
+        totalAllies: state.allies.length,
+        tier: state.dailyTrialTier || 'standard',
+        skipTitleEval: true
       });
       lastBattleXpResult = dailyRes.xpResult || { leveledUp: false, rank: getCurrentRank(), gained: 0 };
       RetroSFX.setBgmMode('none');
       RetroSFX.victory();
-      addLog(`🏆 每日戰國試煉 #${dailyRes.dateKey} 通關！評級【${dailyRes.grade}】（R.${dailyRes.rounds}・存活 ${dailyRes.survivors}/${dailyRes.totalAllies}）！`, 'crit');
+      const tierPrefix = dailyRes.tier === 'shura' ? '🔥 修羅' : '';
+      const xpSuffix = dailyRes.xpGained > 0 ? `・+${dailyRes.xpGained} EXP` : '';
+      addLog(`🏆 ${tierPrefix}每日戰國試煉 #${dailyRes.dateKey} 通關！評級【${dailyRes.grade}】（R.${dailyRes.rounds}・存活 ${dailyRes.survivors}/${dailyRes.totalAllies}${xpSuffix}）！`, 'crit');
       showResultOverlay(true);
       return true;
     }
@@ -8651,14 +8726,20 @@ function showResultOverlay(isWin) {
     ? ` 🎖 新戰友【${lastNewlyRecruitedAllies.map((a) => a.name).join('、')}】入隊，可至軍營「⚔ 編隊」調度！`
     : '';
 
+  const dUi = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
+  if (DOM.btnResultTitle && dUi && dUi.resBtnTitle) {
+    DOM.btnResultTitle.textContent = dUi.resBtnTitle;
+  }
   if (DOM.btnResultDailyCopy) {
     DOM.btnResultDailyCopy.classList.toggle('hidden', !((isDaily && isWin) || isBossRush || isSquadVs));
-    DOM.btnResultDailyCopy.textContent = isSquadVs ? '📋 複製我的約戰碼' : (isBossRush ? '📋 複製連戰戰報' : '📋 複製試煉戰報');
+    DOM.btnResultDailyCopy.textContent = isSquadVs
+      ? '📋 複製我的約戰碼'
+      : (isBossRush ? '📋 複製連戰戰報' : ((dUi && dUi.resBtnCopy) || '📋 複製試煉戰報'));
   }
   if (DOM.btnResultRestart) {
     DOM.btnResultRestart.textContent = isTravelerSpar
       ? '⚔ 再次切磋'
-      : (isSquadVs ? '⚔ 再戰好友軍團' : (isBossRush ? '🔥 再開新輪 (W.1)' : (isDaily ? '再戰今日試煉' : '再戰蛇甘平原')));
+      : (isSquadVs ? '⚔ 再戰好友軍團' : (isBossRush ? '🔥 再開新輪 (W.1)' : (isDaily ? ((dUi && dUi.resBtnRetry) || '↻ 再戰今日試煉') : '再戰蛇甘平原')));
   }
 
   if (isTravelerSpar) {
@@ -8773,33 +8854,59 @@ function showResultOverlay(isWin) {
 
   if (isDaily && typeof DailyTrialEngine !== 'undefined') {
     const lastRec = DailyTrialEngine.getLastRun();
-    const trial = DailyTrialEngine.buildTrial(state.dailyTrialDateKey);
+    const activeTier = (lastRec && lastRec.tier) || state.dailyTrialTier || 'standard';
+    const isShura = activeTier === 'shura';
+    const trial = DailyTrialEngine.buildTrial(state.dailyTrialDateKey, activeTier);
+    const ui = dUi || getDailyUiText();
+    const locMod = getLocDailyModifier(trial.modifier);
+    const locTitle = getLocDailyBossTitle(trial.bossDef);
+    const tierTag = isShura ? ui.shuraTag : ui.stdTag;
+    const rewardTxt = (isWin && lastRec && lastRec.xpGained > 0)
+      ? ui.resRewardExpFmt.replace('{xp}', String(lastRec.xpGained))
+      : ui.resRewardDone;
+    const supplyNote = (isWin && lastRec && lastRec.supplyBonusGranted) ? ui.resSupplyNote : '';
+    const streakVal = (v2Progress.dailyChallenge && v2Progress.dailyChallenge.streak) || 1;
     if (DOM.resultRankBadge) {
       DOM.resultRankBadge.textContent = isWin && lastRec
-        ? `📅 每日試煉 #${trial.dateKey}｜評級 ${lastRec.grade}（${lastRec.xpGained ? `+${lastRec.xpGained} EXP` : '已挑戰過'}）`
-        : `📅 每日試煉 #${trial.dateKey}｜${trial.modifier.icon} ${trial.modifier.name}`;
+        ? ui.resBadgeWinFmt
+            .replace('{date}', trial.dateKey)
+            .replace('{tierTag}', tierTag)
+            .replace('{grade}', lastRec.grade)
+            .replace('{rewardTxt}', rewardTxt)
+        : ui.resBadgeLoseFmt
+            .replace('{date}', trial.dateKey)
+            .replace('{tierTag}', tierTag)
+            .replace('{modIcon}', locMod.icon)
+            .replace('{modName}', locMod.name);
     }
     if (DOM.resultMuseTagline) {
-      DOM.resultMuseTagline.textContent = isWin
-        ? `一鍵複製不劇透 Emoji 戰報＋約戰連結，看看好友幾回合通關！`
-        : '每日試煉不扣主線進度，調整陣型與計策再拚 S 級！';
+      DOM.resultMuseTagline.textContent = isWin ? ui.resTaglineWin : ui.resTaglineLose;
     }
     if (isWin && lastRec) {
       spawnVictoryConfetti();
-      DOM.resultTitle.textContent = `每日試煉・評級 ${lastRec.grade}！`;
+      const titleFmt = isShura ? ui.resTitleWinShuraFmt : ui.resTitleWinFmt;
+      DOM.resultTitle.textContent = titleFmt.replace('{grade}', lastRec.grade);
       DOM.resultTitle.className = 'result-title win';
-      DOM.resultDesc.textContent = `${trial.title}（${trial.modifier.icon} ${trial.modifier.name}）通關！連續試煉紀錄：${(v2Progress.dailyChallenge && v2Progress.dailyChallenge.streak) || 1} 天。`;
-      if (DOM.btnResultMap) DOM.btnResultMap.textContent = '📅 檢視今日試煉';
+      DOM.resultDesc.textContent = ui.resDescWinFmt
+        .replace('{title}', locTitle)
+        .replace('{modIcon}', locMod.icon)
+        .replace('{modName}', locMod.name)
+        .replace('{streak}', String(streakVal))
+        .replace('{supplyNote}', supplyNote);
+      if (DOM.btnResultMap) DOM.btnResultMap.textContent = ui.resBtnLobby;
     } else {
       if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';
-      DOM.resultTitle.textContent = '每日試煉・惜敗…';
+      DOM.resultTitle.textContent = isShura ? ui.resTitleLoseShura : ui.resTitleLose;
       DOM.resultTitle.className = 'result-title lose';
-      DOM.resultDesc.textContent = `${trial.title}（${trial.modifier.icon} ${trial.modifier.name}）攻勢凌厲！建議活用剋陣白馬陣與解策計再挑戰一次。`;
-      if (DOM.btnResultMap) DOM.btnResultMap.textContent = '📅 檢視今日試煉';
+      DOM.resultDesc.textContent = ui.resDescLoseFmt
+        .replace('{title}', locTitle)
+        .replace('{modIcon}', locMod.icon)
+        .replace('{modName}', locMod.name);
+      if (DOM.btnResultMap) DOM.btnResultMap.textContent = ui.resBtnLobby;
     }
     const dailyBadgeHtml = isWin && lastRec
-      ? `<div class="result-mode-pill" style="grid-column:1 / -1;">🏆 評級 ${lastRec.grade}｜${lastRec.gridEmoji.replace(/\n/g, ' ')}</div>`
-      : `<div class="result-mode-pill" style="grid-column:1 / -1;">📅 公平標準賽（Lv.5 統編・不影響主線存檔）</div>`;
+      ? `<div class="result-mode-pill" style="grid-column:1 / -1;">${ui.resModeWinFmt.replace('{tierTag}', tierTag).replace('{grade}', lastRec.grade).replace('{grid}', lastRec.gridEmoji.replace(/\n/g, ' '))}</div>`
+      : `<div class="result-mode-pill" style="grid-column:1 / -1;">${isShura ? ui.fairRuleShura : ui.resModeLose}</div>`;
     const rivalBannerHtml = (isWin && lastRec && lastRec.rivalVerdict && typeof DailyTrialEngine.formatRivalVerdictHtml === 'function')
       ? DailyTrialEngine.formatRivalVerdictHtml(lastRec.rivalVerdict)
       : '';
@@ -8807,9 +8914,9 @@ function showResultOverlay(isWin) {
       ${rivalBannerHtml}
       ${dailyBadgeHtml}
       ${mvpStripHtml}
-      <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
-      <div><span class="result-stat-label">存活將士</span>${survivors}/${state.allies.length}</div>
-      <div><span class="result-stat-label">殘餘兵力</span>${remainingHp}/${totalMaxHp}</div>
+      <div><span class="result-stat-label">${ui.resStatRound}</span>R.${state.round}</div>
+      <div><span class="result-stat-label">${ui.resStatSurv}</span>${survivors}/${state.allies.length}</div>
+      <div><span class="result-stat-label">${ui.resStatHp}</span>${remainingHp}/${totalMaxHp}</div>
     `;
     DOM.resultOverlay.classList.remove('hidden');
     renderAll();
@@ -8916,6 +9023,7 @@ let autoTurnTimer = null;
 
 function scheduleAutoTurn() {
   if (autoTurnTimer !== null) clearTimeout(autoTurnTimer);
+  if (state.battleContext === 'daily' && state.dailyTrialTier === 'shura') return;
   if (!v2Prefs.autoBattle || state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) {
     return;
   }
@@ -8923,6 +9031,7 @@ function scheduleAutoTurn() {
   autoTurnTimer = setTimeout(() => {
     autoTurnTimer = null;
     if (sessionId !== state.sessionId) return;
+    if (state.battleContext === 'daily' && state.dailyTrialTier === 'shura') return;
     if (!v2Prefs.autoBattle || state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) return;
     state.battleUsedAuto = true;
 
@@ -9236,11 +9345,14 @@ async function executeTactic(tacticId) {
       const weatherWaterBreak = activeWeather.extraWaterBreak || 0;
       const stratDmgMult = strat.tacticDmgMult || 1;
       const stratExtraBreak = strat.extraShieldBreak || 0;
+      const dailyModWater = getActiveDailyModifier();
+      const dailyWaterMult = (dailyModWater && dailyModWater.fireMult) ? dailyModWater.fireMult : 1;
       const totalBreak = 2 + terrainExtraBreak + weatherWaterBreak + stratExtraBreak;
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight)
         * stratDmgMult
         * (1 + sealTacBonus)
         * weatherWaterMult
+        * dailyWaterMult
         * randRange(0.95, 1.07);
       const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: false });
       const dmg = applied.damage;

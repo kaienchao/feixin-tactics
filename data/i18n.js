@@ -271,14 +271,74 @@ const V2_CONFIG = {
     allout:   { title: '飛信隊・全員突擊', shout: '全軍總攻擊・勢如破竹！' }
   },
 
-  // Phase B：每日戰國試煉（Daily Seed）6 種戰場詞條
+  // Phase B + v43：每日戰國試煉（Daily Seed）6 種雙刃戰術詞條（保留原 ID、附四語與雙刃攻防規則）
   dailyModifiers: [
-    { id: 'fire_x2',      icon: '🔥', name: '烈火焚營', desc: '火計威力 ×1.65・計策耗 SP -20%', fireMult: 1.65, spDiscount: 0.20 },
-    { id: 'duel_fury',    icon: '⚔',  name: '武神戰場', desc: '一騎討傷害 ×1.35・普通突擊額外破盾 +1', duelMult: 1.35, extraBreak: 1 },
-    { id: 'iron_wall',    icon: '🛡', name: '鐵壁破陣', desc: '敵將初盾 +1 段・破防後受擊威力 ×1.25', extraBossShield: 1, postBreakMult: 1.25 },
-    { id: 'speed_blitz',  icon: '🐎', name: '疾風閃擊', desc: '全軍開局士氣 +12・搶攻 4 回合拚 S 級', startMorale: 12 },
-    { id: 'no_rations',   icon: '⏳', name: '絕糧背水', desc: '本戰禁用軍糧・全軍武力 +14% 背水一戰', banRations: true, allyStrMult: 1.14 },
-    { id: 'tactics_free', icon: '📜', name: '軍師全開', desc: '開局 SP 滿格・每回合額外回復 +6 SP', extraSpRegen: 6 }
+    {
+      id: 'fire_x2', icon: '🔥', name: '烈火焚營', desc: '火／水計威 ×1.55・SP耗 -20%，但敵軍傷害 +12%',
+      fireMult: 1.55, spDiscount: 0.20, enemyDmgBonus: 0.12,
+      names: { zh: '烈火焚營', ja: '烈火焼営', en: 'Blazing Siege', ko: '열화 분영' },
+      descs: {
+        zh: '火／水計威 ×1.55・計策耗 SP -20%，但敵軍攻勢 +12%',
+        ja: '火・水計威力×1.55・SP消費-20%、ただし敵火力+12%',
+        en: 'Fire/Water ×1.55 & -20% SP cost, but Enemy DMG +12%',
+        ko: '화/수계 위력 ×1.55 · SP 소모 -20%, 단 적 화력 +12%'
+      }
+    },
+    {
+      id: 'duel_fury', icon: '⚔', name: '武神戰場', desc: '一騎討 ×1.35・突擊破盾 +1，但敵將初盾 +1・武 +4',
+      duelMult: 1.35, extraBreak: 1, extraBossShield: 1, enemyStrBonus: 4,
+      names: { zh: '武神戰場', ja: '武神戦場', en: 'Bushin Arena', ko: '무신 전장' },
+      descs: {
+        zh: '一騎討傷害 ×1.35・前排突擊破盾 +1，但敵將初盾 +1・武力 +4',
+        ja: '一騎討ち×1.35・突撃破盾+1、ただし敵大将の初盾+1・武+4',
+        en: 'Duel DMG ×1.35 & Charge +1 break, but Boss +1 Shield & +4 STR',
+        ko: '일기토 ×1.35 · 돌격 파방 +1, 단 적장 초기 방패 +1 · 무력 +4'
+      }
+    },
+    {
+      id: 'iron_wall', icon: '🛡', name: '鐵壁破陣', desc: '敵將初盾 +2 段，但破防後受擊威力 ×1.30',
+      extraBossShield: 2, postBreakMult: 1.30,
+      names: { zh: '鐵壁破陣', ja: '鉄壁破陣', en: 'Iron Bastion', ko: '철벽 파진' },
+      descs: {
+        zh: '敵將初盾 +2 段，但擊碎護盾後受擊威力 ×1.30',
+        ja: '敵大将の初盾+2層、ただし破防後の被ダメ×1.30',
+        en: 'Boss +2 initial Shield hits, but takes ×1.30 DMG once broken',
+        ko: '적장 초기 방패 +2단, 단 방패 파괴 후 피해 ×1.30'
+      }
+    },
+    {
+      id: 'speed_blitz', icon: '🐎', name: '疾風閃擊', desc: '開局士氣 +12，但敵軍傷害 +15%（互拚速攻）',
+      startMorale: 12, enemyDmgBonus: 0.15,
+      names: { zh: '疾風閃擊', ja: '疾風閃撃', en: 'Gale Blitz', ko: '질풍 섬격' },
+      descs: {
+        zh: '全軍開局士氣 +12，但敵軍火力 +15%・速戰決勝！',
+        ja: '全軍開戦士気+12、ただし敵火力+15%の高速戦！',
+        en: 'Allies start +12 Morale, but Enemy DMG +15% — high-tempo clash!',
+        ko: '아군 개전 사기 +12, 단 적 화력 +15% 초고속 승부!'
+      }
+    },
+    {
+      id: 'no_rations', icon: '⏳', name: '絕糧背水', desc: '禁用軍糧・全軍武 +14%・破城火油 +1',
+      banRations: true, allyStrMult: 1.14, bonusOil: 1,
+      names: { zh: '絕糧背水', ja: '絶糧背水', en: 'Zero Rations', ko: '절량 배수' },
+      descs: {
+        zh: '本戰禁用軍糧（0 份），但全軍武力 +14% 並加配破城火油 +1',
+        ja: '兵糧使用不可、ただし全軍武力+14%＆破城火油+1支給',
+        en: 'Rations banned (0), but Allies +14% STR & +1 Siege Oil',
+        ko: '군량 사용 불가(0), 단 아군 무력 +14% 및 파성 화유 +1 지급'
+      }
+    },
+    {
+      id: 'tactics_free', icon: '📜', name: '軍師全開', desc: '開局 SP 滿＋每回合 +6，但敵二階護盾 +1',
+      extraSpRegen: 6, extraP2Shield: 1,
+      names: { zh: '軍師全開', ja: '軍師全開', en: 'Grand Strategist', ko: '군사 전개' },
+      descs: {
+        zh: '開局 SP 全滿＋每回合額外 +6 SP，但敵將二階狂怒護盾 +1 段',
+        ja: '開戦SP全快＋毎ターン+6SP、ただし敵二段階護盾+1層',
+        en: 'Full SP & +6 SP/turn, but Boss Phase-2 Enraged Shield +1 hit',
+        ko: '개전 SP 가득 + 매 턴 +6 SP, 단 적장 2단계 보호막 +1단'
+      }
+    }
   ],
 
   // 提案 C：戰場地形光環（5 大原型，對應 Ch.1–Ch.8 與每日試煉所有地形）
@@ -994,8 +1054,11 @@ const V2_CONFIG = {
     { id: 'bond_general',   icon: '💥', name: '羈絆雙璧', desc: '戰鬥中施放至少 1 次「羈絆連攜必殺技」', color: '#ff9436' },
     { id: 'tactic_breaker', icon: '⚡', name: '破勢神算', desc: '成功打斷敵將蓄力大招（斷招反制）', color: '#54f078' },
     { id: 'rush_veteran',   icon: '🔥', name: '連戰豪傑', desc: '無盡名將車輪戰連破第 3 波以上（W.3+）', color: '#ff7070' },
-    { id: 'relic_collector',icon: '🎒', name: '暗寶宗師', desc: '累計尋獲 10 件以上戰國暗寶', color: '#c7a4ff' },
-    { id: 'mvp_commander',  icon: '🏆', name: '飛信軍魂', desc: '累計獲得 3 場勝利並獲評本戰 MVP', color: '#ffe57f' }
+    { id: 'relic_collector',    icon: '🎒', name: '暗寶宗師', desc: '累計尋獲 10 件以上戰國暗寶', color: '#c7a4ff' },
+    { id: 'mvp_commander',      icon: '🏆', name: '飛信軍魂', desc: '累計獲得 3 場勝利並獲評本戰 MVP', color: '#ffe57f' },
+    { id: 'daily_streak_3',     icon: '🔥', name: '試煉三連冠', desc: '連續 3 天通關「每日戰國試煉」', color: '#ffad4d' },
+    { id: 'daily_streak_7',     icon: '🌟', name: '百戰七日魂', desc: '連續 7 天通關「每日戰國試煉」', color: '#6ef5ff' },
+    { id: 'daily_shura_master', icon: '👹', name: '修羅破軍者', desc: '以純手動攻克「🔥 修羅試煉」', color: '#ff5c5c' }
   ],
 
   // 提案 M＋S5＋Q2：v24 四語全球完全體（涵蓋連攜技／敵意圖／MVP／稱號／演武／軍營7分頁／分享卡／一騎討2.0／3v3車輪戰）
@@ -1155,7 +1218,10 @@ const V2_CONFIG = {
         tactic_breaker: { name: '破勢神算', desc: '成功打斷敵將蓄力大招（斷招反制）' },
         rush_veteran: { name: '連戰豪傑', desc: '無盡名將車輪戰連破第 3 波以上（W.3+）' },
         relic_collector: { name: '暗寶宗師', desc: '累計尋獲 10 件以上戰國暗寶' },
-        mvp_commander: { name: '飛信軍魂', desc: '累計獲得 3 場勝利並獲評本戰 MVP' }
+        mvp_commander: { name: '飛信軍魂', desc: '累計獲得 3 場勝利並獲評本戰 MVP' },
+        daily_streak_3: { name: '試煉三連冠', desc: '連續 3 天通關「每日戰國試煉」' },
+        daily_streak_7: { name: '百戰七日魂', desc: '連續 7 天通關「每日戰國試煉」' },
+        daily_shura_master: { name: '修羅破軍者', desc: '以純手動攻克「🔥 修羅試煉」' }
       }
     },
     ja: {
@@ -1192,7 +1258,7 @@ const V2_CONFIG = {
       shareCopiedFallback: 'ℹ 戦報カード準備完了！「画像保存」で共有できます。',
       shareNativeOk: '✅ 共有メニューを開きました！',
       shareNativeCombo: '✅ 画像保存とテキストコピーが完了しました！',
-      resultShareBtn: '📸 戦場ハイライト卡',
+      resultShareBtn: '📸 ハイライトカード',
       highlightTitle: '戦場ハイライト戦報',
       highlightSub: 'BATTLE HIGHLIGHT',
       highlightMetrics: ['総ダメージ', '中断 / 破盾', '絆連撃', '生存将兵'],
@@ -1313,7 +1379,10 @@ const V2_CONFIG = {
         tactic_breaker: { name: '破勢神算', desc: '敵将の溜め大技を中断して反撃' },
         rush_veteran: { name: '連戦豪傑', desc: '無尽連戦で第3波（W.3+）を突破' },
         relic_collector: { name: '秘宝宗師', desc: '戦国秘宝を累計10個以上収集' },
-        mvp_commander: { name: '飛信軍魂', desc: '累計3勝を達成し戦場MVPを獲得' }
+        mvp_commander: { name: '飛信軍魂', desc: '累計3勝を達成し戦場MVPを獲得' },
+        daily_streak_3: { name: '試練三連冠', desc: '毎日戦国試練を3日連続クリア' },
+        daily_streak_7: { name: '百戦七日魂', desc: '毎日戦国試練を7日連続クリア' },
+        daily_shura_master: { name: '修羅破軍者', desc: '完全手動で「🔥 修羅試練」を制覇' }
       }
     },
     en: {
@@ -1471,7 +1540,10 @@ const V2_CONFIG = {
         tactic_breaker: { name: 'Charge Breaker', desc: 'Interrupt an enemy heavy charge attack' },
         rush_veteran: { name: 'Gauntlet Hero', desc: 'Clear Wave 3+ in Endless Boss Rush' },
         relic_collector: { name: 'Relic Master', desc: 'Collect 10+ Warring States Relics' },
-        mvp_commander: { name: 'Hi Shin Soul', desc: 'Earn 3 victories and Battle MVP honors' }
+        mvp_commander: { name: 'Hi Shin Soul', desc: 'Earn 3 victories and Battle MVP honors' },
+        daily_streak_3: { name: '3-Day Streak', desc: 'Clear Daily Trial for 3 consecutive days' },
+        daily_streak_7: { name: '7-Day Tactician', desc: 'Clear Daily Trial for 7 consecutive days' },
+        daily_shura_master: { name: 'Shura Conqueror', desc: 'Clear Shura Daily Trial with manual command' }
       }
     },
     ko: {
@@ -1629,7 +1701,10 @@ const V2_CONFIG = {
         tactic_breaker: { name: '파세신산', desc: '적장의 강공 예고를 차단하여 기절시킴' },
         rush_veteran: { name: '연전호걸', desc: '무한 명장 연전 3웨이브(W.3+) 돌파' },
         relic_collector: { name: '비보종사', desc: '숨겨진 전국 비보 10개 이상 수집' },
-        mvp_commander: { name: '비신군혼', desc: '누적 3승 및 전투 MVP 달성' }
+        mvp_commander: { name: '비신군혼', desc: '누적 3승 및 전투 MVP 달성' },
+        daily_streak_3: { name: '시련 3연관', desc: '일일 전국 시련 3일 연속 클리어' },
+        daily_streak_7: { name: '백전 7일 혼', desc: '일일 전국 시련 7일 연속 클리어' },
+        daily_shura_master: { name: '수라 파군자', desc: '수동 지휘로 「🔥 수라 시련」 격파' }
       }
     }
   },
@@ -3415,8 +3490,272 @@ const V34_I18N = {
       nodeBtnMainDual: '2연전 · {lead} 개전!',
       nodeBtnMain: '{lead}과(와) 개전!'
     }
+  },
+  // v43：每日試煉大廳＋標準／修羅分階＋結算覆蓋層＋8大名將試煉題名 四語完全包
+  dailyUi: {
+    zh: {
+      tierStd: '⚖ 標準試煉',
+      tierStdSub: '強化雙階名將・Lv.5 公平編制',
+      tierShura: '🔥 修羅試煉',
+      tierShuraSub: '禁 AUTO・高壓強盾・首破 +50 EXP',
+      bossMetaFmt: '主將：{boss}（兵 {hp}・武 {str}）｜地形：{terrain}｜敵陣：{form}',
+      formNone: '無',
+      fairRuleStd: '⚖ 公平 Lv.5 五將＋完整行囊（不影響主線存檔）',
+      fairRuleShura: '🔥 修羅禁 AUTO・敵傷大幅強化・破關解鎖「👹 修羅破軍者」',
+      modHeaderFmt: '{icon} 今日雙刃詞條：{name}',
+      streakFmt: '連勝 {streak} 天｜累計 {total} 勝',
+      gradeRule: '評級：S（≤5回合且全員存活）｜A（≤7回合且≥4人）｜B（通關）',
+      rewardStripFmt: '🎁 分級軍功：B +60 / A +95 / S +140（修羅首破 +50）｜今日已領 {claimed} EXP{supplyTag}',
+      supplyBonusTag: '・首 S 贈乾糧＋火油',
+      supplyClaimedTag: '・首 S 補給已領',
+      streakMileFmt: '🏅 連勝里程碑：3天🔥三連冠 · 7天🌟七日魂 · 修羅👹破軍者',
+      btnToday: '↻ 今日',
+      btnCertTitle: '開啟每日試煉專屬 PNG 戰績證書',
+      launchStdNew: '⚔ 挑戰標準試煉',
+      launchStdRetry: '↻ 再戰標準（衝高評級補差額）',
+      launchShuraNew: '🔥 挑戰修羅試煉（禁 AUTO）',
+      launchShuraRetry: '🔥 再戰修羅（刷新極限回合）',
+      lobbyFoot: '全球同日同種子（主將・敵陣・雙刃詞條每日更換），同日升等評級可補領差額 EXP！',
+      copiedOk: '✅ 已複製不劇透 Emoji 戰報與約戰連結，快貼到群組開戰！',
+      copiedFallback: 'ℹ 可直接選取上方虛線框內文字複製分享給好友！',
+      resTitleWinFmt: '每日試煉・評級 {grade}！',
+      resTitleWinShuraFmt: '🔥 修羅試煉・評級 {grade}！',
+      resTitleLose: '每日試煉・惜敗…',
+      resTitleLoseShura: '🔥 修羅試煉・惜敗…',
+      resBadgeWinFmt: '📅 每日試煉 #{date}｜{tierTag} 評級 {grade}（{rewardTxt}）',
+      resBadgeLoseFmt: '📅 每日試煉 #{date}｜{tierTag}・{modIcon} {modName}',
+      resRewardExpFmt: '+{xp} EXP',
+      resRewardDone: '今日滿額已領',
+      resTaglineWin: '一鍵複製不劇透 Emoji 戰報＋約戰連結，看看好友幾回合通關！',
+      resTaglineLose: '每日試煉不扣主線進度，調整陣型、破城火油與計策再拚 S 級！',
+      resDescWinFmt: '{title}（{modIcon} {modName}）通關！連續試煉紀錄：{streak} 天。{supplyNote}',
+      resDescLoseFmt: '{title}（{modIcon} {modName}）攻勢凌厲！建議活用剋陣白馬陣、破城火油與解策計再戰。',
+      resSupplyNote: ' 🎁 首次 S 級補給：主線行囊軍糧 +1、破城火油 +1！',
+      resModeWinFmt: '🏆 {tierTag} 評級 {grade}｜{grid}',
+      resModeLose: '⚖ 公平標準賽（Lv.5 統編・不影響主線存檔）',
+      resStatRound: '總回合',
+      resStatSurv: '存活將士',
+      resStatHp: '殘餘兵力',
+      resBtnLobby: '📅 檢視今日試煉',
+      resBtnCopy: '📋 複製試煉戰報',
+      resBtnRetry: '↻ 再戰今日試煉',
+      resBtnTitle: '回到標題',
+      shuraTag: '修羅',
+      stdTag: '標準',
+      bossTitles: {
+        daily_bakukoshin: '蛇甘鐵戟・縛虎申試煉',
+        daily_zhaozhuang: '馬陽伏陣・趙莊試煉',
+        daily_rinko: '山陽雙刃・輪虎試煉',
+        daily_kanmei: '函谷巨錘・汗明試煉',
+        daily_gyoun: '鄴城剛槍・堯雲試煉',
+        daily_bananji: '朱海鬼神・馬南慈試煉',
+        daily_houken: '三大天武神・龐煖試煉',
+        daily_riboku: '天下棋局・李牧試煉'
+      }
+    },
+    ja: {
+      tierStd: '⚖ 標準試練',
+      tierStdSub: '二段階強化ボス・公平 Lv.5 編制',
+      tierShura: '🔥 修羅試練',
+      tierShuraSub: 'AUTO禁止・重厚護盾・初破 +50 EXP',
+      bossMetaFmt: '大将：{boss}（兵 {hp}・武 {str}）｜地形：{terrain}｜敵陣：{form}',
+      formNone: 'なし',
+      fairRuleStd: '⚖ 公平 Lv.5 五将＋フル携行袋（本編セーブ無影響）',
+      fairRuleShura: '🔥 修羅はAUTO禁止・敵火力大幅上昇・制覇で称号「👹 修羅破軍者」解放',
+      modHeaderFmt: '{icon} 本日の双刃ルール：{name}',
+      streakFmt: '連続 {streak} 日｜累計 {total} 勝',
+      gradeRule: '評価：S（5ターン以内・全員生存）｜A（7ターン以内・4人以上）｜B（勝利）',
+      rewardStripFmt: '🎁 段階報酬：B +60 / A +95 / S +140（修羅初破 +50）｜本日受取 {claimed} EXP{supplyTag}',
+      supplyBonusTag: '・初Sで兵糧＆火油+1',
+      supplyClaimedTag: '・初S補給受取済',
+      streakMileFmt: '🏅 連続記録称号：3日🔥三連冠・7日🌟七日魂・修羅👹破軍者',
+      btnToday: '↻ 本日',
+      btnCertTitle: '日替試練専用PNG証書を開く',
+      launchStdNew: '⚔ 標準試練に挑戦',
+      launchStdRetry: '↻ 標準再戦（上位評価で差額EXP）',
+      launchShuraNew: '🔥 修羅試練に挑戦（AUTO禁止）',
+      launchShuraRetry: '🔥 修羅再戦（最短ターン更新）',
+      lobbyFoot: '毎日同シードで出題！同日に評価を上げると差額EXPを追加獲得できます。',
+      copiedOk: '✅ ネタバレ無しEmoji戦報と挑戦URLをコピーしました！',
+      copiedFallback: 'ℹ 上の枠内テキストを選択してコピーできます！',
+      resTitleWinFmt: '日替試練・評価 {grade}！',
+      resTitleWinShuraFmt: '🔥 修羅試練・評価 {grade}！',
+      resTitleLose: '日替試練・惜敗…',
+      resTitleLoseShura: '🔥 修羅試練・惜敗…',
+      resBadgeWinFmt: '📅 日替試練 #{date}｜{tierTag} 評価 {grade}（{rewardTxt}）',
+      resBadgeLoseFmt: '📅 日替試練 #{date}｜{tierTag}・{modIcon} {modName}',
+      resRewardExpFmt: '+{xp} EXP',
+      resRewardDone: '本日上限受取済',
+      resTaglineWin: 'ネタバレ無しEmoji戦報＆挑戦リンクを共有し、友人とターン数を競おう！',
+      resTaglineLose: '本編セーブ無影響！白馬陣・破城火油・解策計で再挑戦しよう！',
+      resDescWinFmt: '{title}（{modIcon} {modName}）撃破！連続記録：{streak} 日。{supplyNote}',
+      resDescLoseFmt: '{title}（{modIcon} {modName}）の猛攻！白馬陣と破城火油・解策計で再挑戦を！',
+      resSupplyNote: ' 🎁 本日初S補給：本編の兵糧+1・破城火油+1！',
+      resModeWinFmt: '🏆 {tierTag} 評価 {grade}｜{grid}',
+      resModeLose: '⚖ 公平標準戦（Lv.5統編・本編セーブ無影響）',
+      resStatRound: '総ターン',
+      resStatSurv: '生存将兵',
+      resStatHp: '残存兵力',
+      resBtnLobby: '📅 本日の試練へ',
+      resBtnCopy: '📋 試練戦報コピー',
+      resBtnRetry: '↻ 試練再挑戦',
+      resBtnTitle: 'タイトルへ',
+      shuraTag: '修羅',
+      stdTag: '標準',
+      bossTitles: {
+        daily_bakukoshin: '蛇甘鉄戟・縛虎申試練',
+        daily_zhaozhuang: '馬陽伏陣・趙荘試練',
+        daily_rinko: '山陽双刃・輪虎試練',
+        daily_kanmei: '函谷巨錘・汗明試練',
+        daily_gyoun: '鄴城剛槍・尭雲試練',
+        daily_bananji: '朱海鬼神・馬南慈試練',
+        daily_houken: '三大天武神・龐煖試練',
+        daily_riboku: '天下棋局・李牧試練'
+      }
+    },
+    en: {
+      tierStd: '⚖ Standard Trial',
+      tierStdSub: '2-Phase Boss · Fair Lv.5 Squad',
+      tierShura: '🔥 Shura Trial',
+      tierShuraSub: 'No AUTO · Heavy Shield · +50 Bonus EXP',
+      bossMetaFmt: 'Boss: {boss} (HP {hp} · STR {str}) | {terrain} | Form: {form}',
+      formNone: 'None',
+      fairRuleStd: '⚖ Fair Lv.5 Squad + Full Supply Bag (Zero impact on main save)',
+      fairRuleShura: '🔥 Shura: Manual Only · High Enemy DMG · Unlocks "👹 Shura Conqueror"',
+      modHeaderFmt: '{icon} Daily Double-Edged Rule: {name}',
+      streakFmt: '{streak}-Day Streak | {total} Wins',
+      gradeRule: 'Ranks: S (≤5T, 5/5 Alive) | A (≤7T, ≥4 Alive) | B (Clear)',
+      rewardStripFmt: '🎁 Tiered EXP: B +60 / A +95 / S +140 (Shura +50) | Today: {claimed} EXP{supplyTag}',
+      supplyBonusTag: ' · 1st S: +Ration & Oil',
+      supplyClaimedTag: ' · S-Supply Claimed',
+      streakMileFmt: '🏅 Titles: 3d 🔥Streak · 7d 🌟Tactician · Shura 👹Conqueror',
+      btnToday: '↻ Today',
+      btnCertTitle: 'Open Daily Trial PNG Certificate',
+      launchStdNew: '⚔ Launch Standard Trial',
+      launchStdRetry: '↻ Retry Standard (Earn Rank Delta)',
+      launchShuraNew: '🔥 Launch Shura Trial (Manual Only)',
+      launchShuraRetry: '🔥 Retry Shura (Beat Best Turns)',
+      lobbyFoot: 'Global daily seed changes every day! Upgrading rank same day awards the EXP delta.',
+      copiedOk: '✅ Spoiler-free Emoji grid & challenge URL copied!',
+      copiedFallback: 'ℹ Select and copy the text box above to challenge friends!',
+      resTitleWinFmt: 'Daily Trial · Rank {grade}!',
+      resTitleWinShuraFmt: '🔥 Shura Trial · Rank {grade}!',
+      resTitleLose: 'Daily Trial · Defeat…',
+      resTitleLoseShura: '🔥 Shura Trial · Defeat…',
+      resBadgeWinFmt: '📅 Daily Trial #{date} | {tierTag} Rank {grade} ({rewardTxt})',
+      resBadgeLoseFmt: '📅 Daily Trial #{date} | {tierTag} · {modIcon} {modName}',
+      resRewardExpFmt: '+{xp} EXP',
+      resRewardDone: 'Daily Cap Claimed',
+      resTaglineWin: 'Copy your spoiler-free Emoji grid & challenge link to rival friends!',
+      resTaglineLose: 'Main save untouched—counter Enemy Formation with White Horse, Siege Oil & Dispel!',
+      resDescWinFmt: '{title} ({modIcon} {modName}) cleared! Streak: {streak}d.{supplyNote}',
+      resDescLoseFmt: '{title} ({modIcon} {modName}) held strong! Counter their formation & shatter shields.',
+      resSupplyNote: ' 🎁 1st S-Rank Supply: +1 Ration & +1 Siege Oil added to Campaign!',
+      resModeWinFmt: '🏆 {tierTag} Rank {grade} | {grid}',
+      resModeLose: '⚖ Fair Standard Lv.5 Trial (Main save untouched)',
+      resStatRound: 'Turns',
+      resStatSurv: 'Survivors',
+      resStatHp: 'HP Left',
+      resBtnLobby: '📅 Daily Lobby',
+      resBtnCopy: '📋 Copy Grid',
+      resBtnRetry: '↻ Retry Trial',
+      resBtnTitle: 'Title Screen',
+      shuraTag: 'SHURA',
+      stdTag: 'STD',
+      bossTitles: {
+        daily_bakukoshin: 'Dakan Halberd · Bakukoshin Trial',
+        daily_zhaozhuang: 'Bayou Ambush · Chousou Trial',
+        daily_rinko: 'Sanyou Twin Blades · Rinko Trial',
+        daily_kanmei: 'Kankoku Colossus · Kanmei Trial',
+        daily_gyoun: 'Gyou Iron Spear · Gyouun Trial',
+        daily_bananji: 'Shukai Demon · Bananji Trial',
+        daily_houken: 'Three Heavens · Houken Trial',
+        daily_riboku: 'Grand Chessboard · Riboku Trial'
+      }
+    },
+    ko: {
+      tierStd: '⚖ 표준 시련',
+      tierStdSub: '2단계 강화 보스 · 공정 Lv.5 편성',
+      tierShura: '🔥 수라 시련',
+      tierShuraSub: 'AUTO 금지 · 강화 방패 · 첫 돌파 +50 EXP',
+      bossMetaFmt: '주장: {boss} (병력 {hp} · 무력 {str}) | 지형: {terrain} | 적진: {form}',
+      formNone: '없음',
+      fairRuleStd: '⚖ 공정 Lv.5 5장＋완전 배낭 (메인 세이브 무영향)',
+      fairRuleShura: '🔥 수라 AUTO 금지 · 적 화력 강화 · 격파 시 「👹 수라 파군자」 해금',
+      modHeaderFmt: '{icon} 오늘의 양날 규칙: {name}',
+      streakFmt: '연속 {streak}일 | 누적 {total}승',
+      gradeRule: '등급: S (5턴 이내·전원 생존) | A (7턴 이내·4명 이상) | B (승리)',
+      rewardStripFmt: '🎁 등급 보상: B +60 / A +95 / S +140 (수라 +50) | 오늘 획득 {claimed} EXP{supplyTag}',
+      supplyBonusTag: ' · 첫 S 군량·화유+1',
+      supplyClaimedTag: ' · 첫 S 보급 완료',
+      streakMileFmt: '🏅 연속 칭호: 3일🔥3연관 · 7일🌟7일 혼 · 수라👹파군자',
+      btnToday: '↻ 오늘',
+      btnCertTitle: '일일 시련 전용 PNG 증서 열기',
+      launchStdNew: '⚔ 표준 시련 도전',
+      launchStdRetry: '↻ 표준 재도전 (상위 등급 차액 EXP)',
+      launchShuraNew: '🔥 수라 시련 도전 (AUTO 금지)',
+      launchShuraRetry: '🔥 수라 재도전 (최단 턴 경신)',
+      lobbyFoot: '매일 전 세계 동일 시드! 같은 날 등급을 올리면 차액 EXP를 추가 획득합니다.',
+      copiedOk: '✅ 스포일러 없는 Emoji 전보와 도전 링크를 복사했습니다!',
+      copiedFallback: 'ℹ 위 점선 상자의 텍스트를 직접 복사해 공유하세요!',
+      resTitleWinFmt: '일일 시련 · 등급 {grade}!',
+      resTitleWinShuraFmt: '🔥 수라 시련 · 등급 {grade}!',
+      resTitleLose: '일일 시련 · 석패…',
+      resTitleLoseShura: '🔥 수라 시련 · 석패…',
+      resBadgeWinFmt: '📅 일일 시련 #{date} | {tierTag} 등급 {grade} ({rewardTxt})',
+      resBadgeLoseFmt: '📅 일일 시련 #{date} | {tierTag} · {modIcon} {modName}',
+      resRewardExpFmt: '+{xp} EXP',
+      resRewardDone: '오늘 한도 수령 완료',
+      resTaglineWin: '스포일러 없는 Emoji 전보와 도전 링크로 친구와 턴 기록을 겨뤄 보세요!',
+      resTaglineLose: '메인 세이브 무영향! 백마진·파성 화유·파책계로 다시 도전하세요!',
+      resDescWinFmt: '{title} ({modIcon} {modName}) 돌파! 연속 기록: {streak}일.{supplyNote}',
+      resDescLoseFmt: '{title} ({modIcon} {modName})의 맹공! 진형 파훼와 파성 화유로 재도전하세요.',
+      resSupplyNote: ' 🎁 첫 S등급 보급: 메인 배낭 군량 +1 · 파성 화유 +1!',
+      resModeWinFmt: '🏆 {tierTag} 등급 {grade} | {grid}',
+      resModeLose: '⚖ 공정 표준전 (Lv.5 편성 · 메인 세이브 무영향)',
+      resStatRound: '총 턴',
+      resStatSurv: '생존 장수',
+      resStatHp: '잔여 병력',
+      resBtnLobby: '📅 오늘의 시련 보기',
+      resBtnCopy: '📋 시련 전보 복사',
+      resBtnRetry: '↻ 시련 재도전',
+      resBtnTitle: '타이틀로',
+      shuraTag: '수라',
+      stdTag: '표준',
+      bossTitles: {
+        daily_bakukoshin: '사감 철극 · 박호신 시련',
+        daily_zhaozhuang: '마양 복진 · 조장 시련',
+        daily_rinko: '산양 쌍인 · 윤호 시련',
+        daily_kanmei: '함곡 거추 · 한명 시련',
+        daily_gyoun: '업성 강창 · 요운 시련',
+        daily_bananji: '주해 귀신 · 마남자 시련',
+        daily_houken: '삼대천 무신 · 방난 시련',
+        daily_riboku: '천하 기국 · 이목 시련'
+      }
+    }
   }
 };
+
+function getDailyUiText(lang) {
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : ((typeof v2Prefs !== 'undefined' && v2Prefs.lang) || 'zh');
+  return (V34_I18N.dailyUi && V34_I18N.dailyUi[l]) || V34_I18N.dailyUi.zh;
+}
+
+function getLocDailyModifier(mod, lang) {
+  if (!mod) return { icon: '⚔', name: '', desc: '' };
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : ((typeof v2Prefs !== 'undefined' && v2Prefs.lang) || 'zh');
+  return {
+    icon: mod.icon || '⚔',
+    name: (mod.names && mod.names[l]) || mod.name || '',
+    desc: (mod.descs && mod.descs[l]) || mod.desc || ''
+  };
+}
+
+function getLocDailyBossTitle(bossDef, lang) {
+  if (!bossDef) return '';
+  const ui = getDailyUiText(lang);
+  return (ui.bossTitles && ui.bossTitles[bossDef.id]) || bossDef.title || '';
+}
 
 function getV34Text(lang) {
   const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : ((typeof v2Prefs !== 'undefined' && v2Prefs.lang) || 'zh');
@@ -3460,6 +3799,14 @@ function getV34EntityPairs(lang) {
       '蛇甘平原': '蛇甘平原', '馬陽山谷': '馬陽峡谷', '函谷關': '函谷関', '朱海平原': '朱海平原', '洛陽': '洛陽',
       '東北隘口': '東北関所', '隘口': '関所', '城關': '城関', '山關': '山関', '峽谷': '峡谷', '原野': '原野', '密林': '密林',
       '山林': '山林', '丘陵深草': '丘陵の深草', '蛇甘草叢': '蛇甘の草むら', '草叢': '草むら',
+      '關隘': '関所', '城垛': '城壁', '荒谷': '荒谷',
+      '洛陽御林衛甲': '洛陽近衛甲', '洛陽御林衛': '洛陽近衛', '八卦強弓隊甲': '八卦強弓甲', '八卦強弓隊乙': '八卦強弓乙', '司馬尚親衛': '司馬尚親衛',
+      '趙重盾步兵甲': '趙重盾歩兵甲', '趙山林弓手甲': '趙山林弓手甲', '趙山林弓手乙': '趙山林弓手乙',
+      '廉頗親衛步甲': '廉頗親衛歩甲', '姜燕神弓手甲': '姜燕神弓甲', '姜燕神弓手乙': '姜燕神弓乙', '輪動精銳隊': '輪動精鋭隊',
+      '楚軍重步兵甲': '楚軍重歩兵甲', '合縱連弩手甲': '合従連弩甲', '合縱連弩手乙': '合従連弩乙', '臨武君先鋒': '臨武君先鋒',
+      '雷雲重步隊甲': '雷雲重歩隊甲', '趙軍強弓隊甲': '趙軍強弓甲', '趙軍強弓隊乙': '趙軍強弓乙', '馬呈重騎長': '馬呈重騎長',
+      '雁門鐵壁步甲': '雁門鉄壁歩甲', '趙北境弓隊甲': '趙北境弓甲', '趙北境弓隊乙': '趙北境弓乙', '岳嬰突騎將': '岳嬰突騎将',
+      '趙本陣重衛甲': '趙本陣重衛甲', '趙精銳箭隊甲': '趙精鋭箭隊甲', '趙精銳箭隊乙': '趙精鋭箭隊乙', '紀慧離眼將': '紀慧離眼将',
       '丘陵': '丘陵', '山道': '山道', '城壁': '城壁', '平原': '平原', '荒草': '草むら', '高地': '高地'
     },
     en: {
@@ -3471,8 +3818,15 @@ function getV34EntityPairs(lang) {
       '精銳縛虎申': 'Elite Bakukoshin', '猛將輪虎': 'General Rinko', '大將汗明': 'Great Gen Kanmei',
       '武神龐煖': 'Bushin Houken', '大將軍李牧': 'Great Gen Riboku',
       '魏重步兵甲': 'Wei Heavy Inf A', '魏重步兵乙': 'Wei Heavy Inf B', '魏弓手甲': 'Wei Archer A', '魏弓手乙': 'Wei Archer B',
-      '魏精銳步兵': 'Wei Elite Inf', '魏連弩弓手': 'Wei Crossbow', '魏軍突騎長': 'Wei Raider Cpt',
+      '魏精銳步兵甲': 'Wei Elite Inf A', '魏精銳步兵': 'Wei Elite Inf', '魏連弩弓手甲': 'Wei Crossbow A', '魏連弩弓手乙': 'Wei Crossbow B', '魏連弩弓手': 'Wei Crossbow', '魏軍突騎長': 'Wei Raider Cpt',
       '趙重步兵甲': 'Zhao Heavy Inf A', '趙重步兵乙': 'Zhao Heavy Inf B', '趙弓手甲': 'Zhao Archer A', '趙弓手乙': 'Zhao Archer B',
+      '洛陽御林衛甲': 'Luoyang Guard A', '洛陽御林衛': 'Luoyang Guard', '八卦強弓隊甲': 'Bagua Archer A', '八卦強弓隊乙': 'Bagua Archer B', '司馬尚親衛': 'Shibashou Guard',
+      '趙重盾步兵甲': 'Zhao Shield Inf A', '趙山林弓手甲': 'Zhao Woods Bow A', '趙山林弓手乙': 'Zhao Woods Bow B',
+      '廉頗親衛步甲': 'Renpa Guard A', '姜燕神弓手甲': 'Kyouen Archer A', '姜燕神弓手乙': 'Kyouen Archer B', '輪動精銳隊': 'Rinko Elite',
+      '楚軍重步兵甲': 'Chu Heavy Inf A', '合縱連弩手甲': 'Coalition Bow A', '合縱連弩手乙': 'Coalition Bow B', '臨武君先鋒': 'Rinbukun Van',
+      '雷雲重步隊甲': 'Raiun Heavy Inf A', '趙軍強弓隊甲': 'Zhao Longbow A', '趙軍強弓隊乙': 'Zhao Longbow B', '馬呈重騎長': 'Batei Heavy Cav',
+      '雁門鐵壁步甲': 'Ganmon Shield A', '趙北境弓隊甲': 'North Bow A', '趙北境弓隊乙': 'North Bow B', '岳嬰突騎將': 'Gakuei Raider',
+      '趙本陣重衛甲': 'Zhao HQ Guard A', '趙精銳箭隊甲': 'Zhao Elite Bow A', '趙精銳箭隊乙': 'Zhao Elite Bow B', '紀慧離眼將': 'Lord Kisui',
       '趙前鋒': 'Zhao Vanguard', '先鋒馮忌': 'Vanguard Fuuki', '馮忌先鋒': 'Vanguard Fuuki',
       '魏軍斥候伏兵': 'Wei Scout Ambush', '魏重盾巡邏隊': 'Wei Shield Patrol', '蛇甘平原游擊隊': 'Dakan Skirmishers',
       '魏軍': 'Wei Army', '趙軍': 'Zhao Army', '合縱軍': 'Coalition Army', '合縱聯軍': 'Coalition Army', '天下聯軍': 'Imperial Alliance',
@@ -3485,7 +3839,7 @@ function getV34EntityPairs(lang) {
       '童子兵': 'Story', '伍長': 'Standard', '千人將': 'Grand Gen',
       '蛇甘平原': 'Dakan Plains', '馬陽山谷': 'Bayou Valley', '函谷關': 'Kankoku Pass', '朱海平原': 'Shukai Plains', '洛陽': 'Luoyang',
       '東北隘口': 'NE Pass', '隘口': 'Pass', '城關': 'Fort Gate', '山關': 'Mtn Gate', '峽谷': 'Canyon', '原野': 'Plains', '密林': 'Forest',
-      '山林': 'Woods', '丘陵深草': 'Hill Brush', '蛇甘草叢': 'Dakan Brush',
+      '山林': 'Woods', '丘陵深草': 'Hill Brush', '蛇甘草叢': 'Dakan Brush', '關隘': 'Gate Pass', '城垛': 'Rampart', '荒谷': 'Ravine',
       '丘陵': 'Hills', '山道': 'Pass', '草叢': 'Grass', '晴空': 'Clear', '暴雨': 'Storm', '濃霧': 'Fog', '強風': 'Gale',
       '鐵壁護盾': 'Iron Shield', '激昂護盾': 'Enraged Shield', '血戰狂怒': 'Blood Fury', '不屈飛信': 'Unbroken Hi Shin',
       '雙連戰': '2-Wave Boss', '首戰勝利': 'Victory', '平手': 'Draw', '敵將勝': 'Enemy Win', '我方勝': 'Ally Win',
@@ -3500,8 +3854,15 @@ function getV34EntityPairs(lang) {
       '精銳縛虎申': '정예 박호신', '猛將輪虎': '맹장 윤호', '大將汗明': '대장 한명',
       '武神龐煖': '무신 방난', '大將軍李牧': '대장군 이목',
       '魏重步兵甲': '위 중보병 갑', '魏重步兵乙': '위 중보병 을', '魏弓手甲': '위 궁수 갑', '魏弓手乙': '위 궁수 을',
-      '魏精銳步兵': '위 정예 보병', '魏連弩弓手': '위 연노 궁수', '魏軍突騎長': '위군 돌기장',
+      '魏精銳步兵甲': '위 정예 보병 갑', '魏精銳步兵': '위 정예 보병', '魏連弩弓手甲': '위 연노 궁수 갑', '魏連弩弓手乙': '위 연노 궁수 을', '魏連弩弓手': '위 연노 궁수', '魏軍突騎長': '위군 돌기장',
       '趙重步兵甲': '조 중보병 갑', '趙重步兵乙': '조 중보병 을', '趙弓手甲': '조 궁수 갑', '趙弓手乙': '조 궁수 을',
+      '洛陽御林衛甲': '낙양 어림위 갑', '洛陽御林衛': '낙양 어림위', '八卦強弓隊甲': '팔괘 강궁대 갑', '八卦強弓隊乙': '팔괘 강궁대 을', '司馬尚親衛': '사마상 친위대',
+      '趙重盾步兵甲': '조 중방패 보병 갑', '趙山林弓手甲': '조 산림 궁수 갑', '趙山林弓手乙': '조 산림 궁수 을',
+      '廉頗親衛步甲': '염파 친위보병 갑', '姜燕神弓手甲': '강연 신궁수 갑', '姜燕神弓手乙': '강연 신궁수 을', '輪動精銳隊': '윤호 정예대',
+      '楚軍重步兵甲': '초군 중보병 갑', '合縱連弩手甲': '합종 연노수 갑', '合縱連弩手乙': '합종 연노수 을', '臨武君先鋒': '임무군 선봉',
+      '雷雲重步隊甲': '뇌운 중보대 갑', '趙軍強弓隊甲': '조군 강궁대 갑', '趙軍強弓隊乙': '조군 강궁대 을', '馬呈重騎長': '마정 중기장',
+      '雁門鐵壁步甲': '안문 철벽보병 갑', '趙北境弓隊甲': '조 북경 궁대 갑', '趙北境弓隊乙': '조 북경 궁대 을', '岳嬰突騎將': '악영 돌기장',
+      '趙本陣重衛甲': '조 본진 중위 갑', '趙精銳箭隊甲': '조 정예 궁대 갑', '趙精銳箭隊乙': '조 정예 궁대 을', '紀慧離眼將': '기혜 이안장',
       '趙前鋒': '조 선봉', '先鋒馮忌': '선봉 풍기', '馮忌先鋒': '선봉 풍기',
       '魏軍斥候伏兵': '위군 척후 복병', '魏重盾巡邏隊': '위 중방패 순찰대', '蛇甘平原游擊隊': '사감평원 유격대',
       '魏軍': '위군', '趙軍': '조군', '合縱軍': '합종군', '合縱聯軍': '합종 연합군', '天下聯軍': '천하 연합군',
@@ -3513,7 +3874,7 @@ function getV34EntityPairs(lang) {
       '童子兵': '견습', '伍長': '오장', '千人將': '천인장',
       '蛇甘平原': '사감평원', '馬陽山谷': '마양 계곡', '函谷關': '함곡관', '朱海平原': '주해평원', '洛陽': '낙양',
       '東北隘口': '동북 관문', '隘口': '관문', '城關': '성관', '山關': '산관', '峽谷': '협곡', '原野': '평원', '密林': '밀림',
-      '山林': '산림', '丘陵深草': '구릉 수풀', '蛇甘草叢': '사감 수풀', '草叢': '수풀', '荒草': '수풀',
+      '山林': '산림', '丘陵深草': '구릉 수풀', '蛇甘草叢': '사감 수풀', '草叢': '수풀', '荒草': '수풀', '關隘': '관문', '城垛': '성벽', '荒谷': '황곡',
       '丘陵': '구릉', '山道': '산길', '城壁': '성벽', '平原': '평원', '高地': '고지', '晴空': '맑음', '暴雨': '폭우', '濃霧': '짙은 안개', '強風': '강풍',
       '鐵壁護盾': '철벽 보호막', '激昂護盾': '격앙 보호막', '血戰狂怒': '혈전 광분', '不屈飛信': '불굴 비신',
       '雙連戰': '2연전 보스', '首戰勝利': '첫 승리', '平手': '무승부', '敵將勝': '적장 승', '我方勝': '아군 승',
@@ -3522,6 +3883,17 @@ function getV34EntityPairs(lang) {
   };
   const bucket = staticNames[lang] || {};
   Object.keys(bucket).forEach((k) => add(k, bucket[k]));
+  // Merge v43 Daily Trial boss titles & double-edged modifiers automatically
+  try {
+    const zhDailyTitles = V34_I18N.dailyUi && V34_I18N.dailyUi.zh && V34_I18N.dailyUi.zh.bossTitles;
+    const locDailyTitles = V34_I18N.dailyUi && V34_I18N.dailyUi[lang] && V34_I18N.dailyUi[lang].bossTitles;
+    if (zhDailyTitles && locDailyTitles) {
+      Object.keys(zhDailyTitles).forEach((id) => add(zhDailyTitles[id], locDailyTitles[id]));
+    }
+    (V2_CONFIG.dailyModifiers || []).forEach((m) => {
+      if (m && m.names && m.names[lang]) add(m.name, m.names[lang]);
+    });
+  } catch (_) {}
   // Merge dynamic data from V2_CONFIG.pI18n & CAMPAIGN_CHAPTERS
   try {
     const pCodex = V2_CONFIG.pI18n && V2_CONFIG.pI18n.codex && V2_CONFIG.pI18n.codex[lang];
@@ -3822,9 +4194,9 @@ function localizeGameLine(rawText, lang) {
       ko: '🔥 2차전! 위군 정예 본진 돌습! 2단계 보호막의 정예 박호신을 격파하라!'
     }],
     [/^📅 每日戰國試煉 #(.+?)【(.+?)】開戰！.*$/, (m) => ({
-      ja: `📅 毎日戦国試練 #${m[1]}【${m[2]}】開戦！統一Lv.5で4ターン全員生存Sランクを狙え！`,
-      en: `📅 Daily Trial #${m[1]} [${m[2]}] begins! Fair Lv.5 squad—aim for 4-turn flawless S-Rank!`,
-      ko: `📅 일일 시련 #${m[1]} 【${m[2]}】 개전! 공정 Lv.5 편대로 4턴 전원 생존 S등급 도전!`
+      ja: `📅 毎日戦国試練 #${m[1]}【${m[2]}】開戦！統一Lv.5で5ターン全員生存Sランクを狙え！`,
+      en: `📅 Daily Trial #${m[1]} [${m[2]}] begins! Fair Lv.5 squad—aim for 5-turn flawless S-Rank!`,
+      ko: `📅 일일 시련 #${m[1]} 【${m[2]}】 개전! 공정 Lv.5 편대로 5턴 전원 생존 S등급 도전!`
     })],
     [/^🔥 無盡名將連戰第 (\d+) 波【(.+?)】開戰！.*$/, (m) => ({
       ja: `🔥 名将連戦 第${m[1]}波【${m[2]}】開戦！（兵力引継ぎ・祝福構築で突破せよ！）`,
@@ -3943,10 +4315,10 @@ function localizeGameLine(rawText, lang) {
       en: `Loaded Round ${m[1]} save—battle resumes!`,
       ko: `R.${m[1]} 저장 데이터를 불러왔습니다. 전투를 이어갑니다!`
     })],
-    [/^🛡 守將【(.+?)】開啟「鐵壁護盾」.*$/, (m) => ({
-      ja: `🛡 守将【${m[1]}】が「鉄壁護盾」を展開（被ダメ-60%・火計/突撃/一騎討ちで破盾）！`,
-      en: `🛡 Boss [${m[1]}] raises Iron Shield (-60% dmg; break fast with Fire, Charge, or Duel)!`,
-      ko: `🛡 수장 【${m[1]}】이(가) 「철벽 보호막」 전개 (피해-60%, 화공/돌격/일기토로 파방)!`
+    [/^🛡 守將【(.+?)】開啟「鐵壁護盾」（減傷 (\d+)%.*$/, (m) => ({
+      ja: `🛡 守将【${m[1]}】が「鉄壁護盾」を展開（被ダメ-${m[2]}%・火計/突撃/一騎討ちで破盾）！`,
+      en: `🛡 Boss [${m[1]}] raises Iron Shield (-${m[2]}% dmg; break fast with Fire, Charge, or Duel)!`,
+      ko: `🛡 수장 【${m[1]}】이(가) 「철벽 보호막」 전개 (피해-${m[2]}%, 화공/돌격/일기토로 파방)!`
     })],
     [/^🚩 敵軍擺出【(.+?)】！(.*)$/, (m) => ({
       ja: `🚩 敵軍が【${m[1]}】を展開！`,
@@ -4317,7 +4689,51 @@ function localizeGameLine(rawText, lang) {
       ja: `🔒 関所条件：先に【${m[1]}】を突破してから【${m[2]}】へ挑もう！`,
       en: `🔒 Gate Requirement: Clear [${m[1]}] first before challenging [${m[2]}]!`,
       ko: `🔒 관문 조건: 먼저 【${m[1]}】 돌파 후 【${m[2]}】 도전 가능!`
-    })]
+    })],
+    [/^🔥 修羅試煉禁止使用 AUTO，請親手指揮破盾剋陣！$/, {
+      ja: '🔥 修羅試練はAUTO禁止です！手動指揮で破盾・陣形対抗を狙え！',
+      en: '🔥 AUTO is locked in Shura Trial — command manually to break shields & counter formations!',
+      ko: '🔥 수라 시련은 AUTO 금지입니다! 직접 지휘해 방패를 깨고 진형을 파훼하세요!'
+    }],
+    [/^🔥 修羅每日試煉 #(.+?)【(.+?)】開戰！.*$/, (m) => ({
+      ja: `🔥 修羅日替試練 #${m[1]}【${m[2]}】開戦！AUTO禁止・重厚二段階護盾を完全手動で突破せよ！`,
+      en: `🔥 Shura Daily Trial #${m[1]} [${m[2]}] begins! Manual Only—break the reinforced 2-phase Boss!`,
+      ko: `🔥 수라 일일 시련 #${m[1]} 【${m[2]}】 개전! AUTO 금지 · 강화 2단계 보스를 직접 격파하라!`
+    })],
+    [/^🏆 (🔥 修羅)?每日戰國試煉 #(.+?) 通關！評級【([SAB])】（R\.(\d+)・存活 (\d+)\/(\d+)(.*)）！$/, (m) => ({
+      ja: `🏆 ${m[1] ? '🔥 修羅' : ''}日替試練 #${m[2]} 突破！評価【${m[3]}】（R.${m[4]}・生存 ${m[5]}/${m[6]}${m[7]}）！`,
+      en: `🏆 ${m[1] ? '🔥 Shura ' : ''}Daily Trial #${m[2]} Cleared! Rank [${m[3]}] (R.${m[4]} · ${m[5]}/${m[6]} Alive${m[7]})!`,
+      ko: `🏆 ${m[1] ? '🔥 수라 ' : ''}일일 시련 #${m[2]} 돌파! 등급 【${m[3]}】 (R.${m[4]} · 생존 ${m[5]}/${m[6]}${m[7]})!`
+    })],
+    [/^每日試煉落敗！.*$/, {
+      ja: '日替試練に惜敗！本編セーブには影響なし、すぐに本日の試練へ再挑戦可能！',
+      en: 'Daily Trial defeat! Main campaign save is untouched—retry today’s seed anytime!',
+      ko: '일일 시련 석패! 메인 세이브는 무영향이며 오늘의 시련에 즉시 재도전할 수 있습니다!'
+    }],
+    [/^(☀|🌧|🌫|🌪|💨) 戰場天候【(.+?)】：(.+?)！$/, (m) => {
+      const wMap = {
+        '暴雨': {
+          ja: '🌧 戦場天候【豪雨】：火計-22%・水計+35%（破盾+1）・激励回復+20%・解策破盾+1！',
+          en: '🌧 Weather [Rain]: Fire -22%, Water +35% (+1 break), Rally Heal +20%, Dispel +1 break!',
+          ko: '🌧 전장 날씨 【폭우】: 화공 -22% · 수계 +35%(파방+1) · 격려 회복 +20% · 파책 파방+1!'
+        },
+        '濃霧': {
+          ja: '🌫 戦場天候【濃霧】：計策威力-12%・高士気突撃率+12%・暴撃ダメ+15%！',
+          en: '🌫 Weather [Fog]: Tactics -12%, High-Morale Charge +12% & Crit DMG +15%!',
+          ko: '🌫 전장 날씨 【짙은 안개】: 계책 -12% · 고사기 돌격률 +12% · 치명 피해 +15%!'
+        },
+        '強風': {
+          ja: '🌪 戦場天候【強風】：火計威力+25%・火計追加破盾+1（火勢強化）！',
+          en: '🌪 Weather [Gale]: Fire DMG +25% & Fire Attack +1 extra Shield Break!',
+          ko: '🌪 전장 날씨 【강풍】: 화공 위력 +25% · 화공 추가 파방 +1!'
+        }
+      };
+      return wMap[m[2]] || {
+        ja: `${m[1]} 戦場天候【${m[2]}】：通常倍率！`,
+        en: `${m[1]} Weather [${m[2]}]: Standard combat rates!`,
+        ko: `${m[1]} 전장 날씨 【${m[2]}】: 표준 전투 배율!`
+      };
+    }]
   ];
 
   for (let i = 0; i < rules.length; i += 1) {
@@ -4338,7 +4754,7 @@ function localizeGameLine(rawText, lang) {
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧豪雨濁流+35%・盾破壊+1'], ['軍師奇謀+12%', '軍師奇謀+12%'], ['軍師威懾+8%', '軍師威圧+8%'],
       ['🔱破陣戰印+', '🔱破陣戦印+'], ['🔱智謀戰印+', '🔱智謀戦印+'], ['🔱鐵壁戰印-', '🔱鉄壁戦印-'], ['・回血+', '・回復+'],
-      ['破盾！', '盾破壊！'], ['總攻×0.8', '総攻×0.8'], ['破防全額', '破防全額'], ['護盾-45%', '護盾-45%'], ['護盾-48%', '護盾-48%'], ['護盾-52%', '護盾-52%'],
+      ['破盾！', '盾破壊！'], ['總攻×0.8', '総攻×0.8'], ['破防全額', '破防全額'], ['護盾-64%', '護盾-64%'], ['護盾-56%', '護盾-56%'], ['護盾-45%', '護盾-45%'], ['護盾-48%', '護盾-48%'], ['護盾-52%', '護盾-52%'],
       ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['鐵壁護盾', '鉄壁護盾'], ['激昂護盾', '激昂護盾'],
       ['固守減傷-55%', '固守-55%'], ['固守-55%', '固守-55%'], ['固守減傷', '固守減傷'], ['🛡見切格擋-45%', '🛡見切り-45%'],
       ['格擋-20%', '防御-20%'], ['結陣回防-20%', '結陣回防-20%'], ['敵守備-20%', '敵守備-20%'], ['潰散×1.5', '潰散×1.5'],
@@ -4348,7 +4764,7 @@ function localizeGameLine(rawText, lang) {
       ['💢蓄力斬×1.65', '💢強斬×1.65'], ['⚡完美一閃×1.25', '⚡黄金一閃×1.25'],
       ['前+後夾擊×', '前後挟撃×'], ['前+後', '前後'],
       ['城關破盾+', '城関破盾+'], ['城關前排-', '城関前衛-'], ['密林火勢+', '密林火勢+'], ['原野騎陣+', '原野騎陣+'], ['峽谷後排+', '峡谷後衛+'],
-      ['前排+', '前衛+'], ['後排+', '後衛+'], ['高地+', '高地+'], ['破盾一擊', '破盾一撃'], ['→碎裂', '→砕裂'],
+      ['前排掩護-18%', '前衛掩護-18%'], ['前排+', '前衛+'], ['後排+', '後衛+'], ['高地+', '高地+'], ['破盾一擊', '破盾一撃'], ['→碎裂', '→砕裂'],
       ['火勢增強', '火勢増強'], ['雨勢減弱', '雨勢減弱'], ['強風助燃', '強風助燃'], ['霧中失準', '霧中減衰'],
       ['已行動減半', '行動済半減'], ['連攜增傷', '連携増強'], ['白馬陣二連', '白馬二連'],
       ['主將陣亡潰散+50%', '大将討死・潰散+50%'], ['軍氣+', '軍気+'], ['士氣+', '士気+'], ['士氣-', '士気-'], ['士氣 ', '士気 '],
@@ -4361,7 +4777,7 @@ function localizeGameLine(rawText, lang) {
       ['🔱破陣戰印+', '🔱Breaker Seal +'], ['🔱智謀戰印+', '🔱Tactician Seal +'], ['🔱鐵壁戰印-', '🔱Ironwall Seal -'], ['・回血+', ' · Heal +'],
       ['水淹七軍', 'Water Flood'], ['水計', 'Water Flood'], ['智復丹', 'SP Tonic'], ['招魂丹', 'Revive Pill'], ['破城火油', 'Siege Oil'],
       ['破盾！', 'Shield Break!'], ['總攻×0.8', 'All-Out ×0.8'], ['破防全額', 'BREAK Full DMG'],
-      ['護盾-60%', 'Shield -60%'], ['護盾-52%', 'Shield -52%'], ['護盾-50%', 'Shield -50%'], ['護盾-48%', 'Shield -48%'], ['護盾-45%', 'Shield -45%'],
+      ['護盾-64%', 'Shield -64%'], ['護盾-60%', 'Shield -60%'], ['護盾-56%', 'Shield -56%'], ['護盾-52%', 'Shield -52%'], ['護盾-50%', 'Shield -50%'], ['護盾-48%', 'Shield -48%'], ['護盾-45%', 'Shield -45%'],
       ['鐵壁護盾', 'Iron Shield'], ['激昂護盾', 'Enraged Shield'],
       ['👑無雙突擊+18%', '👑Peerless +18%'], ['⚡軍神突擊+10%', '⚡War God +10%'], ['💢蓄力斬×1.8', '💢Grand Charge ×1.8'],
       ['💢蓄力斬×1.65', '💢Charge ×1.65'], ['⚡完美一閃×1.25', '⚡Golden Flash ×1.25'], ['連斬×1.1', 'Chain ×1.1'],
@@ -4371,7 +4787,7 @@ function localizeGameLine(rawText, lang) {
       ['潰散×1.5', 'Routed ×1.5'], ['白馬破沖方', 'White Horse Breaks Wedge'], ['八卦偏斜×0.45', 'Bagua Deflect ×0.45'],
       ['低士氣×0.75', 'Low Morale ×0.75'], ['鐵壁破防×', 'Break Bonus ×'],
       ['前+後夾擊×', 'Front+Back FLANK ×'], ['前+後', 'Front+Back '],
-      ['前排+', 'Front +'], ['後排+', 'Back +'], ['高地+', 'Hills +'], ['破盾一擊', 'Shield Break'], ['→碎裂', '→Shattered'],
+      ['前排掩護-18%', 'Front Cover -18%'], ['前排+', 'Front +'], ['後排+', 'Back +'], ['高地+', 'Hills +'], ['破盾一擊', 'Shield Break'], ['→碎裂', '→Shattered'],
       ['城關破盾+', 'Fort Break +'], ['城關前排-', 'Fort Front -'], ['密林火勢+', 'Forest Fire +'], ['原野騎陣+', 'Plains Cav +'], ['峽谷後排+', 'Canyon Back +'],
       ['暴擊', 'CRIT'], ['突擊', 'CHARGE'], ['夾擊', 'FLANK'], ['破防', 'BREAK'], ['弱點', 'WEAK'],
       ['火勢增強', 'Fire Boost'], ['雨勢減弱', 'Rain Dampened'], ['強風助燃', 'Gale Boost'], ['霧中失準', 'Fog Grazing'],
@@ -4385,7 +4801,7 @@ function localizeGameLine(rawText, lang) {
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧폭우 격류+35%·방패파괴+1'], ['軍師奇謀+12%', '군사 기모+12%'], ['軍師威懾+8%', '군사 위압+8%'],
       ['🔱破陣戰印+', '🔱파진전인+'], ['🔱智謀戰印+', '🔱지모전인+'], ['🔱鐵壁戰印-', '🔱철벽전인-'], ['・回血+', '·회복+'],
-      ['破盾！', '방패 파괴!'], ['總攻×0.8', '총공×0.8'], ['破防全額', '파방 전액'], ['護盾-45%', '보호막 -45%'], ['護盾-48%', '보호막 -48%'], ['護盾-52%', '보호막 -52%'],
+      ['破盾！', '방패 파괴!'], ['總攻×0.8', '총공×0.8'], ['破防全額', '파방 전액'], ['護盾-64%', '보호막 -64%'], ['護盾-56%', '보호막 -56%'], ['護盾-45%', '보호막 -45%'], ['護盾-48%', '보호막 -48%'], ['護盾-52%', '보호막 -52%'],
       ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['鐵壁護盾', '철벽 보호막'], ['激昂護盾', '격앙 보호막'],
       ['固守減傷-55%', '고수 -55%'], ['固守-55%', '고수 -55%'], ['固守減傷', '고수 감경'], ['🛡見切格擋-45%', '🛡간파 방어-45%'],
       ['格擋-20%', '방어-20%'], ['結陣回防-20%', '진형 방어-20%'], ['敵守備-20%', '적 수비 -20%'], ['潰散×1.5', '궤산 ×1.5'],
@@ -4395,7 +4811,7 @@ function localizeGameLine(rawText, lang) {
       ['💢蓄力斬×1.65', '💢강격×1.65'], ['⚡完美一閃×1.25', '⚡황금 일섬×1.25'],
       ['前+後夾擊×', '전후 협공×'], ['前+後', '전후 '],
       ['城關破盾+', '성관 파방+'], ['城關前排-', '성관 전열-'], ['密林火勢+', '밀림 화세+'], ['原野騎陣+', '평원 기진+'], ['峽谷後排+', '협곡 후열+'],
-      ['前排+', '전열+'], ['後排+', '후열+'], ['高地+', '고지+'], ['破盾一擊', '파방 일격'], ['→碎裂', '→파괴'],
+      ['前排掩護-18%', '전열 엄호-18%'], ['前排+', '전열+'], ['後排+', '후열+'], ['高地+', '고지+'], ['破盾一擊', '파방 일격'], ['→碎裂', '→파괴'],
       ['暴擊', '치명'], ['突擊', '돌격'], ['夾擊', '협공'], ['破防', '파방'], ['弱點', '약점'],
       ['火勢增強', '화세 강화'], ['雨勢減弱', '우천 약화'], ['強風助燃', '강풍 화력↑'], ['霧中失準', '안개 명중↓'],
       ['已行動減半', '행동완료 반감'], ['連攜增傷', '연계 증폭'], ['白馬陣二連', '백마진 2연격'],
