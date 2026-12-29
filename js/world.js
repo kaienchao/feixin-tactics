@@ -1365,9 +1365,12 @@ const MapExplorer = (() => {
       u.morale = Math.max(u.morale, def ? def.morale : 72);
     });
     state.sp = state.maxSp;
-    state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit());
+    GAME_CONFIG.items.forEach((it) => {
+      state.items[it.id] = Math.max(state.items[it.id] || 0, getItemInitCount(it));
+    });
+    const totalBagRest = GAME_CONFIG.items.reduce((acc, it) => acc + (state.items[it.id] || 0), 0);
     RetroSFX.heal();
-    showBanner(`營地休整完成！全軍兵力、士氣、SP 與軍糧（×${state.items.rations}）恢復！`, 2200);
+    showBanner(`營地休整完成！全軍兵力、士氣、SP 與行軍行囊（共 ×${totalBagRest}）恢復！`, 2200);
     syncMapUi(true);
     saveProgress(false);
   }
@@ -3782,6 +3785,11 @@ const CampHub = (() => {
       : squadRelicFilter === 'missing'
         ? catalog.filter((it) => !it.found)
         : catalog;
+    const deepTNow = getDeepText(curLang);
+    const stratUi = (deepTNow && deepTNow.stratUi) || {};
+    const stratRoster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
+    const activeStrat = getActiveStrategist();
+    const locActiveStrat = getLocStrategist(activeStrat, curLang);
 
     DOM.hubBody.innerHTML = `
       <div class="stats-split-grid" id="hub-stats-split">
@@ -3806,6 +3814,32 @@ const CampHub = (() => {
             .replace('{d}', String(bonusStats.duelWins))
             .replace('{c}', String((bonusStats.chaptersCleared || []).length))
             .replace('{t}', String(CAMPAIGN_CHAPTERS.length))}</div>
+        </div>
+      </div>
+      <div class="setting-row" id="squad-strategist-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-cyan);">${stratUi.head || '🪶 軍師任命（《吞食天地》核心軍制）'}</span>
+          <span class="hud-tag" style="color:#a4ffbb;">${activeStrat.icon || '🪶'} ${locActiveStrat.name} · INT ${activeStrat.int}</span>
+        </div>
+        <div class="setting-sub">${stratUi.sub || '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、雙 F5 同步）。'}</div>
+        <div class="strategist-grid" id="squad-strategist-grid">
+          ${stratRoster.map((s) => {
+            const locS = getLocStrategist(s, curLang);
+            const isSel = activeStrat.id === s.id;
+            const isLocked = Boolean(s.requiresOukiUnlock && !oukiStatus.unlocked);
+            return `
+              <div class="strategist-card ${isSel ? 'is-selected' : ''} ${isLocked ? 'is-locked' : ''}" data-strat-card="${s.id}">
+                <div class="strategist-card-head">
+                  <span>${s.icon || '🪶'} ${locS.name}</span>
+                  <span class="hud-tag">INT ${s.int}</span>
+                </div>
+                <div class="strategist-card-role">${locS.role}</div>
+                <div class="strategist-card-desc">${locS.passive}</div>
+                <div style="display:flex;justify-content:flex-end;margin-top:3px;">
+                  <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-appoint-strat="${s.id}" ${isLocked ? 'disabled' : ''}>${isSel ? (stratUi.current || '✓ 現任軍師') : (isLocked ? (stratUi.locked || '🔒 需王騎令旗') : (stratUi.appoint || '▸ 任命軍師'))}</button>
+                </div>
+              </div>`;
+          }).join('')}
         </div>
       </div>
       <div class="setting-row" id="squad-promotion-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -3996,6 +4030,19 @@ const CampHub = (() => {
         </div>
       </div>
     `;
+
+    const stratGrid = document.getElementById('squad-strategist-grid');
+    if (stratGrid) {
+      stratGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-appoint-strat]');
+        if (!btn || btn.disabled) return;
+        const res = setActiveStrategist(btn.dataset.appointStrat);
+        if (res.ok) RetroSFX.formation();
+        else RetroSFX.debuff();
+        squadStatusMsg = res.msg;
+        renderSquad();
+      });
+    }
 
     const promoGrid = document.getElementById('squad-promo-grid');
     if (promoGrid) {
@@ -9958,6 +10005,12 @@ window[GAME_CONFIG.namespace].handleDuelMove = handleDuelMove;
 window[GAME_CONFIG.namespace].applyDamageToEnemy = applyDamageToEnemy;
 window[GAME_CONFIG.namespace].executeAwakeningSkill = executeAwakeningSkill;
 window[GAME_CONFIG.namespace].getActiveAwakeningSkill = getActiveAwakeningSkill;
+window[GAME_CONFIG.namespace].getActiveStrategist = getActiveStrategist;
+window[GAME_CONFIG.namespace].setActiveStrategist = setActiveStrategist;
+window[GAME_CONFIG.namespace].getLocStrategist = getLocStrategist;
+window[GAME_CONFIG.namespace].getLocItem = getLocItem;
+window[GAME_CONFIG.namespace].useItem = useItem;
+window[GAME_CONFIG.namespace].executeTactic = executeTactic;
 window[GAME_CONFIG.namespace].getPText = getPText;
 window[GAME_CONFIG.namespace].getLocChapter = getLocChapter;
 window[GAME_CONFIG.namespace].getLocCodex = getLocCodex;

@@ -895,26 +895,26 @@ const V2_CONFIG = {
     clear: {
       id: 'clear', icon: '☀',
       labels: { zh: '晴', ja: '晴', en: 'Clear', ko: '맑음' },
-      desc: '天清氣朗，火計、回血與突擊皆為標準倍率',
-      fireMult: 1, healMult: 1, tacticMult: 1, chargeChanceBonus: 0, critDmgBonus: 0, extraFireBreak: 0, extraDispelBreak: 0
+      desc: '天清氣朗，火計、水計、回血與突擊皆為標準倍率',
+      fireMult: 1, waterMult: 1, healMult: 1, tacticMult: 1, chargeChanceBonus: 0, critDmgBonus: 0, extraFireBreak: 0, extraWaterBreak: 0, extraDispelBreak: 0
     },
     rain: {
       id: 'rain', icon: '🌧',
       labels: { zh: '暴雨', ja: '豪雨', en: 'Rain', ko: '폭우' },
-      desc: '火攻 -22%・激勵回血 +20%・解策破盾 +1（火弱水強）',
-      fireMult: 0.78, healMult: 1.20, tacticMult: 1, chargeChanceBonus: 0, critDmgBonus: 0, extraFireBreak: 0, extraDispelBreak: 1
+      desc: '火攻 -22%・水計 +35%（破盾+1）・激勵回血 +20%・解策破盾 +1（火弱水強）',
+      fireMult: 0.78, waterMult: 1.35, healMult: 1.20, tacticMult: 1, chargeChanceBonus: 0, critDmgBonus: 0, extraFireBreak: 0, extraWaterBreak: 1, extraDispelBreak: 1
     },
     fog: {
       id: 'fog', icon: '🌫',
       labels: { zh: '濃霧', ja: '濃霧', en: 'Fog', ko: '짙은안개' },
       desc: '計策威力 -12%・高士氣突擊率 +12%／暴傷 +15%',
-      fireMult: 1, healMult: 1, tacticMult: 0.88, chargeChanceBonus: 0.12, critDmgBonus: 0.15, extraFireBreak: 0, extraDispelBreak: 0
+      fireMult: 1, waterMult: 1, healMult: 1, tacticMult: 0.88, chargeChanceBonus: 0.12, critDmgBonus: 0.15, extraFireBreak: 0, extraWaterBreak: 0, extraDispelBreak: 0
     },
     gale: {
       id: 'gale', icon: '🌪',
       labels: { zh: '強風', ja: '強風', en: 'Gale', ko: '강풍' },
       desc: '火勢借風 +25%・火攻額外破盾 +1（火強）',
-      fireMult: 1.25, healMult: 1, tacticMult: 1, chargeChanceBonus: 0, critDmgBonus: 0, extraFireBreak: 1, extraDispelBreak: 0
+      fireMult: 1.25, waterMult: 1, healMult: 1, tacticMult: 1, chargeChanceBonus: 0, critDmgBonus: 0, extraFireBreak: 1, extraWaterBreak: 0, extraDispelBreak: 0
     }
   },
   chapterDefaultWeather: {
@@ -2675,10 +2675,34 @@ const V2_CONFIG = {
       mapBattle: '戰局', mapHub: '營', mapTitle: '標題', mapHeal: '營地休整',
       encModes: { normal: '⚔ 一般', lure: '🥁 引敵', avoid: '🥷 避敵' },
       tutSteps: ['①選敵', '②攻擊', '③結束回合'],
-      tacticsTitle: '軍師戰術', formTitle: '切換陣型（不耗行動）', itemTitle: '使用道具',
+      tacticsTitle: '軍師戰術', formTitle: '切換陣型（不耗行動）', itemTitle: '行軍行囊',
       rationsName: '軍糧', rationsDesc: '回復單一我方武將 230 兵力並提升士氣 +6',
+      itemsCatalog: {
+        rations:     { name: '軍糧',     desc: '回復單一存活我方武將 230 兵力並提升士氣 +6' },
+        sp_tonic:    { name: '智復丹',   desc: '立即回復軍師 SP +30 並提振出手武將士氣 +4（不畏糧道受阻）' },
+        revive_pill: { name: '招魂丹',   desc: '喚醒一名已陣亡我方武將重返戰線（回復 50% 兵力・士氣 68）' },
+        siege_oil:   { name: '破城火油', desc: '不耗 SP 焚燒鎖定敵軍（155 基礎傷・破盾 +2・敵士氣 -8）' }
+      },
+      stratUi: {
+        head: '🪶 軍師任命（《吞食天地》核心軍制）',
+        sub: '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、雙 F5 同步）。',
+        current: '✓ 現任軍師',
+        appoint: '▸ 任命軍師',
+        locked: '🔒 需王騎令旗',
+        bagHint: '行囊',
+        allAlive: '目前我軍全員生龍活虎，無需使用招魂丹！',
+        spFullHint: '目前軍師策略值已滿，可留待長戰使用！',
+        useTonicBtn: '服下智復丹（SP +{amt}・士氣 +4）'
+      },
+      strategists: {
+        karyoten: { name: '河了貂', short: '貂', role: '本陣軍師・全能回策', passive: '每回合軍師回 SP +8（基準+3），全計策均衡穩健', quote: '「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」' },
+        kyokai:   { name: '羌瘣',   short: '瘣', role: '巫舞奇謀・省策速攻', passive: '全戰術消耗 -3 SP、火計／水計傷害 +12%', quote: '「呼吸已定……以最少的破綻，一舉貫穿敵陣要害。」' },
+        sosui:    { name: '楚水',   short: '楚', role: '兵站副長・鐵壁續航', passive: '最大 SP +16、激勵／軍糧回血 +18%、每戰加帶 +1 智復丹', quote: '「穩住兵站與傷兵，雙連戰再長我們也撐得住！」' },
+        ouki:     { name: '王騎',   short: '王', role: '天下大將軍・威懾破盾', passive: '開戰全軍士氣 +10、智力 98、火／水計破盾額外 +1 段', quote: '「ンフフ……讓大將軍親自指點戰場大勢吧！」' }
+      },
       tactics: {
         fire_attack: { name: '火攻', desc: '以火勢焚燒鎖定敵軍，造成高智力傷害、降士氣並破盾 +2' },
+        water_flood: { name: '水計', desc: '引洪流沖擊鎖定敵軍（🌧暴雨天威力 +35%・破盾 +3），沖散士氣' },
         rally:       { name: '激勵', desc: '回復全體我軍兵力並提升士氣 +14' },
         feint:       { name: '疑兵', desc: '動搖全體敵軍軍心，大幅降低敵軍士氣' },
         dispel:      { name: '解策計', desc: '破解敵軍奇陣、削弱 Boss 護盾 2 層並提振全軍士氣' }
@@ -2703,10 +2727,34 @@ const V2_CONFIG = {
       mapBattle: '戦局', mapHub: '営', mapTitle: '表題', mapHeal: '野営休養',
       encModes: { normal: '⚔ 通常', lure: '🥁 誘敵', avoid: '🥷 回避' },
       tutSteps: ['①敵選択', '②攻撃', '③ターン終了'],
-      tacticsTitle: '軍師戦術', formTitle: '陣形変更（行動消費なし）', itemTitle: '道具使用',
+      tacticsTitle: '軍師戦術', formTitle: '陣形変更（行動消費なし）', itemTitle: '行軍道具',
       rationsName: '兵糧', rationsDesc: '味方1名の兵力230回復・士気+6',
+      itemsCatalog: {
+        rations:     { name: '兵糧',     desc: '生存味方1名の兵力を230回復・士気+6' },
+        sp_tonic:    { name: '智復丹',   desc: '軍師SPを+30即時回復・行動武将の士気+4（糧道封鎖無視）' },
+        revive_pill: { name: '招魂丹',   desc: '撤退した味方1名を戦線へ復帰（兵力50%・士気68）' },
+        siege_oil:   { name: '破城火油', desc: 'SP消費なしで敵へ火炎投擲（基礎155・盾破壊+2・敵士気-8）' }
+      },
+      stratUi: {
+        head: '🪶 軍師任命（軍師光環切替）',
+        sub: '本陣軍師を自由に任命！戦場アイコン・最大SP・固有光環が即時切替（無料・保存対応）。',
+        current: '✓ 現任軍師',
+        appoint: '▸ 軍師任命',
+        locked: '🔒 王騎令旗が必要',
+        bagHint: '道具',
+        allAlive: '現在味方は全員健在！招魂丹は不要です。',
+        spFullHint: '軍師SPは満タンです。長期戦まで温存できます！',
+        useTonicBtn: '智復丹を使用（SP +{amt}・士気 +4）'
+      },
+      strategists: {
+        karyoten: { name: '河了貂', short: '貂', role: '本陣軍師・万能回復', passive: '毎ターンSP +8回復（基準+3）、攻守計略が均衡', quote: '「アタシ河了貂に任せな！敵の隙を突くよ！」' },
+        kyokai:   { name: '羌瘣',   short: '瘣', role: '巫舞奇謀・省SP速攻', passive: '全戦術消費 -3 SP、火計／水計の威力 +12%', quote: '「呼吸は整った……最小の隙で敵陣を貫く。」' },
+        sosui:    { name: '楚水',   short: '楚', role: '兵站副長・鉄壁継戦', passive: '最大SP +16、激励・兵糧回復 +18%、智復丹 +1携行', quote: '「兵站と負傷兵を守れば、連戦でも崩れぬ！」' },
+        ouki:     { name: '王騎',   short: '王', role: '天下の大将軍・威圧破盾', passive: '開戦全軍士気 +10、知力98、火／水計の盾破壊さらに+1', quote: '「ンフフ……大将軍自らが戦局を導きましょう！」' }
+      },
       tactics: {
         fire_attack: { name: '火計', desc: '狙った敵を業火で焼き、士気低下＋盾破壊+2' },
+        water_flood: { name: '水計', desc: '濁流で標的を押し流す（🌧豪雨で威力+35%・盾破壊+3）' },
         rally:       { name: '激励', desc: '味方全体の兵力を回復し、士気+14' },
         feint:       { name: '疑兵', desc: '敵軍全体の戦意を揺さぶり士気を大幅低下' },
         dispel:      { name: '解策計', desc: '敵陣形を解除し、将盾2層削減＋味方士気上昇' }
@@ -2731,10 +2779,34 @@ const V2_CONFIG = {
       mapBattle: 'Fight', mapHub: 'Camp', mapTitle: 'Title', mapHeal: 'Camp Rest',
       encModes: { normal: '⚔ Norm', lure: '🥁 Lure', avoid: '🥷 Avoid' },
       tutSteps: ['①Target', '②Attack', '③End Turn'],
-      tacticsTitle: 'Strategist Tactics', formTitle: 'Switch Formation (Free)', itemTitle: 'Use Item',
+      tacticsTitle: 'Strategist Tactics', formTitle: 'Switch Formation (Free)', itemTitle: 'Supply Bag',
       rationsName: 'Rations', rationsDesc: 'Heal 1 ally for 230 HP and +6 Morale',
+      itemsCatalog: {
+        rations:     { name: 'Rations',     desc: 'Heal 1 living ally for 230 HP and +6 Morale' },
+        sp_tonic:    { name: 'SP Tonic',    desc: 'Restore +30 Strategist SP & +4 actor Morale (works even if supply blocked)' },
+        revive_pill: { name: 'Revive Pill', desc: 'Revive 1 fallen ally back into combat at 50% HP & 68 Morale!' },
+        siege_oil:   { name: 'Siege Oil',   desc: 'Zero-SP fire jar on locked foe: 155 base dmg, breaks 2 shields & -8 Morale' }
+      },
+      stratUi: {
+        head: '🪶 Appoint Strategist (Command Aura)',
+        sub: 'Appoint your HQ strategist! Swaps battle HUD portrait, max SP & passive aura instantly (free & saved).',
+        current: '✓ Appointed',
+        appoint: '▸ Appoint',
+        locked: '🔒 Requires Ouki Banner',
+        bagHint: 'Bag',
+        allAlive: 'All allies are standing strong — no Revive Pill needed!',
+        spFullHint: 'Strategist SP is already full — save your tonic for longer clashes!',
+        useTonicBtn: 'Drink SP Tonic (SP +{amt} · +4 Morale)'
+      },
+      strategists: {
+        karyoten: { name: 'Karyo Ten', short: 'Ten', role: 'HQ Strategist · Balanced Regen', passive: '+8 SP regen/turn (+3 base) with balanced fire/water/rally tactics', quote: '"Leave it to me, Karyo Ten! Spot their flaw and turn the tide!"' },
+        kyokai:   { name: 'Kyoukai',   short: 'Kyo', role: 'Shiyuu Tactician · Low-SP Surge', passive: 'All tactics cost -3 SP; Fire & Water damage +12%', quote: '"Breath steady... strike the enemy seam with minimal waste."' },
+        sosui:    { name: 'Sosui',     short: 'Sos', role: 'Logistics Lt. · Endurance', passive: 'Max SP +16, Rally/Rations heal +18%, +1 bonus SP Tonic per battle', quote: '"Hold the supply line and patch the wounded — we will outlast them!"' },
+        ouki:     { name: 'Ouki',      short: 'Ouk', role: 'Great General · Shield Breaker', passive: '+10 starting team Morale, INT 98, Fire/Water break +1 extra shield', quote: '"Nfufu... let a Great General personally read the battlefield!"' }
+      },
       tactics: {
         fire_attack: { name: 'Fire Attack', desc: 'INT fire nuke on locked foe, drops morale & breaks +2 shield' },
+        water_flood: { name: 'Water Flood', desc: 'INT torrent strike (🌧 Rain +35% DMG & +3 shield break), drops morale' },
         rally:       { name: 'Rally', desc: 'Heal all living allies and boost team Morale +14' },
         feint:       { name: 'Feint', desc: 'Rattle all enemies and sharply drop their Morale' },
         dispel:      { name: 'Dispel', desc: 'Shatter enemy formation, strip 2 Boss shield layers & +Morale' }
@@ -2759,10 +2831,34 @@ const V2_CONFIG = {
       mapBattle: '전투', mapHub: '진영', mapTitle: '제목', mapHeal: '야영휴식',
       encModes: { normal: '⚔ 일반', lure: '🥁 유인', avoid: '🥷 회피' },
       tutSteps: ['①적 선택', '②공격', '③턴 종료'],
-      tacticsTitle: '군사 전술', formTitle: '진형 변경 (행동 미소모)', itemTitle: '도구 사용',
+      tacticsTitle: '군사 전술', formTitle: '진형 변경 (행동 미소모)', itemTitle: '행군 배낭',
       rationsName: '군량', rationsDesc: '아군 1명 병력 230 회복 + 사기 +6',
+      itemsCatalog: {
+        rations:     { name: '군량',     desc: '생존 아군 1명 병력 230 회복 + 사기 +6' },
+        sp_tonic:    { name: '지복단',   desc: '군사 SP +30 즉시 회복 + 행동 무장 사기 +4 (보급 차단 무시)' },
+        revive_pill: { name: '초혼단',   desc: '전투불능 아군 1명을 전선으로 부활 (병력 50%·사기 68)' },
+        siege_oil:   { name: '파성화유', desc: 'SP 미소모 화염 투척 (기초 155 피해·방패 -2·적 사기 -8)' }
+      },
+      stratUi: {
+        head: '🪶 군사 임명 (지휘 오라 전환)',
+        sub: '본진 군사를 자유롭게 임명! 전장 초상화·최대 SP·전용 오라가 즉시 적용됩니다.',
+        current: '✓ 현임 군사',
+        appoint: '▸ 군사 임명',
+        locked: '🔒 왕기 영기 필요',
+        bagHint: '배낭',
+        allAlive: '현재 아군 전원 건재하여 초혼단이 필요 없습니다!',
+        spFullHint: '군사 SP가 가득 찼습니다. 장기전에 아껴 두세요!',
+        useTonicBtn: '지복단 복용 (SP +{amt} · 사기 +4)'
+      },
+      strategists: {
+        karyoten: { name: '하료초', short: '초', role: '본진 군사 · 만능 회복', passive: '매 턴 SP +8 회복 (기본+3), 화/수/격려 균형', quote: '"나 하료초에게 맡겨! 적의 빈틈을 꿰뚫어 반격하자!"' },
+        kyokai:   { name: '강외',   short: '외', role: '무무 기모 · 절약 속공', passive: '모든 전술 SP -3, 화공/수계 피해 +12%', quote: '"호흡은 잡혔다…… 최소의 빈틈으로 적진을 뚫는다."' },
+        sosui:    { name: '초수',   short: '수', role: '병참 부장 · 철벽 지속', passive: '최대 SP +16, 격려·군량 회복 +18%, 매 전투 지복단 +1', quote: '"보급과 부상병을 지키면 연전에서도 무너지지 않는다!"' },
+        ouki:     { name: '왕기',   short: '왕', role: '천하 대장군 · 위압 파방', passive: '개전 아군 사기 +10, 지력 98, 화/수계 방패 파괴 +1', quote: '"응후후…… 대장군이 직접 전장을 지휘해 드리죠!"' }
+      },
       tactics: {
         fire_attack: { name: '화공', desc: '조준 적에게 화염 지력 피해, 사기 저하 + 방패파괴 +2' },
+        water_flood: { name: '수계', desc: '격류로 적 강타 (🌧폭우 시 피해 +35%·방패파괴 +3), 사기 저하' },
         rally:       { name: '격려', desc: '아군 전체 병력 회복 및 사기 +14' },
         feint:       { name: '의병', desc: '적군 전체 사기를 크게 떨어뜨림' },
         dispel:      { name: '해책계', desc: '적 진형 해제, 보스 방패 2층 파괴 + 아군 사기 상승' }
@@ -2778,7 +2874,7 @@ const V2_CONFIG = {
         forest: '밀림・화+22%・협공+8%',
         canyon: '협곡・후열+15%・SP+3',
         plains: '평야・기진+12%・돌격+10%',
-        hills: '고지・공+10%・돌격률+8%'
+        hills: '고지・공+10%・돌격+8%'
       }
     }
   }
@@ -3864,6 +3960,36 @@ function localizeGameLine(rawText, lang) {
       ja: `⚔【千人将・精鋭補完】Lv.${m[1]}飛信隊に対抗し敵精鋭が集結（兵力 ×${m[2]}・武力 +${m[3]}${m[4] ? '・守将護盾 +1' : ''}）！`,
       en: `⚔ [Grand General Scaling] Enemies reinforce against Lv.${m[1]} Hi Shin Unit (HP ×${m[2]} · STR +${m[3]}${m[4] ? ' · Boss Shield +1' : ''})!`,
       ko: `⚔ 【천인장 정예 보정】 Lv.${m[1]} 비신대에 맞서 적 정예 집결 (병력 ×${m[2]} · 무력 +${m[3]}${m[4] ? ' · 수장 보호막 +1' : ''})!`
+    })],
+    [/^(.+?) 策應軍師 (.+?) 施放【水計】洪流沖擊 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `🌊 ${m[1]}が軍師${m[2]}と連携し【水計】を発動！${m[3]}に${m[4]}ダメージ${m[5]}`,
+      en: `🌊 ${m[1]} & Strategist ${m[2]} unleash [Water Flood] on ${m[3]} for ${m[4]} dmg${m[5]}`,
+      ko: `🌊 ${m[1]}·군사 ${m[2]} 【수계】 발동! ${m[3]}에게 ${m[4]} 피해${m[5]}`
+    })],
+    [/^(.+?) 在洪流中全滅！$/, (m) => ({
+      ja: `🌊 ${m[1]}は濁流に飲まれ壊滅！`,
+      en: `🌊 ${m[1]} is swept away by the torrent!`,
+      ko: `🌊 ${m[1]} 격류에 휩쓸려 전멸!`
+    })],
+    [/^💊 (.+?) 服用【智復丹】，軍師 (.+?) 策略值回復 \+(\d+) SP（目前 (\d+)\/(\d+)），士氣 \+(\d+)！$/, (m) => ({
+      ja: `💊 ${m[1]}が【智復丹】を使用！軍師${m[2]}のSP +${m[3]}（現在 ${m[4]}/${m[5]}）・士気 +${m[6]}！`,
+      en: `💊 ${m[1]} uses [SP Tonic]! Strategist ${m[2]} restores +${m[3]} SP (${m[4]}/${m[5]}) & +${m[6]} Morale!`,
+      ko: `💊 ${m[1]} 【지복단】 복용! 군사 ${m[2]} SP +${m[3]} (${m[4]}/${m[5]}) · 사기 +${m[6]}!`
+    })],
+    [/^✨ (.+?) 使用【招魂丹】，喚醒 (.+?) 重返戰線（兵力 (\d+)\/(\d+)・士氣 (\d+)）！$/, (m) => ({
+      ja: `✨ ${m[1]}が【招魂丹】を使用！${m[2]}が戦線復帰（兵力 ${m[3]}/${m[4]}・士気 ${m[5]}）！`,
+      en: `✨ ${m[1]} uses [Revive Pill]! ${m[2]} rejoins the fight (HP ${m[3]}/${m[4]} · Morale ${m[5]})!`,
+      ko: `✨ ${m[1]} 【초혼단】 사용! ${m[2]} 전선 복귀 (병력 ${m[3]}/${m[4]} · 사기 ${m[5]})!`
+    })],
+    [/^🛢 (.+?) 投擲【破城火油】轟擊 (.+?)，造成 (\d+) 傷害(.*)$/, (m) => ({
+      ja: `🛢 ${m[1]}が【破城火油】を投擲！${m[2]}に${m[3]}ダメージ${m[4]}`,
+      en: `🛢 ${m[1]} hurls [Siege Oil] at ${m[2]} for ${m[3]} dmg${m[4]}`,
+      ko: `🛢 ${m[1]} 【파성화유】 투척! ${m[2]}에게 ${m[3]} 피해${m[4]}`
+    })],
+    [/^🪶 軍師【(.+?)】坐鎮威懾：開戰全軍士氣 \+(\d+)！$/, (m) => ({
+      ja: `🪶 軍師【${m[1]}】の威光により開戦全軍士気 +${m[2]}！`,
+      en: `🪶 Strategist [${m[1]}] Command Aura: All allies start with +${m[2]} Morale!`,
+      ko: `🪶 군사 【${m[1]}】 위압 오라: 개전 아군 사기 +${m[2]}!`
     })]
   ];
 
@@ -3883,6 +4009,7 @@ function localizeGameLine(rawText, lang) {
   const inlineNotes = {
     ja: [
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
+      ['🌧暴雨洪流+35%・破盾+1', '🌧豪雨濁流+35%・盾破壊+1'], ['軍師奇謀+12%', '軍師奇謀+12%'], ['軍師威懾+8%', '軍師威圧+8%'],
       ['總攻×0.8', '総攻×0.8'], ['破防全額', '破防全額'], ['護盾-45%', '護盾-45%'], ['護盾-48%', '護盾-48%'], ['護盾-52%', '護盾-52%'],
       ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['固守-55%', '固守-55%'], ['固守減傷', '固守減傷'],
       ['敵守備-20%', '敵守備-20%'], ['潰散×1.5', '潰散×1.5'], ['白馬破沖方', '白馬破衝方'], ['八卦偏斜×0.45', '八卦偏向×0.45'],
@@ -3894,6 +4021,8 @@ function localizeGameLine(rawText, lang) {
     ],
     en: [
       ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
+      ['🌧暴雨洪流+35%・破盾+1', '🌧Rain Torrent +35% · Break +1'], ['軍師奇謀+12%', 'Strategist +12%'], ['軍師威懾+8%', 'Strategist +8%'],
+      ['水淹七軍', 'Water Flood'], ['水計', 'Water Flood'], ['智復丹', 'SP Tonic'], ['招魂丹', 'Revive Pill'], ['破城火油', 'Siege Oil'],
       ['破盾！', 'Shield Break!'], ['總攻×0.8', 'All-Out ×0.8'], ['破防全額', 'BREAK Full DMG'],
       ['護盾-60%', 'Shield -60%'], ['護盾-52%', 'Shield -52%'], ['護盾-50%', 'Shield -50%'], ['護盾-48%', 'Shield -48%'], ['護盾-45%', 'Shield -45%'],
       ['鐵壁護盾', 'Iron Shield'], ['激昂護盾', 'Enraged Shield'],
@@ -3906,15 +4035,17 @@ function localizeGameLine(rawText, lang) {
       ['低士氣×0.75', 'Low Morale ×0.75'], ['鐵壁破防×', 'Break Bonus ×'],
       ['前+後夾擊×', 'Front+Back FLANK ×'], ['前+後', 'Front+Back '],
       ['前排+', 'Front +'], ['後排+', 'Back +'], ['高地+', 'Hills +'], ['破盾一擊', 'Shield Break'], ['→碎裂', '→Shattered'],
+      ['城關破盾+', 'Fort Break +'], ['城關前排-', 'Fort Front -'], ['密林火勢+', 'Forest Fire +'], ['原野騎陣+', 'Plains Cav +'], ['峽谷後排+', 'Canyon Back +'],
       ['暴擊', 'CRIT'], ['突擊', 'CHARGE'], ['夾擊', 'FLANK'], ['破防', 'BREAK'], ['弱點', 'WEAK'],
       ['火勢增強', 'Fire Boost'], ['雨勢減弱', 'Rain Dampened'], ['強風助燃', 'Gale Boost'], ['霧中失準', 'Fog Grazing'],
       ['已行動減半', 'Acted 50%'], ['連攜增傷', 'Bond Boost'], ['白馬陣二連', 'White Horse 2x'],
       ['主將陣亡潰散+50%', 'Routed +50%'], ['（剩 ', ' ('], [' 段）', ' hits left)'],
-      ['剩 ', ''], [' 段', ' hits left'], ['破盾+2', 'Break +2'], ['破盾+1', 'Break +1'],
-      ['軍氣+', 'Gauge +'], ['士氣+', 'Morale +'], ['士氣 ', 'Morale '], ['兵力', 'HP'], ['全滿', 'FULL']
+      ['剩 ', ''], [' 段', ' hits left'], ['破盾+4', 'Break +4'], ['破盾+3', 'Break +3'], ['破盾+2', 'Break +2'], ['破盾+1', 'Break +1'],
+      ['軍氣+', 'Gauge +'], ['士氣+', 'Morale +'], ['士氣-', 'Morale -'], ['士氣 ', 'Morale '], ['兵力', 'HP'], ['全滿', 'FULL']
     ],
     ko: [
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
+      ['🌧暴雨洪流+35%・破盾+1', '🌧폭우 격류+35%·방패파괴+1'], ['軍師奇謀+12%', '군사 기모+12%'], ['軍師威懾+8%', '군사 위압+8%'],
       ['總攻×0.8', '총공×0.8'], ['破防全額', '파방 전액'], ['護盾-45%', '보호막 -45%'], ['護盾-48%', '보호막 -48%'], ['護盾-52%', '보호막 -52%'],
       ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['固守-55%', '고수 -55%'], ['固守減傷', '고수 감경'],
       ['敵守備-20%', '적 수비 -20%'], ['潰散×1.5', '궤산 ×1.5'], ['白馬破沖方', '백마진 충방 파훼'], ['八卦偏斜×0.45', '팔괘 편향 ×0.45'],
@@ -3952,6 +4083,7 @@ function localizeGameLine(rawText, lang) {
       ['突破', 'Cleared'], ['擊破', 'Defeated'], ['退場', 'Down'], ['潰散', 'Routed'],
       ['開戰', 'Battle Start'], ['存檔', 'Save'], ['難度', 'Mode'], ['反擊', 'Counter'],
       ['進入', 'Entered '], ['安全區', 'Safe Zone'], ['高危伏兵帶', 'Ambush Zone'],
+      ['軍師', 'Strategist'], ['行囊', 'Bag'], ['暴雨', 'Rain'], ['洪流', 'Torrent'],
       ['（', ' ('], ['）', ')'], ['【', '['], ['】', ']'], ['：', ': '], ['！', '!'], ['，', ', '], ['。', '.'], ['、', ', ']
     ];
     for (let i = 0; i < fallbackPairs.length; i += 1) {

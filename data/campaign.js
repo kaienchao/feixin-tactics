@@ -54,8 +54,85 @@ const GAME_CONFIG = {
     int: 88,
     maxSp: 80,
     initialSp: 80,
-    spRegenPerRound: 5
+    spRegenPerRound: 8
   },
+
+  // v40：可任命軍師名冊（沿用既有 voxel 角色庫，切換即換戰場頭像、SP 上限與軍師光環）
+  strategistRoster: [
+    {
+      id: 'karyoten',
+      icon: '🦉',
+      name: '河了貂',
+      shortName: '貂',
+      role: '本陣軍師・全能回策',
+      int: 88,
+      maxSpBonus: 0,
+      spRegenPerRound: 8,
+      spCostFlat: 0,
+      tacticDmgMult: 1.0,
+      healBonusMult: 1.0,
+      startMoraleBonus: 0,
+      extraTonic: 0,
+      extraShieldBreak: 0,
+      passiveDesc: '每回合軍師回 SP +8（基準+3），火／水／激勵全線均衡穩健。',
+      quote: '「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」'
+    },
+    {
+      id: 'kyokai',
+      icon: '🗡',
+      name: '羌瘣',
+      shortName: '瘣',
+      role: '巫舞奇謀・省策速攻',
+      int: 92,
+      maxSpBonus: 0,
+      spRegenPerRound: 5,
+      spCostFlat: -3,
+      tacticDmgMult: 1.12,
+      healBonusMult: 1.0,
+      startMoraleBonus: 0,
+      extraTonic: 0,
+      extraShieldBreak: 0,
+      passiveDesc: '全戰術消耗 -3 SP、火計／水計威力 +12%，高頻連計速破 Boss 護盾！',
+      quote: '「呼吸已定……以最少的破綻，一舉貫穿敵陣要害。」'
+    },
+    {
+      id: 'sosui',
+      icon: '🐎',
+      name: '楚水',
+      shortName: '楚',
+      role: '兵站副長・鐵壁續航',
+      int: 85,
+      maxSpBonus: 16,
+      spRegenPerRound: 6,
+      spCostFlat: 0,
+      tacticDmgMult: 1.0,
+      healBonusMult: 1.18,
+      startMoraleBonus: 0,
+      extraTonic: 1,
+      extraShieldBreak: 0,
+      passiveDesc: '最大 SP +16、激勵與軍糧回血 +18%、每戰額外多帶 1 顆智復丹！',
+      quote: '「穩住兵站與傷兵，雙連戰再長我們也撐得住！」'
+    },
+    {
+      id: 'ouki',
+      icon: '👑',
+      name: '王騎',
+      shortName: '王',
+      role: '天下大將軍・威懾破盾',
+      int: 98,
+      maxSpBonus: 8,
+      spRegenPerRound: 6,
+      spCostFlat: 0,
+      tacticDmgMult: 1.08,
+      healBonusMult: 1.0,
+      startMoraleBonus: 10,
+      extraTonic: 0,
+      extraShieldBreak: 1,
+      requiresOukiUnlock: true,
+      passiveDesc: '開戰全軍士氣 +10、智力 98、火計／水計額外破盾 +1 段（需取得王騎令旗解鎖）。',
+      quote: '「ンフフ……讓大將軍親自指點戰場大勢吧！」'
+    }
+  ],
 
   allies: [
     { id: 'shin',   name: '信',   icon: 'sword',  str: 92, int: 45, maxHp: 520, hp: 520, morale: 86 },
@@ -86,6 +163,17 @@ const GAME_CONFIG = {
       desc: '對鎖定敵軍施放猛烈火計（不受我方兵力衰減），造成高額傷害並削弱士氣。'
     },
     {
+      id: 'water_flood',
+      name: '水計',
+      spCost: 17,
+      type: 'water_single',
+      basePower: 2.28,
+      intDiffWeight: 0.56,
+      moraleDelta: -12,
+      fxLabel: '水淹七軍！',
+      desc: '引急流沖擊鎖定敵軍（🌧暴雨天威力 +35% 且額外破盾 +1），破盾 2 層並沖散士氣。'
+    },
+    {
       id: 'rally',
       name: '激勵',
       spCost: 16,
@@ -93,7 +181,7 @@ const GAME_CONFIG = {
       healScale: 1.55,
       moraleDelta: 14,
       fxLabel: '激勵！',
-      desc: '河了貂鼓舞全軍，回復我方全體存活單位兵力，並大幅提升士氣 +14。'
+      desc: '鼓舞全軍，回復我方全體存活單位兵力，並大幅提升士氣 +14。'
     },
     {
       id: 'feint',
@@ -156,14 +244,48 @@ const GAME_CONFIG = {
     }
   ],
 
+  // v40：《吞食天地II》經典行軍四寶（回兵／回 SP／復活／破盾火油）
   items: [
     {
       id: 'rations',
+      icon: '🍙',
+      type: 'heal_ally',
       name: '軍糧',
       initialCount: 5,
       healAmount: 230,
       moraleBonus: 6,
       desc: '回復指定友軍 230 兵力並小幅提振士氣 +6。'
+    },
+    {
+      id: 'sp_tonic',
+      icon: '💊',
+      type: 'restore_sp',
+      name: '智復丹',
+      initialCount: 2,
+      spAmount: 30,
+      moraleBonus: 4,
+      desc: '瞬時回復軍師策略值 +30 SP 並提振出手武將士氣 +4（不受糧道受阻影響）。'
+    },
+    {
+      id: 'revive_pill',
+      icon: '✨',
+      type: 'revive_ally',
+      name: '招魂丹',
+      initialCount: 1,
+      revivePct: 0.5,
+      moraleSet: 68,
+      desc: '喚醒一名已陣亡的我方武將重返戰線，回復 50% 兵力與士氣 68！'
+    },
+    {
+      id: 'siege_oil',
+      icon: '🛢',
+      type: 'damage_enemy',
+      name: '破城火油',
+      initialCount: 2,
+      flatDamage: 155,
+      breakTicks: 2,
+      moraleDelta: -8,
+      desc: '向鎖定敵軍投擲烈焰火油：不耗 SP 造成 155 基礎火傷、強破 2 層護盾並降士氣 -8！'
     }
   ]
 };

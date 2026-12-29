@@ -6395,6 +6395,89 @@ button.audio-mixer-state.is-muted {
 .hud-tag.is-story-clear { border-color: rgba(114, 226, 152, 0.78); color: #a8f7c4; }
 .hud-tag.is-hard-clear  { border-color: rgba(255, 198, 72, 0.95); color: #ffe88f; background: rgba(110, 40, 14, 0.65); }
 
+/* v40：行軍行囊 4 道具頁籤列＋軍營軍師任命格 */
+.item-bag-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.item-bag-tab {
+  padding: 5px 4px;
+  border: 1.5px solid rgba(154, 184, 232, 0.35);
+  background: rgba(14, 22, 42, 0.9);
+  color: #cdddf7;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.item-bag-tab:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(24, 42, 74, 0.92);
+}
+.item-bag-tab.is-active {
+  border-color: var(--accent-gold);
+  background: linear-gradient(180deg, rgba(84, 58, 16, 0.92), rgba(44, 28, 10, 0.95));
+  color: #fff2b2;
+  box-shadow: inset 0 0 0 1px rgba(255, 216, 77, 0.35);
+}
+.item-bag-tab.is-empty {
+  opacity: 0.55;
+}
+.strategist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 6px;
+}
+.strategist-card {
+  padding: 7px 8px;
+  border: 1.5px solid rgba(102, 206, 255, 0.34);
+  background: linear-gradient(180deg, rgba(16, 26, 48, 0.92), rgba(10, 15, 28, 0.96));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.strategist-card.is-selected {
+  border-color: var(--accent-gold);
+  background: linear-gradient(135deg, rgba(54, 42, 16, 0.88), rgba(16, 24, 44, 0.96));
+  box-shadow: inset 0 0 0 1px rgba(255, 216, 77, 0.3);
+}
+.strategist-card.is-locked {
+  opacity: 0.65;
+  border-style: dashed;
+}
+.strategist-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fff3c4;
+}
+.strategist-card-role {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+.strategist-card-desc {
+  font-size: 9.5px;
+  color: #d6e4f7;
+  line-height: 1.38;
+  flex: 1;
+}
+@media (max-width: 480px) {
+  .item-bag-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
 @media (prefers-reduced-motion: reduce) {
   #app.is-screen-shake,

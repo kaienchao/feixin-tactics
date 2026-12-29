@@ -103,7 +103,8 @@ function createDefaultProgression() {
     flawlessWins: 0,
     bondComboUses: 0,
     interruptCount: 0,
-    hardSeals: { manual: [], flawless: [] }
+    hardSeals: { manual: [], flawless: [] },
+    strategistId: 'karyoten'
   };
 }
 
@@ -289,6 +290,10 @@ function normalizeProgression(raw) {
   const promoBranch = (raw.promotionBranch && V2_CONFIG.promotionBranches && V2_CONFIG.promotionBranches[raw.promotionBranch])
     ? raw.promotionBranch
     : null;
+  const validStrats = new Set((GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist]).map((s) => s.id));
+  const stratId = (typeof raw.strategistId === 'string' && validStrats.has(raw.strategistId))
+    ? raw.strategistId
+    : 'karyoten';
   return {
     xp,
     level,
@@ -317,7 +322,8 @@ function normalizeProgression(raw) {
     flawlessWins: Number.isFinite(Number(raw.flawlessWins)) ? Math.max(0, Math.floor(Number(raw.flawlessWins))) : 0,
     bondComboUses: Number.isFinite(Number(raw.bondComboUses)) ? Math.max(0, Math.floor(Number(raw.bondComboUses))) : 0,
     interruptCount: Number.isFinite(Number(raw.interruptCount)) ? Math.max(0, Math.floor(Number(raw.interruptCount))) : 0,
-    hardSeals: normalizeHardSeals(raw.hardSeals)
+    hardSeals: normalizeHardSeals(raw.hardSeals),
+    strategistId: stratId
   };
 }
 
@@ -365,6 +371,11 @@ function mergeProgressionFromRaw(target, raw, adoptSquad = false) {
   }
   if (!target.promotionBranch && norm.promotionBranch) {
     target.promotionBranch = norm.promotionBranch;
+  }
+  if (adoptSquad && raw.strategistId) {
+    target.strategistId = norm.strategistId;
+  } else if ((!target.strategistId || target.strategistId === 'karyoten') && norm.strategistId && norm.strategistId !== 'karyoten') {
+    target.strategistId = norm.strategistId;
   }
   if (!target.dailyChallenge) {
     target.dailyChallenge = norm.dailyChallenge;
@@ -936,9 +947,92 @@ function locRushDilemma(d, lang) {
   };
 }
 
+function getActiveStrategist() {
+  const roster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
+  const wantId = (typeof v2Progress !== 'undefined' && v2Progress.strategistId) ? v2Progress.strategistId : 'karyoten';
+  const found = roster.find((s) => s.id === wantId) || roster[0] || GAME_CONFIG.strategist;
+  if (found && found.requiresOukiUnlock) {
+    const unlocked = (typeof getOukiUnlockStatus === 'function') ? getOukiUnlockStatus().unlocked : Boolean(v2Progress && v2Progress.oukiUnlocked);
+    if (!unlocked) return roster[0] || GAME_CONFIG.strategist;
+  }
+  return found;
+}
+
+function getLocStrategist(stratOrId, lang) {
+  const roster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
+  const base = typeof stratOrId === 'string'
+    ? (roster.find((s) => s.id === stratOrId) || getActiveStrategist())
+    : (stratOrId || getActiveStrategist());
+  const deepT = getDeepText(lang);
+  const ov = (deepT && deepT.strategists && deepT.strategists[base.id]) || null;
+  return {
+    ...base,
+    name: (ov && ov.name) || base.name,
+    shortName: (ov && ov.short) || base.shortName,
+    role: (ov && ov.role) || base.role || '',
+    passive: (ov && ov.passive) || base.passiveDesc || '',
+    quote: (ov && ov.quote) || base.quote || ''
+  };
+}
+
+function getLocItem(itemOrId, lang) {
+  const base = typeof itemOrId === 'string'
+    ? (GAME_CONFIG.items.find((it) => it.id === itemOrId) || GAME_CONFIG.items[0])
+    : (itemOrId || GAME_CONFIG.items[0]);
+  const deepT = getDeepText(lang);
+  const ov = (deepT && deepT.itemsCatalog && deepT.itemsCatalog[base.id]) || null;
+  return {
+    ...base,
+    name: (ov && ov.name) || base.name,
+    desc: (ov && ov.desc) || base.desc
+  };
+}
+
+function setActiveStrategist(stratId) {
+  const roster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
+  const found = roster.find((s) => s.id === stratId);
+  if (!found) return { ok: false, msg: '無效的軍師編號' };
+  if (found.requiresOukiUnlock) {
+    const unlocked = (typeof getOukiUnlockStatus === 'function') ? getOukiUnlockStatus().unlocked : Boolean(v2Progress && v2Progress.oukiUnlocked);
+    if (!unlocked) return { ok: false, msg: '需先取得王騎令旗解鎖大將軍王騎！' };
+  }
+  v2Progress.strategistId = found.id;
+  const newMaxSp = getMaxSpLimit();
+  const deltaSp = Math.max(0, newMaxSp - (state.maxSp || GAME_CONFIG.strategist.maxSp));
+  state.maxSp = newMaxSp;
+  state.sp = clamp((state.sp || 0) + deltaSp, 0, state.maxSp);
+  if (state.gamePhase !== 'battle') {
+    if (typeof ensurePartyInitialized === 'function') ensurePartyInitialized();
+    const tonicDef = GAME_CONFIG.items.find((it) => it.id === 'sp_tonic');
+    const baseTonic = tonicDef ? tonicDef.initialCount : 2;
+    const targetTonic = baseTonic + (found.extraTonic || 0);
+    if (found.extraTonic > 0 && (state.items.sp_tonic || 0) < targetTonic) {
+      state.items.sp_tonic = targetTonic;
+    } else if (!found.extraTonic && (state.items.sp_tonic || 0) > baseTonic) {
+      state.items.sp_tonic = baseTonic;
+    }
+  }
+  if (typeof ensureHudStrategistSprite === 'function') ensureHudStrategistSprite(true);
+  if (typeof updateHeaderAndHints === 'function') updateHeaderAndHints();
+  saveV2Meta();
+  saveProgress(false);
+  const locS = getLocStrategist(found);
+  const langNow = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh';
+  const msg = langNow === 'en'
+    ? `🪶 Strategist appointed: ${locS.name} (${locS.role})`
+    : langNow === 'ja'
+      ? `🪶 軍師任命：【${locS.name}】（${locS.role}）`
+      : langNow === 'ko'
+        ? `🪶 군사 임명: 【${locS.name}】 (${locS.role})`
+        : `🪶 已任命本陣軍師：【${locS.name}】（${locS.role}）！`;
+  return { ok: true, strategist: found, msg };
+}
+
 function getEffectiveTacticSpCost(tactic) {
   if (!tactic) return 0;
   const base = Number(tactic.spCost || 0);
+  const strat = getActiveStrategist();
+  const stratFlat = (state.battleContext === 'daily') ? 0 : (strat.spCostFlat || 0);
   const promoDisc = (state.battleContext === 'daily' || state.battleContext === 'boss_rush')
     ? 0
     : (getPromotionBonus().spDiscount || 0);
@@ -947,7 +1041,7 @@ function getEffectiveTacticSpCost(tactic) {
   const dailyDisc = dailyMod && dailyMod.spDiscount ? dailyMod.spDiscount : 0;
   const rushDisc = getActiveRushModifiers().spDiscount || 0;
   const mult = Math.max(0.45, 1 - promoDisc - bondDisc - dailyDisc - rushDisc);
-  return Math.max(4, Math.round(base * mult));
+  return Math.max(4, Math.round(base * mult) + stratFlat);
 }
 
 function getUiText(lang) {
@@ -1220,16 +1314,29 @@ function getRelicBonuses() {
 }
 
 function getMaxSpLimit() {
+  const strat = getActiveStrategist();
+  const stratBonusSp = state.battleContext === 'daily' ? 0 : (strat.maxSpBonus || 0);
   const promoSp = state.battleContext === 'daily' ? 0 : (getPromotionBonus().sp || 0);
   const bondSp = (typeof AllyBondRelations !== 'undefined' && state.battleContext !== 'daily')
     ? (AllyBondRelations.getCombatBonuses().maxSpBonus || 0)
     : 0;
-  return GAME_CONFIG.strategist.maxSp + getRelicBonuses().sp + promoSp + bondSp;
+  return GAME_CONFIG.strategist.maxSp + stratBonusSp + getRelicBonuses().sp + promoSp + bondSp;
 }
 
 function getBaseRationsLimit() {
   const base = GAME_CONFIG.items[0] ? GAME_CONFIG.items[0].initialCount : 5;
   return base + getRelicBonuses().rations;
+}
+
+function getItemInitCount(it) {
+  if (!it) return 0;
+  if (it.id === 'rations') return getBaseRationsLimit();
+  if (it.id === 'sp_tonic') {
+    const strat = getActiveStrategist();
+    const extra = state.battleContext === 'daily' ? 0 : (strat.extraTonic || 0);
+    return (it.initialCount || 2) + extra;
+  }
+  return it.initialCount || 0;
 }
 
 function syncCh1ChestsToMapState() {
@@ -2830,6 +2937,10 @@ function applyV2VisualPrefs(summary = null) {
     if (dpadMidEl) {
       dpadMidEl.textContent = curLang === 'en' ? 'GO' : curLang === 'ko' ? '행' : '行';
     }
+    const drawerCloseBtn = document.getElementById('btn-drawer-close');
+    if (drawerCloseBtn) {
+      drawerCloseBtn.textContent = curLang === 'en' ? '✕ Close' : curLang === 'ja' ? '✕ 閉じる' : curLang === 'ko' ? '✕ 닫기' : '✕ 關閉';
+    }
     if (DOM.centerFxBadge && !DOM.centerFxBadge.classList.contains('burst')) {
       DOM.centerFxBadge.textContent = curLang === 'en' ? 'SLASH!' : curLang === 'ko' ? '참!' : '斬！';
     }
@@ -3142,17 +3253,25 @@ function destroyStrategistDrawerSprite() {
   }
 }
 
-function ensureHudStrategistSprite() {
+function ensureHudStrategistSprite(forceRebuild = false) {
   if (!DOM.hudStrategistAvatar) return;
-  if (strategistSprites.hud && !strategistSprites.hud.destroyed && DOM.hudStrategistAvatar.contains(strategistSprites.hud.canvas)) {
+  const activeStratId = (typeof getActiveStrategist === 'function' ? getActiveStrategist().id : GAME_CONFIG.strategist.id) || 'karyoten';
+  if (
+    !forceRebuild &&
+    strategistSprites.hud &&
+    !strategistSprites.hud.destroyed &&
+    strategistSprites.hudCharId === activeStratId &&
+    DOM.hudStrategistAvatar.contains(strategistSprites.hud.canvas)
+  ) {
     return;
   }
   if (strategistSprites.hud) {
     strategistSprites.hud.destroy();
     strategistSprites.hud = null;
   }
+  strategistSprites.hudCharId = activeStratId;
   strategistSprites.hud = new ShinVoxelSprite(DOM.hudStrategistAvatar, {
-    characterId: GAME_CONFIG.strategist.id,
+    characterId: activeStratId,
     size: 36,
     autoSize: false,
     variant: 'row',
@@ -3917,7 +4036,7 @@ function ensurePartyInitialized() {
   if (!state.items || typeof state.items !== 'object') state.items = {};
   GAME_CONFIG.items.forEach((it) => {
     if (typeof state.items[it.id] !== 'number') {
-      state.items[it.id] = it.id === 'rations' ? getBaseRationsLimit() : it.initialCount;
+      state.items[it.id] = getItemInitCount(it);
     }
   });
 }
@@ -3958,7 +4077,7 @@ function initNewMapAdventure(clearOldSave = true) {
   state.activeAllyIndex = 0;
   state.items = {};
   GAME_CONFIG.items.forEach((it) => {
-    state.items[it.id] = it.id === 'rations' ? getBaseRationsLimit() : it.initialCount;
+    state.items[it.id] = getItemInitCount(it);
   });
   state.logs = [];
   state.phase = 'player';
@@ -4450,13 +4569,18 @@ function startEncounterBattle(options = {}) {
     state.allies = cloneRoster(getActiveSquadDefs(), 'ally');
     if (v2Progress.oukiUnlocked) ensureOukiInParty(true);
     applyProgressionBonusesToRoster(state.allies);
-    state.items = { rations: getBaseRationsLimit() };
+    state.items = {};
+    GAME_CONFIG.items.forEach((it) => { state.items[it.id] = getItemInitCount(it); });
   } else if (isIsolated && Array.isArray(customAllies) && customAllies.length > 0) {
     TravelerSparBackup.restoreIfNeeded();
     state.allies = customAllies;
     if (customItems && typeof customItems === 'object') {
       state.items = { ...customItems };
     }
+    if (!state.items || typeof state.items !== 'object') state.items = {};
+    GAME_CONFIG.items.forEach((it) => {
+      if (typeof state.items[it.id] !== 'number') state.items[it.id] = getItemInitCount(it);
+    });
   } else {
     if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.restoreCampaignIfNeeded();
     if (typeof BossRushEngine !== 'undefined') BossRushEngine.restoreCampaignIfNeeded();
@@ -4530,10 +4654,14 @@ function startEncounterBattle(options = {}) {
 
   const appliedWarmup = !isTravelerSpar ? consumeDrillWarmupBuffIfActive() : null;
   const endgameAura = !isIsolated ? getEndgameHiShinAura() : null;
+  const activeStratStart = !isDaily ? getActiveStrategist() : GAME_CONFIG.strategist;
   state.battleUsedAuto = false;
   lastBattleHardSeals = null;
   if (endgameAura && endgameAura.startMorale > 0) {
     state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, endgameAura.startMorale); });
+  }
+  if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
+    state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, activeStratStart.startMoraleBonus); });
   }
   const rushWavePerks = (isBossRush && typeof BossRushEngine !== 'undefined' && typeof BossRushEngine.consumeWaveStartPerks === 'function')
     ? BossRushEngine.consumeWaveStartPerks()
@@ -4575,6 +4703,9 @@ function startEncounterBattle(options = {}) {
   const startAura = getActiveTerrainAura();
   const startWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : null;
   addLog(introLog || `遭遇【${title}】（${isTravelerSpar ? '友軍切磋・主線兵力無損' : isSquadVs ? `好友切磋碼 ${squadChallengeCode || ''}` : isBossRush ? '無盡名將車輪戰' : (isDaily ? '公平標準賽 Lv.5' : `${diff.label}難度`)}）！點敵軍列鎖定目標，點我方列可調前／後排。`, isCritIntro ? 'crit' : 'sys');
+  if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
+    addLog(`🪶 軍師【${activeStratStart.name}】坐鎮威懾：開戰全軍士氣 +${activeStratStart.startMoraleBonus}！`, 'crit');
+  }
   if (hardAdaptive && hardAdaptive.active) {
     addLog(`⚔【千人將精銳補齊】敵軍感應飛信隊 Lv.${hardAdaptive.playerLv} 威壓，精銳集結（兵力 ×${hardAdaptive.hpMult.toFixed(2)}・武力 +${hardAdaptive.strBonus}${hardAdaptive.bossExtraShield ? '・守將護盾 +1' : ''}）！`, 'enemy');
   }
@@ -4782,7 +4913,7 @@ function initNewBattle(clearOldSave = true) {
   state.activeAllyIndex = 0;
   state.items = {};
   GAME_CONFIG.items.forEach((it) => {
-    state.items[it.id] = it.id === 'rations' ? getBaseRationsLimit() : it.initialCount;
+    state.items[it.id] = getItemInitCount(it);
   });
   state.logs = [];
   state.phase = 'player';
@@ -4791,10 +4922,14 @@ function initNewBattle(clearOldSave = true) {
   resetDuelState(true);
   const appliedWarmup = consumeDrillWarmupBuffIfActive();
   const endgameAura = getEndgameHiShinAura();
+  const activeStratStart = getActiveStrategist();
   state.battleUsedAuto = false;
   lastBattleHardSeals = null;
   if (endgameAura && endgameAura.startMorale > 0) {
     state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, endgameAura.startMorale); });
+  }
+  if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
+    state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, activeStratStart.startMoraleBonus); });
   }
   if (typeof WeatherAndEvents !== 'undefined') {
     WeatherAndEvents.setWeather(WeatherAndEvents.getDefaultWeatherForBattle('direct'), false);
@@ -4815,6 +4950,9 @@ function initNewBattle(clearOldSave = true) {
   const leadBoss = state.enemies.find((e) => e.bossShieldActive);
   const startAura = getActiveTerrainAura();
   addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點敵軍列鎖定目標，點我方列可調前／後排。`, 'sys');
+  if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
+    addLog(`🪶 軍師【${activeStratStart.name}】坐鎮威懾：開戰全軍士氣 +${activeStratStart.startMoraleBonus}！`, 'crit');
+  }
   if (hardAdaptive && hardAdaptive.active) {
     addLog(`⚔【千人將精銳補齊】敵軍感應飛信隊 Lv.${hardAdaptive.playerLv} 威壓，精銳集結（兵力 ×${hardAdaptive.hpMult.toFixed(2)}・武力 +${hardAdaptive.strBonus}${hardAdaptive.bossExtraShield ? '・守將護盾 +1' : ''}）！`, 'enemy');
   }
@@ -4904,7 +5042,7 @@ function loadSavedBattle() {
   state.items = saved.items || {};
   GAME_CONFIG.items.forEach((it) => {
     if (typeof state.items[it.id] !== 'number') {
-      state.items[it.id] = it.id === 'rations' ? getBaseRationsLimit() : it.initialCount;
+      state.items[it.id] = getItemInitCount(it);
     }
   });
   state.logs = Array.isArray(saved.logs) ? saved.logs : [];
@@ -8615,24 +8753,31 @@ function scheduleAutoTurn() {
       return;
     }
 
-    // 智慧 AUTO：有人瀕危優先激勵／補軍糧／固守；滿編且總攻擊就緒時直接發動全員總攻（確保主角「信」必定參戰），冷卻回合再由信策應火攻／單點
+    // 智慧 AUTO：優先招魂復活陣亡隊友／瀕危激勵或補軍糧／雨天優先水計／滿編總攻擊／破陣解策
     const livingAllies = getLiving(state.allies);
+    const fallenAllies = state.allies.filter((u) => u && u.hp <= 0);
+    if (fallenAllies.length >= 1 && (state.items.revive_pill || 0) > 0) {
+      useItem('revive_pill', fallenAllies[0].id);
+      return;
+    }
     const wounded = livingAllies.filter((u) => u.hp / u.maxHp <= 0.48);
     const rally = GAME_CONFIG.tactics.find((t) => t.id === 'rally');
     const fire = GAME_CONFIG.tactics.find((t) => t.id === 'fire_attack');
+    const water = GAME_CONFIG.tactics.find((t) => t.id === 'water_flood');
     const dispel = GAME_CONFIG.tactics.find((t) => t.id === 'dispel');
-    if (wounded.length >= 2 && rally && state.sp >= rally.spCost) {
+    const activeW = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear' };
+    if (wounded.length >= 2 && rally && state.sp >= getEffectiveTacticSpCost(rally)) {
       executeTactic('rally');
       return;
     }
-    if (wounded.length >= 1 && (state.items.rations || 0) > 0 && wounded[0].hp / wounded[0].maxHp <= 0.35) {
-      useItemOnAlly('rations', wounded[0].id);
+    if (wounded.length >= 1 && (state.items.rations || 0) > 0 && state.rationsBlockedRound !== state.round && wounded[0].hp / wounded[0].maxHp <= 0.35) {
+      useItem('rations', wounded[0].id);
       return;
     }
     if (
       dispel &&
       (state.enemyFormationId === 'bagua' || state.enemyFormationId === 'chongfang') &&
-      state.sp >= dispel.spCost &&
+      state.sp >= getEffectiveTacticSpCost(dispel) &&
       state.actedAllyIds.length === 0
     ) {
       executeTactic('dispel');
@@ -8643,8 +8788,9 @@ function scheduleAutoTurn() {
       return;
     }
     const target = ensureValidLockedTarget();
-    if (fire && target && target.hp >= 260 && state.sp >= fire.spCost + 16 && state.actedAllyIds.length === 0) {
-      executeTactic('fire_attack');
+    const atkTactic = (activeW.id === 'rain' && water) ? water : fire;
+    if (atkTactic && target && target.hp >= 260 && state.sp >= getEffectiveTacticSpCost(atkTactic) + 14 && state.actedAllyIds.length === 0) {
+      executeTactic(atkTactic.id);
       return;
     }
     const curAlly = getActiveAlly();
@@ -8787,7 +8933,7 @@ async function executeTactic(tacticId) {
   if (state.isResolving || state.phase !== 'player') return;
   const tactic = GAME_CONFIG.tactics.find((t) => t.id === tacticId);
   const ally = getActiveAlly();
-  const strat = GAME_CONFIG.strategist;
+  const strat = state.battleContext === 'daily' ? GAME_CONFIG.strategist : getActiveStrategist();
   const diff = getDifficultyCfg();
   const spCost = getEffectiveTacticSpCost(tactic);
   if (!tactic || !ally || state.sp < spCost) return;
@@ -8804,7 +8950,7 @@ async function executeTactic(tacticId) {
   updateHeaderAndHints();
   updateCommandButtons();
 
-  const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear', icon: '☀', fireMult: 1, healMult: 1, tacticMult: 1, extraFireBreak: 0, extraDispelBreak: 0 };
+  const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear', icon: '☀', fireMult: 1, waterMult: 1, healMult: 1, tacticMult: 1, extraFireBreak: 0, extraWaterBreak: 0, extraDispelBreak: 0 };
 
   if (tactic.type === 'damage_single') {
     const target = ensureValidLockedTarget();
@@ -8821,15 +8967,19 @@ async function executeTactic(tacticId) {
       const weatherFireMult = (activeWeather.fireMult || 1) * (activeWeather.tacticMult || 1);
       const weatherFireBreak = activeWeather.extraFireBreak || 0;
       const rushFireBreak = rushMod.extraFireBreak || 0;
+      const stratDmgMult = strat.tacticDmgMult || 1;
+      const stratExtraBreak = strat.extraShieldBreak || 0;
+      const totalBreak = 2 + terrainExtraBreak + weatherFireBreak + rushFireBreak + stratExtraBreak;
       const countersYulin = state.enemyFormationId === 'yulin_e';
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus)
         * (countersYulin ? 1.15 : 1)
+        * stratDmgMult
         * dailyFireMult
         * rushFireMult
         * terrainFireMult
         * weatherFireMult
         * randRange(0.94, 1.08);
-      const applied = applyDamageToEnemy(target, raw, { breakTicks: 2 + terrainExtraBreak + weatherFireBreak + rushFireBreak, isFire: true });
+      const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: true });
       const dmg = applied.damage;
       const mDiff = adjustMorale(target, tactic.moraleDelta || 0);
       if (typeof BattleMvpAndTitles !== 'undefined') {
@@ -8851,7 +9001,7 @@ async function executeTactic(tacticId) {
       spawnFloatingText(target.id, applied.shielded ? `🛡火計 -${dmg}` : `火計 -${dmg}`, 'fire');
       triggerCenterFx(tactic.fxLabel, 'fire');
       BattleCutin.show({
-        charId: 'karyoten',
+        charId: strat.id || 'karyoten',
         shout: '奇策・火燒連營！',
         sub: `${ally.name} 策應焚燒 ${target.name}（-${dmg}・SP-${spCost}）`,
         theme: 'fire'
@@ -8859,6 +9009,7 @@ async function executeTactic(tacticId) {
       if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakAction('fire', strat.name);
       const fireNotes = [];
       if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
+      if (stratDmgMult > 1) fireNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
       if (terrainFireMult > 1) fireNotes.push(`${terrainAura.icon}密林火勢+${Math.round((terrainFireMult - 1) * 100)}%`);
       if (terrainExtraBreak > 0) fireNotes.push(`${terrainAura.icon}城關破盾+${terrainExtraBreak}`);
       if (activeWeather.id === 'gale') fireNotes.push(`🌪強風火+25%・破盾+1`);
@@ -8871,7 +9022,7 @@ async function executeTactic(tacticId) {
       if (applied.shieldBrokenNow) {
         fireNotes.push(`破盾一擊・護盾-${Math.round((applied.mitigation || 0.6) * 100)}%→碎裂`);
       } else if (applied.shielded) {
-        fireNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%・破盾+${2 + terrainExtraBreak + weatherFireBreak + rushFireBreak}`);
+        fireNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%・破盾+${totalBreak}`);
       } else if (target.isBossUnit && target.bossShieldBrokenRound > 0 && !applied.phase2Triggered) {
         fireNotes.push('破防全額');
       }
@@ -8892,9 +9043,82 @@ async function executeTactic(tacticId) {
       updateUnitRowDom(target);
       if (target.hp > 0) flushEnemyDamagePostLogs(applied);
     }
+  } else if (tactic.type === 'water_single') {
+    const target = ensureValidLockedTarget();
+    if (target) {
+      const intDiff = Math.max(0, strat.int - target.int);
+      const terrainAura = getActiveTerrainAura();
+      const terrainExtraBreak = (terrainAura && terrainAura.extraFireBreak) ? terrainAura.extraFireBreak : 0;
+      const weatherWaterMult = (activeWeather.waterMult || 1) * (activeWeather.tacticMult || 1);
+      const weatherWaterBreak = activeWeather.extraWaterBreak || 0;
+      const stratDmgMult = strat.tacticDmgMult || 1;
+      const stratExtraBreak = strat.extraShieldBreak || 0;
+      const totalBreak = 2 + terrainExtraBreak + weatherWaterBreak + stratExtraBreak;
+      const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight)
+        * stratDmgMult
+        * weatherWaterMult
+        * randRange(0.95, 1.07);
+      const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: false });
+      const dmg = applied.damage;
+      const mDiff = adjustMorale(target, tactic.moraleDelta || -12);
+      if (typeof BattleMvpAndTitles !== 'undefined') {
+        BattleMvpAndTitles.recordDamage(strat, dmg, { shieldBroken: applied.shieldBrokenNow, killed: target.hp === 0 });
+      }
+
+      RetroSFX.debuff();
+      RetroSFX.hit();
+      triggerScreenShake();
+      triggerHaptic([24, 24, 38]);
+      triggerUnitAnimation(target.id, 'is-crit-hit', 440);
+      if (typeof BattleVfxEngine !== 'undefined') {
+        BattleVfxEngine.burst(target.id, applied.shieldBrokenNow ? 'shield_break' : 'hit');
+      }
+      if (typeof BattleClashStage !== 'undefined') {
+        BattleClashStage.playFire(target);
+      }
+      const waterRowSprite = enemyRowSprites.get(target.id);
+      if (waterRowSprite && !waterRowSprite.destroyed) waterRowSprite.setAnimState('hit');
+      spawnFloatingText(target.id, applied.shielded ? `🛡水計 -${dmg}` : `🌊水計 -${dmg}`, 'morale-down');
+      triggerCenterFx(tactic.fxLabel, 'tactic');
+      BattleCutin.show({
+        charId: strat.id || 'karyoten',
+        shout: '奇策・水淹七軍！',
+        sub: `${ally.name} 引洪流沖擊 ${target.name}（-${dmg}・SP-${spCost}）`,
+        theme: 'tactic'
+      });
+      const waterNotes = [];
+      if (activeWeather.id === 'rain') waterNotes.push('🌧暴雨洪流+35%・破盾+1');
+      else if (activeWeather.id === 'fog') waterNotes.push('🌫濃霧計-12%');
+      if (stratDmgMult > 1) waterNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
+      if (terrainExtraBreak > 0) waterNotes.push(`${terrainAura.icon}城關破盾+${terrainExtraBreak}`);
+      if (applied.shieldBrokenNow) {
+        waterNotes.push(`破盾一擊・護盾-${Math.round((applied.mitigation || 0.6) * 100)}%→碎裂`);
+      } else if (applied.shielded) {
+        waterNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%・破盾+${totalBreak}`);
+      } else if (target.isBossUnit && target.bossShieldBrokenRound > 0 && !applied.phase2Triggered) {
+        waterNotes.push('破防全額');
+      }
+      if (mDiff < 0) waterNotes.push(`士氣${mDiff}`);
+      addLog(
+        `${ally.name} 策應軍師 ${strat.name} 施放【${tactic.name}】洪流沖擊 ${target.name}，造成 ${dmg} 傷害${waterNotes.length ? `（${waterNotes.join('・')}）` : ''}！`,
+        'sys'
+      );
+
+      if (target.hp === 0) {
+        state.enemies.forEach((e) => { if (e.hp > 0) adjustMorale(e, -GAME_CONFIG.combat.moraleLossOnAllyFall); });
+        addLog(`${target.name} 在洪流中全滅！`, 'crit');
+        handleBossFallCollapse(target);
+        ensureValidLockedTarget();
+      } else if (typeof EnemyIntentSystem !== 'undefined') {
+        EnemyIntentSystem.tryInterrupt(target, `${strat.name}・水計`, strat);
+      }
+      updateUnitRowDom(target);
+      if (target.hp > 0) flushEnemyDamagePostLogs(applied);
+    }
   } else if (tactic.type === 'heal_all') {
     const weatherHealMult = (activeWeather.healMult || 1) * (activeWeather.tacticMult || 1);
-    const healVal = Math.round(strat.int * tactic.healScale * diff.allyHealMult * weatherHealMult);
+    const stratHealMult = strat.healBonusMult || 1;
+    const healVal = Math.round(strat.int * tactic.healScale * diff.allyHealMult * weatherHealMult * stratHealMult);
     let totalActualHeal = 0;
     RetroSFX.heal();
     triggerCenterFx(tactic.fxLabel, 'heal');
@@ -8954,7 +9178,7 @@ async function executeTactic(tacticId) {
     RetroSFX.debuff();
     triggerCenterFx(tactic.fxLabel, 'form');
     BattleCutin.show({
-      charId: 'karyoten',
+      charId: strat.id || 'karyoten',
       shout: '看破玄機・解策破陣！',
       sub: `${ally.name} 策應軍師破陣削盾`,
       theme: 'tactic'
@@ -9199,52 +9423,181 @@ function applyFormation(formationId) {
   renderAll();
 }
 
-async function useItemOnAlly(itemId, allyId) {
+async function useItem(itemId, targetId = null) {
   if (state.isResolving || state.phase !== 'player') return;
+  const item = GAME_CONFIG.items.find((i) => i.id === itemId);
+  const actor = getActiveAlly();
+  if (!item || !actor || (state.items[itemId] || 0) <= 0) return;
+
   const dailyMod = getActiveDailyModifier();
-  if (dailyMod && dailyMod.banRations) {
+  if (item.id === 'rations' && dailyMod && dailyMod.banRations) {
     RetroSFX.debuff();
     addLog('⏳ 今日試煉詞條【絕糧背水】生效中：本戰禁用軍糧！', 'sys');
     return;
   }
-  if (state.rationsBlockedRound === state.round) {
+  if (item.id === 'rations' && state.rationsBlockedRound === state.round) {
     RetroSFX.debuff();
     addLog('⚠ 突發軍情【糧道受阻】：本回合暫時無法補給軍糧（下回合恢復）！', 'sys');
     return;
   }
-  const item = GAME_CONFIG.items.find((i) => i.id === itemId);
-  const actor = getActiveAlly();
-  const target = state.allies.find((a) => a.id === allyId && a.hp > 0);
+
+  const strat = state.battleContext === 'daily' ? GAME_CONFIG.strategist : getActiveStrategist();
   const diff = getDifficultyCfg();
-  if (!item || !actor || !target || (state.items[itemId] || 0) <= 0) return;
+  const itemType = item.type || 'heal_ally';
 
-  const sessionId = state.sessionId;
-  state.isResolving = true;
-  closeDrawer(false);
-  state.items[itemId] -= 1;
+  if (itemType === 'heal_ally') {
+    const target = state.allies.find((a) => a.id === targetId && a.hp > 0);
+    if (!target) return;
+    const sessionId = state.sessionId;
+    state.isResolving = true;
+    closeDrawer(false);
+    state.items[itemId] -= 1;
 
-  const before = target.hp;
-  const healAmt = Math.round(item.healAmount * diff.allyHealMult);
-  target.hp = Math.min(target.maxHp, target.hp + healAmt);
-  const healed = target.hp - before;
-  adjustMorale(target, item.moraleBonus || 0);
-  if (healed > 0 && typeof BattleMvpAndTitles !== 'undefined') {
-    BattleMvpAndTitles.recordHeal(actor, healed);
+    const before = target.hp;
+    const stratHealMult = strat.healBonusMult || 1;
+    const healAmt = Math.round(item.healAmount * diff.allyHealMult * stratHealMult);
+    target.hp = Math.min(target.maxHp, target.hp + healAmt);
+    const healed = target.hp - before;
+    adjustMorale(target, item.moraleBonus || 0);
+    if (healed > 0 && typeof BattleMvpAndTitles !== 'undefined') {
+      BattleMvpAndTitles.recordHeal(actor, healed);
+    }
+
+    RetroSFX.heal();
+    triggerUnitAnimation(target.id, 'is-healed', 420);
+    if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.burst(target.id, 'heal');
+    spawnFloatingText(target.id, `+${healed}`, 'heal');
+    triggerCenterFx(item.name, 'heal');
+    addLog(`${actor.name} 使用【${item.name}】，${target.name} 回復 ${healed} 兵力並提升士氣 +${item.moraleBonus}！`, 'heal');
+
+    updateUnitRowDom(target);
+    updateHeaderAndHints();
+    updateCommandButtons();
+    await sleep(getBattleDelay(GAME_CONFIG.stage.actionDelayMs));
+    await completeAllyAction(actor, sessionId);
+    return;
   }
 
-  RetroSFX.heal();
-  triggerUnitAnimation(target.id, 'is-healed', 420);
-  if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.burst(target.id, 'heal');
-  spawnFloatingText(target.id, `+${healed}`, 'heal');
-  triggerCenterFx(item.name, 'heal');
-  addLog(`${actor.name} 使用【${item.name}】，${target.name} 回復 ${healed} 兵力並提升士氣 +${item.moraleBonus}！`, 'heal');
+  if (itemType === 'restore_sp') {
+    const sessionId = state.sessionId;
+    state.isResolving = true;
+    closeDrawer(false);
+    state.items[itemId] -= 1;
 
-  updateUnitRowDom(target);
-  updateHeaderAndHints();
-  updateCommandButtons();
+    const prevSp = state.sp;
+    const gainRaw = Number(item.spAmount) || 30;
+    state.sp = Math.min(state.maxSp, state.sp + gainRaw);
+    const actualSp = state.sp - prevSp;
+    const moraleAdd = Number(item.moraleBonus) || 4;
+    adjustMorale(actor, moraleAdd);
 
-  await sleep(getBattleDelay(GAME_CONFIG.stage.actionDelayMs));
-  await completeAllyAction(actor, sessionId);
+    RetroSFX.heal();
+    triggerUnitAnimation(actor.id, 'is-healed', 380);
+    if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.burst(actor.id, 'heal');
+    spawnFloatingText(actor.id, `SP +${actualSp}`, 'morale-up');
+    triggerCenterFx(item.name, 'tactic');
+    addLog(`💊 ${actor.name} 服用【${item.name}】，軍師 ${strat.name} 策略值回復 +${actualSp} SP（目前 ${state.sp}/${state.maxSp}），士氣 +${moraleAdd}！`, 'heal');
+
+    updateUnitRowDom(actor);
+    updateHeaderAndHints();
+    updateCommandButtons();
+    await sleep(getBattleDelay(GAME_CONFIG.stage.actionDelayMs));
+    await completeAllyAction(actor, sessionId);
+    return;
+  }
+
+  if (itemType === 'revive_ally') {
+    const target = state.allies.find((a) => a.id === targetId && a.hp <= 0);
+    if (!target) return;
+    const sessionId = state.sessionId;
+    state.isResolving = true;
+    closeDrawer(false);
+    state.items[itemId] -= 1;
+
+    const reviveHp = Math.max(1, Math.round(target.maxHp * (item.revivePct || 0.5)));
+    target.hp = reviveHp;
+    target.morale = clamp(item.moraleSet || 68, 30, 100);
+    target.isGuarding = false;
+    if (typeof BattleMvpAndTitles !== 'undefined') {
+      BattleMvpAndTitles.recordHeal(actor, reviveHp);
+    }
+
+    RetroSFX.levelUp();
+    renderUnitsStateOnly();
+    triggerUnitAnimation(target.id, 'is-healed', 520);
+    if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.burst(target.id, 'heal');
+    spawnFloatingText(target.id, `✨+${reviveHp}`, 'heal');
+    triggerCenterFx(item.name, 'heal');
+    addLog(`✨ ${actor.name} 使用【${item.name}】，喚醒 ${target.name} 重返戰線（兵力 ${target.hp}/${target.maxHp}・士氣 ${target.morale}）！`, 'crit');
+
+    updateUnitRowDom(target);
+    updateHeaderAndHints();
+    updateCommandButtons();
+    await sleep(getBattleDelay(GAME_CONFIG.stage.actionDelayMs));
+    await completeAllyAction(actor, sessionId);
+    return;
+  }
+
+  if (itemType === 'damage_enemy') {
+    const target = (targetId ? state.enemies.find((e) => e.id === targetId && e.hp > 0) : null) || ensureValidLockedTarget();
+    if (!target) return;
+    const sessionId = state.sessionId;
+    state.isResolving = true;
+    closeDrawer(false);
+    state.items[itemId] -= 1;
+
+    const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear', fireMult: 1 };
+    const weatherMult = activeWeather.id === 'gale' ? 1.18 : (activeWeather.id === 'rain' ? 0.85 : 1);
+    const raw = (Number(item.flatDamage) || 155) * weatherMult * randRange(0.95, 1.06);
+    const ticks = Number(item.breakTicks) || 2;
+    const applied = applyDamageToEnemy(target, raw, { breakTicks: ticks, isFire: true });
+    const dmg = applied.damage;
+    const mDiff = adjustMorale(target, item.moraleDelta || -8);
+    if (typeof BattleMvpAndTitles !== 'undefined') {
+      BattleMvpAndTitles.recordDamage(actor, dmg, { shieldBroken: applied.shieldBrokenNow, killed: target.hp === 0 });
+    }
+
+    RetroSFX.fire();
+    triggerScreenShake();
+    triggerHaptic([24, 24, 34]);
+    triggerUnitAnimation(target.id, 'is-crit-hit', 420);
+    if (typeof BattleVfxEngine !== 'undefined') {
+      BattleVfxEngine.burst(target.id, applied.shieldBrokenNow ? 'shield_break' : 'fire');
+    }
+    const rowSp = enemyRowSprites.get(target.id);
+    if (rowSp && !rowSp.destroyed) rowSp.setAnimState('hit');
+    spawnFloatingText(target.id, applied.shielded ? `🛢-${dmg}` : `🔥-${dmg}`, 'fire');
+    triggerCenterFx(item.name, 'fire');
+    const oilNotes = [];
+    if (applied.shieldBrokenNow) {
+      oilNotes.push(`破盾一擊・護盾-${Math.round((applied.mitigation || 0.6) * 100)}%→碎裂`);
+    } else if (applied.shielded) {
+      oilNotes.push(`護盾-${Math.round((applied.mitigation || 0.6) * 100)}%・破盾+${ticks}`);
+    } else if (target.isBossUnit && target.bossShieldBrokenRound > 0 && !applied.phase2Triggered) {
+      oilNotes.push('破防全額');
+    }
+    if (mDiff < 0) oilNotes.push(`士氣${mDiff}`);
+    addLog(`🛢 ${actor.name} 投擲【${item.name}】轟擊 ${target.name}，造成 ${dmg} 傷害${oilNotes.length ? `（${oilNotes.join('・')}）` : ''}！`, 'fire');
+
+    if (target.hp === 0) {
+      state.enemies.forEach((e) => { if (e.hp > 0) adjustMorale(e, -GAME_CONFIG.combat.moraleLossOnAllyFall); });
+      addLog(`${target.name} 在火勢中全滅！`, 'crit');
+      handleBossFallCollapse(target);
+      ensureValidLockedTarget();
+    } else if (typeof EnemyIntentSystem !== 'undefined') {
+      EnemyIntentSystem.tryInterrupt(target, `${actor.name}・破城火油`, actor);
+    }
+    updateUnitRowDom(target);
+    if (target.hp > 0) flushEnemyDamagePostLogs(applied);
+    updateHeaderAndHints();
+    updateCommandButtons();
+    await sleep(getBattleDelay(GAME_CONFIG.stage.actionDelayMs));
+    await completeAllyAction(actor, sessionId);
+  }
+}
+
+async function useItemOnAlly(itemId, allyId) {
+  return useItem(itemId, allyId);
 }
 
 async function runEnemyPhase(sessionId) {
@@ -9408,7 +9761,7 @@ function pickEnemyTarget(enemy, livingAllies, focusCounts = null, maxFocus = 2) 
 }
 
 function endOfRoundCleanup() {
-  const strat = GAME_CONFIG.strategist;
+  const strat = state.battleContext === 'daily' ? GAME_CONFIG.strategist : getActiveStrategist();
   const prevSp = state.sp;
   const isFixedRuleBattle = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs';
   const promoSpRegen = isFixedRuleBattle ? 0 : (getPromotionBonus().spRegen || 0);
@@ -9508,19 +9861,27 @@ function openDrawer(kind) {
   const langNow = MuseCopy.getLang();
 
   if (kind === 'tactics') {
-    const strat = GAME_CONFIG.strategist;
+    const strat = state.battleContext === 'daily' ? GAME_CONFIG.strategist : getActiveStrategist();
+    const locS = getLocStrategist(strat, langNow);
     const locked = ensureValidLockedTarget();
+    const locLocked = locked ? (langNow === 'zh' ? locked.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(locked.name, langNow) : locked.name)) : '—';
     const activeEF = getEnemyFormation();
-    DOM.drawerTitle.textContent = `${deepT.tacticsTitle}（${strat.name}・INT ${strat.int}）`;
-    DOM.drawerSub.textContent = `SP ${state.sp}/${state.maxSp} ｜ ${locked ? locked.name : '—'}${activeEF ? ` ・${activeEF.shortTag}` : ''}`;
+    const activeW = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear' };
+    DOM.drawerTitle.textContent = `${deepT.tacticsTitle} (${locS.name} · INT ${strat.int})`;
+    DOM.drawerSub.textContent = `SP ${state.sp}/${state.maxSp} ｜ ${locLocked}${activeEF ? ` · ${langNow === 'zh' ? activeEF.shortTag : replaceV34Entities(activeEF.shortTag, langNow)}` : ''}`;
 
     const stratCard = document.createElement('div');
     stratCard.className = 'drawer-strategist-card';
+    const efQuote = activeEF
+      ? (langNow === 'en'
+          ? `"Enemy holds [${replaceV34Entities(activeEF.name, 'en')}]! Counter with Dispel or White Horse!"`
+          : `「敵軍正布【${activeEF.name}】！${activeEF.counterHint}」`)
+      : locS.quote;
     stratCard.innerHTML = `
       <div class="drawer-strategist-portrait" id="drawer-karyoten-portrait" aria-hidden="true"></div>
       <div class="drawer-strategist-info">
-        <span class="drawer-strategist-name">${strat.name}・飛信隊軍師</span>
-        <span class="drawer-strategist-quote">${activeEF ? `「敵軍正布【${activeEF.name}】！${activeEF.counterHint}」` : '「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」'}</span>
+        <span class="drawer-strategist-name">${strat.icon || '🪶'} ${locS.name} · ${locS.role}</span>
+        <span class="drawer-strategist-quote">${efQuote}</span>
       </div>
     `;
     DOM.drawerBody.appendChild(stratCard);
@@ -9544,7 +9905,8 @@ function openDrawer(kind) {
       const tacDesc = locTac ? locTac.desc : t.desc;
       const isRec = Boolean(
         (t.id === 'dispel' && activeEF) ||
-        (t.id === 'fire_attack' && activeEF && activeEF.id === 'yulin_e')
+        (t.id === 'fire_attack' && ((activeEF && activeEF.id === 'yulin_e') || activeW.id === 'gale')) ||
+        (t.id === 'water_flood' && activeW.id === 'rain')
       );
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -9639,51 +10001,155 @@ function openDrawer(kind) {
       DOM.drawerBody.appendChild(btn);
     });
   } else if (kind === 'items') {
-    const rations = GAME_CONFIG.items[0];
-    const count = state.items[rations.id] || 0;
-    const rName = deepT.rationsName || rations.name;
-    const rDesc = deepT.rationsDesc || rations.desc;
+    const stratUi = (deepT && deepT.stratUi) || {};
     const rationsBlocked = state.rationsBlockedRound === state.round;
-    DOM.drawerTitle.textContent = `${deepT.itemTitle}：${rName}`;
-    DOM.drawerSub.textContent = rationsBlocked
-      ? `⚠ 本回合【糧道受阻】軍糧補給暫停（下回合恢復）`
-      : `×${count} ｜ ${rDesc}`;
+    const locUnitName = (u) => (!u ? '' : (langNow === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, langNow) : u.name)));
+    const fallenAllies = state.allies.filter((a) => a && a.hp <= 0);
+    const defaultTabId = (fallenAllies.length > 0 && (state.items.revive_pill || 0) > 0)
+      ? 'revive_pill'
+      : (state.sp < 18 && (state.items.sp_tonic || 0) > 0)
+        ? 'sp_tonic'
+        : 'rations';
+    let selectedItemId = defaultTabId;
 
-    if (rationsBlocked) {
-      const blocked = document.createElement('div');
-      blocked.className = 'drawer-confirm-text';
-      blocked.textContent = langNow === 'en'
-        ? 'Supply line disrupted this round! Rations are locked until next round — use Karyo Ten’s Rally instead.'
-        : '⚠ 突發軍情【糧道受阻】：本回合暫時無法配發軍糧（下回合自動恢復），可先以河了貂「激勵」穩住戰線！';
-      DOM.drawerBody.appendChild(blocked);
-    } else if (count <= 0) {
-      const empty = document.createElement('div');
-      empty.className = 'drawer-confirm-text';
-      empty.textContent = langNow === 'en'
-        ? 'Out of rations! Use Karyo Ten’s Rally tactic to heal.'
-        : '軍糧已用盡，請善用河了貂的「激勵」回復兵力！';
-      DOM.drawerBody.appendChild(empty);
-    } else {
-      const lowest = [...getLiving(state.allies)].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-      state.allies.forEach((ally, idx) => {
-        const isDead = ally.hp <= 0;
-        const isFull = ally.hp >= ally.maxHp;
-        const isRec = lowest && lowest.id === ally.id && !isFull;
+    const renderItemTabBody = (itemId) => {
+      selectedItemId = itemId;
+      DOM.drawerBody.innerHTML = '';
+      const activeItem = GAME_CONFIG.items.find((it) => it.id === itemId) || GAME_CONFIG.items[0];
+      const locIt = getLocItem(activeItem, langNow);
+      const cnt = state.items[activeItem.id] || 0;
+      DOM.drawerTitle.textContent = `${deepT.itemTitle}：${activeItem.icon || ''} ${locIt.name}`;
+      DOM.drawerSub.textContent = (activeItem.id === 'rations' && rationsBlocked)
+        ? (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)' : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）')
+        : `×${cnt} ｜ ${locIt.desc}`;
+
+      // 4-item tab strip
+      const tabStrip = document.createElement('div');
+      tabStrip.className = 'item-bag-tabs';
+      tabStrip.setAttribute('role', 'tablist');
+      GAME_CONFIG.items.forEach((it) => {
+        const li = getLocItem(it, langNow);
+        const c = state.items[it.id] || 0;
+        const tabBtn = document.createElement('button');
+        tabBtn.type = 'button';
+        tabBtn.className = `item-bag-tab ${it.id === selectedItemId ? 'is-active' : ''} ${c <= 0 ? 'is-empty' : ''}`;
+        tabBtn.dataset.itemTab = it.id;
+        tabBtn.setAttribute('role', 'tab');
+        tabBtn.setAttribute('aria-selected', String(it.id === selectedItemId));
+        tabBtn.textContent = `${it.icon || ''} ${li.name} ×${c}`;
+        tabBtn.addEventListener('click', () => {
+          RetroSFX.click();
+          renderItemTabBody(it.id);
+        });
+        tabStrip.appendChild(tabBtn);
+      });
+      DOM.drawerBody.appendChild(tabStrip);
+
+      if (activeItem.id === 'rations' && rationsBlocked) {
+        const blocked = document.createElement('div');
+        blocked.className = 'drawer-confirm-text';
+        blocked.textContent = langNow === 'en'
+          ? 'Supply line disrupted this round! Rations are paused until next turn — switch to SP Tonic / Siege Oil or use Rally!'
+          : '⚠ 突發軍情【糧道受阻】：本回合暫停配發軍糧（下回合恢復），可改用智復丹／破城火油或發動「激勵」！';
+        DOM.drawerBody.appendChild(blocked);
+        return;
+      }
+
+      if (cnt <= 0) {
+        const empty = document.createElement('div');
+        empty.className = 'drawer-confirm-text';
+        empty.textContent = langNow === 'en'
+          ? `Out of ${locIt.name}! Rest at Camp on the map to replenish your supply bag.`
+          : `【${locIt.name}】已用盡！戰後可於地圖「營地休整」補滿行囊。`;
+        DOM.drawerBody.appendChild(empty);
+        return;
+      }
+
+      const itemType = activeItem.type || 'heal_ally';
+      if (itemType === 'heal_ally') {
+        const lowest = [...getLiving(state.allies)].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        const stratHealMult = (state.battleContext === 'daily' ? GAME_CONFIG.strategist : getActiveStrategist()).healBonusMult || 1;
+        const effHeal = Math.round(activeItem.healAmount * getDifficultyCfg().allyHealMult * stratHealMult);
+        state.allies.forEach((ally, idx) => {
+          const isDead = ally.hp <= 0;
+          const isFull = ally.hp >= ally.maxHp;
+          const isRec = lowest && lowest.id === ally.id && !isFull;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `drawer-option ${isRec ? 'is-recommended' : ''}`;
+          btn.disabled = isDead;
+          btn.innerHTML = `
+            <div class="opt-left">
+              <span class="opt-name">${locUnitName(ally)}<span class="kbd-hint">${idx + 1}</span>${isRec ? ' ★' : ''}</span>
+              <span class="opt-desc">HP ${ally.hp}/${ally.maxHp} ｜ ${langNow === 'en' ? 'Mor' : '士'} ${ally.morale}</span>
+            </div>
+            <span class="opt-cost">${isDead ? 'KO' : isFull ? '+Morale' : `+${Math.min(effHeal, ally.maxHp - ally.hp)} HP`}</span>
+          `;
+          btn.addEventListener('click', () => useItem(activeItem.id, ally.id));
+          DOM.drawerBody.appendChild(btn);
+        });
+      } else if (itemType === 'restore_sp') {
+        const gain = Math.min(activeItem.spAmount || 30, Math.max(0, state.maxSp - state.sp));
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `drawer-option ${isRec ? 'is-recommended' : ''}`;
-        btn.disabled = isDead;
+        btn.className = `drawer-option ${state.sp < state.maxSp ? 'is-recommended' : ''}`;
+        const useLabel = (stratUi.useTonicBtn || '服下智復丹（SP +{amt}・士氣 +4）').replace('{amt}', String(activeItem.spAmount || 30));
         btn.innerHTML = `
           <div class="opt-left">
-            <span class="opt-name">${ally.name}<span class="kbd-hint">${idx + 1}</span>${isRec ? ' ★' : ''}</span>
-            <span class="opt-desc">HP ${ally.hp}/${ally.maxHp} ｜ 士 ${ally.morale}</span>
+            <span class="opt-name">💊 ${useLabel}<span class="kbd-hint">1</span></span>
+            <span class="opt-desc">SP ${state.sp}/${state.maxSp} → ${Math.min(state.maxSp, state.sp + (activeItem.spAmount || 30))}/${state.maxSp}${state.sp >= state.maxSp ? ` · ${stratUi.spFullHint || ''}` : ''}</span>
           </div>
-          <span class="opt-cost">${isDead ? 'KO' : isFull ? '+Morale' : `+${Math.min(rations.healAmount, ally.maxHp - ally.hp)} HP`}</span>
+          <span class="opt-cost">+${gain} SP</span>
         `;
-        btn.addEventListener('click', () => useItemOnAlly(rations.id, ally.id));
+        btn.addEventListener('click', () => useItem(activeItem.id, null));
         DOM.drawerBody.appendChild(btn);
-      });
-    }
+      } else if (itemType === 'revive_ally') {
+        if (fallenAllies.length === 0) {
+          const ok = document.createElement('div');
+          ok.className = 'drawer-confirm-text';
+          ok.textContent = stratUi.allAlive || '目前我軍全員生龍活虎，無需使用招魂丹！';
+          DOM.drawerBody.appendChild(ok);
+          return;
+        }
+        fallenAllies.forEach((ally, idx) => {
+          const revHp = Math.max(1, Math.round(ally.maxHp * (activeItem.revivePct || 0.5)));
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'drawer-option is-recommended';
+          btn.innerHTML = `
+            <div class="opt-left">
+              <span class="opt-name">✨ ${locUnitName(ally)}<span class="kbd-hint">${idx + 1}</span> ★</span>
+              <span class="opt-desc">KO → HP ${revHp}/${ally.maxHp} ｜ ${langNow === 'en' ? 'Mor' : '士'} ${activeItem.moraleSet || 68}</span>
+            </div>
+            <span class="opt-cost">REVIVE</span>
+          `;
+          btn.addEventListener('click', () => useItem(activeItem.id, ally.id));
+          DOM.drawerBody.appendChild(btn);
+        });
+      } else if (itemType === 'damage_enemy') {
+        const locked = ensureValidLockedTarget();
+        getLiving(state.enemies).forEach((enemy, idx) => {
+          const isRec = (locked && locked.id === enemy.id) || Boolean(enemy.bossShieldActive);
+          const shieldTxt = enemy.bossShieldActive
+            ? (langNow === 'en' ? ` · 🛡${enemy.bossShieldHitsLeft}` : ` ・🛡盾${enemy.bossShieldHitsLeft}`)
+            : '';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `drawer-option ${isRec ? 'is-recommended' : ''}`;
+          btn.innerHTML = `
+            <div class="opt-left">
+              <span class="opt-name">🛢 ${locUnitName(enemy)}<span class="kbd-hint">${idx + 1}</span>${isRec ? ' ★' : ''}</span>
+              <span class="opt-desc">HP ${enemy.hp}/${enemy.maxHp}${shieldTxt}</span>
+            </div>
+            <span class="opt-cost">${langNow === 'en' ? 'Break +2' : '破盾 +2'}</span>
+          `;
+          btn.addEventListener('click', () => useItem(activeItem.id, enemy.id));
+          DOM.drawerBody.appendChild(btn);
+        });
+      }
+    };
+
+    renderItemTabBody(selectedItemId);
   } else if (kind === 'bond') {
     const v23T = getV23Text(langNow);
     const locked = ensureValidLockedTarget();
@@ -11492,8 +11958,11 @@ function updateHeaderAndHints() {
   DOM.hudTerrain.textContent = `${terrainAura ? terrainAura.icon : ''}${curLang === 'en' && /[\u4e00-\u9fff]/.test(terrainName) ? terrainShortLoc.split('·')[0].trim() : terrainName}·${activeW.icon}${weatherLabel}`;
   DOM.hudTerrain.dataset.weather = activeW.id || 'clear';
   DOM.hudTerrain.title = `${terrainAura ? `${terrainAura.icon} ${terrainShortLoc}` : terrainName}｜${activeW.icon}${weatherLabel}`;
-  const locStratShort = curLang === 'en' ? 'Ten' : curLang === 'ko' ? '초' : GAME_CONFIG.strategist.shortName;
+  const activeStratHud = isDaily ? GAME_CONFIG.strategist : getActiveStrategist();
+  const locStratObj = getLocStrategist(activeStratHud, curLang);
+  const locStratShort = locStratObj.shortName;
   DOM.hudStrategist.textContent = locStratShort;
+  DOM.hudStrategist.title = `${locStratObj.name} · ${locStratObj.role}`;
   DOM.hudSpVal.textContent = `SP ${state.sp}/${state.maxSp}`;
 
   if (DOM.centerTerrainAura && terrainAura) {
@@ -11611,10 +12080,12 @@ function updateHeaderAndHints() {
   DOM.cmdSpHint.textContent = `${locStratShort} SP ${state.sp}`;
   DOM.cmdFormHint.textContent = locForm ? locForm.name : form.name;
 
-  const rations = GAME_CONFIG.items[0];
+  const rationsCnt = state.items.rations ?? 0;
+  const totalBag = GAME_CONFIG.items.reduce((acc, it) => acc + (state.items[it.id] || 0), 0);
+  const bagLabel = (deepT.stratUi && deepT.stratUi.bagHint) || '行囊';
   DOM.cmdItemHint.textContent = state.rationsBlockedRound === state.round
-    ? (curLang === 'en' ? '⚠ Blocked' : curLang === 'ja' ? '⚠ 糧道寸断' : curLang === 'ko' ? '⚠ 보급 차단' : '⚠ 糧道受阻')
-    : `${deepT.rationsName || rations.name} ×${state.items[rations.id] ?? 0}`;
+    ? (curLang === 'en' ? `⚠ Oil/SP (${totalBag - rationsCnt})` : `⚠ 糧阻·餘${totalBag - rationsCnt}`)
+    : `${bagLabel} ×${totalBag} (🍙${rationsCnt})`;
   if (DOM.cmdRetreatSub) {
     DOM.cmdRetreatSub.textContent = isSquadVs
       ? (curLang === 'en' ? 'Exit Spar' : curLang === 'ja' ? '切磋終了' : curLang === 'ko' ? '대련 종료' : '退出切磋')
