@@ -2795,6 +2795,38 @@ function getHardAdaptiveScale(chOrderInput = null, lvInput = null) {
   return { active: true, recLv, playerLv, lvGap, hpMult, strBonus, bossExtraShield };
 }
 
+function isHardCampaignBossContext(ctxInput = null) {
+  const ctx = ctxInput || state.battleContext;
+  return v2Prefs.difficulty === 'hard' && (
+    ctx === 'boss' || ctx === 'direct' || ctx === 'elite' || ctx === 'chapter_node' || ctx === 'ch8_node'
+  );
+}
+
+function applyCampaignDiffScaleToEnemies(enemies, opts = {}) {
+  if (!Array.isArray(enemies) || opts.isIsolated) return { active: false };
+  const diff = getDifficultyCfg();
+  const baseHpMult = Number(diff.enemyHpMult) || 1;
+  const bossHpMult = Number(diff.bossHpMult) || baseHpMult;
+  const strBonus = Number(diff.enemyStrBonus) || 0;
+  if (baseHpMult === 1 && bossHpMult === 1 && strBonus === 0) {
+    return { active: false, diffId: diff.id };
+  }
+  enemies.forEach((e) => {
+    if (!e) return;
+    const isBoss = Boolean(e.isBossUnit || e.isGeneral || resolveBossVisual(e));
+    const mult = isBoss ? bossHpMult : baseHpMult;
+    if (mult !== 1) {
+      e.maxHp = Math.max(100, Math.round((e.maxHp * mult) / 10) * 10);
+      e.hp = e.maxHp;
+    }
+    if (strBonus !== 0) {
+      const addStr = isBoss ? strBonus : Math.round(strBonus * 0.75);
+      e.str = Math.round((e.str || 60) + addStr);
+    }
+  });
+  return { active: true, diffId: diff.id, baseHpMult, bossHpMult, strBonus };
+}
+
 function applyHardAdaptiveScaleToEnemies(enemies, chOrderInput = null) {
   const scale = getHardAdaptiveScale(chOrderInput);
   if (!scale.active || !Array.isArray(enemies)) return scale;
@@ -2812,6 +2844,8 @@ window[GAME_CONFIG.namespace].calcOverlevelXpFactor = calcOverlevelXpFactor;
 window[GAME_CONFIG.namespace].getCurrentRank = getCurrentRank;
 window[GAME_CONFIG.namespace].getEndgameHiShinAura = getEndgameHiShinAura;
 window[GAME_CONFIG.namespace].getHardAdaptiveScale = getHardAdaptiveScale;
+window[GAME_CONFIG.namespace].applyCampaignDiffScaleToEnemies = applyCampaignDiffScaleToEnemies;
+window[GAME_CONFIG.namespace].isHardCampaignBossContext = isHardCampaignBossContext;
 let lastBattleHardSeals = null;
 
 function getBattleDelay(ms) {
@@ -4741,6 +4775,7 @@ function startEncounterBattle(options = {}) {
   state.allies.forEach((u) => { if (u) u.isGuarding = false; });
   ensureUnitLinePositions(state.allies);
   state.enemies = enemies;
+  if (!isIsolated) applyCampaignDiffScaleToEnemies(state.enemies, { isIsolated });
   const hardAdaptive = !isIsolated
     ? applyHardAdaptiveScaleToEnemies(state.enemies, activeChForForm ? activeChForForm.order : 1)
     : { active: false };
@@ -4792,9 +4827,10 @@ function startEncounterBattle(options = {}) {
     WeatherAndEvents.setWeather(initWeather, false);
   }
   if (typeof BondComboSystem !== 'undefined') {
+    const baseBond = isHardCampaignBossContext(context) ? 10 : 25;
     const startBondPct = isDaily
       ? 0
-      : (25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (rushWavePerks.bondBonus || 0) + (endgameAura ? endgameAura.startBond : 0));
+      : (baseBond + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (rushWavePerks.bondBonus || 0) + (endgameAura ? endgameAura.startBond : 0));
     BondComboSystem.reset(startBondPct);
   }
   if (typeof BattleMvpAndTitles !== 'undefined') BattleMvpAndTitles.resetBattleStats();
@@ -5027,6 +5063,7 @@ function initNewBattle(clearOldSave = true) {
   state.allies.forEach((u) => { if (u) u.isGuarding = false; });
   ensureUnitLinePositions(state.allies);
   state.enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+  applyCampaignDiffScaleToEnemies(state.enemies);
   const hardAdaptive = applyHardAdaptiveScaleToEnemies(state.enemies, 1);
   ensureUnitLinePositions(state.enemies);
   initBossShieldOnEnemies(state.enemies);
@@ -5057,7 +5094,8 @@ function initNewBattle(clearOldSave = true) {
     WeatherAndEvents.setWeather(WeatherAndEvents.getDefaultWeatherForBattle('direct'), false);
   }
   if (typeof BondComboSystem !== 'undefined') {
-    BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (endgameAura ? endgameAura.startBond : 0));
+    const baseBondDirect = isHardCampaignBossContext('direct') ? 10 : 25;
+    BondComboSystem.reset(baseBondDirect + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (endgameAura ? endgameAura.startBond : 0));
   }
   if (typeof BattleMvpAndTitles !== 'undefined') BattleMvpAndTitles.resetBattleStats();
   if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.planForRound();
@@ -5376,7 +5414,7 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
   const hpBefore = target.hp;
   const phase2Ratio = typeof target.bossPhase2ThresholdRatio === 'number' ? target.bossPhase2ThresholdRatio : BOSS_PHASE2_HP_RATIO;
   const phase2Threshold = Math.floor(target.maxHp * phase2Ratio); // 嚴格 <= 50% HP 才觸發二階
-  const phase2Floor = Math.floor(target.maxHp * (v2Prefs.difficulty === 'kid' ? 0.40 : 0.45));
+  const phase2Floor = Math.floor(target.maxHp * (state.battleContext !== 'daily' && v2Prefs.difficulty === 'kid' ? 0.40 : 0.45));
 
   if (target.bossShieldActive) {
     shielded = true;
@@ -5458,8 +5496,9 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
       text: `🔥 【${target.name}】HP 跌破 50%（${target.hp}/${target.maxHp}・${hpPctNow}%），觸發二階「血戰狂怒」（激昂護盾 ${p2Hits} 擊減傷 ${Math.round(p2Mit * 100)}%・士氣 +${isShuraDailyP2 ? 20 : 15}）！`,
       type: 'crit'
     });
-    if (isDailyCtxP2) {
-      const waveRatio = isShuraDailyP2 ? 0.22 : 0.16;
+    const isHardCampaignBossP2 = !isDailyCtxP2 && isHardCampaignBossContext();
+    if (isDailyCtxP2 || isHardCampaignBossP2) {
+      const waveRatio = isDailyCtxP2 ? (isShuraDailyP2 ? 0.22 : 0.16) : 0.14;
       const wavePct = Math.round(waveRatio * 100);
       getLiving(state.allies).forEach((al) => {
         const rawWave = Math.round(al.maxHp * waveRatio * (al.isGuarding ? 0.5 : 1));
@@ -5475,7 +5514,7 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
         text: `🌊 【${target.name}】震盪波橫掃全軍（全體損兵 ${wavePct}%，固守減半）！`,
         type: 'enemy'
       });
-      if (!state.enemyFormationId && !state.enemyFormationRedeployed && typeof DailyTrialEngine !== 'undefined') {
+      if (isDailyCtxP2 && !state.enemyFormationId && !state.enemyFormationRedeployed && typeof DailyTrialEngine !== 'undefined') {
         const tRef = DailyTrialEngine.buildTrial(state.dailyTrialDateKey, state.dailyTrialTier || 'standard');
         if (tRef && tRef.enemyFormationId && ENEMY_FORMATIONS[tRef.enemyFormationId]) {
           state.enemyFormationId = tRef.enemyFormationId;
@@ -5517,6 +5556,10 @@ function checkRoutingMinionsAutoSurrender() {
   if (state.battleContext === 'daily') {
     if (state.dailyTrialTier === 'shura') return false;
     if (!(livingMinions.length === 1 && (totalHp / totalMax) <= 0.35)) return false;
+  } else if (v2Prefs.difficulty === 'hard') {
+    if (!(livingMinions.length === 1 && (totalHp / totalMax) <= 0.28)) return false;
+  } else if (v2Prefs.difficulty === 'normal') {
+    if (!(livingMinions.length <= 2 && (totalHp / totalMax) <= 0.45)) return false;
   } else {
     const shouldRout = livingMinions.length <= 2
       || (totalHp / totalMax) <= 0.48
@@ -7478,10 +7521,11 @@ const EnemyIntentSystem = (() => {
     const livingAllies = getLiving(state.allies);
     if (livingEnemies.length === 0 || livingAllies.length === 0) return state.enemyIntents;
 
-    const isHard = v2Prefs.difficulty === 'hard';
-    const maxFocus = v2Prefs.difficulty === 'kid' ? 1 : 2;
+    const isDailyCtx = state.battleContext === 'daily';
+    const isHard = isDailyCtx ? (state.dailyTrialTier === 'shura') : (v2Prefs.difficulty === 'hard');
+    const maxFocus = isDailyCtx ? (isHard ? 3 : 2) : (v2Prefs.difficulty === 'kid' ? 1 : 2);
     const maxCharges = (isHard && state.round >= 2) ? 2 : 1;
-    const chargeMultLabel = isHard ? '1.80×' : '1.65×';
+    const chargeMultLabel = isDailyCtx ? (isHard ? '2.15×' : '1.95×') : (isHard ? '1.80×' : '1.65×');
     const plannedFocus = new Map();
     let chargeCount = 0;
 
@@ -7643,6 +7687,8 @@ const BondComboSystem = (() => {
     let raw = Math.round(Number(delta) || 0);
     if (raw > 0 && state.battleContext === 'daily') {
       raw = Math.max(1, Math.round(raw * 0.42));
+    } else if (raw > 0 && isHardCampaignBossContext()) {
+      raw = Math.max(1, Math.round(raw * 0.62));
     }
     state.bondGauge = clamp(prev + raw, 0, 100);
     if (prev < 100 && state.bondGauge >= 100) {
@@ -8314,6 +8360,8 @@ function checkBattleOutcome() {
         if (u && u.hp > 0) adjustMorale(u, 8);
       });
       state.enemies = CampaignEngine.buildChapterEnemies(chapterNode, 1);
+      applyCampaignDiffScaleToEnemies(state.enemies);
+      applyHardAdaptiveScaleToEnemies(state.enemies, ownerChapter ? ownerChapter.order : 1);
       ensureUnitLinePositions(state.enemies);
       initBossShieldOnEnemies(state.enemies);
       const wave2Form = ownerChapter ? CampaignEngine.getNodeEnemyFormation(ownerChapter.id, chapterNode.id, 1) : null;
@@ -9074,8 +9122,8 @@ function scheduleAutoTurn() {
     if (!v2Prefs.autoBattle || state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) return;
     state.battleUsedAuto = true;
 
-    // v44：每日試煉內 AUTO 僅為基礎普攻托管（不代施解策／激勵／招魂／連攜），真戰術須親手指揮！
-    if (state.battleContext === 'daily') {
+    // v44/v45：每日試煉與千人將 BOSS 戰內 AUTO 僅為基礎普攻托管（不代施解策／激勵／招魂／連攜），真戰術須親手指揮！
+    if (state.battleContext === 'daily' || isHardCampaignBossContext()) {
       handleSingleAttack();
       return;
     }
@@ -9460,7 +9508,8 @@ async function executeTactic(tacticId) {
   } else if (tactic.type === 'heal_all') {
     const weatherHealMult = (activeWeather.healMult || 1) * (activeWeather.tacticMult || 1);
     const stratHealMult = strat.healBonusMult || 1;
-    const healVal = Math.round(strat.int * tactic.healScale * diff.allyHealMult * weatherHealMult * stratHealMult);
+    const diffHealMult = state.battleContext === 'daily' ? 1.0 : diff.allyHealMult;
+    const healVal = Math.round(strat.int * tactic.healScale * diffHealMult * weatherHealMult * stratHealMult);
     let totalActualHeal = 0;
     RetroSFX.heal();
     triggerCenterFx(tactic.fxLabel, 'heal');
@@ -9799,7 +9848,8 @@ async function useItem(itemId, targetId = null) {
 
     const before = target.hp;
     const stratHealMult = strat.healBonusMult || 1;
-    const healAmt = Math.round(item.healAmount * diff.allyHealMult * stratHealMult);
+    const diffHealMult = state.battleContext === 'daily' ? 1.0 : diff.allyHealMult;
+    const healAmt = Math.round(item.healAmount * diffHealMult * stratHealMult);
     target.hp = Math.min(target.maxHp, target.hp + healAmt);
     const healed = target.hp - before;
     adjustMorale(target, item.moraleBonus || 0);
@@ -10442,7 +10492,8 @@ function openDrawer(kind) {
       if (itemType === 'heal_ally') {
         const lowest = [...getLiving(state.allies)].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
         const stratHealMult = (state.battleContext === 'daily' ? GAME_CONFIG.strategist : getActiveStrategist()).healBonusMult || 1;
-        const effHeal = Math.round(activeItem.healAmount * getDifficultyCfg().allyHealMult * stratHealMult);
+        const diffHealMult = state.battleContext === 'daily' ? 1.0 : getDifficultyCfg().allyHealMult;
+        const effHeal = Math.round(activeItem.healAmount * diffHealMult * stratHealMult);
         state.allies.forEach((ally, idx) => {
           const isDead = ally.hp <= 0;
           const isFull = ally.hp >= ally.maxHp;
@@ -10765,7 +10816,7 @@ function pickDuelEnemyMove() {
 }
 
 function prepareDuelTelegraph() {
-  if (duelState.mode === 'battle' && getDifficultyCfg().duelHint) {
+  if (duelState.mode === 'battle' && state.battleContext !== 'daily' && getDifficultyCfg().duelHint) {
     duelState.telegraphMove = pickDuelEnemyMove();
   } else {
     duelState.telegraphMove = null;
@@ -11652,7 +11703,9 @@ async function handleDuelMove(moveId) {
       'win'
     );
   } else if (outcome === 'enemy') {
-    const dmgScale = duelState.mode === 'battle' ? diff.enemyDmgMult : 1;
+    const dmgScale = duelState.mode === 'battle'
+      ? (state.battleContext === 'daily' ? (state.dailyTrialTier === 'shura' ? 1.35 : 1.15) : diff.enemyDmgMult)
+      : 1;
     playerDmg = Math.max(mult.minWinDamage, Math.round(enemyStr * mult.baseDamageScale * enemyMod * mult.win * variance * dmgScale));
     duelState.playerHp = Math.max(0, duelState.playerHp - playerDmg);
     duelState.enemyWins += 1;
