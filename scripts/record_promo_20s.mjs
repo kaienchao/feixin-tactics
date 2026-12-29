@@ -35,6 +35,7 @@ const TARGET_URL = getArg('--url', '');
 const OUT_DIR = path.resolve(getArg('--out', path.join(os.tmpdir(), `feixin-promo-20s-${ASPECT}`)));
 const KEEP_FRAMES = hasFlag('--keep-frames');
 const NO_CAPTIONS = hasFlag('--no-captions');
+const SILENT_MODE = hasFlag('--silent');
 const TOTAL_DURATION_SEC = 20.0;
 
 // 6 段繁中短影音大字壓字分鏡（與 20 秒操作節拍 1:1 對齊）
@@ -318,6 +319,124 @@ async function main() {
       mobile: ASPECT === '9x16'
     });
 
+    // 零侵入 Web Audio 主輸出側錄掛載（僅於錄製階段旁路擷取 ctx.destination 立體聲 PCM，不改任何遊戲原始檔）
+    if (!SILENT_MODE) {
+      await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `(() => {
+          const OrigAC = window.AudioContext || window.webkitAudioContext;
+          if (!OrigAC) return;
+          const origConnect = AudioNode.prototype.connect;
+          const rec = {
+            ctx: null,
+            proc: null,
+            chunksL: [],
+            chunksR: [],
+            recording: false,
+            sampleRate: 48000,
+            totalSamples: 0,
+            tappedCount: 0
+          };
+          function ensureTap(ctx) {
+            if (rec.proc && rec.ctx === ctx) return rec.proc;
+            rec.ctx = ctx;
+            rec.sampleRate = ctx.sampleRate || 48000;
+            const proc = ctx.createScriptProcessor(2048, 2, 2);
+            const silentSink = ctx.createGain();
+            silentSink.gain.value = 0;
+            silentSink.__promoSilentSink = true;
+            proc.onaudioprocess = (ev) => {
+              if (!rec.recording) return;
+              const inL = ev.inputBuffer.getChannelData(0);
+              const inR = ev.inputBuffer.numberOfChannels > 1 ? ev.inputBuffer.getChannelData(1) : inL;
+              rec.chunksL.push(new Float32Array(inL));
+              rec.chunksR.push(new Float32Array(inR));
+              rec.totalSamples += inL.length;
+            };
+            origConnect.call(proc, silentSink);
+            origConnect.call(silentSink, ctx.destination);
+            rec.proc = proc;
+            return proc;
+          }
+          AudioNode.prototype.connect = function patchedConnect(dest, ...rest) {
+            const res = origConnect.call(this, dest, ...rest);
+            try {
+              if (dest && this.context && dest === this.context.destination && this !== rec.proc && !this.__promoSilentSink) {
+                const tap = ensureTap(this.context);
+                origConnect.call(this, tap);
+                rec.tappedCount += 1;
+              }
+            } catch (_) {}
+            return res;
+          };
+          window.__promoAudio = {
+            start() {
+              rec.chunksL = [];
+              rec.chunksR = [];
+              rec.totalSamples = 0;
+              rec.recording = true;
+              if (rec.ctx && rec.ctx.state === 'suspended') {
+                try { rec.ctx.resume(); } catch (_) {}
+              }
+              return { sampleRate: rec.sampleRate, tappedCount: rec.tappedCount, ctxState: rec.ctx ? rec.ctx.state : 'uninitialized' };
+            },
+            stopAndExportWavBase64() {
+              rec.recording = false;
+              const sr = rec.sampleRate || 48000;
+              const total = rec.totalSamples;
+              if (total <= 0) return { sampleRate: sr, totalSamples: 0, durationSec: 0, peak: 0, tappedCount: rec.tappedCount, wavB64: '' };
+              const numCh = 2;
+              const dataBytes = total * numCh * 2;
+              const buf = new ArrayBuffer(44 + dataBytes);
+              const view = new DataView(buf);
+              const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+              writeStr(0, 'RIFF');
+              view.setUint32(4, 36 + dataBytes, true);
+              writeStr(8, 'WAVE');
+              writeStr(12, 'fmt ');
+              view.setUint32(16, 16, true);
+              view.setUint16(20, 1, true);
+              view.setUint16(22, numCh, true);
+              view.setUint32(24, sr, true);
+              view.setUint32(28, sr * numCh * 2, true);
+              view.setUint16(32, numCh * 2, true);
+              view.setUint16(34, 16, true);
+              writeStr(36, 'data');
+              view.setUint32(40, dataBytes, true);
+              let off = 44;
+              let peak = 0;
+              for (let c = 0; c < rec.chunksL.length; c++) {
+                const L = rec.chunksL[c];
+                const R = rec.chunksR[c];
+                for (let i = 0; i < L.length; i++) {
+                  const vl = Math.max(-1, Math.min(1, L[i]));
+                  const vr = Math.max(-1, Math.min(1, R[i]));
+                  const ap = Math.max(Math.abs(vl), Math.abs(vr));
+                  if (ap > peak) peak = ap;
+                  view.setInt16(off, vl < 0 ? Math.round(vl * 32768) : Math.round(vl * 32767), true);
+                  view.setInt16(off + 2, vr < 0 ? Math.round(vr * 32768) : Math.round(vr * 32767), true);
+                  off += 4;
+                }
+              }
+              const bytes = new Uint8Array(buf);
+              let bin = '';
+              const step = 0x8000;
+              for (let i = 0; i < bytes.length; i += step) {
+                bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+              }
+              return {
+                sampleRate: sr,
+                totalSamples: total,
+                durationSec: +(total / sr).toFixed(3),
+                peak: +peak.toFixed(4),
+                tappedCount: rec.tappedCount,
+                wavB64: btoa(bin)
+              };
+            }
+          };
+        })();`
+      });
+    }
+
     cdp.on('Runtime.consoleAPICalled', (p) => {
       if (p.type === 'error') consoleErrors.push(p.args.map((a) => a.value ?? a.description).join(' '));
     });
@@ -379,10 +498,24 @@ async function main() {
         document.head.appendChild(st);
       }
     });
-    await sleep(700);
+    await sleep(600);
 
-    // 3. 啟動 CDP Screencast 錄製 20.0 秒（精準時間戳逐幀落盤）
-    console.log('[3/5] Recording 20.0s 4-beat storyboard via Chrome CDP screencast...');
+    // 3. 啟動實機遊戲原音（預設開音錄製，新局靜音門禁已於步驟 1 驗畢）＋ CDP Screencast 同步錄製 20.0 秒
+    console.log(`[3/5] Recording 20.0s 4-beat storyboard${SILENT_MODE ? ' (silent)' : ' + live Web Audio BGM/SFX'}...`);
+    if (!SILENT_MODE) {
+      const audioBoot = await cdp.eval(() => {
+        const sfxBtn = document.getElementById('btn-title-sfx');
+        if (sfxBtn && typeof RetroSFX !== 'undefined' && !RetroSFX.isEnabled()) {
+          sfxBtn.click();
+        }
+        if (typeof RetroSFX !== 'undefined' && typeof RetroSFX.setBgmMode === 'function') {
+          RetroSFX.setBgmMode('title');
+        }
+        return window.__promoAudio ? window.__promoAudio.start() : null;
+      });
+      console.log(`      Live Web Audio tap active:`, JSON.stringify(audioBoot));
+    }
+
     const frames = [];
     let recording = true;
     const recStartMs = Date.now();
@@ -522,31 +655,32 @@ async function main() {
     await waitUntilSec(14.85);
     await saveKeyframe('beat3b_boss_duel');
 
-    // ---- 鏡 4 (16.0s -> 20.0s)：設定／音源世代三段切換（8-bit -> 8+16混合 -> 純16-bit） ----
+    // ---- 鏡 4 (16.0s -> 20.0s)：設定／音源世代三段切換（boss_epic 現場從 純8-bit -> 8+16混合 -> 純16-bit） ----
     await waitUntilSec(16.0);
     await cdp.eval(() => {
       const duelDlg = document.getElementById('duel-dialog');
       if (duelDlg && duelDlg.open) duelDlg.close();
       if (typeof duelState !== 'undefined') duelState.active = false;
+      // 切回 BOSS 史詩曲槽位，讓 8-bit 方波 -> 16-bit 銅管弦樂的世代升級對比一目了然、一聽就懂
+      if (typeof RetroSFX !== 'undefined' && typeof RetroSFX.setBgmMode === 'function') {
+        RetroSFX.setBgmMode('boss_epic');
+      }
       const mixerBtn = document.getElementById('btn-audio-mixer');
       if (mixerBtn) mixerBtn.click();
     });
-    await waitUntilSec(16.6);
+    await waitUntilSec(16.45);
     await cdp.eval(() => {
       const stateBtn = document.getElementById('audio-mixer-state');
       if (stateBtn && typeof RetroSFX !== 'undefined' && !RetroSFX.isEnabled()) {
         stateBtn.click();
       }
-    });
-    await waitUntilSec(17.2);
-    await cdp.eval(() => {
       document.querySelector('#popover-audio-era button[data-audio-era="8bit"]')?.click();
     });
-    await waitUntilSec(18.1);
+    await waitUntilSec(17.7);
     await cdp.eval(() => {
       document.querySelector('#popover-audio-era button[data-audio-era="hybrid"]')?.click();
     });
-    await waitUntilSec(19.0);
+    await waitUntilSec(18.85);
     await cdp.eval(() => {
       document.querySelector('#popover-audio-era button[data-audio-era="16bit"]')?.click();
     });
@@ -557,6 +691,32 @@ async function main() {
     recording = false;
     cdp.off('Page.screencastFrame', onFrame);
     await cdp.send('Page.stopScreencast');
+
+    // 3b. 匯出 20 秒實機 Web Audio 立體聲 WAV
+    const wavPath = path.join(OUT_DIR, `promo_audio_${ASPECT}.wav`);
+    let audioMeta = { enabled: !SILENT_MODE, captured: false, durationSec: 0, sampleRate: 0, peak: 0, meanVolumeDb: null, maxVolumeDb: null };
+    if (!SILENT_MODE) {
+      const exported = await cdp.eval(() => (window.__promoAudio ? window.__promoAudio.stopAndExportWavBase64() : null));
+      if (exported && exported.wavB64 && exported.totalSamples > 0) {
+        fs.writeFileSync(wavPath, Buffer.from(exported.wavB64, 'base64'));
+        audioMeta = {
+          enabled: true,
+          captured: true,
+          durationSec: exported.durationSec,
+          sampleRate: exported.sampleRate,
+          peak: exported.peak,
+          tappedCount: exported.tappedCount,
+          meanVolumeDb: null,
+          maxVolumeDb: null
+        };
+        console.log(`      Captured live Web Audio WAV: ${exported.durationSec}s @ ${exported.sampleRate}Hz (peak=${exported.peak}, taps=${exported.tappedCount})`);
+      } else {
+        throw new Error(`Live Web Audio capture returned empty PCM: ${JSON.stringify(exported)}`);
+      }
+      if (audioMeta.peak < 0.01) {
+        throw new Error(`Live Web Audio capture looks silent (peak=${audioMeta.peak})`);
+      }
+    }
 
     // 4. 錄後門禁總檢查（嚴守 3 存檔鍵、0 溢位、0 錯誤、0 404）
     const postGate = await cdp.eval(() => ({
@@ -682,7 +842,7 @@ async function main() {
       }
     }
 
-    // 5. 使用 ffmpeg 輸出精準 20.00 秒 LINE / Reels / Shorts 相容 H.264 MP4（純淨版 + 繁中大字壓字版）
+    // 5. 使用 ffmpeg 輸出精準 20.00 秒 LINE / Reels / Shorts 相容有聲 H.264 + AAC MP4（純淨版 + 繁中大字壓字版）
     const mp4Path = path.join(OUT_DIR, `feixin_promo_20s_${ASPECT}.mp4`);
     const mp4SubPath = path.join(OUT_DIR, `feixin_promo_20s_${ASPECT}_sub.mp4`);
     let encodedMp4 = null;
@@ -713,13 +873,30 @@ async function main() {
       lines.push(`file '${sampled[sampled.length - 1].file.replace(/'/g, "'\\''")}'`);
       fs.writeFileSync(concatPath, lines.join('\n') + '\n', 'utf8');
 
-      // 5a. 純淨原畫版（方便進剪映／Premiere 自剪）
-      execFileSync('ffmpeg', [
+      // 5a. 純淨原畫版（合流實機立體聲 AAC -16 LUFS 標準化＋尾段順暢淡出）
+      const hasAudioTrack = audioMeta.captured && fs.existsSync(wavPath);
+      const cleanFfArgs = [
         '-y',
         '-f', 'concat',
         '-safe', '0',
-        '-i', concatPath,
-        '-vf', `scale=${VP.outW}:${VP.outH}:flags=lanczos:force_original_aspect_ratio=decrease,pad=${VP.outW}:${VP.outH}:(ow-iw)/2:(oh-ih)/2:color=#070b14,fps=30`,
+        '-i', concatPath
+      ];
+      if (hasAudioTrack) cleanFfArgs.push('-i', wavPath);
+      cleanFfArgs.push(
+        '-vf', `scale=${VP.outW}:${VP.outH}:flags=lanczos:force_original_aspect_ratio=decrease,pad=${VP.outW}:${VP.outH}:(ow-iw)/2:(oh-ih)/2:color=#070b14,fps=30`
+      );
+      if (hasAudioTrack) {
+        cleanFfArgs.push(
+          '-af', `atrim=0:${TOTAL_DURATION_SEC},apad=whole_dur=${TOTAL_DURATION_SEC},loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.12,afade=t=out:st=${(TOTAL_DURATION_SEC - 0.45).toFixed(2)}:d=0.45`,
+          '-map', '0:v:0',
+          '-map', '1:a:0',
+          '-c:a', 'aac',
+          '-b:a', '192k',
+          '-ar', '48000',
+          '-ac', '2'
+        );
+      }
+      cleanFfArgs.push(
         '-t', String(TOTAL_DURATION_SEC),
         '-c:v', 'libx264',
         '-preset', 'medium',
@@ -727,10 +904,24 @@ async function main() {
         '-pix_fmt', 'yuv420p',
         '-movflags', '+faststart',
         mp4Path
-      ], { stdio: 'pipe' });
+      );
+      execFileSync('ffmpeg', cleanFfArgs, { stdio: 'pipe' });
       encodedMp4 = mp4Path;
 
-      // 5b. 繁中大字壓字直發版（6 段大字鉤子＋結尾網址卡）
+      // 驗證最終 MP4 音軌響度（確認非靜音、無削波）
+      if (hasAudioTrack) {
+        const vdRes = execFileSync(
+          'sh',
+          ['-c', `ffmpeg -hide_banner -i "${mp4Path.replace(/"/g, '\\"')}" -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume" || true`],
+          { encoding: 'utf8' }
+        );
+        const meanM = vdRes.match(/mean_volume:\s*([-0-9.]+)\s*dB/);
+        const maxM = vdRes.match(/max_volume:\s*([-0-9.]+)\s*dB/);
+        if (meanM) audioMeta.meanVolumeDb = Number(meanM[1]);
+        if (maxM) audioMeta.maxVolumeDb = Number(maxM[1]);
+      }
+
+      // 5b. 繁中大字壓字直發版（直接無損複製 5a 已標準化的實機 AAC 音軌）
       if (captionOverlays.length > 0) {
         const ffArgs = ['-y', '-i', mp4Path];
         for (const cap of captionOverlays) {
@@ -745,7 +936,12 @@ async function main() {
         });
         ffArgs.push(
           '-filter_complex', filterSteps.join(';'),
-          '-map', '[vout]',
+          '-map', '[vout]'
+        );
+        if (hasAudioTrack) {
+          ffArgs.push('-map', '0:a:0', '-c:a', 'copy');
+        }
+        ffArgs.push(
           '-t', String(TOTAL_DURATION_SEC),
           '-c:v', 'libx264',
           '-preset', 'medium',
@@ -769,6 +965,7 @@ async function main() {
         fs.rmSync(framesDir, { recursive: true, force: true });
         fs.rmSync(concatPath, { force: true });
         fs.rmSync(capsDir, { recursive: true, force: true });
+        fs.rmSync(wavPath, { force: true });
       }
     }
 
@@ -782,6 +979,7 @@ async function main() {
       mp4Bytes: encodedMp4 ? fs.statSync(encodedMp4).size : 0,
       mp4SubPath: encodedSubMp4,
       mp4SubBytes: encodedSubMp4 ? fs.statSync(encodedSubMp4).size : 0,
+      audio: audioMeta,
       keyframes: shotLog,
       subPreviews,
       gates: {
@@ -804,6 +1002,9 @@ async function main() {
     }
     if (encodedSubMp4) {
       console.log(`      Subtitled MP4: ${encodedSubMp4} (${(report.mp4SubBytes / 1024).toFixed(1)} KB)`);
+    }
+    if (audioMeta.captured) {
+      console.log(`      Audio: AAC 192k 48kHz stereo | mean=${audioMeta.meanVolumeDb} dB, max=${audioMeta.maxVolumeDb} dB`);
     }
     if (!encodedMp4) {
       console.log(`      ffmpeg not found; raw frames preserved at ${framesDir}`);
