@@ -215,6 +215,8 @@ if (!exists('index.html')) {
     ['js/engine.js', /state\.battleContext\s*===\s*'daily'\s*&&\s*state\.dailyTrialTier\s*===\s*'shura'/, 'v43 Shura Daily Trial manual-only AUTO hard lock present'],
     ['data/i18n.js', /dailyUi:\s*\{[\s\S]*?function getDailyUiText[\s\S]*?function getLocDailyModifier/, 'v43 4-lang Daily Trial lobby/result i18n pack present'],
     ['data/i18n.js', /id:\s*'daily_shura_master'[\s\S]*?resultShareBtn:\s*'📸 ハイライトカード'/, 'v43 Daily streak/Shura titles & JA highlight card typo fix present'],
+    ['js/engine.js', /if\s*\(state\.battleContext\s*===\s*'daily'\)\s*\{\s*handleSingleAttack\(\);\s*return;\s*\}/, 'v44 Daily Trial AUTO restricted to basic single attacks (anti-autopilot stomp)'],
+    ['js/engine.js', /震盪波橫掃全軍[\s\S]*?raw\s*\*\s*0\.42/, 'v44 Daily Trial Phase-2 Battlefield Shockwave + 0.42x Bond Gauge throttle present'],
     ['js/engine.js', /isChapterUnlocked/, 'Sequential unlock gate present'],
     ['js/engine.js', /calcOverlevelXpFactor/, 'Anti-overleveling XP decay present'],
     ['js/engine.js', /function getHardAdaptiveScale/, 'Grand General overlevel adaptive scaling present'],

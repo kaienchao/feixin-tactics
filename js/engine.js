@@ -4792,7 +4792,10 @@ function startEncounterBattle(options = {}) {
     WeatherAndEvents.setWeather(initWeather, false);
   }
   if (typeof BondComboSystem !== 'undefined') {
-    BondComboSystem.reset(25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (rushWavePerks.bondBonus || 0) + (endgameAura ? endgameAura.startBond : 0));
+    const startBondPct = isDaily
+      ? 0
+      : (25 + (appliedWarmup ? appliedWarmup.bondBonus : 0) + (rushWavePerks.bondBonus || 0) + (endgameAura ? endgameAura.startBond : 0));
+    BondComboSystem.reset(startBondPct);
   }
   if (typeof BattleMvpAndTitles !== 'undefined') BattleMvpAndTitles.resetBattleStats();
   if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.planForRound();
@@ -5455,6 +5458,36 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
       text: `🔥 【${target.name}】HP 跌破 50%（${target.hp}/${target.maxHp}・${hpPctNow}%），觸發二階「血戰狂怒」（激昂護盾 ${p2Hits} 擊減傷 ${Math.round(p2Mit * 100)}%・士氣 +${isShuraDailyP2 ? 20 : 15}）！`,
       type: 'crit'
     });
+    if (isDailyCtxP2) {
+      const waveRatio = isShuraDailyP2 ? 0.22 : 0.16;
+      const wavePct = Math.round(waveRatio * 100);
+      getLiving(state.allies).forEach((al) => {
+        const rawWave = Math.round(al.maxHp * waveRatio * (al.isGuarding ? 0.5 : 1));
+        const dealt = Math.max(1, Math.min(al.hp - 1, rawWave));
+        if (dealt > 0) {
+          al.hp = Math.max(1, al.hp - dealt);
+          triggerUnitAnimation(al.id, 'is-hit', 360);
+          spawnFloatingText(al.id, `🌊 -${dealt}`, 'damage');
+          updateUnitRowDom(al);
+        }
+      });
+      postLogs.push({
+        text: `🌊 【${target.name}】震盪波橫掃全軍（全體損兵 ${wavePct}%，固守減半）！`,
+        type: 'enemy'
+      });
+      if (!state.enemyFormationId && !state.enemyFormationRedeployed && typeof DailyTrialEngine !== 'undefined') {
+        const tRef = DailyTrialEngine.buildTrial(state.dailyTrialDateKey, state.dailyTrialTier || 'standard');
+        if (tRef && tRef.enemyFormationId && ENEMY_FORMATIONS[tRef.enemyFormationId]) {
+          state.enemyFormationId = tRef.enemyFormationId;
+          state.enemyFormationHitsOnCounter = 0;
+          state.enemyFormationRedeployed = true;
+          postLogs.push({
+            text: `🚩 【${target.name}】重整陣勢，再次展開【${ENEMY_FORMATIONS[tRef.enemyFormationId].name}】！`,
+            type: 'enemy'
+          });
+        }
+      }
+    }
   } else {
     // 破防狀態（無護盾）：100% 全額受擊，無任何殘留護盾減傷
     target.hp = Math.max(0, target.hp - dmg);
@@ -5555,7 +5588,7 @@ function calcNormalAttack(attacker, defender = null) {
     if (enemyForm) dmg *= enemyForm.atkMult;
     if (state.battleContext === 'daily') {
       const dMod = getActiveDailyModifier();
-      const baseDailyMult = state.dailyTrialTier === 'shura' ? 1.32 : 1.14;
+      const baseDailyMult = state.dailyTrialTier === 'shura' ? 1.62 : 1.42;
       dmg *= (baseDailyMult + ((dMod && dMod.enemyDmgBonus) ? dMod.enemyDmgBonus : 0));
     } else {
       dmg *= diff.enemyDmgMult;
@@ -7607,7 +7640,11 @@ const BondComboSystem = (() => {
   function addGauge(delta) {
     if (state.gamePhase !== 'battle') return state.bondGauge;
     const prev = state.bondGauge || 0;
-    state.bondGauge = clamp(prev + Math.round(Number(delta) || 0), 0, 100);
+    let raw = Math.round(Number(delta) || 0);
+    if (raw > 0 && state.battleContext === 'daily') {
+      raw = Math.max(1, Math.round(raw * 0.42));
+    }
+    state.bondGauge = clamp(prev + raw, 0, 100);
     if (prev < 100 && state.bondGauge >= 100) {
       addLog('💥 飛信軍氣已滿（100%）！可隨時發動【羈絆連攜必殺技】（快捷鍵 B）！', 'crit');
       RetroSFX.formation();
@@ -8326,6 +8363,7 @@ function checkBattleOutcome() {
         survivors: getLiving(state.allies).length,
         totalAllies: state.allies.length,
         tier: state.dailyTrialTier || 'standard',
+        usedAuto: Boolean(state.battleUsedAuto),
         skipTitleEval: true
       });
       lastBattleXpResult = dailyRes.xpResult || { leveledUp: false, rank: getCurrentRank(), gained: 0 };
@@ -8864,7 +8902,8 @@ function showResultOverlay(isWin) {
     const rewardTxt = (isWin && lastRec && lastRec.xpGained > 0)
       ? ui.resRewardExpFmt.replace('{xp}', String(lastRec.xpGained))
       : ui.resRewardDone;
-    const supplyNote = (isWin && lastRec && lastRec.supplyBonusGranted) ? ui.resSupplyNote : '';
+    const supplyNote = ((isWin && lastRec && lastRec.supplyBonusGranted) ? ui.resSupplyNote : '')
+      + ((isWin && lastRec && lastRec.autoCapped && ui.autoCapNote) ? ui.autoCapNote : '');
     const streakVal = (v2Progress.dailyChallenge && v2Progress.dailyChallenge.streak) || 1;
     if (DOM.resultRankBadge) {
       DOM.resultRankBadge.textContent = isWin && lastRec
@@ -9034,6 +9073,12 @@ function scheduleAutoTurn() {
     if (state.battleContext === 'daily' && state.dailyTrialTier === 'shura') return;
     if (!v2Prefs.autoBattle || state.gamePhase !== 'battle' || state.phase !== 'player' || state.isResolving || duelState.active) return;
     state.battleUsedAuto = true;
+
+    // v44：每日試煉內 AUTO 僅為基礎普攻托管（不代施解策／激勵／招魂／連攜），真戰術須親手指揮！
+    if (state.battleContext === 'daily') {
+      handleSingleAttack();
+      return;
+    }
 
     // 提案 I：軍氣 100% 時優先發動羈絆連攜必殺技！
     if (typeof BondComboSystem !== 'undefined' && BondComboSystem.canCast()) {
@@ -9910,8 +9955,10 @@ async function runEnemyPhase(sessionId) {
   const livingEnemies = getLiving(state.enemies);
   if (livingEnemies.length === 0) { checkBattleOutcome(); return; }
 
-  // P1：單回合敵方對同一我方目標集火上限（童子兵 1 次，伍長／千人將 2 次；溢出改打次優目標或防禦整陣）
-  const maxFocusPerAlly = v2Prefs.difficulty === 'kid' ? 1 : 2;
+  // P1 + v44：單回合敵方對同一我方目標集火上限（試煉獨立於童子兵：標準 2 次／修羅 3 次；主線童子兵 1 次、伍長／千人將 2 次）
+  const maxFocusPerAlly = state.battleContext === 'daily'
+    ? (state.dailyTrialTier === 'shura' ? 3 : 2)
+    : (v2Prefs.difficulty === 'kid' ? 1 : 2);
   const focusHitsThisRound = new Map();
   let overflowGuards = 0;
 
@@ -9998,7 +10045,9 @@ async function runEnemyPhase(sessionId) {
         parryGrade = (pRes && pRes.grade) || 'skip';
       }
       if (isHeavyNow) {
-        const heavyMult = v2Prefs.difficulty === 'hard' ? 1.80 : 1.65;
+        const heavyMult = state.battleContext === 'daily'
+          ? (state.dailyTrialTier === 'shura' ? 2.15 : 1.95)
+          : (v2Prefs.difficulty === 'hard' ? 1.80 : 1.65);
         await executeNormalAttack(enemy, target, { damageMult: heavyMult, isHeavyCharge: true, parryGrade });
       } else {
         await executeNormalAttack(enemy, target, { parryGrade });

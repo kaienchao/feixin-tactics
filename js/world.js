@@ -7256,42 +7256,42 @@ const DailyTrialEngine = (() => {
   const BOSS_POOL = [
     {
       id: 'daily_bakukoshin', bossKey: 'bakukoshin', name: '縛虎申',
-      title: '蛇甘鐵戟・縛虎申試煉', terrain: '丘陵', hp: 1480, str: 96, morale: 84,
+      title: '蛇甘鐵戟・縛虎申試煉', terrain: '丘陵', hp: 1640, str: 99, morale: 86,
       guardLabel: '魏精銳步兵', archLabel: '魏連弩弓手', ltName: '魏軍突騎長', ltPreset: 'wei_inf_b', ltTag: '突騎'
     },
     {
       id: 'daily_zhaozhuang', bossKey: 'ch2_zhaozhuang', name: '趙莊',
-      title: '馬陽伏陣・趙莊試煉', terrain: '山道', hp: 1520, str: 97, morale: 85,
+      title: '馬陽伏陣・趙莊試煉', terrain: '山道', hp: 1680, str: 100, morale: 86,
       guardLabel: '趙重盾步兵', archLabel: '趙山林弓手', ltName: '先鋒馮忌', ltPreset: 'wei_inf_a', ltTag: '先鋒'
     },
     {
       id: 'daily_rinko', bossKey: 'ch3_rinko', name: '輪虎',
-      title: '山陽雙刃・輪虎試煉', terrain: '密林', hp: 1560, str: 100, morale: 88,
+      title: '山陽雙刃・輪虎試煉', terrain: '密林', hp: 1740, str: 103, morale: 88,
       guardLabel: '廉頗親衛步', archLabel: '姜燕神弓手', ltName: '輪動精銳隊', ltPreset: 'rinko_dual', ltTag: '親衛'
     },
     {
       id: 'daily_kanmei', bossKey: 'ch4_kanmei', name: '汗明',
-      title: '函谷巨錘・汗明試煉', terrain: '城垛', hp: 1640, str: 102, morale: 88,
+      title: '函谷巨錘・汗明試煉', terrain: '城垛', hp: 1820, str: 105, morale: 90,
       guardLabel: '楚軍重步兵', archLabel: '合縱連弩手', ltName: '臨武君先鋒', ltPreset: 'kanmei_mace', ltTag: '巨將'
     },
     {
       id: 'daily_gyoun', bossKey: 'ch5_gyoun', name: '堯雲',
-      title: '鄴城剛槍・堯雲試煉', terrain: '原野', hp: 1580, str: 100, morale: 86,
+      title: '鄴城剛槍・堯雲試煉', terrain: '原野', hp: 1760, str: 103, morale: 88,
       guardLabel: '雷雲重步隊', archLabel: '趙軍強弓隊', ltName: '馬呈重騎長', ltPreset: 'wei_inf_b', ltTag: '重騎'
     },
     {
       id: 'daily_bananji', bossKey: 'ch6_bananji', name: '馬南慈',
-      title: '朱海鬼神・馬南慈試煉', terrain: '平原', hp: 1620, str: 101, morale: 88,
+      title: '朱海鬼神・馬南慈試煉', terrain: '平原', hp: 1800, str: 104, morale: 90,
       guardLabel: '雁門鐵壁步', archLabel: '趙北境弓隊', ltName: '岳嬰突騎將', ltPreset: 'kanmei_mace', ltTag: '鬼神'
     },
     {
       id: 'daily_houken', bossKey: 'ch7_houken', name: '龐煖',
-      title: '三大天武神・龐煖試煉', terrain: '荒谷', hp: 1680, str: 104, morale: 92,
+      title: '三大天武神・龐煖試煉', terrain: '荒谷', hp: 1860, str: 107, morale: 94,
       guardLabel: '趙本陣重衛', archLabel: '趙精銳箭隊', ltName: '紀慧離眼將', ltPreset: 'rinko_dual', ltTag: '離眼'
     },
     {
       id: 'daily_riboku', bossKey: 'ch8_riboku', name: '李牧',
-      title: '天下棋局・李牧試煉', terrain: '關隘', hp: 1600, str: 99, morale: 90,
+      title: '天下棋局・李牧試煉', terrain: '關隘', hp: 1780, str: 102, morale: 92,
       guardLabel: '洛陽御林衛', archLabel: '八卦強弓隊', ltName: '司馬尚親衛', ltPreset: 'riboku_strat', ltTag: '青歌'
     }
   ];
@@ -7558,10 +7558,10 @@ const DailyTrialEngine = (() => {
     const tierSubMult = isShura ? 1.20 : 1.0;
     const tierStrBonus = isShura ? 4 : 0;
     const modStrBonus = (modifier && modifier.enemyStrBonus) ? modifier.enemyStrBonus : 0;
-    const bossHp = Math.round(Math.max(1380, bossDef.hp + hpJitter) * tierHpMult);
-    const guardHp = Math.round((430 + rng() * 45) * tierSubMult);
-    const archHp = Math.round((360 + rng() * 40) * tierSubMult);
-    const ltHp = Math.round((590 + rng() * 55) * tierSubMult);
+    const bossHp = Math.round(Math.max(1540, bossDef.hp + hpJitter) * tierHpMult);
+    const guardHp = Math.round((495 + rng() * 50) * tierSubMult);
+    const archHp = Math.round((410 + rng() * 45) * tierSubMult);
+    const ltHp = Math.round((675 + rng() * 60) * tierSubMult);
 
     const enemies = [
       {
@@ -7590,8 +7590,8 @@ const DailyTrialEngine = (() => {
         lieutenantTag: bossDef.ltTag,
         hp: ltHp,
         maxHp: ltHp,
-        str: Math.max(82, bossDef.str - 8) + tierStrBonus + Math.round(modStrBonus * 0.5),
-        morale: isShura ? 84 : 78,
+        str: Math.max(86, bossDef.str - 6) + tierStrBonus + Math.round(modStrBonus * 0.5),
+        morale: isShura ? 86 : 80,
         isRouting: false,
         isGuarding: false
       },
@@ -7604,8 +7604,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_inf_a',
         hp: guardHp,
         maxHp: guardHp,
-        str: 80 + tierStrBonus,
-        morale: isShura ? 80 : 74,
+        str: 84 + tierStrBonus,
+        morale: isShura ? 82 : 76,
         isRouting: false,
         isGuarding: false
       },
@@ -7618,8 +7618,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_arc_a',
         hp: archHp,
         maxHp: archHp,
-        str: 76 + tierStrBonus,
-        morale: isShura ? 78 : 72,
+        str: 80 + tierStrBonus,
+        morale: isShura ? 80 : 74,
         isRouting: false,
         isGuarding: false
       },
@@ -7632,8 +7632,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_arc_b',
         hp: archHp,
         maxHp: archHp,
-        str: 75 + tierStrBonus,
-        morale: isShura ? 76 : 70,
+        str: 79 + tierStrBonus,
+        morale: isShura ? 78 : 72,
         isRouting: false,
         isGuarding: false
       }
@@ -7660,11 +7660,11 @@ const DailyTrialEngine = (() => {
   function buildStandardSquad(modifier) {
     const moraleBonus = (modifier && modifier.startMorale) ? modifier.startMorale : 0;
     const specs = [
-      { id: 'shin',   hp: 540, str: 104, morale: 78 },
-      { id: 'kyokai', hp: 490, str: 106, morale: 82 },
-      { id: 'en',     hp: 510, str: 88,  morale: 76 },
-      { id: 'bihei',  hp: 470, str: 84,  morale: 74 },
-      { id: 'suugen', hp: 490, str: 94,  morale: 78 }
+      { id: 'shin',   hp: 500, str: 98,  morale: 76 },
+      { id: 'kyokai', hp: 460, str: 100, morale: 80 },
+      { id: 'en',     hp: 480, str: 84,  morale: 74 },
+      { id: 'bihei',  hp: 450, str: 80,  morale: 72 },
+      { id: 'suugen', hp: 460, str: 90,  morale: 76 }
     ];
     return specs.map((sp) => {
       const base = GAME_CONFIG.allies.find((a) => a.id === sp.id) || GAME_CONFIG.allies[0];
@@ -7682,17 +7682,18 @@ const DailyTrialEngine = (() => {
     });
   }
 
-  function calcGrade(rounds, survivors, totalAllies) {
-    if (rounds <= 5 && survivors >= totalAllies) return 'S';
-    if (rounds <= 7 && survivors >= Math.max(3, totalAllies - 1)) return 'A';
+  function calcGrade(rounds, survivors, totalAllies, usedAuto = false) {
+    if (usedAuto) return 'B';
+    if (rounds <= 6 && survivors >= totalAllies) return 'S';
+    if (rounds <= 8 && survivors >= Math.max(3, totalAllies - 1)) return 'A';
     return 'B';
   }
 
   function buildEmojiGrid(grade, rounds, survivors, totalAllies, modIcon) {
-    const cappedR = clamp(rounds, 1, 9);
+    const cappedR = clamp(rounds, 1, 10);
     let row1 = '';
     for (let i = 1; i <= cappedR; i += 1) {
-      row1 += i <= 5 ? '🟩' : i <= 7 ? '🟨' : '🟧';
+      row1 += i <= 6 ? '🟩' : i <= 8 ? '🟨' : '🟧';
     }
     row1 += grade === 'S' ? '🏆' : grade === 'A' ? '🎖️' : '⚔️';
     let row2 = '';
@@ -7828,7 +7829,7 @@ const DailyTrialEngine = (() => {
     }
   }
 
-  function recordVictory({ dateKey: rawKey, rounds, survivors, totalAllies, tier: rawTier, skipTitleEval = false }) {
+  function recordVictory({ dateKey: rawKey, rounds, survivors, totalAllies, tier: rawTier, usedAuto = false, skipTitleEval = false }) {
     const dateKey = normalizeDateKey(rawKey || activeDateKey);
     const tier = normalizeTier(rawTier || state.dailyTrialTier || selectedTier);
     const isShura = tier === 'shura';
@@ -7836,7 +7837,9 @@ const DailyTrialEngine = (() => {
     const safeRounds = Math.max(1, Math.floor(Number(rounds) || 1));
     const safeTotal = Math.max(1, Math.floor(Number(totalAllies) || 5));
     const safeSurv = clamp(Math.floor(Number(survivors) || 1), 1, safeTotal);
-    const grade = calcGrade(safeRounds, safeSurv, safeTotal);
+    const manualGrade = calcGrade(safeRounds, safeSurv, safeTotal, false);
+    const grade = calcGrade(safeRounds, safeSurv, safeTotal, Boolean(usedAuto));
+    const autoCapped = Boolean(usedAuto && manualGrade !== 'B');
     const gridEmoji = buildEmojiGrid(grade, safeRounds, safeSurv, safeTotal, trial.modifier.icon);
 
     if (!v2Progress.dailyChallenge || typeof v2Progress.dailyChallenge !== 'object') {
@@ -7935,6 +7938,8 @@ const DailyTrialEngine = (() => {
       tier,
       isShura,
       shuraCleared,
+      usedAuto: Boolean(usedAuto),
+      autoCapped,
       grade,
       rounds: safeRounds,
       survivors: safeSurv,
@@ -8166,14 +8171,14 @@ const DailyTrialEngine = (() => {
     snapshotCampaignState();
     const squad = buildStandardSquad(trial.modifier);
     const customItems = {
-      rations: trial.modifier.banRations ? 0 : 3,
+      rations: trial.modifier.banRations ? 0 : 2,
       sp_tonic: 1,
       revive_pill: 1,
       siege_oil: 1 + (trial.modifier.bonusOil || 0)
     };
     const introLog = useTier === 'shura'
       ? `🔥 修羅每日試煉 #${dateKey}【${trial.title}】開戰！禁 AUTO・重盾雙階強敵，親手指揮破陣奪「👹 修羅破軍者」！`
-      : `📅 每日戰國試煉 #${dateKey}【${trial.title}】開戰！統一 Lv.5 公平編制＋完整行囊，力拚 5 回合全員存活 S 級！`;
+      : `📅 每日戰國試煉 #${dateKey}【${trial.title}】開戰！統一 Lv.5 公平編制・手操力拚 6 回合全員存活 S 級！`;
     startEncounterBattle({
       context: 'daily',
       title: trial.title,
@@ -8181,8 +8186,8 @@ const DailyTrialEngine = (() => {
       enemies: trial.enemies,
       enemyFormationId: trial.enemyFormationId,
       customAllies: squad,
-      customMaxSp: 90,
-      customSp: 90,
+      customMaxSp: 80,
+      customSp: 80,
       customItems,
       dailyDateKey: dateKey,
       dailyModId: trial.modifier.id,
