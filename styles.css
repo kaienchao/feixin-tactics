@@ -104,7 +104,7 @@ body[data-crt="off"]::after {
   position: relative;
   width: 100%;
   height: 100%;
-  max-width: 1360px;
+  max-width: 1480px;
   margin: 0 auto;
   padding:
     env(safe-area-inset-top, 0px)
@@ -124,8 +124,8 @@ body[data-crt="off"]::after {
       radial-gradient(circle at 50% 45%, #111b30 0%, #05070b 72%);
   }
   #app {
-    width: min(1360px, 95vw);
-    height: min(680px, 92dvh);
+    width: min(1440px, 95vw);
+    height: min(820px, 92dvh);
     border: 1px solid rgba(240, 244, 255, 0.2);
     box-shadow: 0 18px 54px rgba(0, 0, 0, 0.72);
   }
@@ -2975,11 +2975,21 @@ dialog::backdrop {
   row-gap: 2px;
 }
 
+.title-btn.is-continue-primary {
+  order: -1;
+}
+
 .title-tool-row {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
+}
+
+@media (max-width: 440px) {
+  .title-tool-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .title-mini-btn {
@@ -3004,6 +3014,8 @@ dialog::backdrop {
 
 .title-mini-btn:hover { background: #1c2a4a; border-color: var(--accent-cyan); }
 .title-mini-btn.is-pvp { border-color: rgba(255, 148, 54, 0.72); color: #ffc585; }
+.title-mini-btn.is-guide { border-color: rgba(110, 225, 255, 0.75); color: #b8f2ff; background: linear-gradient(180deg, #10243d 0%, #0b182a 100%); }
+.title-mini-btn.is-guide:hover { border-color: var(--accent-gold); background: #173456; }
 .title-mini-btn.is-codex { border-color: rgba(255, 216, 77, 0.65); color: #ffe58f; }
 .title-mini-btn.is-daily { border-color: rgba(84, 240, 180, 0.72); color: #a7ffdf; background: linear-gradient(180deg, #102a2e 0%, #0d1d24 100%); }
 .title-mini-btn.is-daily:hover { border-color: var(--accent-gold); background: #15373c; }
@@ -3023,22 +3035,66 @@ dialog::backdrop {
   color: #a4ffbb;
 }
 
+.manual-quickstart {
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 216, 77, 0.68);
+  background: linear-gradient(180deg, rgba(44, 34, 12, 0.62) 0%, rgba(16, 24, 44, 0.88) 100%);
+  border-radius: 3px;
+  margin-bottom: 6px;
+}
+.manual-qs-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--accent-gold);
+  letter-spacing: 0.4px;
+}
+.setting-legend-bar {
+  font-size: 10.5px;
+  color: #cfe4ff;
+  background: rgba(20, 32, 58, 0.82);
+  border: 1px solid rgba(255, 216, 77, 0.45);
+  border-left: 3px solid var(--accent-gold);
+  padding: 5px 8px;
+  line-height: 1.4;
+}
+.setting-section-head {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--accent-cyan);
+  letter-spacing: 0.8px;
+  padding: 5px 2px 2px;
+  border-bottom: 1px solid rgba(77, 227, 255, 0.28);
+  margin-top: 4px;
+}
+.setting-default-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #b7d7ff;
+  border: 1px solid rgba(140, 195, 255, 0.4);
+  background: rgba(30, 52, 88, 0.55);
+  vertical-align: middle;
+}
+
 /* 桌機寬螢幕（含 1920x959）：置中雙欄典藏卡匣版面，縮減黑邊留白並強化卡片焦點 */
 @media (min-width: 860px) and (min-height: 520px) {
   .title-card {
-    max-width: 840px;
+    max-width: min(1020px, 94%);
     display: grid;
-    grid-template-columns: 1.06fr 1fr;
+    grid-template-columns: 1.08fr 1fr;
     grid-template-rows: auto auto auto;
     align-items: stretch;
-    column-gap: 22px;
+    column-gap: 24px;
     row-gap: 14px;
-    padding: 20px 26px 16px;
+    padding: 22px 28px 18px;
     box-shadow: 0 0 0 2px #0b1020, 0 0 36px rgba(77, 227, 255, 0.14), 0 18px 42px rgba(0, 0, 0, 0.65);
   }
   .title-march-strip {
     grid-column: 1 / -1;
-    height: 66px;
+    height: 74px;
   }
   .title-march-tag {
     font-size: 10px;
@@ -3050,42 +3106,103 @@ dialog::backdrop {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    padding-right: 6px;
+    gap: 12px;
+    padding-right: 10px;
     border-right: 1px solid rgba(240, 244, 255, 0.14);
   }
   .title-col-right {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 10px;
+    gap: 12px;
   }
   .title-logo {
-    font-size: 32px;
+    font-size: clamp(30px, 2.5vw, 38px);
     letter-spacing: 3px;
   }
   .title-hero-stage {
-    grid-template-columns: 82px minmax(0, 1fr) 82px;
-    padding: 10px 12px;
-    gap: 8px;
+    grid-template-columns: 92px minmax(0, 1fr) 92px;
+    padding: 12px 14px;
+    gap: 10px;
   }
   .title-hero-slot {
-    width: 80px;
-    height: 80px;
+    width: 90px;
+    height: 90px;
   }
   .title-btn {
-    min-height: 48px;
-    font-size: 15px;
+    min-height: 50px;
+    font-size: 15.5px;
   }
   .title-cta-duo .title-btn {
-    min-height: 42px;
+    min-height: 44px;
     font-size: 13.5px;
+  }
+  .title-mini-btn {
+    min-height: 36px;
+    font-size: 11.5px;
   }
   .title-foot {
     grid-column: 1 / -1;
-    font-size: 11px;
-    padding-top: 2px;
+    font-size: 11.5px;
+    padding-top: 4px;
     border-top: 1px solid rgba(240, 244, 255, 0.12);
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 760px) {
+  .title-card {
+    max-width: min(1200px, 92%);
+    padding: 28px 36px 22px;
+    column-gap: 32px;
+    row-gap: 18px;
+  }
+  .title-march-strip {
+    height: 92px;
+  }
+  .title-logo {
+    font-size: clamp(34px, 2.4vw, 42px);
+  }
+  .title-sub {
+    font-size: 15px;
+    padding: 5px 16px;
+  }
+  .title-hero-stage {
+    grid-template-columns: 108px minmax(0, 1fr) 108px;
+    padding: 16px 18px;
+    gap: 12px;
+  }
+  .title-hero-slot {
+    width: 106px;
+    height: 106px;
+  }
+  .title-vs-badge {
+    font-size: 20px;
+  }
+  .title-hero-caption {
+    font-size: 13px;
+  }
+  .title-hero-progress {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+  .title-btn {
+    min-height: 56px;
+    font-size: 16.5px;
+  }
+  .title-cta-duo .title-btn {
+    min-height: 48px;
+    font-size: 14px;
+  }
+  .diff-pill {
+    padding: 8px 6px;
+    font-size: 12.5px;
+  }
+  .diff-pill-sub {
+    font-size: 10px;
+  }
+  .title-mini-btn {
+    min-height: 40px;
+    font-size: 12px;
   }
 }
 
@@ -4044,16 +4161,17 @@ dialog.v2-dialog::backdrop,
 .world-atlas-canvas-wrap {
   position: relative;
   width: 100%;
+  display: flex;
+  justify-content: center;
   border: 1px solid rgba(255, 216, 128, 0.45);
-  background: #1c4158;
+  background: #193b52;
   overflow: hidden;
 }
 
 #world-atlas-canvas {
-  width: 100%;
+  width: min(100%, 464px);
   height: auto;
   aspect-ratio: 16 / 10;
-  max-height: 205px;
   display: block;
   cursor: pointer;
   touch-action: manipulation;
@@ -5480,7 +5598,7 @@ button.audio-mixer-state.is-muted {
 }
 .battle-cutin-portrait.hidden { display: none; }
 
-/* 提案 J：敵將意圖預告微膠囊（零撐高血條列） */
+/* 提案 J＋v47：敵將意圖預告微膠囊（帶回合序標記防 R.N 與 R.N+1 錯認） */
 .unit-intent-pill {
   display: inline-flex;
   align-items: center;
@@ -5495,9 +5613,15 @@ button.audio-mixer-state.is-muted {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 72px;
+  max-width: 94px;
   flex-shrink: 0;
   line-height: 1;
+}
+.unit-intent-pill[data-round]::before {
+  content: "R" attr(data-round) "·";
+  opacity: 0.78;
+  margin-right: 1px;
+  font-weight: 700;
 }
 .unit-intent-pill.hidden { display: none; }
 .unit-intent-pill.is-focus {
@@ -5607,7 +5731,8 @@ button.audio-mixer-state.is-muted {
   .cmd-util-btn { min-width: 34px; padding: 0 3px; font-size: 9.5px; }
   .cmd-util-btn.is-guard { min-width: 36px; padding: 0 3px; }
   .cmd-util-btn.is-bond { min-width: 44px; padding: 0 3px; font-size: 9px; }
-  .unit-intent-pill { font-size: 7.5px; height: 12px; padding: 0 2px; max-width: 56px; }
+  .unit-intent-pill { font-size: 7.5px; height: 12px; padding: 0 2px; max-width: 60px; }
+  .unit-intent-pill[data-round]::before { display: none; }
   .title-lang-btn { min-width: 19px; height: 15px; padding: 0 3px; font-size: 8.5px; }
   .title-cta-duo .title-btn { font-size: 10px; padding: 3px 3px; }
 }
@@ -5657,6 +5782,7 @@ button.audio-mixer-state.is-muted {
     padding: 0 2px;
     z-index: 2;
   }
+  .enemy-unit .unit-intent-pill[data-round]::before { display: none; }
 }
 
 /* 提案 L：戰場像素粒子特效層＋Boss 討取慢動作閃切定格（pointer-events: none、零版面佔位） */

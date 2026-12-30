@@ -236,11 +236,32 @@ if (!exists('index.html')) {
     ['js/world.js', /const MapExplorer\s*=/, 'MapExplorer present'],
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
-    ['js/world.js', /const CampHub\s*=/, 'CampHub present']
+    ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v47'/, 'v47 Service Worker cache version bumped to feixin-tactics-v47'],
+    ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
+    ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
+    ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
+    ['js/engine.js', /function replanSingle\(enemy\)/, 'v47 EnemyIntentSystem.replanSingle replaces dispel delete'],
+    ['js/engine.js', /let guardIntercepted = false;[\s\S]*?guardingEligible\.length > 0 && \(!planned \|\| !planned\.isGuarding\)/, 'v47 Single deterministic Guard intercept roll with intent fidelity'],
+    ['js/engine.js', /intentEl\.dataset\.round = String/, 'v47 Enemy intent pill carries data-round stamp'],
+    ['js/engine.js', /mvpOutcome\.fullHpWin[\s\S]*?mvpZeroKo/, 'v47 Result badge separates full-HP flawless from zero-KO survival'],
+    ['js/engine.js', /safeBreakFloor[\s\S]*?cappedByFloor/, 'v47 Boss shield break prevents 1-dmg truncation while preserving Phase 2'],
+    ['index.html', /id="btn-title-guide"/, 'v47 Title screen Guide CTA button present'],
+    ['data/i18n.js', /newCampaignPrefix:[\s\S]*?mvpZeroKo:[\s\S]*?settingsLegend:/, 'v47 4-lang i18n keys for zero-KO, title CTAs, and Settings IA present'],
+    ['js/world.js', /manual-quickstart[\s\S]*?setting-legend-bar[\s\S]*?btn-settings-goto-squad/, 'v47 Manual quick-start guide and reorganized Settings IA present'],
+    ['js/world.js', /id="world-atlas-canvas"\s+width="640"\s+height="400"/, 'v47 World Atlas canvas rendered at crisp 640x400 16:10 resolution'],
+    ['js/world.js', /if \(e\.key === 'Escape'\)[\s\S]*?openDrawer\('retreat'\)/, 'v47 Battle-screen Escape shortcut opens retreat/pause menu'],
+    ['styles.css', /\.title-btn\.is-continue-primary[\s\S]*?\.unit-intent-pill\[data-round\]::before/, 'v47 Title proportions, Continue promotion, and R-prefixed intent pill CSS present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);
     else fail(`Domain check failed (${file}): ${desc}`);
+  }
+  const campaignSrc = readUtf8('data/campaign.js');
+  if (!/乾糧上限/.test(campaignSrc)) {
+    pass('v47 Copy unified: 0 remaining 乾糧上限 in data/campaign.js');
+  } else {
+    fail('Legacy 乾糧上限 copy still found in data/campaign.js');
   }
 }
 

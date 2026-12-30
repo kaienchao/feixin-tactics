@@ -72,7 +72,7 @@ const V2_CONFIG = {
     { id: 'first_win',       icon: '⚔', name: '初陣首勝',   desc: '贏得第一場蛇甘平原戰役' },
     { id: 'duel_master',     icon: '🔥', name: '一騎討達人', desc: '在單挑中擊敗敵將累計 2 次' },
     { id: 'treasure_hunter', icon: '💎', name: '平原尋寶王', desc: '開啟 3 個以上蛇甘平原寶箱' },
-    { id: 'flawless',        icon: '🛡', name: '無傷奇蹟',   desc: '我方全員存活贏得一場戰役' },
+    { id: 'flawless',        icon: '🛡', name: '零陣亡奇蹟', desc: '我方全員存活贏得一場戰役' },
     { id: 'rank_up',         icon: '⭐', name: '飛信晉升',   desc: '飛信隊累積軍功升至 Lv.2 什長以上' },
     { id: 'boss_slayer',     icon: '👑', name: '縛虎申擊破', desc: '攻克東北隘口守將縛虎申' },
     { id: 'secret_code',     icon: '🎮', name: '秘技發現者', desc: '輸入懷舊秘技或解鎖王騎令旗' },
@@ -388,9 +388,11 @@ const V2_CONFIG = {
   uiI18n: {
     zh: {
       startPrefix: '開始戰役・探索',
+      newCampaignPrefix: '🗺 新開戰役・',
       continueBtn: '繼續進度',
       pvpBtn: '⚔ 雙人單挑',
-      quickBtn: '▸ 直接開戰',
+      quickBtn: '⚡ 首戰試玩',
+      guideBtn: '📖 玩法指南',
       diffNames: { kid: '童子兵', normal: '伍長', hard: '千人將' },
       diffSubs: { kid: '提示・輕鬆', normal: '經典平衡', hard: '硬派挑戰' },
       dailyBtn: '📅 今日試煉',
@@ -416,9 +418,11 @@ const V2_CONFIG = {
     },
     ja: {
       startPrefix: '戦役出陣・',
+      newCampaignPrefix: '🗺 新規出陣・',
       continueBtn: 'つづきから',
       pvpBtn: '⚔ 2P 一騎討',
-      quickBtn: '▸ 即座に出撃',
+      quickBtn: '⚡ 初戦お試し',
+      guideBtn: '📖 遊び方',
       diffNames: { kid: '見習い', normal: '伍長', hard: '千人将' },
       diffSubs: { kid: 'ヒント・易', normal: '標準バランス', hard: '上級者向け' },
       dailyBtn: '📅 日替試練',
@@ -444,9 +448,11 @@ const V2_CONFIG = {
     },
     en: {
       startPrefix: 'Campaign · ',
+      newCampaignPrefix: '🗺 New Run · ',
       continueBtn: 'Continue',
       pvpBtn: '⚔ 2P Duel',
-      quickBtn: '▸ Quick Fight',
+      quickBtn: '⚡ Skirmish',
+      guideBtn: '📖 Guide',
       diffNames: { kid: 'Cadet', normal: 'Captain', hard: 'General' },
       diffSubs: { kid: 'Hints · Easy', normal: 'Balanced', hard: 'Hardcore' },
       dailyBtn: '📅 Daily',
@@ -472,9 +478,11 @@ const V2_CONFIG = {
     },
     ko: {
       startPrefix: '전역 출진 · ',
+      newCampaignPrefix: '🗺 새 전역 · ',
       continueBtn: '이어하기',
       pvpBtn: '⚔ 2P 일기토',
-      quickBtn: '▸ 즉시 출진',
+      quickBtn: '⚡ 빠른 체험',
+      guideBtn: '📖 플레이 안내',
       diffNames: { kid: '초보병', normal: '오장', hard: '천인장' },
       diffSubs: { kid: '힌트・쉬움', normal: '표준 밸런스', hard: '고수 도전' },
       dailyBtn: '📅 일일시련',
@@ -1059,7 +1067,7 @@ const V2_CONFIG = {
   titles: [
     { id: 'shakan_breaker', icon: '⚔', name: '蛇甘破軍', desc: '通關第一章「蛇甘平原」', color: '#ffd84d' },
     { id: 'wuzhang_sage',   icon: '👑', name: '五丈破陣', desc: '通關第八章洛陽終戰（天下一統）', color: '#ff6b4a' },
-    { id: 'flawless_god',   icon: '🛡', name: '零傷戰神', desc: '以全軍無陣亡（0 KO）贏得一場正式戰役或連戰', color: '#4de3ff' },
+    { id: 'flawless_god',   icon: '🛡', name: '零陣亡戰神', desc: '以全軍無陣亡（0 KO）贏得一場正式戰役或連戰', color: '#4de3ff' },
     { id: 'bond_general',   icon: '💥', name: '羈絆雙璧', desc: '戰鬥中施放至少 1 次「羈絆連攜必殺技」', color: '#ff9436' },
     { id: 'tactic_breaker', icon: '⚡', name: '破勢神算', desc: '成功打斷敵將蓄力大招（斷招反制）', color: '#54f078' },
     { id: 'rush_veteran',   icon: '🔥', name: '連戰豪傑', desc: '無盡名將車輪戰連破第 3 波以上（W.3+）', color: '#ff7070' },
@@ -1087,7 +1095,8 @@ const V2_CONFIG = {
       mvpLabel: '本戰 MVP：',
       mvpUnlockedPrefix: '🎖 新稱號解鎖：',
       mvpUnlockedSuffix: '（可於軍營「編隊」配戴印章）',
-      mvpFlawless: '💎 全員無損全勝！',
+      mvpFlawless: '💎 全員滿血無損全勝！',
+      mvpZeroKo: '🛡 全員存活全勝（零陣亡）！',
       mvpStats: { dmg: '輸出', brk: '破盾', itr: '斷招', heal: '救援', kill: '擊破', fallback: '全軍協同作戰' },
       shareTitle: '📸 16-BIT 飛信隊戰報卡',
       shareModeCert: '🏅 軍功證書',
@@ -1222,7 +1231,7 @@ const V2_CONFIG = {
       titles: {
         shakan_breaker: { name: '蛇甘破軍', desc: '通關第一章「蛇甘平原」' },
         wuzhang_sage: { name: '五丈破陣', desc: '通關第八章洛陽終戰（天下一統）' },
-        flawless_god: { name: '零傷戰神', desc: '以全軍無陣亡（0 KO）贏得一場正式戰役或連戰' },
+        flawless_god: { name: '零陣亡戰神', desc: '以全軍無陣亡（0 KO）贏得一場正式戰役或連戰' },
         bond_general: { name: '羈絆雙璧', desc: '戰鬥中施放至少 1 次「羈絆連攜必殺技」' },
         tactic_breaker: { name: '破勢神算', desc: '成功打斷敵將蓄力大招（斷招反制）' },
         rush_veteran: { name: '連戰豪傑', desc: '無盡名將車輪戰連破第 3 波以上（W.3+）' },
@@ -1248,7 +1257,8 @@ const V2_CONFIG = {
       mvpLabel: '戦場 MVP：',
       mvpUnlockedPrefix: '🎖 新称号解放：',
       mvpUnlockedSuffix: '（軍営「編隊」で装備可）',
-      mvpFlawless: '💎 ノーダメージ完勝！',
+      mvpFlawless: '💎 全員満HP完勝！',
+      mvpZeroKo: '🛡 全員生存で完勝（0戦闘不能）！',
       mvpStats: { dmg: '与ダメ', brk: '盾破壊', itr: '中断', heal: '回復', kill: '撃破', fallback: '全軍協同作戦' },
       shareTitle: '📸 16-BIT 飛信隊戦報カード',
       shareModeCert: '🏅 戦功証書',
@@ -1409,7 +1419,8 @@ const V2_CONFIG = {
       mvpLabel: 'BATTLE MVP: ',
       mvpUnlockedPrefix: '🎖 Title Unlocked: ',
       mvpUnlockedSuffix: ' (Equip in Squad)',
-      mvpFlawless: '💎 Flawless 0-KO Victory!',
+      mvpFlawless: '💎 Full-HP Flawless Victory!',
+      mvpZeroKo: '🛡 Zero Casualties! All Allies Survived!',
       mvpStats: { dmg: 'DMG', brk: 'Break', itr: 'Stun', heal: 'Heal', kill: 'KO', fallback: 'United Assault' },
       shareTitle: '📸 16-BIT War Report Card',
       shareModeCert: '🏅 War Record',
@@ -1570,7 +1581,8 @@ const V2_CONFIG = {
       mvpLabel: '전투 MVP: ',
       mvpUnlockedPrefix: '🎖 새 칭호 해금: ',
       mvpUnlockedSuffix: ' (군영 편대에서 장착)',
-      mvpFlawless: '💎 무손실 완승!',
+      mvpFlawless: '💎 전원 만피 무손실 완승!',
+      mvpZeroKo: '🛡 전원 생존 완승 (0 전사)!',
       mvpStats: { dmg: '피해', brk: '파방', itr: '차단', heal: '회복', kill: '격파', fallback: '전군 협동 작전' },
       shareTitle: '📸 16-BIT 비신대 전보 카드',
       shareModeCert: '🏅 전공 증서',
@@ -3093,7 +3105,7 @@ const V34_I18N = {
       first_win:       { name: '初陣の勝利',   desc: '蛇甘平原の初戦に勝利する' },
       duel_master:     { name: '一騎討ち名人', desc: '一騎討ちで敵将を累計2回撃破' },
       treasure_hunter: { name: '平原のトレジャー王', desc: '隠し宝箱／暗宝を3個以上獲得' },
-      flawless:        { name: '無傷の奇跡',   desc: '味方全員生存で戦役に勝利する' },
+      flawless:        { name: '全員生還の奇跡', desc: '味方全員生存で戦役に勝利する' },
       rank_up:         { name: '飛信昇格',     desc: '軍功を積みLv.2什長以上に昇格' },
       boss_slayer:     { name: '縛虎申撃破',   desc: '東北関所の守将・縛虎申を撃破' },
       secret_code:     { name: '秘技発見者',   desc: '懐古秘技を入力または王騎令旗を獲得' },
@@ -3103,7 +3115,7 @@ const V34_I18N = {
       first_win:       { name: 'First Victory',    desc: 'Win your first battle on Dakan Plains' },
       duel_master:     { name: 'Duel Master',      desc: 'Defeat enemy generals in 2 total duels' },
       treasure_hunter: { name: 'Treasure Hunter',  desc: 'Collect 3 or more hidden relics or chests' },
-      flawless:        { name: 'Flawless Miracle', desc: 'Win a battle with every ally surviving' },
+      flawless:        { name: 'Zero-KO Miracle',  desc: 'Win a battle with every ally surviving' },
       rank_up:         { name: 'Hi Shin Rank Up',  desc: 'Earn EXP to reach Lv.2 Ten-Man Commander' },
       boss_slayer:     { name: 'Bakukoshin Slayer', desc: 'Defeat NE Gate guardian Bakukoshin' },
       secret_code:     { name: 'Code Breaker',     desc: 'Enter the retro cheat code or claim Ouki Banner' },
@@ -3113,7 +3125,7 @@ const V34_I18N = {
       first_win:       { name: '첫 승전고',    desc: '사감평원 첫 전투에서 승리' },
       duel_master:     { name: '일기토 달인',  desc: '일기토로 적장을 누적 2회 격파' },
       treasure_hunter: { name: '평원 보물왕',  desc: '숨겨진 보물/비보를 3개 이상 획득' },
-      flawless:        { name: '무손실 기적',  desc: '아군 전원 생존으로 전투 승리' },
+      flawless:        { name: '전원 생존 기적', desc: '아군 전원 생존으로 전투 승리' },
       rank_up:         { name: '비신대 승급',  desc: '군공을 쌓아 Lv.2 십장 이상 승급' },
       boss_slayer:     { name: '박호신 격파',  desc: '동북 관문 수장 박호신 격파' },
       secret_code:     { name: '비기 발견자',  desc: '레트로 비기 입력 또는 왕기 령기 획득' },
@@ -3128,12 +3140,19 @@ const V34_I18N = {
       prev: '◂ 前へ', next: '次へ ▸', pageFmt: '{p} / {t} ページ',
       pages: [
         {
-          title: '📖 壱・物語と操作（レトロ説明書）',
+          title: '📖 壱・3ステップ入門と操作（レトロ説明書）',
           html: `
-            <p style="margin:0 0 6px;">戦国乱世、秦軍と魏軍が<strong>蛇甘平原</strong>で激突！少年隊長「信」と飛信隊を率い、八章の戦役を駆け抜けよ。</p>
-            <ul style="margin:0;padding-left:18px;">
+            <div class="manual-quickstart">
+              <div class="manual-qs-title">🚩 最初に何をする？（3ステップ開始）</div>
+              <ol style="margin:4px 0 0;padding-left:18px;line-height:1.55;">
+                <li><strong>「戦役出陣」でマップへ</strong>：光る矢印や <strong>🧭 自動移動</strong> に沿って金宝箱を回収（永続強化）。傷ついたら本陣キャンプで無料全回復！</li>
+                <li><strong>敵の予告を見て関所ボスを撃破</strong>：敵行の右タグ（例 <code>R1·⚔襲信</code>）が今ターンの狙い。前/後衛切替・【🛡固守】・火計/一騎討ちで護盾を砕こう。</li>
+                <li><strong>制覇で次章＆仲間解放</strong>：守将を倒すと次章と新戦友が解放。軍営「⚔ 編隊」で仲間入替・戦印・軍師を編成！</li>
+              </ol>
+            </div>
+            <ul style="margin:6px 0 0;padding-left:18px;">
               <li><strong>マップ探索</strong>：WASD／矢印キー、タップ移動、<strong>🧭 自動移動</strong>ボタン、さらに <strong>Switch/Xbox コントローラー</strong>に対応！</li>
-              <li><strong>全25種の暗宝（宝箱＋突破証）</strong>：Ch.1の草むら4宝箱やCh.2–8の隠し宝箱で永続強化（「⚔ 編隊」と「⚙ 設定」で確認可能）。</li>
+              <li><strong>全25種の暗宝（宝箱＋突破証）</strong>：Ch.1の草むら4宝箱やCh.2–8の隠し宝箱で永続強化（「⚔ 編隊」で確認可能）。</li>
               <li><strong>新戦友の合流</strong>：Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）制覇で合流し、「⚔ 編隊」で自由に入れ替え可能！</li>
               <li><strong>本陣キャンプ</strong>：キャンプで兵力・士気・SP・兵糧を無料回復。</li>
             </ul>`
@@ -3164,12 +3183,19 @@ const V34_I18N = {
       prev: '◂ Prev', next: 'Next ▸', pageFmt: 'Page {p} / {t}',
       pages: [
         {
-          title: '📖 I. Story & Controls (Retro Manual)',
+          title: '📖 I. 3-Step Quick Start & Controls',
           html: `
-            <p style="margin:0 0 6px;">Qin and Wei clash across <strong>Dakan Plains</strong>! Lead Captain <strong>Shin</strong> and the Hi Shin Unit across all 8 chapters to unite the realm.</p>
-            <ul style="margin:0;padding-left:18px;">
+            <div class="manual-quickstart">
+              <div class="manual-qs-title">🚩 What Should I Do First? (3 Steps)</div>
+              <ol style="margin:4px 0 0;padding-left:18px;line-height:1.55;">
+                <li><strong>Start Campaign &amp; Loot Chests</strong>: Follow the glowing guide arrow (or tap <strong>🧭 Auto-Walk</strong>) to grab Gold Chests for permanent buffs; rest free at Base Camp anytime.</li>
+                <li><strong>Read Enemy Intents &amp; Break Bosses</strong>: Each enemy row shows its turn target (e.g. <code>R1·⚔</code>). Tap allies to swap Front/Back, use <strong>🛡 Guard</strong> to draw aggro, and break Boss shields with Fire or Duels.</li>
+                <li><strong>Clear Gates to Unlock Chapters</strong>: Defeat the gate boss to unlock the next chapter &amp; recruits, then customize your lineup, War Seal &amp; Strategist in <strong>Camp → Squad</strong>.</li>
+              </ol>
+            </div>
+            <ul style="margin:6px 0 0;padding-left:18px;">
               <li><strong>Map Exploration</strong>: Supports WASD/Arrows, click-to-walk, one-tap <strong>🧭 Auto-Walk</strong>, touch D-pad, and <strong>Switch/Xbox gamepads</strong>!</li>
-              <li><strong>All 25 Hidden Relics</strong>: Open field chests in Ch.1–Ch.8 and claim node tokens for permanent squad buffs (track them in Squad & Settings).</li>
+              <li><strong>All 25 Hidden Relics</strong>: Open field chests in Ch.1–Ch.8 and claim node tokens for permanent squad buffs (track them in Squad).</li>
               <li><strong>Recruit Allies</strong>: Clear Ch.2 (Sosui), Ch.4 (Gakurai), and Ch.6 (Naki) to unlock new allies you can freely swap in <strong>Squad</strong>.</li>
               <li><strong>Base Camp</strong>: Step onto camp to restore HP, Morale, SP, and Rations.</li>
             </ul>`
@@ -3200,12 +3226,19 @@ const V34_I18N = {
       prev: '◂ 이전', next: '다음 ▸', pageFmt: '{p} / {t} 쪽',
       pages: [
         {
-          title: '📖 1. 스토리 및 조작법 (레트로 설명서)',
+          title: '📖 1. 3단계 빠른 시작 및 조작법',
           html: `
-            <p style="margin:0 0 6px;">전국 난세, 진군과 위군이 <strong>사감평원</strong>에서 격돌! 소년 대장 「신」과 비신대를 이끌고 8개 장을 정복하세요.</p>
-            <ul style="margin:0;padding-left:18px;">
+            <div class="manual-quickstart">
+              <div class="manual-qs-title">🚩 처음 무엇을 해야 하나요? (3단계 입문)</div>
+              <ol style="margin:4px 0 0;padding-left:18px;line-height:1.55;">
+                <li><strong>「전역 출진」으로 맵 탐험</strong>: 빛나는 화살표나 <strong>🧭 자동이동</strong>으로 금상자 비보를 먼저 획득하세요. 본진 캠프에서 언제든 무료 회복!</li>
+                <li><strong>적 예고 확인 후 관문 보스 격파</strong>: 적 우측 예고 태그를 보고 아군 전/후열 전환, 【🛡고수】 어그로 엄호, 화공/일기토로 보스 보호막을 깨세요.</li>
+                <li><strong>관문 돌파로 다음 장 &amp; 동료 해금</strong>: 보스를 쓰러뜨리면 다음 장과 동료가 열립니다. 군영 「⚔ 편대」에서 편성·전인·군사를 교체하세요!</li>
+              </ol>
+            </div>
+            <ul style="margin:6px 0 0;padding-left:18px;">
               <li><strong>맵 탐색</strong>: WASD/방향키, 클릭 이동, 원탭 <strong>🧭 자동이동</strong>, 터치 방향키 및 <strong>Switch/Xbox 게임패드</strong> 지원!</li>
-              <li><strong>전체 25종 비보</strong>: Ch.1–Ch.8 현장 금상자와 거점 보상으로 영구 강화 (「⚔ 편대」와 「⚙ 설정」에서 확인).</li>
+              <li><strong>전체 25종 비보</strong>: Ch.1–Ch.8 현장 금상자와 거점 보상으로 영구 강화 (「⚔ 편대」에서 확인).</li>
               <li><strong>동료 영입</strong>: Ch.2(초수), Ch.4(악뢰), Ch.6(나귀) 클리어 시 합류하여 「⚔ 편대」에서 자유롭게 교체 가능!</li>
               <li><strong>본진 캠프</strong>: 캠프 휴식으로 병력, 사기, SP, 군량을 무료 회복합니다.</li>
             </ul>`
@@ -3236,6 +3269,9 @@ const V34_I18N = {
   settings: {
     zh: {
       stdWins: '標準勝', bonusWins: '彩蛋勝', relics: '暗寶', shareBtn: '📸 戰報卡', lockedSticker: '未解鎖貼紙',
+      settingsLegend: '✨ 金框亮起＝目前啟用中｜藍框「預設：…」為原廠建議值（雙 F5 自動記憶）',
+      secBasic: '🎮 基本與戰鬥操控', secAudio: '🔊 音樂、音效與語音', secSave: '💾 彩蛋、戰力與存檔管理',
+      defPrefix: '預設', relicJumpBtn: '⚔ 前往編隊詳表',
       langSub: '繁中 / 日本語 / English / 한국어（標題、指令、戰報與軍營同步切換）',
       diffLabel: '遊戲難度', diffSub: '童子兵附單挑發光提示與戰後回血',
       diffKid: '童子兵', diffNormal: '伍長', diffHard: '千人將',
@@ -3248,7 +3284,7 @@ const V34_I18N = {
       oukiTitle: '👑 彩蛋模式：王騎參戰', oukiOn: '開（6人）', oukiOff: '關（5人）',
       oukiUnlockedFmt: '已解鎖｜標準勝 {sw}・彩蛋勝 {bw}',
       oukiLockedHint: '開啟 Ch.1 隘口後「王騎令旗金箱」或輸入秘技解鎖',
-      relicAuditFmt: '🎒 暗寶驗收對照表：已尋獲 {f} / {t}',
+      relicAuditFmt: '🎒 暗寶驗收總覽：已尋獲 {f} / {t}',
       statShinStr: '信武力（基礎→實值）', statShinHp: '信兵力（基礎→實值）',
       statSp: 'SP 上限', statRations: '軍糧上限', statFire: '火計加成', statSpeed: '行軍移速',
       pillAll: '全部', pillMissing: '未尋獲', foundTag: '已尋獲', missingTag: '未尋獲',
@@ -3280,6 +3316,9 @@ const V34_I18N = {
     },
     ja: {
       stdWins: '標準勝', bonusWins: '特戦勝', relics: '暗宝', shareBtn: '📸 戦報カード', lockedSticker: '未獲得の勲章',
+      settingsLegend: '✨ 金枠＝現在有効｜青タグ「初期：…」は推奨初期値（再読込でも自動保持）',
+      secBasic: '🎮 基本・バトル操作', secAudio: '🔊 サウンド・音声', secSave: '💾 隠し要素・戦力・セーブ管理',
+      defPrefix: '初期', relicJumpBtn: '⚔ 編隊で詳細を見る',
       langSub: '繁中 / 日本語 / English / 한국어（UI・戦報・軍営を即時切替）',
       diffLabel: 'ゲーム難易度', diffSub: '見習いは一騎討ちヒント＋戦後回復付き',
       diffKid: '見習い', diffNormal: '伍長', diffHard: '千人将',
@@ -3292,7 +3331,7 @@ const V34_I18N = {
       oukiTitle: '👑 隠し要素：王騎参戦', oukiOn: 'ON（6人）', oukiOff: 'OFF（5人）',
       oukiUnlockedFmt: '解放済｜標準勝 {sw}・特戦勝 {bw}',
       oukiLockedHint: 'Ch.1 関所後の「王騎令旗」または秘技 OUKI で解放',
-      relicAuditFmt: '🎒 暗宝チェックリスト：獲得 {f} / {t}',
+      relicAuditFmt: '🎒 暗宝サマリー：獲得 {f} / {t}',
       statShinStr: '信の武力（基礎→実値）', statShinHp: '信の兵力（基礎→実値）',
       statSp: 'SP 上限', statRations: '兵糧上限', statFire: '火計威力', statSpeed: '行軍速度',
       pillAll: '全て', pillMissing: '未獲得', foundTag: '獲得済', missingTag: '未獲得',
@@ -3324,6 +3363,9 @@ const V34_I18N = {
     },
     en: {
       stdWins: 'Std Wins', bonusWins: 'Bonus Wins', relics: 'Relics', shareBtn: '📸 Share Card', lockedSticker: 'Locked Badge',
+      settingsLegend: '✨ Gold border = Active · Blue tag [Default: …] = Recommended (saved across reloads)',
+      secBasic: '🎮 General & Controls', secAudio: '🔊 Audio & Voice', secSave: '💾 Bonus, Stats & Save Data',
+      defPrefix: 'Default', relicJumpBtn: '⚔ View All in Squad',
       langSub: 'ZH / JA / EN / KO (Instantly updates UI, battle logs, camp & share cards)',
       diffLabel: 'Difficulty', diffSub: 'Story mode includes duel hints & post-battle recovery',
       diffKid: 'Story', diffNormal: 'Standard', diffHard: 'Grand Gen',
@@ -3336,7 +3378,7 @@ const V34_I18N = {
       oukiTitle: '👑 Bonus Mode: General Ouki', oukiOn: 'ON (6)', oukiOff: 'OFF (5)',
       oukiUnlockedFmt: 'Unlocked | Std Wins {sw} · Bonus Wins {bw}',
       oukiLockedHint: 'Open the Ch.1 post-gate Ouki Banner chest or enter secret code OUKI',
-      relicAuditFmt: '🎒 Relic Audit Checklist: Found {f} / {t}',
+      relicAuditFmt: '🎒 Relic Summary: Found {f} / {t}',
       statShinStr: 'Shin STR (Base→Now)', statShinHp: 'Shin HP (Base→Now)',
       statSp: 'Max SP', statRations: 'Max Rations', statFire: 'Fire Bonus', statSpeed: 'March Speed',
       pillAll: 'All', pillMissing: 'Missing', foundTag: 'Found', missingTag: 'Missing',
@@ -3368,6 +3410,9 @@ const V34_I18N = {
     },
     ko: {
       stdWins: '표준 승', bonusWins: '특전 승', relics: '비보', shareBtn: '📸 전보 카드', lockedSticker: '미획득 훈장',
+      settingsLegend: '✨ 금색 테두리 = 현재 활성 · 파란 태그 [기본: …] = 권장 기본값 (새로고침 유지)',
+      secBasic: '🎮 기본 및 전투 조작', secAudio: '🔊 음악·효과음·음성', secSave: '💾 특전·전력·저장 관리',
+      defPrefix: '기본', relicJumpBtn: '⚔ 편대에서 상세 보기',
       langSub: '繁中 / 日本語 / English / 한국어 (전 화면·전투 로그·군영 즉시 전환)',
       diffLabel: '게임 난이도', diffSub: '견습 난이도는 일기토 힌트 및 전후 회복 지원',
       diffKid: '견습', diffNormal: '오장', diffHard: '천인장',
@@ -3380,7 +3425,7 @@ const V34_I18N = {
       oukiTitle: '👑 특전 모드: 왕기 참전', oukiOn: 'ON(6인)', oukiOff: 'OFF(5인)',
       oukiUnlockedFmt: '해금됨 | 표준 승 {sw} · 특전 승 {bw}',
       oukiLockedHint: 'Ch.1 관문 뒤 「왕기 령기」 상자 또는 비기 OUKI로 해금',
-      relicAuditFmt: '🎒 비보 수집 점검표: 획득 {f} / {t}',
+      relicAuditFmt: '🎒 비보 요약: 획득 {f} / {t}',
       statShinStr: '신 무력 (기본→실치)', statShinHp: '신 병력 (기본→실치)',
       statSp: '최대 SP', statRations: '군량 한도', statFire: '화공 위력', statSpeed: '행군 속도',
       pillAll: '전체', pillMissing: '미획득', foundTag: '획득', missingTag: '미획득',
@@ -4504,10 +4549,10 @@ function localizeGameLine(rawText, lang) {
       en: `☯ Enemy [${m[1]}] resonates—all enemies gain +${m[2]} Morale!`,
       ko: `☯ 적군 【${m[1]}】 운용으로 적 전체 사기 +${m[2]}!`
     })],
-    [/^— (.+?)反擊開始 —$/, (m) => ({
-      ja: `— ${m[1]}の反撃ターン —`,
-      en: `— ${m[1]} Counterattack —`,
-      ko: `— ${m[1]} 반격 개시 —`
+    [/^— (?:R\.(\d+)\s+)?(.+?)反擊開始 —$/, (m) => ({
+      ja: `— ${m[1] ? `R.${m[1]} ` : ''}${m[2]}の反撃ターン —`,
+      en: `— ${m[1] ? `R.${m[1]} ` : ''}${m[2]} Counterattack —`,
+      ko: `— ${m[1] ? `R.${m[1]} ` : ''}${m[2]} 반격 개시 —`
     })],
     [/^⚔ 飛信隊發動「總攻擊」（出陣：(.+?)｜.*$/, (m) => ({
       ja: `⚔ 飛信隊「総攻撃」発動（出撃：${m[1]}｜80%威力・士気-5・次ターン冷却）！`,
@@ -4930,7 +4975,7 @@ function localizeGameLine(rawText, lang) {
       ['🔱破陣戰印+', '🔱破陣戦印+'], ['🔱智謀戰印+', '🔱智謀戦印+'], ['🔱鐵壁戰印-', '🔱鉄壁戦印-'], ['・回血+', '・回復+'],
       ['破盾！', '盾破壊！'], ['總攻×0.8', '総攻×0.8'], ['破防全額', '破防全額'], ['護盾-64%', '護盾-64%'], ['護盾-56%', '護盾-56%'], ['護盾-45%', '護盾-45%'], ['護盾-48%', '護盾-48%'], ['護盾-52%', '護盾-52%'],
       ['護盾-60%', '護盾-60%'], ['護盾-50%', '護盾-50%'], ['鐵壁護盾', '鉄壁護盾'], ['激昂護盾', '激昂護盾'],
-      ['固守減傷-55%', '固守-55%'], ['固守-55%', '固守-55%'], ['固守減傷', '固守減傷'], ['🛡見切格擋-45%', '🛡見切り-45%'],
+      ['固守減傷-55%', '固守-55%'], ['固守-55%', '固守-55%'], ['固守減傷', '固守減傷'], ['🛡固守掩護', '🛡固守庇護'], ['🛡見切格擋-45%', '🛡見切り-45%'],
       ['格擋-20%', '防御-20%'], ['結陣回防-20%', '結陣回防-20%'], ['敵守備-20%', '敵守備-20%'], ['潰散×1.5', '潰散×1.5'],
       ['白馬破沖方', '白馬破衝方'], ['八卦偏斜×0.45', '八卦偏向×0.45'], ['鐵壁破防×', '鉄壁破防×'],
       ['低士氣×0.75', '低士気×0.75'], ['連斬×1.1', '連斬×1.1'], ['💞飛信雙璧+6%', '💞飛信双璧+6%'], ['💞鐵血老兵-4%', '💞鉄血老兵-4%'],
@@ -4938,7 +4983,8 @@ function localizeGameLine(rawText, lang) {
       ['💢蓄力斬×1.65', '💢強斬×1.65'], ['⚡完美一閃×1.25', '⚡黄金一閃×1.25'],
       ['前+後夾擊×', '前後挟撃×'], ['前+後', '前後'],
       ['城關破盾+', '城関破盾+'], ['城關前排-', '城関前衛-'], ['密林火勢+', '密林火勢+'], ['原野騎陣+', '原野騎陣+'], ['峽谷後排+', '峡谷後衛+'],
-      ['前排掩護-18%', '前衛掩護-18%'], ['前排+', '前衛+'], ['後排+', '後衛+'], ['高地+', '高地+'], ['破盾一擊', '破盾一撃'], ['→碎裂', '→砕裂'],
+      ['前排掩護-18%', '前衛掩護-18%'], ['前排+', '前衛+'], ['後排+', '後衛+'], ['高地+', '高地+'], ['破盾一擊', '破盾一撃'], ['鎖血破盾', '耐性上限破盾'], ['→碎裂', '→砕裂'],
+      ['削盾-4', '盾削-4'], ['削盾-3', '盾削-3'], ['削盾-2', '盾削-2'], ['・剩', '・残'], ['擊', '撃'],
       ['火勢增強', '火勢増強'], ['雨勢減弱', '雨勢減弱'], ['強風助燃', '強風助燃'], ['霧中失準', '霧中減衰'],
       ['已行動減半', '行動済半減'], ['連攜增傷', '連携増強'], ['白馬陣二連', '白馬二連'],
       ['主將陣亡潰散+50%', '大将討死・潰散+50%'], ['軍氣+', '軍気+'], ['士氣+', '士気+'], ['士氣-', '士気-'], ['士氣 ', '士気 '],
@@ -4956,12 +5002,13 @@ function localizeGameLine(rawText, lang) {
       ['👑無雙突擊+18%', '👑Peerless +18%'], ['⚡軍神突擊+10%', '⚡War God +10%'], ['💢蓄力斬×1.8', '💢Grand Charge ×1.8'],
       ['💢蓄力斬×1.65', '💢Charge ×1.65'], ['⚡完美一閃×1.25', '⚡Golden Flash ×1.25'], ['連斬×1.1', 'Chain ×1.1'],
       ['💞飛信雙璧+6%', '💞Twin Blades +6%'], ['💞鐵血老兵-4%', '💞Iron Vets -4%'],
-      ['固守減傷-55%', 'Guard -55%'], ['固守-55%', 'Guard -55%'], ['固守減傷', 'Guard'], ['🛡見切格擋-45%', '🛡Deflect -45%'],
+      ['固守減傷-55%', 'Guard -55%'], ['固守-55%', 'Guard -55%'], ['固守減傷', 'Guard'], ['🛡固守掩護', '🛡Guard Cover'], ['🛡見切格擋-45%', '🛡Deflect -45%'],
       ['格擋-20%', 'Block -20%'], ['結陣回防-20%', 'Fortify -20%'], ['敵守備-20%', 'Enemy Guard -20%'],
       ['潰散×1.5', 'Routed ×1.5'], ['白馬破沖方', 'White Horse Breaks Wedge'], ['八卦偏斜×0.45', 'Bagua Deflect ×0.45'],
       ['低士氣×0.75', 'Low Morale ×0.75'], ['鐵壁破防×', 'Break Bonus ×'],
       ['前+後夾擊×', 'Front+Back FLANK ×'], ['前+後', 'Front+Back '],
-      ['前排掩護-18%', 'Front Cover -18%'], ['前排+', 'Front +'], ['後排+', 'Back +'], ['高地+', 'Hills +'], ['破盾一擊', 'Shield Break'], ['→碎裂', '→Shattered'],
+      ['前排掩護-18%', 'Front Cover -18%'], ['前排+', 'Front +'], ['後排+', 'Back +'], ['高地+', 'Hills +'], ['破盾一擊', 'Shield Break'], ['鎖血破盾', 'Cap-Break'], ['→碎裂', '→Shattered'],
+      ['削盾-4', 'Shave -4'], ['削盾-3', 'Shave -3'], ['削盾-2', 'Shave -2'], ['・剩', ' · '], ['擊', ' left'],
       ['城關破盾+', 'Fort Break +'], ['城關前排-', 'Fort Front -'], ['密林火勢+', 'Forest Fire +'], ['原野騎陣+', 'Plains Cav +'], ['峽谷後排+', 'Canyon Back +'],
       ['暴擊', 'CRIT'], ['突擊', 'CHARGE'], ['夾擊', 'FLANK'], ['破防', 'BREAK'], ['弱點', 'WEAK'],
       ['火勢增強', 'Fire Boost'], ['雨勢減弱', 'Rain Dampened'], ['強風助燃', 'Gale Boost'], ['霧中失準', 'Fog Grazing'],
@@ -4977,7 +5024,7 @@ function localizeGameLine(rawText, lang) {
       ['🔱破陣戰印+', '🔱파진전인+'], ['🔱智謀戰印+', '🔱지모전인+'], ['🔱鐵壁戰印-', '🔱철벽전인-'], ['・回血+', '·회복+'],
       ['破盾！', '방패 파괴!'], ['總攻×0.8', '총공×0.8'], ['破防全額', '파방 전액'], ['護盾-64%', '보호막 -64%'], ['護盾-56%', '보호막 -56%'], ['護盾-45%', '보호막 -45%'], ['護盾-48%', '보호막 -48%'], ['護盾-52%', '보호막 -52%'],
       ['護盾-60%', '보호막 -60%'], ['護盾-50%', '보호막 -50%'], ['鐵壁護盾', '철벽 보호막'], ['激昂護盾', '격앙 보호막'],
-      ['固守減傷-55%', '고수 -55%'], ['固守-55%', '고수 -55%'], ['固守減傷', '고수 감경'], ['🛡見切格擋-45%', '🛡간파 방어-45%'],
+      ['固守減傷-55%', '고수 -55%'], ['固守-55%', '고수 -55%'], ['固守減傷', '고수 감경'], ['🛡固守掩護', '🛡고수 엄호'], ['🛡見切格擋-45%', '🛡간파 방어-45%'],
       ['格擋-20%', '방어-20%'], ['結陣回防-20%', '진형 방어-20%'], ['敵守備-20%', '적 수비 -20%'], ['潰散×1.5', '궤산 ×1.5'],
       ['白馬破沖方', '백마진 충방 파훼'], ['八卦偏斜×0.45', '팔괘 편향 ×0.45'], ['鐵壁破防×', '파방 증폭×'],
       ['低士氣×0.75', '저사기 ×0.75'], ['連斬×1.1', '연참 ×1.1'], ['💞飛信雙璧+6%', '💞비신 쌍벽 +6%'], ['💞鐵血老兵-4%', '💞철혈 노병 -4%'],
@@ -4985,7 +5032,8 @@ function localizeGameLine(rawText, lang) {
       ['💢蓄力斬×1.65', '💢강격×1.65'], ['⚡完美一閃×1.25', '⚡황금 일섬×1.25'],
       ['前+後夾擊×', '전후 협공×'], ['前+後', '전후 '],
       ['城關破盾+', '성관 파방+'], ['城關前排-', '성관 전열-'], ['密林火勢+', '밀림 화세+'], ['原野騎陣+', '평원 기진+'], ['峽谷後排+', '협곡 후열+'],
-      ['前排掩護-18%', '전열 엄호-18%'], ['前排+', '전열+'], ['後排+', '후열+'], ['高地+', '고지+'], ['破盾一擊', '파방 일격'], ['→碎裂', '→파괴'],
+      ['前排掩護-18%', '전열 엄호-18%'], ['前排+', '전열+'], ['後排+', '후열+'], ['高地+', '고지+'], ['破盾一擊', '파방 일격'], ['鎖血破盾', '상한 파방'], ['→碎裂', '→파괴'],
+      ['削盾-4', '보호막-4'], ['削盾-3', '보호막-3'], ['削盾-2', '보호막-2'], ['・剩', '·잔'], ['擊', '타'],
       ['暴擊', '치명'], ['突擊', '돌격'], ['夾擊', '협공'], ['破防', '파방'], ['弱點', '약점'],
       ['火勢增強', '화세 강화'], ['雨勢減弱', '우천 약화'], ['強風助燃', '강풍 화력↑'], ['霧中失準', '안개 명중↓'],
       ['已行動減半', '행동완료 반감'], ['連攜增傷', '연계 증폭'], ['白馬陣二連', '백마진 2연격'],

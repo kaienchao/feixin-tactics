@@ -3550,7 +3550,8 @@ const WuzhangPuzzle = (() => {
       } else if (hintLevel === 0) {
         DOM.puzzleHintText.textContent = `${riddle}（需要提示可按右上方「💡 軍師線索」）`;
       } else if (hintLevel === 1) {
-        DOM.puzzleHintText.textContent = `💡 軍師線索：${ch.puzzleHint.shortHint || riddle}`;
+        const firstTwo = seq.slice(0, Math.min(2, seq.length)).map((d) => DIR_WORDS[d] || d).join(' → ');
+        DOM.puzzleHintText.textContent = `💡 軍師線索：起手兩步為「${firstTwo}」，其餘 ${Math.max(0, seq.length - 2)} 步請依石碑方向順勢推敲（再按一次可逐格揭示）。`;
       } else {
         const stepWord = nextExpected ? DIR_WORDS[nextExpected] : '—';
         DOM.puzzleHintText.textContent = `🔓 單步提示：第 ${inputs.length + 1} 步朝「${stepWord}」方向（上北・下南・左西・右東）！`;
@@ -4009,12 +4010,19 @@ const CampHub = (() => {
 
   const MANUAL_PAGES = [
     {
-      title: '📖 壹、故事與操作（紅白機復古說明書）',
+      title: '📖 壹、新手 3 步上手與操作（復古說明書）',
       html: `
-        <p style="margin:0 0 6px;">戰國亂世，秦軍與魏軍於<strong>蛇甘平原</strong>正面決戰！你將率領少年隊長「信」與飛信隊夥伴，一步步突破重圍。</p>
-        <ul style="margin:0;padding-left:18px;">
+        <div class="manual-quickstart">
+          <div class="manual-qs-title">🚩 第一步做什麼？（3 步立即開打）</div>
+          <ol style="margin:4px 0 0;padding-left:18px;line-height:1.55;">
+            <li><strong>點「開始戰役」進地圖</strong>：跟隨腳邊發光箭頭或按 <strong>🧭 導航</strong>，先撿沿途閃光金寶箱永久加戰力；殘血回起點營地免費補滿。</li>
+            <li><strong>看敵軍預告打關口守將</strong>：敵列右側（如 <code>R1·⚔襲信</code>）即本回合攻擊對象；點我方切【前/後】排、按【🛡固守】吸火，用火計／一騎討快破 BOSS 護盾。</li>
+            <li><strong>破關解鎖下章與換隊</strong>：打倒守將即解鎖下一章與新戰友，隨時開軍營「⚔ 編隊」換隊友、裝配名器戰印與軍師。</li>
+          </ol>
+        </div>
+        <ul style="margin:6px 0 0;padding-left:18px;">
           <li><strong>地圖探索</strong>：支援 WASD／方向鍵、點擊拖曳、手機方向鍵與 <strong>Switch/Xbox 手把</strong>！</li>
-          <li><strong>全 25 件暗寶（實地金箱＋破關信物點）</strong>：Ch.1 草叢藏有 4 座金箱，Ch.2–Ch.8 側道金箱與破關信物點踩點開啟即可永久強化（詳見「⚔ 編隊」裝備欄與「⚙ 設定」驗收表）！</li>
+          <li><strong>全 25 件暗寶（實地金箱＋破關信物點）</strong>：Ch.1 草叢藏有 4 座金箱，Ch.2–Ch.8 側道金箱與破關信物點踩點開啟即可永久強化（詳見「⚔ 編隊」裝備欄）！</li>
           <li><strong>章節入隊與編隊</strong>：通關 Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）將迎來新戰友，可於「⚔ 編隊」自由調度先發！</li>
           <li><strong>起點營地</strong>：回營地可休整回復兵力、士氣、SP 與軍糧上限。</li>
         </ul>`
@@ -4502,10 +4510,10 @@ const CampHub = (() => {
         </div>
         <div class="setting-sub">${pT.gearSub || '基礎值 → 暗寶＋章節套裝共鳴＋階級轉職加成後實值（永久生效、重載不疊加）：'}</div>
         <div class="gear-stat-grid" id="squad-gear-compare">
-          <div class="gear-stat-chip"><span>${pT.gearShinStr || '信武力'} (+${relics.str + (promo.str || 0)})</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
-          <div class="gear-stat-chip"><span>${pT.gearShinHp || '信兵力'} (+${relics.hp + (promo.hp || 0)})</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
-          <div class="gear-stat-chip"><span>${pT.gearMaxSp || 'SP 上限'} (+${relics.sp + (promo.sp || 0)})</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
-          <div class="gear-stat-chip"><span>${pT.gearRations || '軍糧上限'} (+${relics.rations})</span><strong>${rationsBase}→${rationsNow}</strong></div>
+          <div class="gear-stat-chip" title="${curLang === 'en' ? `Rank +${rank.strBonus} · Relics +${relics.str} · Promo +${promo.str || 0}` : `階級 +${rank.strBonus}・暗寶 +${relics.str}・轉職 +${promo.str || 0}`}"><span>${pT.gearShinStr || '信武力'} (+${rank.strBonus + relics.str + (promo.str || 0)})</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
+          <div class="gear-stat-chip" title="${curLang === 'en' ? `Rank +${rank.hpBonus} · Relics +${relics.hp} · Promo +${promo.hp || 0}` : `階級 +${rank.hpBonus}・暗寶 +${relics.hp}・轉職 +${promo.hp || 0}`}"><span>${pT.gearShinHp || '信兵力'} (+${rank.hpBonus + relics.hp + (promo.hp || 0)})</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${pT.gearMaxSp || 'SP 上限'} (+${maxSpNow - maxSpBase})</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${pT.gearRations || '軍糧上限'} (+${rationsNow - rationsBase})</span><strong>${rationsBase}→${rationsNow}</strong></div>
           <div class="gear-stat-chip"><span>${pT.gearFire || '火計威力'}</span><strong>0→+${relics.fire}</strong></div>
           <div class="gear-stat-chip"><span>${pT.gearSpeed || '行軍移速'}</span><strong>100%→${speedNow}%</strong></div>
         </div>
@@ -4809,7 +4817,6 @@ const CampHub = (() => {
     reconcileLegacyRelicsAndUnlocks(campaignState, v2Progress);
     const curLang = MuseCopy.getLang();
     const uiT = getUiText(curLang);
-    const pT = getPText(curLang);
     const v34T = getV34Text(curLang);
     const pwCode = encodeRetroPassword();
     const rank = getCurrentRank();
@@ -4817,32 +4824,18 @@ const CampHub = (() => {
     const locRank = getLocRankTitle(rank.lv, rank.title, curLang);
     const oukiStatus = getOukiUnlockStatus();
     const oukiActive = isOukiActiveInParty();
-    const catalog = getRelicCatalog();
     const relics = getRelicBonuses();
+    const promo = getPromotionBonus();
     const stdStats = v2Progress.standardStats || { wins: v2Progress.totalWins, duelWins: v2Progress.duelWinsTotal };
     const bonusStats = v2Progress.bonusStats || { wins: 0, duelWins: 0 };
     const shinBase = GAME_CONFIG.allies[0];
-    const shinStrNow = shinBase.str + rank.strBonus + relics.str;
-    const shinHpNow = shinBase.maxHp + rank.hpBonus + relics.hp;
+    const shinStrNow = shinBase.str + rank.strBonus + relics.str + (promo.str || 0);
+    const shinHpNow = shinBase.maxHp + rank.hpBonus + relics.hp + (promo.hp || 0);
     const maxSpBase = GAME_CONFIG.strategist.maxSp;
     const maxSpNow = getMaxSpLimit();
     const rationsBase = GAME_CONFIG.items[0] ? GAME_CONFIG.items[0].initialCount : 5;
     const rationsNow = getBaseRationsLimit();
     const speedNow = 100 + relics.speedPct;
-    const filteredCatalog = relicFilter === 'all'
-      ? catalog
-      : relicFilter === 'missing'
-        ? catalog.filter((it) => !it.found)
-        : catalog.filter((it) => it.chapterId === relicFilter);
-    const chapterPillsHtml = [
-      `<button type="button" class="relic-ch-pill ${relicFilter === 'all' ? 'is-active' : ''}" data-relic-filter="all">${v34T.pillAll} ${relics.foundCount}/${relics.totalCount}</button>`,
-      `<button type="button" class="relic-ch-pill ${relicFilter === 'missing' ? 'is-active' : ''}" data-relic-filter="missing">${v34T.pillMissing} ${relics.totalCount - relics.foundCount}</button>`,
-      ...CAMPAIGN_CHAPTERS.map((ch) => {
-        const total = (ch.hiddenItems || []).length;
-        const found = (CampaignEngine.getProgress(ch.id).foundItems || []).length;
-        return `<button type="button" class="relic-ch-pill ${found >= total && total > 0 ? 'is-done' : ''} ${relicFilter === ch.id ? 'is-active' : ''}" data-relic-filter="${ch.id}">Ch.${ch.order} ${found}/${total}</button>`;
-      })
-    ].join('');
     const oukiSubText = oukiStatus.unlocked
       ? (curLang === 'zh'
           ? `${oukiStatus.reason}｜${v34T.stdWins} ${stdStats.wins}・${v34T.bonusWins} ${bonusStats.wins}`
@@ -4862,10 +4855,13 @@ const CampHub = (() => {
 
     const encModeNow = getEncounterModeCfg();
     const encDescNow = (v34T.encDescs && v34T.encDescs[encModeNow.id]) || encModeNow.desc;
+    const defBadge = (val) => `<span class="setting-default-tag">${v34T.defPrefix || '預設'}：${val}</span>`;
 
     DOM.hubBody.innerHTML = `
+      <div class="setting-legend-bar">${v34T.settingsLegend || '✨ 金框亮起＝目前啟用中｜藍框標示「預設：…」為原廠建議值（全部設定自動寫入雙 F5 記憶）'}</div>
+      <div class="setting-section-head">${v34T.secBasic || '🎮 基本與戰鬥操控'}</div>
       <div class="setting-row">
-        <div><div class="setting-label">🌐 ${uiT.langLabel}</div><div class="setting-sub">${v34T.langSub}</div></div>
+        <div><div class="setting-label">🌐 ${uiT.langLabel}${defBadge('繁中')}</div><div class="setting-sub">${v34T.langSub}</div></div>
         <div class="seg-group" data-pref="lang" id="seg-ui-lang">
           <button type="button" class="seg-btn ${curLang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
           <button type="button" class="seg-btn ${curLang === 'ja' ? 'is-active' : ''}" data-val="ja">日本語</button>
@@ -4874,7 +4870,7 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.diffLabel}</div><div class="setting-sub">${v34T.diffSub}</div></div>
+        <div><div class="setting-label">${v34T.diffLabel}${defBadge(v34T.diffNormal)}</div><div class="setting-sub">${v34T.diffSub}</div></div>
         <div class="seg-group" data-pref="difficulty">
           <button type="button" class="seg-btn ${v2Prefs.difficulty === 'kid' ? 'is-active' : ''}" data-val="kid">${v34T.diffKid}</button>
           <button type="button" class="seg-btn ${v2Prefs.difficulty === 'normal' ? 'is-active' : ''}" data-val="normal">${v34T.diffNormal}</button>
@@ -4882,54 +4878,22 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.encLabel}</div><div class="setting-sub" id="setting-enc-mode-desc">${encDescNow}</div></div>
+        <div><div class="setting-label">${v34T.encLabel}${defBadge(v34T.encNormal)}</div><div class="setting-sub" id="setting-enc-mode-desc">${encDescNow}</div></div>
         <div class="seg-group" data-pref="encounterMode" id="seg-encounter-mode">
           <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'normal' ? 'is-active' : ''}" data-val="normal">${v34T.encNormal}</button>
           <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'lure' ? 'is-active' : ''}" data-val="lure">${v34T.encLure}</button>
           <button type="button" class="seg-btn ${v2Prefs.encounterMode === 'avoid' ? 'is-active' : ''}" data-val="avoid">${v34T.encAvoid}</button>
         </div>
       </div>
-      ${oukiToggleHtml}
-      <div class="setting-row" id="hub-relic-audit" style="flex-direction:column;align-items:stretch;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span class="setting-label" style="color:var(--accent-cyan);">${v34T.relicAuditFmt.replace('{f}', String(relics.foundCount)).replace('{t}', String(relics.totalCount))}</span>
-          <span class="hud-tag">Lv.${rank.lv}/${maxLv} ${locRank}</span>
-        </div>
-        <div class="gear-stat-grid" id="hub-gear-summary">
-          <div class="gear-stat-chip"><span>${v34T.statShinStr}</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
-          <div class="gear-stat-chip"><span>${v34T.statShinHp}</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
-          <div class="gear-stat-chip"><span>${v34T.statSp}</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
-          <div class="gear-stat-chip"><span>${v34T.statRations}</span><strong>${rationsBase}→${rationsNow}</strong></div>
-          <div class="gear-stat-chip"><span>${v34T.statFire}</span><strong>0→+${relics.fire}</strong></div>
-          <div class="gear-stat-chip"><span>${v34T.statSpeed}</span><strong>100%→${speedNow}%</strong></div>
-        </div>
-        <div class="relic-ch-strip" id="hub-relic-filters">${chapterPillsHtml}</div>
-        <div class="relic-list" id="hub-relic-list">
-          ${filteredCatalog.length > 0 ? filteredCatalog.map((it) => {
-            const locR = getLocRelic(it, curLang);
-            const locChShort = getLocChapter(it.chapterId, curLang).shortTitle || it.chapterShort;
-            const locSrcTag = it.sourceType === 'chest'
-              ? (pT.relicSourceChest || it.sourceLabel)
-              : (pT.relicSourceNode || it.sourceLabel);
-            const subLine = curLang === 'zh'
-              ? `${locR.effect}｜${v34T.sourcePrefix}：${locChShort}（${it.hint}）`
-              : `${locR.effect} · ${v34T.sourcePrefix}: ${locChShort}`;
-            return `
-            <div class="relic-item ${it.found ? 'is-owned' : ''}" data-relic-id="${it.id}" data-chapter-id="${it.chapterId}">
-              <div class="relic-item-head">
-                <span class="relic-item-name">${it.found ? '✓' : '◇'} [${locChShort}] ${locR.name}</span>
-                <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
-                  <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${locSrcTag}</span>
-                  <span class="relic-item-tag">${it.found ? v34T.foundTag : v34T.missingTag}</span>
-                </div>
-              </div>
-              <div class="relic-item-sub">${subLine}</div>
-            </div>`;
-          }).join('') : `<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">${v34T.allRelicsDone}</div>`}
+      <div class="setting-row">
+        <div><div class="setting-label">${v34T.qteLabel}${defBadge(v34T.on)}</div><div class="setting-sub">${v34T.qteSub}</div></div>
+        <div class="seg-group" data-pref="activeTiming">
+          <button type="button" class="seg-btn ${v2Prefs.activeTiming !== false ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
+          <button type="button" class="seg-btn ${v2Prefs.activeTiming === false ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.crtLabel}</div><div class="setting-sub">${v34T.crtSub}</div></div>
+        <div><div class="setting-label">${v34T.crtLabel}${defBadge(v34T.crtClassic)}</div><div class="setting-sub">${v34T.crtSub}</div></div>
         <div class="seg-group" data-pref="crtMode">
           <button type="button" class="seg-btn ${v2Prefs.crtMode === 'classic' ? 'is-active' : ''}" data-val="classic">${v34T.crtClassic}</button>
           <button type="button" class="seg-btn ${v2Prefs.crtMode === 'arcade' ? 'is-active' : ''}" data-val="arcade">${v34T.crtArcade}</button>
@@ -4937,23 +4901,33 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.kidHelpLabel}</div><div class="setting-sub">${v34T.kidHelpSub}</div></div>
+        <div><div class="setting-label">${v34T.kidHelpLabel}${defBadge(v34T.off)}</div><div class="setting-sub">${v34T.kidHelpSub}</div></div>
         <div class="seg-group" data-pref="kidHelper">
           <button type="button" class="seg-btn ${v2Prefs.kidHelper ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
           <button type="button" class="seg-btn ${!v2Prefs.kidHelper ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.bigBtnLabel}</div><div class="setting-sub">${v34T.bigBtnSub}</div></div>
+        <div><div class="setting-label">${v34T.bigBtnLabel}${defBadge(v34T.off)}</div><div class="setting-sub">${v34T.bigBtnSub}</div></div>
         <div class="seg-group" data-pref="bigButtons">
           <button type="button" class="seg-btn ${v2Prefs.bigButtons ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
           <button type="button" class="seg-btn ${!v2Prefs.bigButtons ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
+      <div class="setting-row">
+        <div><div class="setting-label">${v34T.miscLabel}</div><div class="setting-sub">${v34T.miscSub}</div></div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">${v34T.haptics} ${v2Prefs.haptics ? v34T.on : v34T.off}</button>
+          <button type="button" class="seg-btn ${v2Prefs.showFps ? 'is-active' : ''}" id="btn-tog-fps">FPS ${v2Prefs.showFps ? v34T.on : v34T.off}</button>
+          <button type="button" class="seg-btn ${(!v2Prefs.battleTutorialDone || !v2Prefs.mapTutorialDone) ? 'is-active' : ''}" id="btn-reset-tut">${(v2Prefs.battleTutorialDone && v2Prefs.mapTutorialDone) ? v34T.tutReplay : v34T.tutOn}</button>
+        </div>
+      </div>
+
+      <div class="setting-section-head">${v34T.secAudio || '🔊 音樂、音效與語音'}</div>
       <div class="setting-row" id="hub-audio-controls" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <div class="setting-label">${curLang === 'en' ? '🔊 Sound & Volume' : curLang === 'ja' ? '🔊 サウンド＆音量' : curLang === 'ko' ? '🔊 사운드 및 음량' : '🔊 遊戲音樂與音效'}</div>
+            <div class="setting-label">${curLang === 'en' ? '🔊 Sound & Volume' : curLang === 'ja' ? '🔊 サウンド＆音量' : curLang === 'ko' ? '🔊 사운드 및 음량' : '🔊 遊戲音樂與音效'}${defBadge(v34T.off)}</div>
             <div class="setting-sub">${curLang === 'en' ? 'Default MUTED · Unmute or adjust BGM/SFX anytime (persists across reloads)' : curLang === 'ja' ? '初期ミュート・いつでもオンやBGM/SFX音量を調整可能（再読込保持）' : curLang === 'ko' ? '기본 음소거 · 언제든 켜기 및 BGM/SFX 조절 가능 (새로고침 유지)' : '新局預設靜音（零背景排程），可隨時開音或調整 BGM／SFX（雙重整記憶）'}</div>
           </div>
           <div class="seg-group" id="seg-audio-enabled">
@@ -4975,7 +4949,7 @@ const CampHub = (() => {
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.12);flex-wrap:wrap;">
           <div>
-            <div class="setting-label" style="font-size:11px;color:var(--accent-cyan);">${curLang === 'en' ? '🎼 Mix Era (3-Tier)' : curLang === 'ja' ? '🎼 音源モード（3段階）' : curLang === 'ko' ? '🎼 음원 모드 (3단계)' : '🎼 音源世代三段切換'}</div>
+            <div class="setting-label" style="font-size:11px;color:var(--accent-cyan);">${curLang === 'en' ? '🎼 Mix Era (3-Tier)' : curLang === 'ja' ? '🎼 音源モード（3段階）' : curLang === 'ko' ? '🎼 음원 모드 (3단계)' : '🎼 音源世代三段切換'}${defBadge(curLang === 'en' ? 'Hybrid' : curLang === 'ja' ? '8+16混合' : curLang === 'ko' ? '혼합' : '8+16混合')}</div>
             <div class="setting-sub">${curLang === 'en' ? 'Loudness aligned: Pure 8-bit / 8+16 Hybrid / Pure 16-bit (on-demand slots)' : curLang === 'ja' ? '音量均一化：純8-bit／8+16混合／純16-bit（オンデマンド切替）' : curLang === 'ko' ? '음량 정렬: 8-bit / 8+16 혼합 / 16-bit (슬롯별 즉시 전환)' : '響度對齊：純 8-bit 晶片／8+16 混合分層／純 16-bit 合奏（按需切換）'}</div>
           </div>
           <div class="seg-group" id="seg-audio-era">
@@ -4986,41 +4960,37 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.audioLabel}</div><div class="setting-sub">${v34T.audioSub}</div></div>
+        <div><div class="setting-label">${v34T.audioLabel}${defBadge(v34T.audioStd)}</div><div class="setting-sub">${v34T.audioSub}</div></div>
         <div class="seg-group" id="seg-audio-profile">
           <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'standard' ? 'is-active' : ''}" data-profile="standard">${v34T.audioStd}</button>
           <button type="button" class="seg-btn ${RetroSFX.getAudioProfile() === 'night' ? 'is-active' : ''}" data-profile="night">${v34T.audioNight}</button>
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.voiceLabel}</div><div class="setting-sub">${v34T.voiceSub}</div></div>
+        <div><div class="setting-label">${v34T.voiceLabel}${defBadge(v34T.off)}</div><div class="setting-sub">${v34T.voiceSub}</div></div>
         <div class="seg-group" data-pref="voiceAnnounce">
           <button type="button" class="seg-btn ${v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
           <button type="button" class="seg-btn ${!v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
         </div>
       </div>
-      <div class="setting-row">
-        <div><div class="setting-label">${v34T.qteLabel}</div><div class="setting-sub">${v34T.qteSub}</div></div>
-        <div class="seg-group" data-pref="activeTiming">
-          <button type="button" class="seg-btn ${v2Prefs.activeTiming !== false ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
-          <button type="button" class="seg-btn ${v2Prefs.activeTiming === false ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
+
+      <div class="setting-section-head">${v34T.secSave || '💾 彩蛋、戰力與存檔管理'}</div>
+      ${oukiToggleHtml}
+      <div class="setting-row" id="hub-relic-audit" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-cyan);">${v34T.relicAuditFmt.replace('{f}', String(relics.foundCount)).replace('{t}', String(relics.totalCount))}</span>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span class="hud-tag">Lv.${rank.lv}/${maxLv} ${locRank}</span>
+            <button type="button" class="seg-btn is-active" id="btn-settings-goto-squad">${v34T.relicJumpBtn || '⚔ 前往編隊詳表'}</button>
+          </div>
         </div>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-label">${v34T.langAltLabel}</div><div class="setting-sub">${v34T.langAltSub}</div></div>
-        <div class="seg-group" data-pref="lang">
-          <button type="button" class="seg-btn ${v2Prefs.lang === 'zh' ? 'is-active' : ''}" data-val="zh">繁中</button>
-          <button type="button" class="seg-btn ${v2Prefs.lang === 'ja' ? 'is-active' : ''}" data-val="ja">日</button>
-          <button type="button" class="seg-btn ${v2Prefs.lang === 'en' ? 'is-active' : ''}" data-val="en">EN</button>
-          <button type="button" class="seg-btn ${v2Prefs.lang === 'ko' ? 'is-active' : ''}" data-val="ko">한</button>
-        </div>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-label">${v34T.miscLabel}</div><div class="setting-sub">${v34T.miscSub}</div></div>
-        <div class="seg-group">
-          <button type="button" class="seg-btn ${v2Prefs.haptics ? 'is-active' : ''}" id="btn-tog-haptics">${v34T.haptics} ${v2Prefs.haptics ? v34T.on : v34T.off}</button>
-          <button type="button" class="seg-btn ${v2Prefs.showFps ? 'is-active' : ''}" id="btn-tog-fps">FPS ${v2Prefs.showFps ? v34T.on : v34T.off}</button>
-          <button type="button" class="seg-btn ${(!v2Prefs.battleTutorialDone || !v2Prefs.mapTutorialDone) ? 'is-active' : ''}" id="btn-reset-tut">${(v2Prefs.battleTutorialDone && v2Prefs.mapTutorialDone) ? v34T.tutReplay : v34T.tutOn}</button>
+        <div class="gear-stat-grid" id="hub-gear-summary">
+          <div class="gear-stat-chip"><span>${v34T.statShinStr}</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statShinHp}</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statSp}</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statRations}</span><strong>${rationsBase}→${rationsNow}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statFire}</span><strong>0→+${relics.fire}</strong></div>
+          <div class="gear-stat-chip"><span>${v34T.statSpeed}</span><strong>100%→${speedNow}%</strong></div>
         </div>
       </div>
       <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -5052,14 +5022,14 @@ const CampHub = (() => {
       </div>
     `;
 
-    const relicFilters = document.getElementById('hub-relic-filters');
-    if (relicFilters) {
-      relicFilters.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-relic-filter]');
-        if (!btn) return;
+    const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
+    if (gotoSquadBtn) {
+      gotoSquadBtn.addEventListener('click', () => {
         RetroSFX.click();
-        relicFilter = btn.dataset.relicFilter;
-        renderSettings();
+        activeTab = 'squad';
+        renderTab();
+        const gearEl = document.getElementById('squad-gear-panel');
+        if (gearEl) gearEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
 
@@ -5389,7 +5359,8 @@ const CampHub = (() => {
     actx.setLineDash([]);
     actx.restore();
 
-    // 7. 八章據點圖釘＋區域標籤（依守將色框上色）
+    // 7. 八章據點圖釘＋區域標籤（v47 放大字體＋上下錯位防遮擋）
+    const atlasAboveIds = new Set(['ch2', 'ch5', 'ch7']);
     CAMPAIGN_CHAPTERS.forEach((ch) => {
       const ap = ch.atlasPos || { x: 0.5, y: 0.5, lvTag: `Lv.${ch.order}` };
       const px = ap.x * W;
@@ -5402,9 +5373,9 @@ const CampHub = (() => {
       // 選中或當前章節發光外圈
       if (isSelected || isActive) {
         actx.strokeStyle = isSelected ? '#ffffff' : '#ffd84d';
-        actx.lineWidth = isSelected ? 2.5 : 1.8;
+        actx.lineWidth = isSelected ? 3 : 2.2;
         actx.beginPath();
-        actx.arc(px, py, isSelected ? 13 : 11, 0, Math.PI * 2);
+        actx.arc(px, py, isSelected ? 17 : 14.5, 0, Math.PI * 2);
         actx.stroke();
       }
 
@@ -5422,7 +5393,7 @@ const CampHub = (() => {
               ? '#1f5a38'
               : '#1b1d2e';
       actx.beginPath();
-      actx.arc(px, py, 8.5, 0, Math.PI * 2);
+      actx.arc(px, py, 11.5, 0, Math.PI * 2);
       actx.fill();
       actx.strokeStyle = !chUnlocked
         ? '#646c80'
@@ -5433,32 +5404,34 @@ const CampHub = (() => {
             : pinTier === 'kid'
               ? '#7be3a0'
               : bossSig.frameColor;
-      actx.lineWidth = 2;
+      actx.lineWidth = 2.4;
       actx.stroke();
 
       // 據點核心符號
       actx.fillStyle = !chUnlocked ? '#9aa2b6' : (pinTier === 'hard' ? '#ffe885' : '#ffffff');
-      actx.font = 'bold 9px "Noto Sans TC", monospace';
+      actx.font = 'bold 12px "Noto Sans TC", monospace';
       actx.textAlign = 'center';
       const pinGlyph = !chUnlocked ? '×' : (pinTier === 'hard' ? '♛' : pinTier === 'normal' ? '★' : pinTier === 'kid' ? '✓' : String(ch.order));
-      actx.fillText(pinGlyph, px, py + 3.2);
+      actx.fillText(pinGlyph, px, py + 4.2);
 
-      // 精簡羊皮標牌（不遮擋相鄰據點）
+      // 放大清晰羊皮標牌（上下錯位確保八章零重疊）
       const locChPin = getLocChapter(ch.id);
       const shortLbl = (locChPin.shortTitle || ch.shortTitle).replace(/^Ch\.\d+\s*/, '');
       const tagText = `${!chUnlocked ? '🔒' : ''}${ch.order}.${shortLbl}`;
-      actx.font = 'bold 10px "Noto Sans TC", monospace';
-      const tw = actx.measureText(tagText).width + 8;
-      const tx = clamp(px - tw * 0.5, 6, W - tw - 6);
-      const ty = py > H * 0.72 ? py - 24 : py + 11;
-      actx.fillStyle = isSelected ? 'rgba(18, 28, 52, 0.96)' : (!chUnlocked ? 'rgba(215, 212, 206, 0.75)' : 'rgba(255, 248, 232, 0.92)');
-      actx.fillRect(tx, ty, tw, 14);
+      actx.font = 'bold 13px "Noto Sans TC", monospace';
+      const tw = Math.ceil(actx.measureText(tagText).width + 12);
+      const th = 20;
+      const tx = clamp(px - tw * 0.5, 8, W - tw - 8);
+      const placeAbove = atlasAboveIds.has(ch.id) || py > H * 0.74;
+      const ty = placeAbove ? Math.max(8, py - 35) : Math.min(H - th - 8, py + 15);
+      actx.fillStyle = isSelected ? 'rgba(18, 28, 52, 0.96)' : (!chUnlocked ? 'rgba(222, 218, 212, 0.88)' : 'rgba(255, 248, 232, 0.96)');
+      actx.fillRect(tx, ty, tw, th);
       actx.strokeStyle = isSelected ? '#ffd84d' : (!chUnlocked ? '#666c7a' : (prog.cleared ? '#2a7a48' : '#5e401d'));
-      actx.lineWidth = isSelected ? 1.6 : 1;
-      actx.strokeRect(tx, ty, tw, 14);
-      actx.fillStyle = isSelected ? '#ffd84d' : (!chUnlocked ? '#444954' : '#1b140d');
+      actx.lineWidth = isSelected ? 2 : 1.2;
+      actx.strokeRect(tx, ty, tw, th);
+      actx.fillStyle = isSelected ? '#ffd84d' : (!chUnlocked ? '#3a404c' : '#1b140d');
       actx.textAlign = 'center';
-      actx.fillText(tagText, tx + tw * 0.5, ty + 10.5);
+      actx.fillText(tagText, tx + tw * 0.5, ty + 14.5);
     });
   }
 
@@ -5504,7 +5477,7 @@ const CampHub = (() => {
             .replace('{a}', String(totalItemsAll))}</span>
         </div>
         <div class="world-atlas-canvas-wrap">
-          <canvas id="world-atlas-canvas" width="480" height="300" aria-label="${pT.atlasHead || 'World Atlas'}"></canvas>
+          <canvas id="world-atlas-canvas" width="640" height="400" aria-label="${pT.atlasHead || 'World Atlas'}"></canvas>
         </div>
         <div class="world-atlas-callout" id="world-atlas-callout"></div>
       </div>
@@ -10874,7 +10847,21 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  // 戰鬥主畫面快捷鍵：1–6 指令 / Tab,Q,E 切目標 / F 前後排 / G 固守 / D 單挑 / V AUTO / X 加速
+  // 戰鬥主畫面快捷鍵：Esc 戰場選單／1–6 指令 / Tab,Q,E 切目標 / F 前後排 / G 固守 / D 單挑 / V AUTO / X 加速
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (v2Prefs.autoBattle) {
+      v2Prefs.autoBattle = false;
+      saveV2Prefs();
+      applyV2VisualPrefs();
+    }
+    if (!state.isResolving) {
+      openDrawer('retreat');
+    } else {
+      addLog('⏸ 已暫停 AUTO；待目前動畫結束後可按 Esc 開啟戰場選單。', 'sys');
+    }
+    return;
+  }
   if (e.code === 'KeyV' && DOM.btnAutoToggle) { e.preventDefault(); DOM.btnAutoToggle.click(); return; }
   if (e.code === 'KeyX' && DOM.btnSpeedToggle) { e.preventDefault(); DOM.btnSpeedToggle.click(); return; }
   if (state.phase !== 'player' || state.isResolving) return;
@@ -10912,6 +10899,7 @@ if (DOM.btnTitleDaily) DOM.btnTitleDaily.addEventListener('click', () => { Retro
 if (DOM.btnDailyClose) DOM.btnDailyClose.addEventListener('click', () => { RetroSFX.click(); DailyTrialEngine.close(); });
 if (DOM.btnTitleRush) DOM.btnTitleRush.addEventListener('click', () => { RetroSFX.click(); BossRushEngine.open(); });
 if (DOM.btnRushClose) DOM.btnRushClose.addEventListener('click', () => { RetroSFX.click(); BossRushEngine.close(); });
+if (DOM.btnTitleGuide) DOM.btnTitleGuide.addEventListener('click', () => { RetroSFX.click(); CampHub.open('manual'); });
 if (DOM.btnTitleCodex) DOM.btnTitleCodex.addEventListener('click', () => { RetroSFX.click(); CampHub.open('codex'); });
 if (DOM.btnTitlePvp) DOM.btnTitlePvp.addEventListener('click', () => { RetroSFX.click(); PvpSetup.open(); });
 if (DOM.btnTitleSettings) DOM.btnTitleSettings.addEventListener('click', () => { RetroSFX.click(); CampHub.open('settings'); });
@@ -10955,12 +10943,20 @@ if (DOM.btnDuelPassReady) {
 if (DOM.btnStartMap) {
   DOM.btnStartMap.addEventListener('click', () => { RetroSFX.click(); initNewMapAdventure(true); });
 }
-DOM.btnStartNew.addEventListener('click', () => { RetroSFX.click(); initNewBattle(true); });
+DOM.btnStartNew.addEventListener('click', () => {
+  RetroSFX.click();
+  if (typeof initQuickSkirmish === 'function') initQuickSkirmish();
+  else initNewBattle(false);
+});
 DOM.btnContinue.addEventListener('click', () => { RetroSFX.click(); loadSavedBattle(); });
 if (DOM.btnToMap) {
   DOM.btnToMap.addEventListener('click', () => {
     if (state.isResolving || duelState.active) return;
     RetroSFX.click();
+    if (state.battleContext === 'quick_skirmish') {
+      returnToTitle();
+      return;
+    }
     if (state.battleContext === 'traveler_spar') {
       const trav = (typeof TravelerSparBackup !== 'undefined') ? TravelerSparBackup.getActiveTraveler() : null;
       if (trav && typeof MapExplorer !== 'undefined' && typeof MapExplorer.stepBackFromNode === 'function') {
@@ -11235,6 +11231,10 @@ if (DOM.btnResultNextCh) {
 if (DOM.btnResultMap) {
   DOM.btnResultMap.addEventListener('click', () => {
     RetroSFX.click();
+    if (state.battleContext === 'quick_skirmish') {
+      returnToTitle();
+      return;
+    }
     if (state.battleContext === 'traveler_spar') {
       const trav = TravelerSparBackup.getActiveTraveler();
       enterMapPhase({
@@ -11297,7 +11297,10 @@ if (DOM.btnResultMap) {
 }
 DOM.btnResultRestart.addEventListener('click', () => {
   RetroSFX.click();
-  if (state.battleContext === 'traveler_spar') {
+  if (state.battleContext === 'quick_skirmish') {
+    if (typeof initQuickSkirmish === 'function') initQuickSkirmish();
+    else returnToTitle();
+  } else if (state.battleContext === 'traveler_spar') {
     const trav = TravelerSparBackup.getActiveTraveler();
     if (trav && typeof MapExplorer !== 'undefined' && MapExplorer.launchTravelerSpar) {
       MapExplorer.launchTravelerSpar(trav);

@@ -555,7 +555,7 @@ const MAP_CONFIG = {
       rewardType: 'rations',
       amount: 3,
       sticker: 'treasure_hunter',
-      desc: '在草叢中發現前鋒遺留的軍糧！永久乾糧上限 +2・立即補給 +3！',
+      desc: '在草叢中發現前鋒遺留的軍糧！永久軍糧上限 +2・立即補給 +3！',
       speaker: 'karyoten',
       line: '太好了！這箱乾糧不只立刻補給，還能擴充飛信隊的常備糧草！'
     },
@@ -613,7 +613,7 @@ const CAMPAIGN_CHAPTERS = [
       { id: 'shakan_boss', type: 'battle', order: 1, label: '東北隘口・縛虎申', x: 830, y: 112, requires: [], bossKey: 'bakukoshin' }
     ],
     hiddenItems: [
-      { id: 'chest_rations', name: '行軍乾糧箱', effect: '乾糧上限 +2・補給 +3', hint: 'Ch.1 南側草叢實地金箱', sourceType: 'chest', bonuses: { rations: 2 } },
+      { id: 'chest_rations', name: '行軍乾糧箱', effect: '軍糧上限 +2・補給 +3', hint: 'Ch.1 南側草叢實地金箱', sourceType: 'chest', bonuses: { rations: 2 } },
       { id: 'chest_steed', name: '名馬赤兔駒鞍具', effect: '行軍移速 +18%・士氣 +12', hint: 'Ch.1 北側荒草實地金箱', sourceType: 'chest', bonuses: { speedPct: 18 } },
       { id: 'chest_bronze_blade', name: '古秦鍛鋼劍匣', effect: '全員永久武力 +6', hint: 'Ch.1 丘陵深草實地金箱', sourceType: 'chest', bonuses: { str: 6 } },
       { id: 'chest_ouki_scroll', name: '王騎令旗金箱', effect: '解鎖王騎參戰・全員武力 +2', hint: 'Ch.1 擊破縛虎申後隘口破關信物點', sourceType: 'token', bonuses: { unlocksOuki: true, str: 2 } }
@@ -725,13 +725,13 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '萬極先鋒',
         bossTitle: '北渡古砦・萬極復仇重騎',
         bossQuote: '「南翼烽火竟被秦人奪走……休想跨過北渡一步！」',
-        bossDesc: '攻破萬極鎮守的北渡古砦，奪取暗寶「赤駒玉珮」（乾糧上限 +1・兵力上限 +15・士氣 +15），直指馬陽古城！',
+        bossDesc: '攻破萬極鎮守的北渡古砦，奪取暗寶「赤駒玉珮」（軍糧上限 +1・兵力上限 +15・士氣 +15），直指馬陽古城！',
         hpScale: 1.08,
         strBonus: 3,
         rewardItemId: 'ch2_steed_charm',
         rewardType: 'morale_rations',
         rewardAmount: 2,
-        rewardDesc: '赤駒玉珮：乾糧上限 +1・兵力上限 +15・士氣 +15！'
+        rewardDesc: '赤駒玉珮：軍糧上限 +1・兵力上限 +15・士氣 +15！'
       },
       {
         id: 'mayang_boss',
@@ -754,12 +754,12 @@ const CAMPAIGN_CHAPTERS = [
     hiddenItems: [
       { id: 'ch2_bracer', name: '玄鐵護腕', effect: '全員武力 +2・兵力上限 +20', hint: 'Ch.2 西北山林實地金箱', sourceType: 'chest', bonuses: { str: 2, hp: 20 } },
       { id: 'ch2_tally', name: '飛信兵符', effect: 'SP 上限 +6・軍功 +75', hint: 'Ch.2 南翼烽火台破關信物點', sourceType: 'token', bonuses: { sp: 6 } },
-      { id: 'ch2_steed_charm', name: '赤駒玉珮', effect: '乾糧上限 +1・兵力上限 +15', hint: 'Ch.2 北渡古砦破關信物點', sourceType: 'token', bonuses: { rations: 1, hp: 15 } }
+      { id: 'ch2_steed_charm', name: '赤駒玉珮', effect: '軍糧上限 +1・兵力上限 +15', hint: 'Ch.2 北渡古砦破關信物點', sourceType: 'token', bonuses: { rations: 1, hp: 15 } }
     ],
     mapChests: [
       { id: 'ch2_bracer', kind: 'chest', x: 112, y: 152, requiresNode: null, name: '玄鐵護腕金箱', desc: '全員永久武力 +2・兵力上限 +20', speaker: 'shin', line: '西北密林裡藏著魏趙交鋒遺留的玄鐵護腕！全員戰力再提升！', instantType: 'heal_str' },
       { id: 'ch2_tally', kind: 'token', x: 564, y: 190, requiresNode: 'mayang_beacon', name: '飛信兵符信物', desc: '軍師 SP 上限 +6・全軍士氣 +10', speaker: 'karyoten', line: '烽火台解陣後顯現的古兵符，我的策謀調度空間更大了！', instantType: 'sp_full' },
-      { id: 'ch2_steed_charm', kind: 'token', x: 716, y: 472, requiresNode: 'mayang_ferry', name: '赤駒玉珮信物', desc: '乾糧上限 +1・兵力上限 +15・補給 +2', speaker: 'kyokai', line: '北渡破砦後於南岸林間拾得赤駒玉珮，行軍補給更充裕！', instantType: 'morale_rations', amount: 2 }
+      { id: 'ch2_steed_charm', kind: 'token', x: 716, y: 472, requiresNode: 'mayang_ferry', name: '赤駒玉珮信物', desc: '軍糧上限 +1・兵力上限 +15・補給 +2', speaker: 'kyokai', line: '北渡破砦後於南岸林間拾得赤駒玉珮，行軍補給更充裕！', instantType: 'morale_rations', amount: 2 }
     ],
     puzzleHint: {
       title: '馬陽・南翼烽火口訣',
@@ -870,13 +870,13 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '姜燕弓帥',
         bossTitle: '山陽密林坡・姜燕伏擊陣',
         bossQuote: '「糧營起火又如何？密林坡早已佈下箭雨天羅地網！」',
-        bossDesc: '擊潰密林坡伏兵，開啟秘道暗寶「秘道軍糧袋」（乾糧上限 +2・立即補給 +3），直取輪虎本陣！',
+        bossDesc: '擊潰密林坡伏兵，開啟秘道暗寶「秘道軍糧袋」（軍糧上限 +2・立即補給 +3），直取輪虎本陣！',
         hpScale: 1.2,
         strBonus: 5,
         rewardItemId: 'ch3_ration_pack',
         rewardType: 'heal_rations',
         rewardAmount: 3,
-        rewardDesc: '秘道軍糧袋：乾糧上限 +2・立即補給 +3！'
+        rewardDesc: '秘道軍糧袋：軍糧上限 +2・立即補給 +3！'
       },
       {
         id: 'sanyang_boss',
@@ -899,12 +899,12 @@ const CAMPAIGN_CHAPTERS = [
     hiddenItems: [
       { id: 'ch3_spear', name: '破甲短矛', effect: '全員永久武力 +3', hint: 'Ch.3 河灣南林實地金箱', sourceType: 'chest', bonuses: { str: 3 } },
       { id: 'ch3_scroll', name: '火計竹簡', effect: '火計威力 +18・SP 上限 +6', hint: 'Ch.3 三營火計陣破關信物點', sourceType: 'token', bonuses: { fire: 18, sp: 6 } },
-      { id: 'ch3_ration_pack', name: '秘道軍糧袋', effect: '乾糧上限 +2・補給 +3', hint: 'Ch.3 山陽密林坡破關信物點', sourceType: 'token', bonuses: { rations: 2 } }
+      { id: 'ch3_ration_pack', name: '秘道軍糧袋', effect: '軍糧上限 +2・補給 +3', hint: 'Ch.3 山陽密林坡破關信物點', sourceType: 'token', bonuses: { rations: 2 } }
     ],
     mapChests: [
       { id: 'ch3_spear', kind: 'chest', x: 288, y: 356, requiresNode: null, name: '破甲短矛金箱', desc: '全員永久武力 +3', speaker: 'shin', line: '河灣林地找到魏軍遺落的破甲短矛，正好拿來對付輪虎！', instantType: 'str_boost' },
       { id: 'ch3_scroll', kind: 'token', x: 642, y: 452, requiresNode: 'sanyang_fire', name: '火計竹簡信物', desc: '火計威力 +18・SP 上限 +6', speaker: 'karyoten', line: '火營暗號破開後，東南秘林浮現火計竹簡！火攻威力暴增！', instantType: 'sp_full' },
-      { id: 'ch3_ration_pack', kind: 'token', x: 642, y: 222, requiresNode: 'sanyang_slope', name: '秘道軍糧袋信物', desc: '乾糧上限 +2・立即補給 +3', speaker: 'bihei', line: '密林坡東側秘道藏著滿滿乾糧！大夥吃飽再戰輪虎！', instantType: 'heal_rations', amount: 3 }
+      { id: 'ch3_ration_pack', kind: 'token', x: 642, y: 222, requiresNode: 'sanyang_slope', name: '秘道軍糧袋信物', desc: '軍糧上限 +2・立即補給 +3', speaker: 'bihei', line: '密林坡東側秘道藏著滿滿乾糧！大夥吃飽再戰輪虎！', instantType: 'heal_rations', amount: 3 }
     ],
     puzzleHint: {
       title: '山陽・順風火計口訣',
@@ -1011,13 +1011,13 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '楚軍悍將',
         bossTitle: '城垛火攻台・楚軍先陣精銳',
         bossQuote: '「休想點燃火油！奪下火攻台，大門便開了！」',
-        bossDesc: '奪回城垛火攻台並取得暗寶「破城火油筒」（火計威力 +30・乾糧上限 +1），備戰合縱總攻！',
+        bossDesc: '奪回城垛火攻台並取得暗寶「破城火油筒」（火計威力 +30・軍糧上限 +1），備戰合縱總攻！',
         hpScale: 1.32,
         strBonus: 7,
         rewardItemId: 'ch4_powder',
         rewardType: 'sp_rations',
         rewardAmount: 2,
-        rewardDesc: '破城火油筒：火計威力 +30・乾糧上限 +1！'
+        rewardDesc: '破城火油筒：火計威力 +30・軍糧上限 +1！'
       },
       {
         id: 'hangu_boss',
@@ -1041,12 +1041,12 @@ const CAMPAIGN_CHAPTERS = [
     hiddenItems: [
       { id: 'ch4_shield', name: '鐵壁大盾', effect: '全員武力 +3・兵力上限 +30', hint: 'Ch.4 函谷北牆軍械庫實地金箱', sourceType: 'chest', bonuses: { str: 3, hp: 30 } },
       { id: 'ch4_drum', name: '激勵軍鼓', effect: 'SP 上限 +8・軍功 +95', hint: 'Ch.4 三門聯防甕城破關信物點', sourceType: 'token', bonuses: { sp: 8 } },
-      { id: 'ch4_powder', name: '破城火油筒', effect: '火計威力 +30・乾糧上限 +1', hint: 'Ch.4 東城垛火油庫破關信物點', sourceType: 'token', bonuses: { fire: 30, rations: 1 } }
+      { id: 'ch4_powder', name: '破城火油筒', effect: '火計威力 +30・軍糧上限 +1', hint: 'Ch.4 東城垛火油庫破關信物點', sourceType: 'token', bonuses: { fire: 30, rations: 1 } }
     ],
     mapChests: [
       { id: 'ch4_shield', kind: 'chest', x: 140, y: 140, requiresNode: null, name: '鐵壁大盾金箱', desc: '全員武力 +3・兵力上限 +30', speaker: 'en', line: '關牆北側庫房藏著秦國秘藏的鐵壁大盾！守關更穩如泰山！', instantType: 'heal_str' },
       { id: 'ch4_drum', kind: 'token', x: 356, y: 468, requiresNode: 'hangu_gates', name: '激勵軍鼓信物', desc: 'SP 上限 +8・全軍士氣 +14', speaker: 'karyoten', line: '三門聯防啟動後，南甕城鼓台現出激勵軍鼓！全軍士氣大振！', instantType: 'sp_full' },
-      { id: 'ch4_powder', kind: 'token', x: 736, y: 120, requiresNode: 'hangu_rampart', name: '破城火油筒信物', desc: '火計威力 +30・乾糧上限 +1', speaker: 'shin', line: '奪回城垛後開啟火油庫信物，對付合縱軍就靠這批猛火油了！', instantType: 'sp_rations', amount: 2 }
+      { id: 'ch4_powder', kind: 'token', x: 736, y: 120, requiresNode: 'hangu_rampart', name: '破城火油筒信物', desc: '火計威力 +30・軍糧上限 +1', speaker: 'shin', line: '奪回城垛後開啟火油庫信物，對付合縱軍就靠這批猛火油了！', instantType: 'sp_rations', amount: 2 }
     ],
     puzzleHint: {
       title: '函谷關・三門聯防口訣',
@@ -1153,13 +1153,13 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '馬呈重騎長',
         bossTitle: '閼與糧道・趙軍護糧重騎',
         bossQuote: '「竟從密林抄我後路？護糧精騎，列陣衝鋒！」',
-        bossDesc: '奪下閼與糧道可取得暗寶「行軍秘藥」（乾糧上限 +2・兵力上限 +25），直指堯雲本陣！',
+        bossDesc: '奪下閼與糧道可取得暗寶「行軍秘藥」（軍糧上限 +2・兵力上限 +25），直指堯雲本陣！',
         hpScale: 1.44,
         strBonus: 8,
         rewardItemId: 'ch5_elixir',
         rewardType: 'heal_rations',
         rewardAmount: 3,
-        rewardDesc: '行軍秘藥：乾糧上限 +2・兵力上限 +25！'
+        rewardDesc: '行軍秘藥：軍糧上限 +2・兵力上限 +25！'
       },
       {
         id: 'ye_boss',
@@ -1182,12 +1182,12 @@ const CAMPAIGN_CHAPTERS = [
     hiddenItems: [
       { id: 'ch5_quiver', name: '連弩箭匣', effect: '全員永久武力 +3', hint: 'Ch.5 東林巡道實地金箱', sourceType: 'chest', bonuses: { str: 3 } },
       { id: 'ch5_tally', name: '斷糧兵符', effect: 'SP 上限 +8・軍功 +105', hint: 'Ch.5 密林繞道破關信物點', sourceType: 'token', bonuses: { sp: 8 } },
-      { id: 'ch5_elixir', name: '行軍秘藥', effect: '乾糧上限 +2・兵力上限 +25', hint: 'Ch.5 閼與糧道破關信物點', sourceType: 'token', bonuses: { rations: 2, hp: 25 } }
+      { id: 'ch5_elixir', name: '行軍秘藥', effect: '軍糧上限 +2・兵力上限 +25', hint: 'Ch.5 閼與糧道破關信物點', sourceType: 'token', bonuses: { rations: 2, hp: 25 } }
     ],
     mapChests: [
       { id: 'ch5_quiver', kind: 'chest', x: 760, y: 240, requiresNode: null, name: '連弩箭匣金箱', desc: '全員永久武力 +3', speaker: 'shin', line: '東林巡邏小道藏著精製連弩箭匣！飛信隊攻勢更銳利！', instantType: 'str_boost' },
       { id: 'ch5_tally', kind: 'token', x: 468, y: 296, requiresNode: 'ye_stealth', name: '斷糧兵符信物', desc: 'SP 上限 +8・全軍士氣 +12', speaker: 'karyoten', line: '繞開密林巡騎後拾獲斷糧兵符，趙軍糧草調度一覽無遺！', instantType: 'sp_full' },
-      { id: 'ch5_elixir', kind: 'token', x: 204, y: 438, requiresNode: 'ye_supply', name: '行軍秘藥信物', desc: '乾糧上限 +2・兵力上限 +25・補給 +3', speaker: 'kyokai', line: '西南密林藥棧收獲行軍秘藥，連番苦戰也能撐住！', instantType: 'heal_rations', amount: 3 }
+      { id: 'ch5_elixir', kind: 'token', x: 204, y: 438, requiresNode: 'ye_supply', name: '行軍秘藥信物', desc: '軍糧上限 +2・兵力上限 +25・補給 +3', speaker: 'kyokai', line: '西南密林藥棧收獲行軍秘藥，連番苦戰也能撐住！', instantType: 'heal_rations', amount: 3 }
     ],
     puzzleHint: {
       title: '鄴城・密林繞道口訣',
@@ -1255,13 +1255,13 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '岳嬰突騎',
         bossTitle: '朱海右翼・岳嬰急襲突騎營',
         bossQuote: '「右翼已成死局！秦軍小隊就葬身在這片草原吧！」',
-        bossDesc: '斬斷敵軍兩翼傳令可奪取暗寶「覺醒軍旗」（乾糧上限 +1・兵力上限 +25・士氣 +15），開啟飛信覺醒陣！',
+        bossDesc: '斬斷敵軍兩翼傳令可奪取暗寶「覺醒軍旗」（軍糧上限 +1・兵力上限 +25・士氣 +15），開啟飛信覺醒陣！',
         hpScale: 1.44,
         strBonus: 9,
         rewardItemId: 'ch6_banner',
         rewardType: 'morale_rations',
         rewardAmount: 2,
-        rewardDesc: '覺醒軍旗：乾糧上限 +1・兵力上限 +25・士氣 +15！'
+        rewardDesc: '覺醒軍旗：軍糧上限 +1・兵力上限 +25・士氣 +15！'
       },
       {
         id: 'shukai_gate',
@@ -1318,12 +1318,12 @@ const CAMPAIGN_CHAPTERS = [
       }
     ],
     hiddenItems: [
-      { id: 'ch6_banner', name: '覺醒軍旗', effect: '乾糧上限 +1・兵力上限 +25', hint: 'Ch.6 右翼丘林實地金箱', sourceType: 'chest', bonuses: { rations: 1, hp: 25 } },
+      { id: 'ch6_banner', name: '覺醒軍旗', effect: '軍糧上限 +1・兵力上限 +25', hint: 'Ch.6 右翼丘林實地金箱', sourceType: 'chest', bonuses: { rations: 1, hp: 25 } },
       { id: 'ch6_charm', name: '蚩尤護符', effect: 'SP 上限 +10・火計威力 +15', hint: 'Ch.6 右翼覺醒陣破關信物點', sourceType: 'token', bonuses: { sp: 10, fire: 15 } },
       { id: 'ch6_blade', name: '飛信破陣刃', effect: '全員永久武力 +4', hint: 'Ch.6 左翼高坡破關信物點', sourceType: 'token', bonuses: { str: 4 } }
     ],
     mapChests: [
-      { id: 'ch6_banner', kind: 'chest', x: 654, y: 316, requiresNode: null, name: '覺醒軍旗金箱', desc: '乾糧上限 +1・兵力上限 +25・士氣 +15', speaker: 'shin', line: '高舉覺醒軍旗！飛信隊全員覺醒的時刻到了！', instantType: 'morale_rations', amount: 2 },
+      { id: 'ch6_banner', kind: 'chest', x: 654, y: 316, requiresNode: null, name: '覺醒軍旗金箱', desc: '軍糧上限 +1・兵力上限 +25・士氣 +15', speaker: 'shin', line: '高舉覺醒軍旗！飛信隊全員覺醒的時刻到了！', instantType: 'morale_rations', amount: 2 },
       { id: 'ch6_charm', kind: 'token', x: 636, y: 112, requiresNode: 'shukai_gate', name: '蚩尤護符信物', desc: 'SP 上限 +10・火計威力 +15', speaker: 'kyokai', line: '覺醒陣啟動後顯現的蚩尤護符，讓我的巫舞氣息更為澄澈！', instantType: 'sp_full' },
       { id: 'ch6_blade', kind: 'token', x: 312, y: 348, requiresNode: 'shukai_flank', name: '飛信破陣刃信物', desc: '全員永久武力 +4', speaker: 'shin', line: '攻破左翼高坡後拾獲精鑄破陣刃，直取馬南慈中軍！', instantType: 'str_boost' }
     ],
@@ -1545,12 +1545,12 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '魏武卒統帥',
         bossTitle: '渭水關守將・魏武卒統帥',
         bossQuote: '「想踏入關中？先問過我渭水關鐵壁大軍！」',
-        bossDesc: '第八章首戰！擊破渭水關守軍可開啟暗格取得「金仙軍糧丸」（乾糧上限 +2・兵力上限 +40）並推進至五丈原！',
+        bossDesc: '第八章首戰！擊破渭水關守軍可開啟暗格取得「金仙軍糧丸」（軍糧上限 +2・兵力上限 +40）並推進至五丈原！',
         hpScale: 1.66,
         strBonus: 11,
         rewardItemId: 'ch8_jinxian',
         rewardType: 'heal_sp',
-        rewardDesc: '金仙軍糧丸：乾糧上限 +2・兵力上限 +40！'
+        rewardDesc: '金仙軍糧丸：軍糧上限 +2・兵力上限 +40！'
       },
       {
         id: 'wuzhang_puzzle',
@@ -1608,12 +1608,12 @@ const CAMPAIGN_CHAPTERS = [
       }
     ],
     hiddenItems: [
-      { id: 'ch8_jinxian', name: '金仙軍糧丸', effect: '乾糧上限 +2・兵力上限 +40', hint: 'Ch.8 渭南林營實地金箱', sourceType: 'chest', bonuses: { rations: 2, hp: 40 } },
+      { id: 'ch8_jinxian', name: '金仙軍糧丸', effect: '軍糧上限 +2・兵力上限 +40', hint: 'Ch.8 渭南林營實地金箱', sourceType: 'chest', bonuses: { rations: 2, hp: 40 } },
       { id: 'ch8_thunder', name: '破雷寶玉', effect: '火計威力 +28・SP 上限 +10', hint: 'Ch.8 五丈原雷壇破關信物點', sourceType: 'token', bonuses: { fire: 28, sp: 10 } },
       { id: 'ch8_fulong', name: '伏龍玄盾', effect: '全員武力 +6・兵力上限 +45', hint: 'Ch.8 長安北郭秘庫破關信物點', sourceType: 'token', bonuses: { str: 6, hp: 45 } }
     ],
     mapChests: [
-      { id: 'ch8_jinxian', kind: 'chest', x: 248, y: 476, requiresNode: null, name: '金仙軍糧丸金箱', desc: '乾糧上限 +2・兵力上限 +40', speaker: 'en', line: '渭南古林暗營藏著傳說中的金仙軍糧丸！洛陽決戰底氣十足！', instantType: 'heal_sp' },
+      { id: 'ch8_jinxian', kind: 'chest', x: 248, y: 476, requiresNode: null, name: '金仙軍糧丸金箱', desc: '軍糧上限 +2・兵力上限 +40', speaker: 'en', line: '渭南古林暗營藏著傳說中的金仙軍糧丸！洛陽決戰底氣十足！', instantType: 'heal_sp' },
       { id: 'ch8_thunder', kind: 'token', x: 610, y: 468, requiresNode: 'wuzhang_puzzle', name: '破雷寶玉信物', desc: '火計威力 +28・SP 上限 +10', speaker: 'karyoten', line: '五丈原雷陣解開後，東南古壇現出破雷寶玉！策計威力達巔峰！', instantType: 'sp_full' },
       { id: 'ch8_fulong', kind: 'token', x: 676, y: 108, requiresNode: 'changan_gate', name: '伏龍玄盾信物', desc: '全員武力 +6・兵力上限 +45', speaker: 'shin', line: '長安城破後打開北郭秘庫，伏龍玄盾到手——直搗洛陽吧！', instantType: 'str_boost' }
     ],
