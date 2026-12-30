@@ -708,15 +708,21 @@ function reconcileLegacyRelicsAndUnlocks(campTarget = campaignState, progTarget 
     }
   };
 
-  // 1. 補齊舊版遺漏的 Ch.1 暗寶紀錄（單一去重清單，屬性由 getRelicBonuses 單次計算絕不重疊）
+  // 1. 補齊舊版遺漏的 Ch.1 暗寶紀錄（僅在全戰役完全無現代武力暗寶的 v1 古老存檔時遷移青銅戰刃，杜絕跨章幻影 +1）
+  const hasAnyFoundStrRelic = CAMPAIGN_CHAPTERS.some((ch) => {
+    const found = (campTarget.chapters[ch.id] && campTarget.chapters[ch.id].foundItems) || [];
+    return (ch.hiddenItems || []).some((it) => found.includes(it.id) && Number(it.bonuses && it.bonuses.str) > 0);
+  });
   if (progTarget.speedBoots) addCh1Relic('chest_steed');
-  if ((progTarget.strBonusChest || 0) > 0) addCh1Relic('chest_bronze_blade');
+  if ((progTarget.strBonusChest || 0) >= 6 && !hasAnyFoundStrRelic) addCh1Relic('chest_bronze_blade');
   if (progTarget.oukiUnlocked && ch1.cleared) addCh1Relic('chest_ouki_scroll');
 
-  // 2. 反向同步解鎖旗標與開關合法性（未滿足令旗或秘技條件時不可強制啟用王騎）
+  // 2. 反向同步解鎖旗標與開關合法性（僅 Ch.1 青銅戰刃寫入 strBonusChest，未滿足條件不可強制啟用王騎）
   if (ch1.foundItems.includes('chest_steed')) progTarget.speedBoots = true;
   if (ch1.foundItems.includes('chest_bronze_blade')) {
     progTarget.strBonusChest = Math.max(progTarget.strBonusChest || 0, 6);
+  } else if (hasAnyFoundStrRelic && (progTarget.strBonusChest || 0) > 0) {
+    progTarget.strBonusChest = 0;
   }
   const oukiStatus = getOukiUnlockStatus(campTarget, progTarget);
   progTarget.oukiUnlocked = oukiStatus.unlocked;
@@ -979,13 +985,38 @@ function locRushDilemma(d, lang) {
   };
 }
 
+function isStrategistUnlocked(stratDef) {
+  if (!stratDef) return false;
+  if (typeof stratDef === 'string') {
+    const roster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
+    stratDef = roster.find((s) => s.id === stratDef);
+    if (!stratDef) return false;
+  }
+  if (stratDef.requiresOukiUnlock) {
+    return (typeof getOukiUnlockStatus === 'function')
+      ? getOukiUnlockStatus().unlocked
+      : Boolean(v2Progress && v2Progress.oukiUnlocked);
+  }
+  if (stratDef.requiresRecruitId) {
+    const recruited = Array.isArray(v2Progress && v2Progress.recruitedAllies) && v2Progress.recruitedAllies.includes(stratDef.requiresRecruitId);
+    const chCleared = Boolean(
+      stratDef.requiresChapterId &&
+      typeof campaignState !== 'undefined' &&
+      campaignState && campaignState.chapters &&
+      campaignState.chapters[stratDef.requiresChapterId] &&
+      campaignState.chapters[stratDef.requiresChapterId].cleared
+    );
+    return Boolean(recruited || chCleared);
+  }
+  return true;
+}
+
 function getActiveStrategist() {
   const roster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
   const wantId = (typeof v2Progress !== 'undefined' && v2Progress.strategistId) ? v2Progress.strategistId : 'karyoten';
   const found = roster.find((s) => s.id === wantId) || roster[0] || GAME_CONFIG.strategist;
-  if (found && found.requiresOukiUnlock) {
-    const unlocked = (typeof getOukiUnlockStatus === 'function') ? getOukiUnlockStatus().unlocked : Boolean(v2Progress && v2Progress.oukiUnlocked);
-    if (!unlocked) return roster[0] || GAME_CONFIG.strategist;
+  if (found && !isStrategistUnlocked(found)) {
+    return roster[0] || GAME_CONFIG.strategist;
   }
   return found;
 }
@@ -1024,9 +1055,9 @@ function setActiveStrategist(stratId) {
   const roster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
   const found = roster.find((s) => s.id === stratId);
   if (!found) return { ok: false, msg: '無效的軍師編號' };
-  if (found.requiresOukiUnlock) {
-    const unlocked = (typeof getOukiUnlockStatus === 'function') ? getOukiUnlockStatus().unlocked : Boolean(v2Progress && v2Progress.oukiUnlocked);
-    if (!unlocked) return { ok: false, msg: '需先取得王騎令旗解鎖大將軍王騎！' };
+  if (!isStrategistUnlocked(found)) {
+    if (found.requiresOukiUnlock) return { ok: false, msg: '需先取得王騎令旗解鎖大將軍王騎！' };
+    return { ok: false, msg: `需先${found.unlockHint || '推章入隊'}才可任命此軍師！` };
   }
   v2Progress.strategistId = found.id;
   const newMaxSp = getMaxSpLimit();
@@ -1386,8 +1417,10 @@ function getRelicBonuses() {
   totals.sp += setB.sp;
   totals.fire += setB.fire;
   totals.rations += setB.rations;
-  // 向後相容舊密碼／舊檔之額外武力與鞍具
-  totals.str = Math.max(totals.str, v2Progress.strBonusChest || 0);
+  // 向後相容舊密碼／舊檔之額外武力與鞍具（現代暗寶清單已涵蓋武力時不再以舊欄位覆寫）
+  if (totals.str === 0 && (v2Progress.strBonusChest || 0) > 0) {
+    totals.str = v2Progress.strBonusChest;
+  }
   if (v2Progress.speedBoots && totals.speedPct < 18) totals.speedPct = 18;
   return totals;
 }
@@ -2307,10 +2340,8 @@ const CampaignEngine = (() => {
       state.sp = state.maxSp;
       state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit());
     } else if (type === 'str_boost' || node.rewardItemId === 'ch8_fulong') {
-      v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
       applyProgressionBonusesToRoster(state.allies);
     } else if (type === 'heal_str') {
-      v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
       applyProgressionBonusesToRoster(state.allies);
       partialHeal(0.45);
       state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 8); });
@@ -2955,7 +2986,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.textContent = uiT.footHint;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v48</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -7274,7 +7305,11 @@ const AllyBondRelations = (() => {
       const prefix = l === 'en' ? '💞 BOND LEVEL UP! ' : l === 'ja' ? '💞 絆レベル上昇！' : l === 'ko' ? '💞 유대 레벨 업! ' : '💞 羈絆升級！';
       return `<div class="result-bond-strip" id="result-bond-strip">${prefix}${names}</div>`;
     }
-    const summary = outcome.changes.slice(0, 3).map((c) => `${c.status.icon}Lv.${c.status.lv}(${c.status.pts}/${c.status.nextReq})`).join(' · ');
+    const summary = outcome.changes.slice(0, 3).map((c) => (
+      c.status.isMax
+        ? `${c.status.icon}Lv.${c.status.lv} MAX`
+        : `${c.status.icon}Lv.${c.status.lv}(${c.status.pts}/${c.status.nextReq})`
+    )).join(' · ');
     const prefix = l === 'en' ? '💞 Hero Bonds +1: ' : l === 'ja' ? '💞 武将の絆 +1：' : l === 'ko' ? '💞 무장 유대 +1: ' : '💞 武將羈絆 +1：';
     return `<div class="result-bond-strip" id="result-bond-strip">${prefix}${summary}</div>`;
   }

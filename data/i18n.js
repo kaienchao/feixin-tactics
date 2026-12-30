@@ -1859,7 +1859,7 @@ const V2_CONFIG = {
         mapSafeZone: '安全區',
         mapWinsFmt: '勝場 {w}',
         mapNodeProgFmt: '節點 {c}/{t}',
-        mapObjNodeFmt: '目標：{node}（{c}/{t}・暗寶 {f}/{a}）',
+        mapObjNodeFmt: '下一站：{node}（第 {n}/{t} 關・暗寶 {f}/{a}）',
         mapObjNodeClrFmt: '★ {clear}・暗寶 {f}/{a}',
         mapObjCh1Fmt: '隘口：縛虎申（建議Lv.1・寶箱 {c}/{t}）',
         mapObjCh1ClrFmt: '★ 隘口已克・寶箱 {c}/{t}（可挑戰精銳）',
@@ -2014,7 +2014,7 @@ const V2_CONFIG = {
         mapSafeZone: '安全区',
         mapWinsFmt: '勝利 {w}',
         mapNodeProgFmt: '拠点 {c}/{t}',
-        mapObjNodeFmt: '目標：{node}（{c}/{t}・秘宝 {f}/{a}）',
+        mapObjNodeFmt: '次目標：{node}（第{n}/{t}拠点・秘宝 {f}/{a}）',
         mapObjNodeClrFmt: '★ {clear}・秘宝 {f}/{a}',
         mapObjCh1Fmt: '関所：縛虎申（推奨Lv.1・宝箱 {c}/{t}）',
         mapObjCh1ClrFmt: '★ 関所突破・宝箱 {c}/{t}（精鋭挑戦可）',
@@ -2169,7 +2169,7 @@ const V2_CONFIG = {
         mapSafeZone: 'Safe Zone',
         mapWinsFmt: 'Wins {w}',
         mapNodeProgFmt: 'Nodes {c}/{t}',
-        mapObjNodeFmt: 'Goal: {node} ({c}/{t} · Relics {f}/{a})',
+        mapObjNodeFmt: 'Next: {node} (Node {n}/{t} · Relics {f}/{a})',
         mapObjNodeClrFmt: '★ {clear} · Relics {f}/{a}',
         mapObjCh1Fmt: 'Pass: Bakukoshin (Lv.1 · Chests {c}/{t})',
         mapObjCh1ClrFmt: '★ Pass Cleared · Chests {c}/{t} (Elite Ready)',
@@ -2324,7 +2324,7 @@ const V2_CONFIG = {
         mapSafeZone: '안전 구역',
         mapWinsFmt: '승리 {w}',
         mapNodeProgFmt: '거점 {c}/{t}',
-        mapObjNodeFmt: '목표: {node} ({c}/{t} · 비보 {f}/{a})',
+        mapObjNodeFmt: '다음 목표: {node} ({n}/{t}거점 · 비보 {f}/{a})',
         mapObjNodeClrFmt: '★ {clear} · 비보 {f}/{a}',
         mapObjCh1Fmt: '관문: 박호신 (권장Lv.1 · 상자 {c}/{t})',
         mapObjCh1ClrFmt: '★ 관문 돌파 · 상자 {c}/{t} (정예 도전)',
@@ -2781,10 +2781,12 @@ const V2_CONFIG = {
       },
       stratUi: {
         head: '🪶 軍師任命（《吞食天地》核心軍制）',
-        sub: '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、雙 F5 同步）。',
+        sub: '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、自動保存）。',
         current: '✓ 現任軍師',
         appoint: '▸ 任命軍師',
         locked: '🔒 需王騎令旗',
+        lockedRecruit: '🔒 需 Ch.2 入隊',
+        dualRoleBadge: '⚔ 副長兼任・僅套用軍師光環（不重複加武力）',
         bagHint: '行囊',
         allAlive: '目前我軍全員生龍活虎，無需使用招魂丹！',
         spFullHint: '目前軍師策略值已滿，可留待長戰使用！',
@@ -2792,8 +2794,8 @@ const V2_CONFIG = {
       },
       strategists: {
         karyoten: { name: '河了貂', short: '貂', role: '本陣軍師・全能回策', passive: '每回合軍師回 SP +8（基準+3），全計策均衡穩健', quote: '「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」' },
-        kyokai:   { name: '羌瘣',   short: '瘣', role: '巫舞奇謀・省策速攻', passive: '全戰術消耗 -3 SP、火計／水計傷害 +12%', quote: '「呼吸已定……以最少的破綻，一舉貫穿敵陣要害。」' },
-        sosui:    { name: '楚水',   short: '楚', role: '兵站副長・鐵壁續航', passive: '最大 SP +16、激勵／軍糧回血 +18%、每戰加帶 +1 智復丹', quote: '「穩住兵站與傷兵，雙連戰再長我們也撐得住！」' },
+        kyokai:   { name: '羌瘣',   short: '瘣', role: '巫舞奇謀・副長兼任', passive: '全戰術消耗 -3 SP、火計／水計傷害 +12%（僅軍師光環，不重複加武力）', quote: '「呼吸已定……以最少的破綻，一舉貫穿敵陣要害。」' },
+        sosui:    { name: '楚水',   short: '楚', role: '兵站副長・鐵壁續航', passive: '最大 SP +16、激勵／軍糧回血 +18%、每戰加帶 +1 智復丹（通關 Ch.2 解鎖）', quote: '「穩住兵站與傷兵，雙連戰再長我們也撐得住！」' },
         ouki:     { name: '王騎',   short: '王', role: '天下大將軍・威懾破盾', passive: '開戰全軍士氣 +10、智力 98、火／水計破盾額外 +1 段', quote: '「ンフフ……讓大將軍親自指點戰場大勢吧！」' }
       },
       tactics: {
@@ -2805,7 +2807,7 @@ const V2_CONFIG = {
       },
       warSealUi: {
         head: '🔱 名器戰印配裝（3 流派暗寶共鳴）',
-        sub: '依已尋獲暗寶數（0–4＝I 階｜5–12＝II 階｜13+＝III 階）動態升階！進場前自由切換主印流派（雙 F5 同步）。',
+        sub: '依已尋獲暗寶數（0–4＝I 階｜5–12＝II 階｜13+＝III 階）動態升階！進場前自由切換主印流派（自動保存）。',
         tierFmt: '暗寶共鳴 {tier} 階（{found}/25）',
         active: '✓ 配裝中',
         equip: '▸ 切換此戰印',
@@ -2845,10 +2847,12 @@ const V2_CONFIG = {
       },
       stratUi: {
         head: '🪶 軍師任命（軍師光環切替）',
-        sub: '本陣軍師を自由に任命！戦場アイコン・最大SP・固有光環が即時切替（無料・保存対応）。',
+        sub: '本陣軍師を自由に任命！戦場アイコン・最大SP・固有光環が即時切替（無料・自動保存）。',
         current: '✓ 現任軍師',
         appoint: '▸ 軍師任命',
         locked: '🔒 王騎令旗が必要',
+        lockedRecruit: '🔒 Ch.2合流で解放',
+        dualRoleBadge: '⚔ 前線兼任・軍師効果のみ（武力重複なし）',
         bagHint: '道具',
         allAlive: '現在味方は全員健在！招魂丹は不要です。',
         spFullHint: '軍師SPは満タンです。長期戦まで温存できます！',
@@ -2856,8 +2860,8 @@ const V2_CONFIG = {
       },
       strategists: {
         karyoten: { name: '河了貂', short: '貂', role: '本陣軍師・万能回復', passive: '毎ターンSP +8回復（基準+3）、攻守計略が均衡', quote: '「アタシ河了貂に任せな！敵の隙を突くよ！」' },
-        kyokai:   { name: '羌瘣',   short: '瘣', role: '巫舞奇謀・省SP速攻', passive: '全戦術消費 -3 SP、火計／水計の威力 +12%', quote: '「呼吸は整った……最小の隙で敵陣を貫く。」' },
-        sosui:    { name: '楚水',   short: '楚', role: '兵站副長・鉄壁継戦', passive: '最大SP +16、激励・兵糧回復 +18%、智復丹 +1携行', quote: '「兵站と負傷兵を守れば、連戦でも崩れぬ！」' },
+        kyokai:   { name: '羌瘣',   short: '瘣', role: '巫舞奇謀・副長兼任', passive: '全戦術消費 -3 SP、火計／水計の威力 +12%（軍師光環のみ）', quote: '「呼吸は整った……最小の隙で敵陣を貫く。」' },
+        sosui:    { name: '楚水',   short: '楚', role: '兵站副長・鉄壁継戦', passive: '最大SP +16、激励・兵糧回復 +18%、智復丹 +1携行（Ch.2制覇で解放）', quote: '「兵站と負傷兵を守れば、連戦でも崩れぬ！」' },
         ouki:     { name: '王騎',   short: '王', role: '天下の大将軍・威圧破盾', passive: '開戦全軍士気 +10、知力98、火／水計の盾破壊さらに+1', quote: '「ンフフ……大将軍自らが戦局を導きましょう！」' }
       },
       tactics: {
@@ -2909,10 +2913,12 @@ const V2_CONFIG = {
       },
       stratUi: {
         head: '🪶 Appoint Strategist (Command Aura)',
-        sub: 'Appoint your HQ strategist! Swaps battle HUD portrait, max SP & passive aura instantly (free & saved).',
+        sub: 'Appoint your HQ strategist! Swaps battle HUD portrait, max SP & passive aura instantly (free & auto-saved).',
         current: '✓ Appointed',
         appoint: '▸ Appoint',
         locked: '🔒 Requires Ouki Banner',
+        lockedRecruit: '🔒 Clear Ch.2 to Recruit',
+        dualRoleBadge: '⚔ Frontline Dual-Role (Aura Only, No Double STR)',
         bagHint: 'Bag',
         allAlive: 'All allies are standing strong — no Revive Pill needed!',
         spFullHint: 'Strategist SP is already full — save your tonic for longer clashes!',
@@ -2920,8 +2926,8 @@ const V2_CONFIG = {
       },
       strategists: {
         karyoten: { name: 'Karyo Ten', short: 'Ten', role: 'HQ Strategist · Balanced Regen', passive: '+8 SP regen/turn (+3 base) with balanced fire/water/rally tactics', quote: '"Leave it to me, Karyo Ten! Spot their flaw and turn the tide!"' },
-        kyokai:   { name: 'Kyoukai',   short: 'Kyo', role: 'Shiyuu Tactician · Low-SP Surge', passive: 'All tactics cost -3 SP; Fire & Water damage +12%', quote: '"Breath steady... strike the enemy seam with minimal waste."' },
-        sosui:    { name: 'Sosui',     short: 'Sos', role: 'Logistics Lt. · Endurance', passive: 'Max SP +16, Rally/Rations heal +18%, +1 bonus SP Tonic per battle', quote: '"Hold the supply line and patch the wounded — we will outlast them!"' },
+        kyokai:   { name: 'Kyoukai',   short: 'Kyo', role: 'Lt. Dual-Role · Low-SP Surge', passive: 'All tactics -3 SP; Fire & Water +12% (strategist aura only, no double STR)', quote: '"Breath steady... strike the enemy seam with minimal waste."' },
+        sosui:    { name: 'Sosui',     short: 'Sos', role: 'Logistics Lt. · Endurance', passive: 'Max SP +16, Rally/Rations +18%, +1 SP Tonic/battle (unlocks after Ch.2)', quote: '"Hold the supply line and patch the wounded — we will outlast them!"' },
         ouki:     { name: 'Ouki',      short: 'Ouk', role: 'Great General · Shield Breaker', passive: '+10 starting team Morale, INT 98, Fire/Water break +1 extra shield', quote: '"Nfufu... let a Great General personally read the battlefield!"' }
       },
       tactics: {
@@ -2977,6 +2983,8 @@ const V2_CONFIG = {
         current: '✓ 현임 군사',
         appoint: '▸ 군사 임명',
         locked: '🔒 왕기 영기 필요',
+        lockedRecruit: '🔒 Ch.2 합류 해금',
+        dualRoleBadge: '⚔ 전선 겸임 · 군사 오라만 적용 (무력 중복 없음)',
         bagHint: '배낭',
         allAlive: '현재 아군 전원 건재하여 초혼단이 필요 없습니다!',
         spFullHint: '군사 SP가 가득 찼습니다. 장기전에 아껴 두세요!',
@@ -2984,8 +2992,8 @@ const V2_CONFIG = {
       },
       strategists: {
         karyoten: { name: '하료초', short: '초', role: '본진 군사 · 만능 회복', passive: '매 턴 SP +8 회복 (기본+3), 화/수/격려 균형', quote: '"나 하료초에게 맡겨! 적의 빈틈을 꿰뚫어 반격하자!"' },
-        kyokai:   { name: '강외',   short: '외', role: '무무 기모 · 절약 속공', passive: '모든 전술 SP -3, 화공/수계 피해 +12%', quote: '"호흡은 잡혔다…… 최소의 빈틈으로 적진을 뚫는다."' },
-        sosui:    { name: '초수',   short: '수', role: '병참 부장 · 철벽 지속', passive: '최대 SP +16, 격려·군량 회복 +18%, 매 전투 지복단 +1', quote: '"보급과 부상병을 지키면 연전에서도 무너지지 않는다!"' },
+        kyokai:   { name: '강외',   short: '외', role: '무무 기모 · 부장 겸임', passive: '모든 전술 SP -3, 화공/수계 피해 +12% (군사 오라만 적용)', quote: '"호흡은 잡혔다…… 최소의 빈틈으로 적진을 뚫는다."' },
+        sosui:    { name: '초수',   short: '수', role: '병참 부장 · 철벽 지속', passive: '최대 SP +16, 격려·군량 회복 +18%, 매 전투 지복단 +1 (Ch.2 클리어 해금)', quote: '"보급과 부상병을 지키면 연전에서도 무너지지 않는다!"' },
         ouki:     { name: '왕기',   short: '왕', role: '천하 대장군 · 위압 파방', passive: '개전 아군 사기 +10, 지력 98, 화/수계 방패 파괴 +1', quote: '"응후후…… 대장군이 직접 전장을 지휘해 드리죠!"' }
       },
       tactics: {
@@ -3158,14 +3166,14 @@ const V34_I18N = {
             </ul>`
         },
         {
-          title: '⚔ 弐・戦闘、固守、陣形と一騎討ち',
+          title: '⚔ 弐・戦闘公式・固守・護盾とレベル設計',
           html: `
-            <ul style="margin:0;padding-left:18px;">
-              <li><strong>兵力＝火力</strong>：残兵力が高いほど強力。士気80以上で1.4倍<strong>突撃</strong>！<strong>総攻撃</strong>は80%威力・士気-5・1ターン冷却。</li>
-              <li><strong>🛡 固守で集中砲火を防御</strong>：被ダメ-55%・士気+10で敵の攻撃を引きつけ味方を守る！</li>
-              <li><strong>🐎 白馬陣＆解策計で破陣</strong>：Ch.4–8の敵陣に対し、<strong>白馬陣</strong>は沖方陣を二連撃破、<strong>火計</strong>は魚鱗陣を焼き払い、<strong>解策計</strong>は陣形破壊＆護盾-2！</li>
-              <li><strong>一騎討ち三すくみ</strong>：<strong>猛攻＞守勢＞突刺＞猛攻</strong>（2本先取でボス護盾を即破壊）。</li>
-              <li><strong>見習い難度／AUTO</strong>：見習い難度は単挑ヒント＋戦後回復付き。新戦開始時はAUTO自動一時停止で誤爆防止。</li>
+            <ul style="margin:0;padding-left:18px;line-height:1.58;">
+              <li><strong>ダメージ＆突撃公式</strong>：通常攻撃は「武力 × 残兵力比」で算出。士気 80 以上で <strong>1.4倍突撃</strong>（基礎率 28%・濃霧 +12%）。前衛は攻/被 +10%、後衛は被ダメ -18%。前後挟撃で <strong>+22%＆破盾 +1</strong>！</li>
+              <li><strong>総攻撃＆🛡固守</strong>：総攻撃は全員 <strong>80%威力</strong>・士気 -5・冷却 1T・各1層削盾。固守は被ダメ <strong>-55%</strong>・士気 +10・<strong>78%</strong> で敵攻撃を引き受ける（戦報に <code>🛡固守掩護</code> 表示）。</li>
+              <li><strong>BOSS 護盾＆二段階</strong>：鉄壁護盾は被ダメ <strong>-60%</strong>（見習い 3撃／標準・千人将 5撃で破壊；火計・水計・解策・突撃・挟撃は 2層以上削盾）。HP 50% 以下で二段階狂怒。一騎討ち 2本先取で即破盾！</li>
+              <li><strong>🐎 陣形相性</strong>：<strong>白馬陣</strong>は沖方陣へ 2連撃破陣、<strong>火計</strong>は魚鱗陣特効、<strong>解策計</strong>は敵陣解除＋護盾 -2。</li>
+              <li><strong>推奨 Lv.1–8 と上限 Lv.20</strong>：本編 8 章は <strong>Lv.1–8</strong> 基準（1章ごとに約 +1Lv、格下野戦は EXP 減衰）。<strong>Lv.9–20</strong> は千人将の動的精鋭・名将連戦・終盤オーラ（Lv.15 軍神／Lv.20 天下無双）向け！</li>
             </ul>`
         },
         {
@@ -3201,14 +3209,14 @@ const V34_I18N = {
             </ul>`
         },
         {
-          title: '⚔ II. Combat, Guard, Formations & Duels',
+          title: '⚔ II. Combat Formulas, Shields & Level Cap',
           html: `
-            <ul style="margin:0;padding-left:18px;">
-              <li><strong>Troops = Power</strong>: Higher HP hits harder; Morale 80+ triggers 1.4x <strong>Charge</strong>! <strong>All-Out</strong> deals 80% power (-5 Morale, 1-turn cooldown).</li>
-              <li><strong>🛡 Guard Counters Focus-Fire</strong>: Cuts damage taken by 55%, gains +10 Morale, and draws aggro to protect wounded allies!</li>
-              <li><strong>🐎 White Horse & Dispel Counters</strong>: Counter Ch.4–8 enemy formations—<strong>White Horse</strong> double-strikes Wedge, <strong>Fire</strong> burns Fish-Scale, <strong>Dispel</strong> shatters formations & strips 2 Shield stacks!</li>
-              <li><strong>Duel Triangle</strong>: <strong>Heavy &gt; Guard &gt; Thrust &gt; Heavy</strong> (Best of 3; winning shatters Boss Iron Shield).</li>
-              <li><strong>Story Mode & AUTO</strong>: Story mode adds duel hints & post-battle healing. AUTO pauses cleanly at the start of every new battle.</li>
+            <ul style="margin:0;padding-left:18px;line-height:1.58;">
+              <li><strong>Damage &amp; Charge</strong>: Attacks scale with STR × remaining HP ratio. Morale 80+ unlocks <strong>1.4× Charge</strong> (28% base chance, +12% in Fog). Front line: +10% DMG dealt/taken; Back line: -18% taken. Front+Back <strong>Flank Pincer</strong> adds +22% DMG &amp; +1 shield break!</li>
+              <li><strong>All-Out &amp; 🛡 Guard</strong>: All-Out deals <strong>80% power</strong> (-5 Morale, 1T cooldown, 1 shield tick/ally). Guard cuts damage taken by <strong>55%</strong>, grants +10 Morale, and intercepts enemy attacks at <strong>78%</strong> chance (logged as <code>🛡 Guard Intercept</code>).</li>
+              <li><strong>Boss Shield &amp; Phase 2</strong>: Iron Shield reduces damage by <strong>60%</strong> (3 hits in Story / 5 hits in Standard &amp; Grand; Fire, Water, Dispel, Charge &amp; Pincer strip 2+ layers). Below 50% HP triggers Phase-2 Fury Shield. Winning a Best-of-3 Duel shatters shields instantly!</li>
+              <li><strong>🐎 Formation Counters</strong>: <strong>White Horse</strong> double-strikes enemy Wedge, <strong>Fire</strong> burns Fish-Scale, <strong>Dispel</strong> clears enemy formations &amp; strips 2 shield layers.</li>
+              <li><strong>Rec. Lv.1–8 vs Cap Lv.20</strong>: Main Ch.1–8 are tuned for <strong>Lv.1–8</strong> (~1 level/chapter; overleveled random fights decay EXP). <strong>Lv.9–20</strong> powers Grand General adaptive elites, Endless Boss Rush &amp; Endgame Auras (Lv.15 War God / Lv.20 Peerless)!</li>
             </ul>`
         },
         {
@@ -3244,14 +3252,14 @@ const V34_I18N = {
             </ul>`
         },
         {
-          title: '⚔ 2. 전투, 고수, 진형 및 일기토 요령',
+          title: '⚔ 2. 전투 공식, 보호막 & 레벨 상한 안내',
           html: `
-            <ul style="margin:0;padding-left:18px;">
-              <li><strong>병력 = 화력</strong>: 남은 병력이 많을수록 강하며, 사기 80 이상 시 1.4배 <strong>돌격</strong>! <strong>총공격</strong>은 80% 위력·사기-5·1턴 쿨타임.</li>
-              <li><strong>🛡 고수로 집중 포화 방어</strong>: 피해 -55%·사기 +10, 적 공격을 유도해 부상 동료를 보호!</li>
-              <li><strong>🐎 백마진 & 파책계 카운터</strong>: Ch.4–8 적 진형에 맞춰 <strong>백마진</strong>은 충방진 2연격파, <strong>화공</strong>은 어린진 격파, <strong>파책계</strong>는 진형 붕괴 + 보호막 2단 파괴!</li>
-              <li><strong>일기토 상성</strong>: <strong>맹공 &gt; 수세 &gt; 찌르기 &gt; 맹공</strong> (3판 2선승, 승리 시 보스 보호막 즉시 파괴).</li>
-              <li><strong>견습 난이도 / AUTO</strong>: 견습 난이도는 일기토 힌트 및 전후 회복 제공. 새 전투 시작 시 AUTO 자동 일시정지.</li>
+            <ul style="margin:0;padding-left:18px;line-height:1.58;">
+              <li><strong>피해 &amp; 돌격 공식</strong>: 일반 공격은 「무력 × 잔여 병력비」로 계산. 사기 80+ 시 <strong>1.4배 돌격</strong> (기본 확률 28%, 짙은 안개 +12%). 전열 공/피격 +10%, 후열 피격 -18%, 전후 <strong>협공</strong> 시 +22% &amp; 방패파괴 +1!</li>
+              <li><strong>총공격 &amp; 🛡 고수</strong>: 총공격은 전원 <strong>80% 위력</strong>·사기 -5·쿨타임 1턴·각 1타 차감. 고수는 피해 <strong>-55%</strong>·사기 +10·<strong>78%</strong> 확률로 적 공격 엄호!</li>
+              <li><strong>보스 보호막 &amp; 2단계</strong>: 철벽 보호막은 피해 <strong>-60%</strong> (견습 3타 / 오장·천인장 5타 파괴; 화공·수계·해책·돌격·협공은 2층+ 차감). HP 50% 이하 시 2단계 광노. 일기토 2선승 시 즉시 파괴!</li>
+              <li><strong>🐎 진형 상성</strong>: <strong>백마진</strong>은 충방진 2연격파, <strong>화공</strong>은 어린진 특효, <strong>해책계</strong>는 적 진형 붕괴 + 보호막 -2.</li>
+              <li><strong>권장 Lv.1–8 vs 상한 Lv.20</strong>: 본편 8장은 <strong>Lv.1–8</strong> 기준 (장당 약 +1Lv, 고레벨 야전은 EXP 감쇠). <strong>Lv.9–20</strong>은 천인장 동적 정예·명장연전·종반 오라 (Lv.15 군신 / Lv.20 천하무쌍) 전용입니다!</li>
             </ul>`
         },
         {
@@ -3269,7 +3277,7 @@ const V34_I18N = {
   settings: {
     zh: {
       stdWins: '標準勝', bonusWins: '彩蛋勝', relics: '暗寶', shareBtn: '📸 戰報卡', lockedSticker: '未解鎖貼紙',
-      settingsLegend: '✨ 金框亮起＝目前啟用中｜藍框「預設：…」為原廠建議值（雙 F5 自動記憶）',
+      settingsLegend: '✨ 金框亮起＝目前啟用中｜藍框「預設：…」為原廠建議值（重新整理自動保留）',
       secBasic: '🎮 基本與戰鬥操控', secAudio: '🔊 音樂、音效與語音', secSave: '💾 彩蛋、戰力與存檔管理',
       defPrefix: '預設', relicJumpBtn: '⚔ 前往編隊詳表',
       langSub: '繁中 / 日本語 / English / 한국어（標題、指令、戰報與軍營同步切換）',
@@ -3292,7 +3300,7 @@ const V34_I18N = {
       crtLabel: '懷舊 CRT 濾鏡', crtSub: '紅白機掃描線與暗角層次', crtClassic: '經典', crtArcade: '濃彩', crtOff: '純淨',
       kidHelpLabel: '注音／白話小提示', kidHelpSub: '對話框顯示難字注音（如縛虎申、羌瘣）',
       bigBtnLabel: '兒童大按鈕觸控', bigBtnSub: '放大方向鍵與戰鬥指令熱區',
-      audioLabel: '音訊輸出預設', audioSub: '深夜耳機 800ms 柔化高頻與動態，久聽不刺耳', audioStd: '標準音場', audioNight: '🌙 深夜耳機',
+      audioLabel: '音訊輸出模式', audioSub: '深夜耳機 800ms 柔化高頻與動態，久聽不刺耳', audioStd: '標準音場', audioNight: '🌙 深夜耳機',
       voiceLabel: '🗣 親子語音播報', voiceSub: '戰鬥開打／突擊／火攻四語朗讀（靜音與切背景自動零排程）',
       qteLabel: '⚡ 一閃／見切即時判定', qteSub: '手動普攻觸發黃金一閃（+25%・破盾+1）、敵將重擊觸發見切反震（AUTO 自動跳過）',
       langAltLabel: '標語／戰報語系', langAltSub: '即時切換中／日／英／韓全介面、戰報與分享卡',

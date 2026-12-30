@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v47'/, 'v47 Service Worker cache version bumped to feixin-tactics-v47'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v48'/, 'v48 Service Worker cache version bumped to feixin-tactics-v48'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -251,7 +251,19 @@ if (!exists('index.html')) {
     ['js/world.js', /manual-quickstart[\s\S]*?setting-legend-bar[\s\S]*?btn-settings-goto-squad/, 'v47 Manual quick-start guide and reorganized Settings IA present'],
     ['js/world.js', /id="world-atlas-canvas"\s+width="640"\s+height="400"/, 'v47 World Atlas canvas rendered at crisp 640x400 16:10 resolution'],
     ['js/world.js', /if \(e\.key === 'Escape'\)[\s\S]*?openDrawer\('retreat'\)/, 'v47 Battle-screen Escape shortcut opens retreat/pause menu'],
-    ['styles.css', /\.title-btn\.is-continue-primary[\s\S]*?\.unit-intent-pill\[data-round\]::before/, 'v47 Title proportions, Continue promotion, and R-prefixed intent pill CSS present']
+    ['styles.css', /\.title-btn\.is-continue-primary[\s\S]*?\.unit-intent-pill\[data-round\]::before/, 'v47 Title proportions, Continue promotion, and R-prefixed intent pill CSS present'],
+    ['js/engine.js', /hasAnyFoundStrRelic[\s\S]*?\(progTarget\.strBonusChest \|\| 0\) >= 6/, 'v48 Relic reconciliation guards against phantom Ch.1 bronze blade fabrication'],
+    ['js/engine.js', /function isStrategistUnlocked\(stratDef\)/, 'v48 Strategist recruitment unlock gate (Sosui requires Ch.2 recruit) present'],
+    ['js/engine.js', /c\.status\.isMax[\s\S]*?Lv\.\$\{c\.status\.lv\} MAX/, 'v48 Maxed Hero Bond renders Lv.3 MAX instead of numerator > denominator'],
+    ['data/campaign.js', /requiresRecruitId:\s*'sosui'[\s\S]*?requiresChapterId:\s*'ch2'/, 'v48 Sosui strategist gated on Ch.2 recruit + Kyokai dual-role flag present'],
+    ['js/world.js', /function getCodexLockMeta\(charId/, 'v48 Codex anti-spoiler masking for unrecruited allies and uncleared bosses present'],
+    ['js/world.js', /function flashAtlasLockedWarn\(/, 'v48 World Atlas locked chapter click visual & audio feedback present'],
+    ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
+    ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
+    ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
+    ['index.html', /id="title-ver-badge">v48<\/span>/, 'v48 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v48/, 'v48 Visible build version footer in Settings'],
+    ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);
@@ -262,6 +274,19 @@ if (!exists('index.html')) {
     pass('v47 Copy unified: 0 remaining 乾糧上限 in data/campaign.js');
   } else {
     fail('Legacy 乾糧上限 copy still found in data/campaign.js');
+  }
+  const riddleCount = (campaignSrc.match(/riddleHint:/g) || []).length;
+  if (riddleCount >= 7) {
+    pass(`v48 Solvable poetic riddleHint present across all ${riddleCount} puzzle chapters (Ch.2-Ch.8)`);
+  } else {
+    fail(`Expected >= 7 riddleHint entries in data/campaign.js, found ${riddleCount}`);
+  }
+  const copyScanFiles = ['index.html', 'data/i18n.js', 'js/engine.js', 'js/world.js'];
+  const staleHits = copyScanFiles.filter((f) => /雙\s*F5|雙重整|音訊輸出預設/.test(readUtf8(f)));
+  if (staleHits.length === 0) {
+    pass('v48 User-facing copy clean: 0 remaining 雙F5 / 雙重整 / 音訊輸出預設 strings');
+  } else {
+    fail(`Stale QA/duplicate copy found in: ${staleHits.join(', ')}`);
   }
 }
 

@@ -581,10 +581,11 @@ body[data-crt="off"]::after {
 
 .hud-sw-update-btn:hover { filter: brightness(1.08); }
 .hud-sw-update-btn.is-title-pill {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 6;
+  position: static;
+  height: 19px;
+  padding: 0 7px;
+  font-size: 9px;
+  z-index: auto;
 }
 
 .hud-save-toast {
@@ -2976,7 +2977,7 @@ dialog::backdrop {
 }
 
 .title-btn.is-continue-primary {
-  order: -1;
+  box-shadow: 0 0 12px rgba(255, 216, 77, 0.24);
 }
 
 .title-tool-row {
@@ -3151,58 +3152,67 @@ dialog::backdrop {
 
 @media (min-width: 1200px) and (min-height: 760px) {
   .title-card {
-    max-width: min(1200px, 92%);
-    padding: 28px 36px 22px;
-    column-gap: 32px;
-    row-gap: 18px;
+    max-width: min(1240px, 94%);
+    min-height: min(590px, 80%);
+    grid-template-rows: auto 1fr auto;
+    padding: 30px 40px 22px;
+    column-gap: 36px;
+    row-gap: 20px;
   }
   .title-march-strip {
-    height: 92px;
+    height: 112px;
   }
   .title-logo {
-    font-size: clamp(34px, 2.4vw, 42px);
+    font-size: clamp(36px, 2.5vw, 44px);
   }
   .title-sub {
-    font-size: 15px;
-    padding: 5px 16px;
+    font-size: 15.5px;
+    padding: 6px 18px;
+  }
+  .title-col-left {
+    gap: 16px;
+    padding-right: 16px;
+  }
+  .title-col-right {
+    gap: 14px;
   }
   .title-hero-stage {
-    grid-template-columns: 108px minmax(0, 1fr) 108px;
-    padding: 16px 18px;
-    gap: 12px;
+    grid-template-columns: 118px minmax(0, 1fr) 118px;
+    padding: 18px 20px;
+    gap: 14px;
   }
   .title-hero-slot {
-    width: 106px;
-    height: 106px;
+    width: 116px;
+    height: 116px;
   }
   .title-vs-badge {
-    font-size: 20px;
+    font-size: 22px;
   }
   .title-hero-caption {
-    font-size: 13px;
+    font-size: 13.5px;
   }
   .title-hero-progress {
-    font-size: 11px;
-    padding: 2px 8px;
+    font-size: 11.5px;
+    padding: 3px 10px;
   }
   .title-btn {
-    min-height: 56px;
-    font-size: 16.5px;
+    min-height: 58px;
+    font-size: 17px;
   }
   .title-cta-duo .title-btn {
-    min-height: 48px;
-    font-size: 14px;
+    min-height: 50px;
+    font-size: 14.5px;
   }
   .diff-pill {
-    padding: 8px 6px;
-    font-size: 12.5px;
+    padding: 9px 7px;
+    font-size: 13px;
   }
   .diff-pill-sub {
-    font-size: 10px;
+    font-size: 10.5px;
   }
   .title-mini-btn {
-    min-height: 40px;
-    font-size: 12px;
+    min-height: 42px;
+    font-size: 12.5px;
   }
 }
 
@@ -4003,11 +4013,16 @@ dialog.v2-dialog::backdrop,
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   overscroll-behavior: contain;
+}
+
+#hub-dialog .v2-dlg-body {
+  container: hub-body / inline-size;
 }
 
 .title-sub.is-chapter-trigger {
@@ -5270,11 +5285,6 @@ button.audio-mixer-state.is-muted {
 }
 @media (max-width: 520px) {
   .hub-audio-sliders { grid-template-columns: 1fr; gap: 5px; }
-}
-
-.hud-sw-update-btn.is-title-pill {
-  top: 26px;
-  right: 6px;
 }
 
 /* ======================== 提案 E：無盡名將車輪戰（Boss Rush）與 3 選 1 祝福卡 ======================== */
@@ -6929,6 +6939,253 @@ dialog::backdrop {
   50% { box-shadow: 0 0 13px rgba(255, 224, 102, 0.72); }
 }
 
+/* ======================== v48：版本標記、軍師兼任、圖鑑防劇透、輿圖鎖定回饋與桌機軍營彈窗擴展 ======================== */
+.title-ver-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.4px;
+  color: #b8e8ff;
+  background: rgba(20, 40, 74, 0.78);
+  border: 1px solid rgba(77, 227, 255, 0.48);
+  vertical-align: middle;
+}
+
+.setting-version-foot {
+  margin-top: 6px;
+  padding: 6px 8px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.8px;
+  color: #93a7c8;
+  border-top: 1px dashed rgba(240, 244, 255, 0.18);
+}
+
+.strategist-dual-note {
+  margin-top: 2px;
+  padding: 2px 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #ffe388;
+  background: rgba(164, 114, 18, 0.24);
+  border-left: 2px solid var(--accent-gold);
+}
+
+.strategist-card.is-locked {
+  opacity: 0.62;
+  border-style: dashed;
+  border-color: rgba(190, 200, 225, 0.32);
+}
+
+.codex-head-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-gold);
+  background: rgba(18, 30, 56, 0.86);
+  border: 1px solid rgba(255, 216, 77, 0.35);
+}
+
+.codex-hero-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--accent-gold);
+}
+
+.codex-hero-quote {
+  font-size: 11px;
+  color: var(--accent-cyan);
+  margin: 2px 0 4px;
+}
+
+.codex-hero-bio {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.codex-hero-tip {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.world-atlas-callout.is-locked-warn {
+  border-color: #ff6e6e;
+  background: rgba(94, 20, 28, 0.42);
+  animation: v48AtlasLockShake 0.32s ease;
+}
+
+.world-atlas-lock-alert {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ff9c9c;
+  line-height: 1.3;
+}
+
+#btn-atlas-launch.is-locked-btn {
+  opacity: 0.78;
+  border-color: rgba(255, 120, 120, 0.58);
+  color: #ffbbbb;
+  background: rgba(74, 24, 32, 0.62);
+}
+
+@keyframes v48AtlasLockShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  65% { transform: translateX(4px); }
+}
+
+/* 桌機寬螢幕軍營彈窗擴展（Modern Web Guidance：穩定視窗高度 + Container Query 內文重排） */
+@media (min-width: 860px) {
+  #hub-dialog {
+    width: min(92dvw, 980px);
+  }
+  #hub-dialog .v2-dlg-header {
+    padding: 10px 18px;
+  }
+  #hub-dialog .v2-dlg-title {
+    font-size: 16.5px;
+    letter-spacing: 1.2px;
+  }
+  #hub-dialog .v2-tabs {
+    padding: 7px 12px;
+    gap: 6px;
+  }
+  #hub-dialog .v2-tab-btn {
+    padding: 8px 6px;
+    font-size: 12.5px;
+  }
+  #hub-dialog .v2-dlg-body {
+    padding: 14px 18px;
+    gap: 12px;
+  }
+}
+
+@media (min-width: 860px) and (min-height: 640px) {
+  #hub-dialog {
+    height: min(86dvh, 760px);
+  }
+}
+
+@container hub-body (inline-size >= 700px) {
+  .world-atlas-box { padding: 10px 12px; gap: 8px; }
+  .world-atlas-head { font-size: 13px; }
+  .world-atlas-stats { font-size: 12px; }
+  #world-atlas-canvas { width: min(100%, 620px); }
+  .world-atlas-callout { padding: 8px 12px; gap: 12px; }
+  .world-atlas-callout-title { font-size: 13.5px; }
+  .world-atlas-callout-sub { font-size: 12px; color: #b9cae4; }
+  .world-atlas-lock-alert { font-size: 12px; }
+  .campaign-hint-card { padding: 10px 14px; gap: 6px; }
+  .campaign-hint-head { font-size: 13.5px; }
+  .campaign-hint-line { font-size: 12.5px; line-height: 1.48; }
+  .campaign-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .campaign-card { padding: 10px 12px; gap: 6px; }
+  .campaign-card-title { font-size: 13.5px; }
+  .campaign-card-meta { font-size: 12px; color: #b9cae4; }
+  .campaign-node-pill { font-size: 11px; padding: 2px 6px; }
+
+  .squad-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .squad-card { padding: 9px 10px; gap: 5px; }
+  .squad-card-name { font-size: 14px; }
+  .squad-card-role { font-size: 12px; }
+  .squad-card-stats { font-size: 12px; color: #c4d3ec; }
+  .strategist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .strategist-card { padding: 10px 12px; gap: 5px; }
+  .strategist-card-head { font-size: 13.5px; }
+  .strategist-card-role { font-size: 12px; }
+  .strategist-card-desc { font-size: 12px; color: #c0d0e8; }
+  .strategist-dual-note { font-size: 11.5px; padding: 3px 7px; }
+  .warseal-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .warseal-card { padding: 10px 12px; }
+  .warseal-card-head { font-size: 13px; }
+  .gear-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .gear-stat-chip { font-size: 12.5px; padding: 8px 10px; }
+  .set-resonance-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .relic-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .relic-item { padding: 8px 10px; }
+  .relic-item-name { font-size: 13px; }
+  .relic-item-sub { font-size: 11.5px; color: #b9cae4; }
+  .bond-wall-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .codex-head-bar { font-size: 13px; padding: 8px 12px; }
+  .codex-showcase {
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px;
+  }
+  .codex-bust-slot { width: 124px; height: 124px; }
+  .codex-hero-name { font-size: 18px; }
+  .codex-hero-quote { font-size: 13px; margin: 4px 0 6px; }
+  .codex-hero-bio { font-size: 13px; line-height: 1.55; }
+  .codex-hero-tip { font-size: 11.5px; color: #b9cae4; }
+  .codex-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .codex-chip { padding: 9px 6px; font-size: 13px; }
+
+  .sticker-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .sticker-card { padding: 10px; gap: 9px; }
+  .sticker-name { font-size: 13px; }
+  .sticker-desc { font-size: 11.5px; color: #b9cae4; }
+
+  .setting-legend-bar { font-size: 12.5px; padding: 8px 12px; }
+  .setting-section-head { font-size: 13px; padding: 8px 4px 4px; }
+  .setting-row { padding: 10px 14px; gap: 12px; }
+  .setting-label { font-size: 14px; }
+  .setting-sub { font-size: 12px; color: #b9cae4; }
+  .seg-btn { font-size: 12.5px; padding: 6px 12px; }
+  .setting-default-tag { font-size: 10.5px; padding: 1px 5px; }
+  .setting-version-foot { font-size: 12px; padding: 8px; }
+
+  .manual-quickstart { padding: 12px 16px; }
+  .manual-qs-title { font-size: 14.5px; }
+  .manual-page { padding: 14px 18px; font-size: 13.5px; line-height: 1.72; }
+  .manual-page h3 { font-size: 16px; }
+}
+
 /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
 @media (prefers-reduced-motion: reduce) {
   #app.is-screen-shake,
@@ -6955,7 +7212,8 @@ dialog::backdrop {
   .duel-clash-fx,
   .duel-clash-beam,
   .duel-clash-callout,
-  .map-next-ch-btn {
+  .map-next-ch-btn,
+  .world-atlas-callout.is-locked-warn {
     animation: none !important;
   }
   .title-btn:active, .cmd-btn:active, .duel-move-btn:active, .map-next-ch-btn:active {

@@ -904,7 +904,6 @@ const MapExplorer = (() => {
           const relics = getRelicBonuses();
           state.maxSp = getMaxSpLimit();
           applyProgressionBonusesToRoster(state.allies);
-          v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
           const partialHeal = (pct = 0.45) => {
             state.allies.forEach((u) => {
               if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * pct));
@@ -970,11 +969,12 @@ const MapExplorer = (() => {
           v2Progress.speedBoots = true;
           state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 12); });
         } else if (ch.rewardType === 'str_boost') {
-          v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
+          if (ch.id === 'chest_bronze_blade') {
+            v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, 6);
+          }
           applyProgressionBonusesToRoster(state.allies);
         } else if (ch.rewardType === 'unlock_ouki') {
           v2Progress.oukiUnlocked = true;
-          v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, relics.str);
           applyProgressionBonusesToRoster(state.allies);
           ensureOukiInParty(true);
           unlockSticker('secret_code', true);
@@ -2951,9 +2951,11 @@ const MapExplorer = (() => {
     const locRank = getLocRankTitle(rank.lv, rank.title);
     if (DOM.mapObjectiveChip) {
       if (isNodeCh) {
+        const nextNodeOrder = nextNode ? (nextNode.order || Math.min(totalNodes, chProg.clearedNodes.length + 1)) : totalNodes;
         DOM.mapObjectiveChip.textContent = nextNode
-          ? (pT.mapObjNodeFmt || '目標：{node}（{c}/{t}・暗寶 {f}/{a}）')
+          ? (pT.mapObjNodeFmt || '下一站：{node}（第 {n}/{t} 關・暗寶 {f}/{a}）')
               .replace('{node}', nextNodeLabel)
+              .replace('{n}', String(nextNodeOrder))
               .replace('{c}', String(chProg.clearedNodes.length))
               .replace('{t}', String(totalNodes))
               .replace('{f}', String(chProg.foundItems.length))
@@ -4028,14 +4030,14 @@ const CampHub = (() => {
         </ul>`
     },
     {
-      title: '⚔ 貳、戰鬥、固守、陣型與一騎討秘訣',
+      title: '⚔ 貳、戰鬥公式、固守、護盾與等級上限說明',
       html: `
-        <ul style="margin:0;padding-left:18px;">
-          <li><strong>兵力即戰力</strong>：兵力越高普攻越痛；士氣 ≥ 80（士80★）機率觸發 1.4 倍<strong>突擊</strong>；<strong>總攻擊</strong>為 80% 威力並扣士氣 5、冷卻 1 回合。</li>
-          <li><strong>🛡 固守反制集火</strong>：受擊減傷 55%、士氣 +10，並吸引敵方火力掩護殘血隊友！</li>
-          <li><strong>🐎 白馬陣與解策計破陣</strong>：Ch.4–Ch.8 敵將將布【沖方／魚鱗／八卦陣】——切<strong>白馬陣</strong>對沖方必發二連擊破陣，<strong>火攻</strong>焚穿魚鱗，<strong>解策計</strong>立破敵陣並削弱護盾 2 層！</li>
-          <li><strong>一騎討猜拳</strong>：<strong>猛攻破守勢 ＞ 守勢剋突刺 ＞ 突刺剋猛攻</strong>（三戰兩勝，獲勝立破 BOSS 護盾）。</li>
-          <li><strong>童子兵難度／AUTO</strong>：童子兵附單挑提示與戰後回血；新戰開始時自動暫停 AUTO 防誤觸。</li>
+        <ul style="margin:0;padding-left:18px;line-height:1.58;">
+          <li><strong>傷害與突擊公式</strong>：普攻依「武力 × 剩餘兵力比」計算；士氣 ≥ 80（士80★）觸發 <strong>1.4× 突擊</strong>（基礎機率 28%，濃霧 +12%）。前排輸出／受擊 +10%，後排受擊 -18%；前＋後排同回合合擊觸發<strong>側翼夾擊</strong>（+22% 傷・破盾 +1）！</li>
+          <li><strong>總攻擊與 🛡 固守</strong>：總攻擊全軍 <strong>80% 威力</strong>、全體士氣 -5、冷卻 1 回合、每人計 1 層破盾。固守受擊 <strong>減傷 55%</strong>、士氣 +10，並以 <strong>78% 機率攔截敵襲</strong>掩護隊友（戰報標示 <code>🛡固守掩護</code>）！</li>
+          <li><strong>BOSS 護盾與二階</strong>：守將鐵壁護盾<strong>減傷 60%</strong>（童子兵 3 擊／伍長與千人將 5 擊破盾；火計・水計・解策・突擊・夾擊一次削 2+ 層）。半血觸發二階狂怒再盾；一騎討三戰兩勝直接碎盾！</li>
+          <li><strong>🐎 陣型剋制</strong>：<strong>白馬陣</strong>對沖方陣必發二連擊破陣，<strong>火攻</strong>焚穿魚鱗陣，<strong>解策計</strong>立破敵陣並削弱護盾 2 層。</li>
+          <li><strong>建議 Lv.1–8 與上限 Lv.20</strong>：主線 8 章節奏以 <strong>Lv.1–8</strong> 為基準（每破一章約升 1 級，高打低野怪會自動衰減 EXP 防無雙秒殺）；<strong>Lv.9–20</strong> 專為「千人將動態精銳、名將連戰」與終盤光環（Lv.15 飛信軍神／Lv.20 天下無雙）設計！</li>
         </ul>`
     },
     {
@@ -4075,8 +4077,56 @@ const CampHub = (() => {
     return { id: fallback.id, name: fallback.name, preset: fallback };
   }
 
+  function getCodexLockMeta(charId, oukiStatus, curLang) {
+    const baseAllies = new Set(['shin', 'kyokai', 'en', 'bihei', 'suugen']);
+    if (baseAllies.has(charId)) return { locked: false, hint: '' };
+    const pT = getPText(curLang);
+    if (charId === 'ouki') {
+      return {
+        locked: !oukiStatus.unlocked,
+        hint: pT.codexOukiLocked || '「開啟 Ch.1 王騎令旗金箱或輸入懷舊秘技 OUKI 解鎖…」'
+      };
+    }
+    const recruitGate = { sosui: 'ch2', gakurai: 'ch4', naki: 'ch6' };
+    if (recruitGate[charId]) {
+      const chId = recruitGate[charId];
+      const unlocked = Boolean(
+        (v2Progress.recruitedAllies || []).includes(charId) ||
+        CampaignEngine.getProgress(chId).cleared
+      );
+      const chNum = chId.replace('ch', '');
+      const hint = curLang === 'en' ? `Clear Ch.${chNum} to recruit this ally and unlock their entry.`
+        : curLang === 'ja' ? `第${chNum}章を制覇して合流すると図鑑が解放されます。`
+          : curLang === 'ko' ? `Ch.${chNum} 클리어 후 합류하면 도감이 해금됩니다.`
+            : `通關 Ch.${chNum} 迎來入隊後解鎖此夥伴圖鑑。`;
+      return { locked: !unlocked, hint };
+    }
+    const bossGate = {
+      bakukoshin: 'ch1',
+      ch2_zhaozhuang: 'ch2',
+      ch3_rinko: 'ch3',
+      ch4_kanmei: 'ch4',
+      ch7_houken: 'ch7',
+      ch8_riboku: 'ch8'
+    };
+    if (bossGate[charId]) {
+      const chId = bossGate[charId];
+      const unlocked = Boolean(
+        CampaignEngine.getProgress(chId).cleared ||
+        (chId === 'ch1' && mapState.bossCleared)
+      );
+      const chNum = chId.replace('ch', '');
+      const hint = curLang === 'en' ? `Defeat the Ch.${chNum} Boss to record this enemy general in the Codex.`
+        : curLang === 'ja' ? `第${chNum}章の守将を撃破すると敵将図鑑が解放されます。`
+          : curLang === 'ko' ? `Ch.${chNum} 수장을 격파하면 적장 도감이 해금됩니다.`
+            : `擊破 Ch.${chNum} 守將後解鎖此敵將圖鑑（防劇透遮蔽中）。`;
+      return { locked: !unlocked, hint };
+    }
+    return { locked: false, hint: '' };
+  }
+
   function renderCodex() {
-    // 統一圖鑑陣容與章節名將／雙人單挑一致，移除殘留的通用魏軍小兵卡片
+    // 統一圖鑑陣容與章節名將／雙人單挑一致，並依進度防劇透遮蔽未解鎖敵將與未入隊夥伴
     const codexIds = [
       ...Object.keys(allyRosterPresets),
       'bakukoshin',
@@ -4087,32 +4137,49 @@ const CampHub = (() => {
       'ch8_riboku'
     ];
     if (!codexIds.includes(selectedCharId)) selectedCharId = 'shin';
-    const pT = getPText();
+    const curLang = MuseCopy.getLang();
+    const pT = getPText(curLang);
     const oukiStatus = getOukiUnlockStatus();
+    const lockMap = new Map(codexIds.map((id) => [id, getCodexLockMeta(id, oukiStatus, curLang)]));
+    const unlockedCount = codexIds.filter((id) => !lockMap.get(id).locked).length;
     const entry = resolveCodexEntry(selectedCharId);
     const preset = entry.preset;
-    const locked = selectedCharId === 'ouki' && !oukiStatus.unlocked;
+    const selLock = lockMap.get(selectedCharId) || { locked: false, hint: '' };
+    const locked = selLock.locked;
     const locBio = getLocCodex(selectedCharId);
     const displayName = locBio.name || entry.name;
+    const lockedRole = curLang === 'en' ? 'Undiscovered' : curLang === 'ja' ? '未解放' : curLang === 'ko' ? '미해금' : '未收錄';
+    const lockedBio = curLang === 'en' ? 'Advance the campaign to encounter and unlock this character\'s full dossier.'
+      : curLang === 'ja' ? '戦役を進めて撃破または合流すると詳細プロフィールが解放されます。'
+        : curLang === 'ko' ? '전역을 진행해 격파하거나 합류하면 상세 기록이 해금됩니다.'
+          : '推進戰役擊破或迎來入隊後，將自動解鎖完整生平與語音試聽。';
+    const codexProgressLbl = curLang === 'en' ? `📜 Hero & Boss Codex · Unlocked ${unlockedCount}/${codexIds.length}`
+      : curLang === 'ja' ? `📜 武将図鑑・解放済 ${unlockedCount}/${codexIds.length}`
+        : curLang === 'ko' ? `📜 무장 도감 · 해금 ${unlockedCount}/${codexIds.length}`
+          : `📜 武將圖鑑・已收錄 ${unlockedCount}/${codexIds.length}`;
 
     DOM.hubBody.innerHTML = `
+      <div class="codex-head-bar">
+        <span>${codexProgressLbl}</span>
+        <span class="hud-tag">${curLang === 'en' ? 'Spoiler-Safe' : curLang === 'ja' ? 'ネタバレ保護' : curLang === 'ko' ? '스포일러 방지' : '防劇透遮蔽'}</span>
+      </div>
       <div class="codex-showcase">
         <div class="codex-bust-slot" id="codex-bust-slot" title="${pT.codexBustHint || '點擊觸發武將揮擊與語音！'}"></div>
-        <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
+        <div style="display:flex;flex-direction:column;gap:5px;min-width:0;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span style="font-size:15px;font-weight:900;color:var(--accent-gold);">${locked ? '???' : displayName}</span>
-            <span class="hud-tag">${locBio.role || preset.title}</span>
+            <span class="codex-hero-name">${locked ? '???' : displayName}</span>
+            <span class="hud-tag">${locked ? lockedRole : (locBio.role || preset.title)}</span>
           </div>
-          <div style="font-size:11.5px;color:var(--accent-cyan);font-style:italic;">${locked ? (pT.codexOukiLocked || '「開啟 Ch.1 王騎令旗金箱或輸入懷舊秘技 OUKI 解鎖…」') : locBio.quote}</div>
-          <div style="font-size:11px;color:var(--text-main);line-height:1.4;">${locBio.bio}</div>
-          <div style="font-size:10px;color:var(--text-dim);">${pT.codexTip || '💡 點擊左側體素頭像可試看揮擊動作與音色！'}</div>
+          <div class="codex-hero-quote">${locked ? selLock.hint : locBio.quote}</div>
+          <div class="codex-hero-bio">${locked ? lockedBio : locBio.bio}</div>
+          <div class="codex-hero-tip">${pT.codexTip || '💡 點擊左側體素頭像可試看揮擊動作與音色！'}</div>
         </div>
       </div>
       <div class="codex-grid" id="codex-grid">
         ${codexIds.map((id) => {
           const item = resolveCodexEntry(id);
           const locItem = getLocCodex(id);
-          const isLocked = id === 'ouki' && !oukiStatus.unlocked;
+          const isLocked = Boolean(lockMap.get(id) && lockMap.get(id).locked);
           return `<button type="button" class="codex-chip ${id === selectedCharId ? 'is-active' : ''} ${isLocked ? 'is-locked' : ''}" data-char-id="${id}">${isLocked ? '🔒 ???' : (locItem.name || item.name)}</button>`;
         }).join('')}
       </div>
@@ -4125,11 +4192,11 @@ const CampHub = (() => {
         characterId: preset.id,
         preset,
         size: 96,
-        autoSize: false,
+        autoSize: true,
         variant: 'bust',
         supersample: 1.5,
         maxScale: 2.5,
-        maxBackingPx: 220
+        maxBackingPx: 240
       });
       slot.addEventListener('click', () => {
         if (codexSprite && !codexSprite.destroyed) codexSprite.setAnimState('attack');
@@ -4137,7 +4204,7 @@ const CampHub = (() => {
         triggerHaptic(14);
       });
     } else if (slot) {
-      slot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--accent-gold);">?</div>';
+      slot.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--accent-gold);">?</div>';
     }
 
     const grid = document.getElementById('codex-grid');
@@ -4321,12 +4388,20 @@ const CampHub = (() => {
           <span class="setting-label" style="color:var(--accent-cyan);">${stratUi.head || '🪶 軍師任命（《吞食天地》核心軍制）'}</span>
           <span class="hud-tag" style="color:#a4ffbb;">${activeStrat.icon || '🪶'} ${locActiveStrat.name} · INT ${activeStrat.int}</span>
         </div>
-        <div class="setting-sub">${stratUi.sub || '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、雙 F5 同步）。'}</div>
+        <div class="setting-sub">${stratUi.sub || '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、自動保存）。'}</div>
         <div class="strategist-grid" id="squad-strategist-grid">
           ${stratRoster.map((s) => {
             const locS = getLocStrategist(s, curLang);
             const isSel = activeStrat.id === s.id;
-            const isLocked = Boolean(s.requiresOukiUnlock && !oukiStatus.unlocked);
+            const isLocked = typeof isStrategistUnlocked === 'function'
+              ? !isStrategistUnlocked(s)
+              : Boolean(s.requiresOukiUnlock && !oukiStatus.unlocked);
+            const lockBtnLabel = s.requiresOukiUnlock
+              ? (stratUi.locked || '🔒 需王騎令旗')
+              : (stratUi.lockedRecruit || `🔒 ${s.unlockHint || '推章解鎖'}`);
+            const dualBadgeHtml = s.dualRoleFrontline
+              ? `<div class="strategist-dual-note">${stratUi.dualRoleBadge || '⚔ 副長兼任・僅套用軍師光環（不重複加武力）'}</div>`
+              : '';
             return `
               <div class="strategist-card ${isSel ? 'is-selected' : ''} ${isLocked ? 'is-locked' : ''}" data-strat-card="${s.id}">
                 <div class="strategist-card-head">
@@ -4335,8 +4410,9 @@ const CampHub = (() => {
                 </div>
                 <div class="strategist-card-role">${locS.role}</div>
                 <div class="strategist-card-desc">${locS.passive}</div>
+                ${dualBadgeHtml}
                 <div style="display:flex;justify-content:flex-end;margin-top:3px;">
-                  <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-appoint-strat="${s.id}" ${isLocked ? 'disabled' : ''}>${isSel ? (stratUi.current || '✓ 現任軍師') : (isLocked ? (stratUi.locked || '🔒 需王騎令旗') : (stratUi.appoint || '▸ 任命軍師'))}</button>
+                  <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-appoint-strat="${s.id}" ${isLocked ? 'disabled' : ''}>${isSel ? (stratUi.current || '✓ 現任軍師') : (isLocked ? lockBtnLabel : (stratUi.appoint || '▸ 任命軍師'))}</button>
                 </div>
               </div>`;
           }).join('')}
@@ -4347,7 +4423,7 @@ const CampHub = (() => {
           <span class="setting-label" style="color:var(--accent-gold);">${sealUi.head || '🔱 名器戰印配裝（3 流派暗寶共鳴）'}</span>
           <span class="hud-tag" style="color:#ffe88f;">${(sealUi.tierFmt || '暗寶共鳴 {tier} 階（{found}/25）').replace('{tier}', activeSeal.tierRoman).replace('{found}', String(activeSeal.foundRelics))}</span>
         </div>
-        <div class="setting-sub">${sealUi.sub || '依已尋獲暗寶數（0–4＝I 階｜5–12＝II 階｜13+＝III 階）動態升階！進場前自由切換主印流派（雙 F5 同步）。'}</div>
+        <div class="setting-sub">${sealUi.sub || '依已尋獲暗寶數（0–4＝I 階｜5–12＝II 階｜13+＝III 階）動態升階！進場前自由切換主印流派（自動保存）。'}</div>
         <div class="warseal-grid" id="squad-warseal-grid">
           ${sealList.map((s) => {
             const locS = (sealUi.seals && sealUi.seals[s.id]) || {};
@@ -4435,7 +4511,7 @@ const CampHub = (() => {
             <div class="bond-pair-card ${bp.isMax ? 'is-max' : ''}" data-bond-pair="${bp.id}">
               <div class="bond-pair-head">
                 <span>${bp.icon} ${bp.name}</span>
-                <span class="hud-tag" style="color:${bp.isMax ? '#ffe885' : '#9eefff'};">${bp.isMax ? '★ MAX' : `Lv.${bp.lv}`} (${bp.pts}/${bp.nextReq})</span>
+                <span class="hud-tag" style="color:${bp.isMax ? '#ffe885' : '#9eefff'};">${bp.isMax ? '★ Lv.3 MAX' : `Lv.${bp.lv} (${bp.pts}/${bp.nextReq})`}</span>
               </div>
               <div class="bond-bar-track"><div class="bond-bar-fill" style="width:${bp.pct}%;"></div></div>
               <div class="bond-pair-passive" style="color:${bp.lv >= 2 ? '#8affc1' : 'var(--text-dim)'};">
@@ -4858,7 +4934,7 @@ const CampHub = (() => {
     const defBadge = (val) => `<span class="setting-default-tag">${v34T.defPrefix || '預設'}：${val}</span>`;
 
     DOM.hubBody.innerHTML = `
-      <div class="setting-legend-bar">${v34T.settingsLegend || '✨ 金框亮起＝目前啟用中｜藍框標示「預設：…」為原廠建議值（全部設定自動寫入雙 F5 記憶）'}</div>
+      <div class="setting-legend-bar">${v34T.settingsLegend || '✨ 金框亮起＝目前啟用中｜藍框「預設：…」為原廠建議值（重新整理自動保留）'}</div>
       <div class="setting-section-head">${v34T.secBasic || '🎮 基本與戰鬥操控'}</div>
       <div class="setting-row">
         <div><div class="setting-label">🌐 ${uiT.langLabel}${defBadge('繁中')}</div><div class="setting-sub">${v34T.langSub}</div></div>
@@ -4928,7 +5004,7 @@ const CampHub = (() => {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
             <div class="setting-label">${curLang === 'en' ? '🔊 Sound & Volume' : curLang === 'ja' ? '🔊 サウンド＆音量' : curLang === 'ko' ? '🔊 사운드 및 음량' : '🔊 遊戲音樂與音效'}${defBadge(v34T.off)}</div>
-            <div class="setting-sub">${curLang === 'en' ? 'Default MUTED · Unmute or adjust BGM/SFX anytime (persists across reloads)' : curLang === 'ja' ? '初期ミュート・いつでもオンやBGM/SFX音量を調整可能（再読込保持）' : curLang === 'ko' ? '기본 음소거 · 언제든 켜기 및 BGM/SFX 조절 가능 (새로고침 유지)' : '新局預設靜音（零背景排程），可隨時開音或調整 BGM／SFX（雙重整記憶）'}</div>
+            <div class="setting-sub">${curLang === 'en' ? 'Default MUTED · Unmute or adjust BGM/SFX anytime (persists across reloads)' : curLang === 'ja' ? '初期ミュート・いつでもオンやBGM/SFX音量を調整可能（再読込保持）' : curLang === 'ko' ? '기본 음소거 · 언제든 켜기 및 BGM/SFX 조절 가능 (새로고침 유지)' : '新局預設靜音（零背景耗電），可隨時開音或調整 BGM／SFX（重整自動保留）'}</div>
           </div>
           <div class="seg-group" id="seg-audio-enabled">
             <button type="button" class="seg-btn ${RetroSFX.isEnabled() ? 'is-active' : ''}" data-audio-on="true">${v34T.on}</button>
@@ -4950,7 +5026,7 @@ const CampHub = (() => {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.12);flex-wrap:wrap;">
           <div>
             <div class="setting-label" style="font-size:11px;color:var(--accent-cyan);">${curLang === 'en' ? '🎼 Mix Era (3-Tier)' : curLang === 'ja' ? '🎼 音源モード（3段階）' : curLang === 'ko' ? '🎼 음원 모드 (3단계)' : '🎼 音源世代三段切換'}${defBadge(curLang === 'en' ? 'Hybrid' : curLang === 'ja' ? '8+16混合' : curLang === 'ko' ? '혼합' : '8+16混合')}</div>
-            <div class="setting-sub">${curLang === 'en' ? 'Loudness aligned: Pure 8-bit / 8+16 Hybrid / Pure 16-bit (on-demand slots)' : curLang === 'ja' ? '音量均一化：純8-bit／8+16混合／純16-bit（オンデマンド切替）' : curLang === 'ko' ? '음량 정렬: 8-bit / 8+16 혼합 / 16-bit (슬롯별 즉시 전환)' : '響度對齊：純 8-bit 晶片／8+16 混合分層／純 16-bit 合奏（按需切換）'}</div>
+            <div class="setting-sub">${curLang === 'en' ? 'Loudness aligned: Pure 8-bit / 8+16 Hybrid / Pure 16-bit (on-demand slots)' : curLang === 'ja' ? '音量均一化：純8-bit／8+16混合／純16-bit（オンデマンド切替）' : curLang === 'ko' ? '음량 정렬: 8-bit / 8+16 혼합 / 16-bit (슬롯별 즉시 전환)' : '響度對齊：純 8-bit 紅白機晶片／8+16 混合分層／純 16-bit 史詩合奏'}</div>
           </div>
           <div class="seg-group" id="seg-audio-era">
             <button type="button" class="seg-btn ${(typeof RetroSFX.getAudioEra === 'function' ? RetroSFX.getAudioEra() : 'hybrid') === '8bit' ? 'is-active' : ''}" data-audio-era="8bit">${curLang === 'en' ? '8-bit' : curLang === 'ja' ? '純8-bit' : curLang === 'ko' ? '8-bit' : '純8-bit'}</button>
@@ -5020,6 +5096,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v48</div>
     `;
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
@@ -5538,6 +5615,30 @@ const CampHub = (() => {
     const calloutEl = document.getElementById('world-atlas-callout');
     const hintCardEl = document.getElementById('campaign-hint-card');
 
+    let atlasLockNotice = '';
+    let atlasWarnTimer = null;
+    function formatAtlasLockedWarn(locCh, meta) {
+      const reason = meta.lockReason || (pT.statusLocked || '未解鎖');
+      if (curLang === 'en') return `🔒 ${locCh.shortTitle} is locked — ${reason}.`;
+      if (curLang === 'ja') return `🔒 ${locCh.shortTitle}は未解放 — ${reason}。`;
+      if (curLang === 'ko') return `🔒 ${locCh.shortTitle} 미해금 — ${reason}.`;
+      return `🔒 ${locCh.shortTitle}尚未解鎖 — ${reason}！`;
+    }
+    function flashAtlasLockedWarn(locCh, meta) {
+      atlasLockNotice = formatAtlasLockedWarn(locCh, meta);
+      RetroSFX.debuff();
+      syncAtlasCallout();
+      if (calloutEl) {
+        calloutEl.classList.remove('is-locked-warn');
+        void calloutEl.offsetWidth;
+        calloutEl.classList.add('is-locked-warn');
+        clearTimeout(atlasWarnTimer);
+        atlasWarnTimer = setTimeout(() => {
+          if (calloutEl) calloutEl.classList.remove('is-locked-warn');
+        }, 1200);
+      }
+    }
+
     function syncAtlasCallout() {
       const ch = CampaignEngine.getChapter(selectedAtlasChId);
       const locCh = getLocChapter(ch.id, curLang);
@@ -5547,8 +5648,9 @@ const CampHub = (() => {
       const meta = CampaignEngine.getChapterMetaBadge(ch.id);
       const isCur = ch.id === campaignState.activeChapterId;
       const curLv = getCurrentRank().lv;
+      if (meta.unlocked) atlasLockNotice = '';
       if (calloutEl) {
-        calloutEl.style.setProperty('--atlas-accent', meta.unlocked ? bossSig.frameColor : '#6a7284');
+        calloutEl.style.setProperty('--atlas-accent', meta.unlocked ? bossSig.frameColor : '#e56868');
         const bossLine = curLang === 'zh'
           ? `${bossSig.classIcon} ${bossSig.unitClass}【${bossSig.cornerTag}】`
           : `${bossSig.classIcon} ${bossCornerTxt} (${locCh.faction || ''})`;
@@ -5564,15 +5666,16 @@ const CampHub = (() => {
             <div class="world-atlas-callout-sub">${meta.unlocked
               ? `${bossLine}｜${(pT.curLvFmt || '目前 Lv.{lv}').replace('{lv}', `${curLv}/${getMaxLevel()}`)}｜${pT.nodesTag || '節點'} ${prog.clearedNodes.length}/${(ch.nodes || []).length}｜${pT.relics || '暗寶'} ${prog.foundItems.length}/${(ch.hiddenItems || []).length}`
               : `🔒 ${meta.lockReason || (pT.statusLocked || '未解鎖')}`}</div>
+            ${!meta.unlocked && atlasLockNotice ? `<div class="world-atlas-lock-alert" id="world-atlas-lock-alert" role="status">${atlasLockNotice}</div>` : ''}
             ${diffBadges}
           </div>
-          <button type="button" class="seg-btn ${meta.unlocked ? 'is-active' : ''}" id="btn-atlas-launch" data-atlas-ch="${ch.id}" ${meta.unlocked ? '' : 'disabled'}>${launchTxt}</button>
+          <button type="button" class="seg-btn ${meta.unlocked ? 'is-active' : 'is-locked-btn'}" id="btn-atlas-launch" data-atlas-ch="${ch.id}" ${meta.unlocked ? '' : 'aria-disabled="true"'}>${launchTxt}</button>
         `;
         const launchBtn = document.getElementById('btn-atlas-launch');
         if (launchBtn) {
           launchBtn.addEventListener('click', () => {
             if (!meta.unlocked) {
-              RetroSFX.debuff();
+              flashAtlasLockedWarn(locCh, meta);
               return;
             }
             DOM.hubDialog.close();
@@ -5633,15 +5736,17 @@ const CampHub = (() => {
           if (d < bestDist) { bestDist = d; bestCh = ch; }
         });
         if (!bestCh) return;
-        RetroSFX.click();
         const now = Date.now();
+        const bestUnlocked = CampaignEngine.isChapterUnlocked(bestCh.id);
+        if (!bestUnlocked) {
+          selectedAtlasChId = bestCh.id;
+          lastTapCh = bestCh.id;
+          lastTapMs = now;
+          flashAtlasLockedWarn(getLocChapter(bestCh.id, curLang), CampaignEngine.getChapterMetaBadge(bestCh.id));
+          return;
+        }
+        RetroSFX.click();
         if (lastTapCh === bestCh.id && now - lastTapMs < 450) {
-          if (!CampaignEngine.isChapterUnlocked(bestCh.id)) {
-            RetroSFX.debuff();
-            selectedAtlasChId = bestCh.id;
-            syncAtlasCallout();
-            return;
-          }
           DOM.hubDialog.close();
           CampaignEngine.switchChapter(bestCh.id, { enterMap: true });
           return;
@@ -5649,6 +5754,7 @@ const CampHub = (() => {
         lastTapCh = bestCh.id;
         lastTapMs = now;
         selectedAtlasChId = bestCh.id;
+        atlasLockNotice = '';
         syncAtlasCallout();
       });
     }
@@ -6521,11 +6627,31 @@ const PvpSetup = (() => {
     });
   }
 
+  function resetDefaults() {
+    p1Id = 'shin';
+    p2Id = 'bakukoshin';
+    format = '1v1';
+    p1Team = ['shin', 'kyokai', 'en'];
+    p2Team = ['bakukoshin', 'ch3_rinko', 'ch4_kanmei'];
+    activeTab = 'hotseat';
+  }
+
+  if (DOM.pvpSetupDialog) {
+    DOM.pvpSetupDialog.addEventListener('close', () => {
+      const rv = DOM.pvpSetupDialog.returnValue || '';
+      if (rv !== 'launch' && rv !== 'squad_launch') {
+        resetDefaults();
+      }
+      DOM.pvpSetupDialog.returnValue = '';
+    });
+  }
+
   return {
     open,
     switchTab,
     setFormat,
     syncLocale,
+    resetDefaults,
     getActiveTab: () => activeTab,
     getState: () => ({ activeTab, format, p1Id, p2Id, p1Team: [...p1Team], p2Team: [...p2Team] })
   };
@@ -10689,6 +10815,7 @@ window[GAME_CONFIG.namespace].executeAwakeningSkill = executeAwakeningSkill;
 window[GAME_CONFIG.namespace].getActiveAwakeningSkill = getActiveAwakeningSkill;
 window[GAME_CONFIG.namespace].getActiveStrategist = getActiveStrategist;
 window[GAME_CONFIG.namespace].setActiveStrategist = setActiveStrategist;
+window[GAME_CONFIG.namespace].isStrategistUnlocked = isStrategistUnlocked;
 window[GAME_CONFIG.namespace].getLocStrategist = getLocStrategist;
 window[GAME_CONFIG.namespace].getLocItem = getLocItem;
 window[GAME_CONFIG.namespace].useItem = useItem;

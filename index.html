@@ -57,13 +57,12 @@
     <!-- ======================== 標題畫面 ======================== -->
     <section id="title-screen" aria-label="遊戲標題畫面">
       <div class="title-card retro-box">
-        <button type="button" class="hud-sw-update-btn is-title-pill hidden" id="btn-title-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
-
         <!-- 封面 5 人橫向行軍動畫條（沿用既有體素人物，單一 rAF，遵守 reduced-motion） -->
         <div class="title-march-strip" id="title-march-strip">
           <canvas id="title-march-canvas" aria-hidden="true"></canvas>
           <span class="title-march-tag" id="title-march-tag">⚔ 飛信五將行軍中</span>
           <div class="title-top-controls">
+            <button type="button" class="hud-sw-update-btn is-title-pill hidden" id="btn-title-sw-update" title="偵測到新版，點擊自動存檔並更新">↻ 新版</button>
             <div class="title-audio-group" role="group" aria-label="音效開關與音量面板">
               <button type="button" class="title-audio-btn is-muted" id="btn-title-sfx" title="已靜音（點擊啟用音效）">靜</button>
               <button type="button" class="title-audio-btn is-mixer" id="btn-title-mixer" popovertarget="audio-mixer-popover" aria-expanded="false" aria-controls="audio-mixer-popover" title="開啟音量與深夜耳機面板" aria-label="開啟音量與深夜耳機面板">▾</button>
@@ -96,14 +95,14 @@
         </div>
 
         <div class="title-col-right">
-          <!-- 主 CTA 置頂強化：開始戰役／繼續進度／雙人單挑／直接開戰 -->
+          <!-- 主 CTA 置頂強化：固定 DOM 順序（有檔時「繼續進度」恆在首位，無檔時自動隱藏） -->
           <div class="title-menu">
-            <button type="button" class="title-btn is-primary" id="btn-start-map">
-              開始戰役・探索蛇甘平原
-            </button>
-            <button type="button" class="title-btn" id="btn-continue" disabled>
+            <button type="button" class="title-btn hidden" id="btn-continue" disabled>
               <span id="btn-continue-label">繼續進度</span>
               <span class="title-save-meta" id="continue-meta">（尚無存檔）</span>
+            </button>
+            <button type="button" class="title-btn is-primary" id="btn-start-map">
+              開始戰役・探索蛇甘平原
             </button>
             <div class="title-cta-duo">
               <button type="button" class="title-btn is-pvp-cta" id="btn-title-pvp">⚔ 雙人單挑</button>
@@ -137,7 +136,8 @@
         </div>
 
         <div class="title-foot" id="title-foot">
-          ▲ 點章節開天下輿圖 ｜ ▸ 支援鍵盤・觸控・手把與離線暢玩
+          <span>▲ 點章節開天下輿圖 ｜ ▸ 支援鍵盤・觸控・手把與離線暢玩</span>
+          <span class="title-ver-badge" id="title-ver-badge">v48</span>
         </div>
       </div>
     </section>

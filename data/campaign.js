@@ -82,7 +82,8 @@ const GAME_CONFIG = {
       icon: '🗡',
       name: '羌瘣',
       shortName: '瘣',
-      role: '巫舞奇謀・省策速攻',
+      role: '巫舞奇謀・副長兼任',
+      dualRoleFrontline: true,
       int: 92,
       maxSpBonus: 0,
       spRegenPerRound: 5,
@@ -92,7 +93,7 @@ const GAME_CONFIG = {
       startMoraleBonus: 0,
       extraTonic: 0,
       extraShieldBreak: 0,
-      passiveDesc: '全戰術消耗 -3 SP、火計／水計威力 +12%，高頻連計速破 Boss 護盾！',
+      passiveDesc: '全戰術消耗 -3 SP、火計／水計威力 +12%（前線副長兼任，僅套用軍師策略光環，不重複加武力）。',
       quote: '「呼吸已定……以最少的破綻，一舉貫穿敵陣要害。」'
     },
     {
@@ -101,6 +102,9 @@ const GAME_CONFIG = {
       name: '楚水',
       shortName: '楚',
       role: '兵站副長・鐵壁續航',
+      requiresRecruitId: 'sosui',
+      requiresChapterId: 'ch2',
+      unlockHint: '通關 Ch.2 入隊解鎖',
       int: 85,
       maxSpBonus: 16,
       spRegenPerRound: 6,
@@ -110,7 +114,7 @@ const GAME_CONFIG = {
       startMoraleBonus: 0,
       extraTonic: 1,
       extraShieldBreak: 0,
-      passiveDesc: '最大 SP +16、激勵與軍糧回血 +18%、每戰額外多帶 1 顆智復丹！',
+      passiveDesc: '最大 SP +16、激勵與軍糧回血 +18%、每戰額外多帶 1 顆智復丹（通關 Ch.2 楚水入隊後解鎖）。',
       quote: '「穩住兵站與傷兵，雙連戰再長我們也撐得住！」'
     },
     {
@@ -763,6 +767,7 @@ const CAMPAIGN_CHAPTERS = [
     ],
     puzzleHint: {
       title: '馬陽・南翼烽火口訣',
+      riddleHint: '石碑殘文：「日出東嶺再登北峰，如是往復兩回，烽火自明」（提示：上北・下南・左西・右東）',
       shortHint: '口訣：「東出山道 → 北登峰頂 → 再東渡溪 → 北望古城」（上北下南左西右東）',
       kidHint: '💡 小軍師提示：上=北、下=南、左=西、右=東；烽火台先往「東(右)、北(上)」再重複一次！'
     }
@@ -908,6 +913,7 @@ const CAMPAIGN_CHAPTERS = [
     ],
     puzzleHint: {
       title: '山陽・順風火計口訣',
+      riddleHint: '石碑殘文：「先向西迎逆風，再逆時針沿南、東、北繞營一圈縱火」（上北・下南・左西・右東）',
       shortHint: '口訣：「西迎逆風 → 南焚前營 → 東燒中營 → 北合圍陣」（逆時針繞營一圈）',
       kidHint: '💡 小軍師提示：從「西(左)」開始逆時針走一圈：左→下→右→上！'
     }
@@ -1050,6 +1056,7 @@ const CAMPAIGN_CHAPTERS = [
     ],
     puzzleHint: {
       title: '函谷關・三門聯防口訣',
+      riddleHint: '石碑殘文：「由西外門起巡，順時針經北樓、東垛，最終閉南甕城」（上北・下南・左西・右東）',
       shortHint: '口訣：「西守外門 → 北固箭樓 → 東巡城垛 → 南閉甕城」（順時針巡關一圈）',
       kidHint: '💡 小軍師提示：從「西(左)」開始順時針巡關一圈：左→上→右→下！'
     }
@@ -1191,6 +1198,7 @@ const CAMPAIGN_CHAPTERS = [
     ],
     puzzleHint: {
       title: '鄴城・密林繞道口訣',
+      riddleHint: '石碑殘文：「先北潛密林，再順時針繞行東、南、西直襲糧道」（上北・下南・左西・右東）',
       shortHint: '口訣：「北潛密林 → 東誘巡騎 → 南繞斷崖 → 西襲糧道」（自北順時針繞圈）',
       kidHint: '💡 小軍師提示：從「北(上)」開始順時針繞一圈：上→右→下→左！'
     }
@@ -1329,6 +1337,7 @@ const CAMPAIGN_CHAPTERS = [
     ],
     puzzleHint: {
       title: '朱海・飛信覺醒口訣',
+      riddleHint: '石碑殘文：「自東斬令起兵，順時針包抄南翼、西軍，終向北衝破本陣」（上北・下南・左西・右東）',
       shortHint: '口訣：「東斬傳令 → 南合右翼 → 西包中軍 → 北衝本陣」（自東順時針合圍）',
       kidHint: '💡 小軍師提示：從「東(右)」開始順時針合圍一圈：右→下→左→上！'
     }
@@ -1472,6 +1481,7 @@ const CAMPAIGN_CHAPTERS = [
     ],
     puzzleHint: {
       title: '東進・風雷破陣碑口訣',
+      riddleHint: '石碑殘文：「先縱斷南北（南入絕谷再北攀古棧），後橫掃東西（西破伏陣終東迎武神）」（上北・下南・左西・右東）',
       shortHint: '口訣：「南入絕谷 → 北攀古棧 → 西破伏陣 → 東迎武神」（縱橫十字破陣）',
       kidHint: '💡 小軍師提示：先南北再東西十字破陣：南(下)→北(上)→西(左)→東(右)！'
     }
