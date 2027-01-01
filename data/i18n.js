@@ -2387,27 +2387,27 @@ const V2_CONFIG = {
             { speaker: 'shin', text: '第四章・函谷関防衛戦！六国合従軍が押し寄せたぞ、この鉄壁で天下の大軍を止め切る！' },
             { speaker: 'karyoten', text: '西門砦を守り、三門聯防を整えて、合従軍総大将との二連決戦に備えよう！' }
           ],
-          nodeLabels: { hangu_vanguard: '函谷西門砦', hangu_gates: '三門聯防', hangu_rampart: '城壁火攻台', hangu_boss: '合従総攻' }
+          nodeLabels: { hangu_vanguard: '函谷西門砦', hangu_gates: '攻城井闌焼却', hangu_rampart: '城壁火攻台', hangu_boss: '合従総攻' }
         },
         ch5: {
           title: '第五章・鄴城兵糧戦', shortTitle: 'Ch.5 鄴城', mapTitle: '鄴城兵糧道', hudShort: '鄴城糧道',
-          bossSummary: '列尾前城→密林迂回→閼与糧道→尭雲決戦', faction: '趙軍・鄴城', region: '趙南・密林糧道', clearTag: '糧道遮断',
-          puzzleTitle: '鄴城・密林迂回の道', shortHint: '北の密林を抜け巡察をかわし、趙軍の兵糧線を絶て！', clueHint: '密林迂回点で巡察の隙を読み潜入ルートを解け。',
+          bossSummary: '列尾前城→夜襲断糧→閼与糧道→尭雲決戦', faction: '趙軍・鄴城', region: '趙南・密林糧道', clearTag: '糧道遮断',
+          puzzleTitle: '鄴城・夜襲断糧戦', shortHint: '北の密林を抜け巡察をかわし、趙軍の兵糧線を絶て！', clueHint: '4ターン以内に後衛の趙輜重隊長を斬首すれば即時勝利！',
           opening: [
             { speaker: 'shin', text: '第五章・鄴城兵糧戦！列尾と閼与の糧道を一気に斬り落とし、趙軍の補給を断つぞ！' },
             { speaker: 'karyoten', text: '北の密林は巡察が厳しいよ。迂回ルートを現地で見極めて、尭雲の陣へ奇襲をかけよう！' }
           ],
-          nodeLabels: { ye_liewei: '列尾前城', ye_stealth: '密林迂回', ye_supply: '閼与糧道', ye_boss: '糧道決戦' }
+          nodeLabels: { ye_liewei: '列尾前城', ye_stealth: '夜襲断糧', ye_supply: '閼与糧道', ye_boss: '糧道決戦' }
         },
         ch6: {
           title: '第六章・朱海平原決戦', shortTitle: 'Ch.6 朱海平原', mapTitle: '朱海平原', hudShort: '朱海平原',
-          bossSummary: '両翼伝令→右翼覚醒→中軍左翼→馬南慈決戦', faction: '趙軍・朱海', region: '趙東・大平原', clearTag: '朱海制覇',
-          puzzleTitle: '朱海・飛信覚醒の陣', shortHint: '両翼を連携させ、飛信隊の覚醒陣で馬南慈中軍を砕け！', clueHint: '右翼覚醒陣で全軍呼応の順を現地で解き明かせ。',
+          bossSummary: '両翼伝令→断糧覚醒戦→中軍左翼→馬南慈決戦', faction: '趙軍・朱海', region: '趙東・大平原', clearTag: '朱海制覇',
+          puzzleTitle: '朱海・断糧背水覚醒戦', shortHint: '両翼を連携させ、飛信隊の覚醒陣で馬南慈中軍を砕け！', clueHint: '兵糧禁止・6ターン全滅戦！毎ターン覚醒攻撃+8%・士気下限75！',
           opening: [
             { speaker: 'shin', text: '第六章・朱海平原決戦！もう退路はねえ、飛信隊全員で覚醒して大平原を突き破るぞ！' },
             { speaker: 'kyokai', text: 'まず東の伝令を断ち、右翼高地で覚醒陣を完成させてから馬南慈の中軍を貫く。' }
           ],
-          nodeLabels: { shukai_wings: '両翼伝令兵', shukai_gate: '右翼覚醒陣', shukai_flank: '中軍左翼砦', shukai_boss: '朱海中軍決戦' }
+          nodeLabels: { shukai_wings: '両翼伝令兵', shukai_gate: '断糧覚醒戦', shukai_flank: '中軍左翼砦', shukai_boss: '朱海中軍決戦' }
         },
         ch7: {
           title: '第七章・咸陽東進戦', shortTitle: 'Ch.7 咸陽東進', mapTitle: '東進官道', hudShort: '東進官道',
@@ -2473,33 +2473,33 @@ const V2_CONFIG = {
         },
         ch4: {
           title: 'Ch.4 · Defense of Kankoku Pass', shortTitle: 'Ch.4 Kankoku', mapTitle: 'Kankoku Wall', hudShort: 'Kankoku Pass',
-          bossSummary: 'W. Bastion → 3-Gate Defense → Fire Wall → Coalition Dual', faction: 'Coalition Army', region: 'E. Qin · Great Gate', clearTag: 'Kankoku Held',
-          puzzleTitle: 'Kankoku · Three-Gate Defense', shortHint: 'Coordinate the three ramparts to withstand the Coalition dual wave!', clueHint: 'Visit the Three-Gate Defense wall to read the defensive order clues.',
+          bossSummary: 'W. Bastion → Burn Siege Tower → Fire Wall → Coalition Dual', faction: 'Coalition Army', region: 'E. Qin · Great Gate', clearTag: 'Kankoku Held',
+          puzzleTitle: 'Kankoku · Burn Siege Tower Event', shortHint: 'Torch the giant Siege Tower within 5 rounds using Fire, Oil & Sparks!', clueHint: 'Destroy the flammable Siege Tower within 5 rounds (Fire/Oil/Sparks ×1.8)!',
           opening: [
             { speaker: 'shin', text: 'Chapter 4: Kankoku Pass! The Six-State Coalition is here—Hi Shin Unit holds this iron wall!' },
-            { speaker: 'karyoten', text: 'Hold the West Bastion, set the Three-Gate Defense sequence, and brace for the Coalition dual battle!' }
+            { speaker: 'karyoten', text: 'Hold the West Bastion, torch the giant Siege Tower, and brace for the Coalition dual battle!' }
           ],
-          nodeLabels: { hangu_vanguard: 'West Bastion', hangu_gates: '3-Gate Defense', hangu_rampart: 'Rampart Fire Wall', hangu_boss: 'Coalition Assault' }
+          nodeLabels: { hangu_vanguard: 'West Bastion', hangu_gates: 'Burn Siege Tower', hangu_rampart: 'Rampart Fire Wall', hangu_boss: 'Coalition Assault' }
         },
         ch5: {
           title: 'Ch.5 · Gyou Supply Campaign', shortTitle: 'Ch.5 Gyou', mapTitle: 'Gyou Supply Road', hudShort: 'Gyou Road',
-          bossSummary: 'Retsubi → Forest Detour → Atsuyo Road → Gyouun', faction: 'Zhao · Gyou', region: 'S. Zhao · Supply Woods', clearTag: 'Gyou Cut',
-          puzzleTitle: 'Gyou · Forest Stealth Route', shortHint: 'Slip past northern scouts and sever the Zhao supply line!', clueHint: 'Scout the Forest Detour on foot to deduce the safe ambush route.',
+          bossSummary: 'Retsubi → Night Supply Raid → Atsuyo Road → Gyouun', faction: 'Zhao · Gyou', region: 'S. Zhao · Supply Woods', clearTag: 'Gyou Cut',
+          puzzleTitle: 'Gyou · Night Supply Raid Event', shortHint: 'Slay the backline Supply Captain in 4 rounds to sever Zhao supplies!', clueHint: 'Assassinate the backline Supply Captain within 4 rounds for instant victory!',
           opening: [
             { speaker: 'shin', text: 'Chapter 5: Gyou Supply Line! Push west through Retsubi and Atsuyo—cut Zhao supplies clean in half!' },
-            { speaker: 'karyoten', text: 'Patrols guard the northern woods. Deduce the stealth route on-site to ambush Gyouun!' }
+            { speaker: 'karyoten', text: 'Patrols guard the northern woods. Ambush the night supply captain before facing Gyouun!' }
           ],
-          nodeLabels: { ye_liewei: 'Retsubi Outpost', ye_stealth: 'Forest Detour', ye_supply: 'Atsuyo Supply Road', ye_boss: 'Supply Showdown' }
+          nodeLabels: { ye_liewei: 'Retsubi Outpost', ye_stealth: 'Night Supply Raid', ye_supply: 'Atsuyo Supply Road', ye_boss: 'Supply Showdown' }
         },
         ch6: {
           title: 'Ch.6 · Battle of Shukai Plains', shortTitle: 'Ch.6 Shukai', mapTitle: 'Shukai Plains', hudShort: 'Shukai Plains',
-          bossSummary: 'Wing Couriers → Right Awakening → Left Flank → Bananji', faction: 'Zhao · Shukai', region: 'E. Zhao · Great Plains', clearTag: 'Shukai Won',
-          puzzleTitle: 'Shukai · Hi Shin Awakening', shortHint: 'Cut enemy couriers and trigger the Right Wing Awakening!', clueHint: 'Reach the Right Awakening formation to deduce the rally order.',
+          bossSummary: 'Wing Couriers → Starvation Awakening → Left Flank → Bananji', faction: 'Zhao · Shukai', region: 'E. Zhao · Great Plains', clearTag: 'Shukai Won',
+          puzzleTitle: 'Shukai · Starvation Awakening Event', shortHint: 'No Rations! Wipe the Zhao flank in 6 rounds with +8% ATK/round Awakening!', clueHint: 'Rations banned! Wipe all foes in 6 rounds (+8% ATK/round & morale floor 75)!',
           opening: [
             { speaker: 'shin', text: 'Chapter 6: Shukai Plains! No retreat left—awaken the whole Hi Shin Unit and smash straight through!' },
-            { speaker: 'kyokai', text: "First cut off the east couriers, complete the Right Wing Awakening, then break Bananji's center." }
+            { speaker: 'kyokai', text: "First cut off the east couriers, push through the Starvation Awakening clash, then break Bananji's center." }
           ],
-          nodeLabels: { shukai_wings: 'Wing Couriers', shukai_gate: 'Right Awakening', shukai_flank: 'Center Left Fort', shukai_boss: 'Shukai Center Boss' }
+          nodeLabels: { shukai_wings: 'Wing Couriers', shukai_gate: 'Starvation Awakening', shukai_flank: 'Center Left Fort', shukai_boss: 'Shukai Center Boss' }
         },
         ch7: {
           title: 'Ch.7 · Eastern Push from Kanyou', shortTitle: 'Ch.7 East Push', mapTitle: 'Eastern Gorge', hudShort: 'Eastern Gorge',
@@ -2565,33 +2565,33 @@ const V2_CONFIG = {
         },
         ch4: {
           title: '제4장 · 함곡관 수성전', shortTitle: 'Ch.4 함곡관', mapTitle: '함곡관 성벽', hudShort: '함곡관',
-          bossSummary: '서문 보루→삼문 연방→화공대→합종 연전(임무군→한명)', faction: '합종군', region: '진 동부 · 천하 웅관', clearTag: '함곡 사수',
-          puzzleTitle: '함곡관 · 삼문 연방진', shortHint: '삼문 방어를 완성하고 합종군 총공격 2연전을 막아내라!', clueHint: '삼문 연방진 현장에서 배치 단서를 확인해 해독하세요.',
+          bossSummary: '서문 보루→정란 소각→화공대→합종 연전(임무군→한명)', faction: '합종군', region: '진 동부 · 천하 웅관', clearTag: '함곡 사수',
+          puzzleTitle: '함곡관 · 공성 정란 소각전', shortHint: '5턴 내 화공·화유·본능 점화로 공성 정란을 불태우라!', clueHint: '5턴 내 공성 정란 소각 (화공·화유·본능 점화 1.8× 피해)!',
           opening: [
             { speaker: 'shin', text: '제4장 함곡관 수성전! 육국 합종군이 몰려왔다, 이 철벽에서 천하 대군을 막아낸다!' },
-            { speaker: 'karyoten', text: '서문 보루를 지키고 삼문 연방진을 완성해 합종군 총공격 2연전에 대비하자!' }
+            { speaker: 'karyoten', text: '서문 보루를 지키고 공성 정란을 불태워 합종군 총공격 2연전에 대비하자!' }
           ],
-          nodeLabels: { hangu_vanguard: '함곡 서문보', hangu_gates: '삼문 연방', hangu_rampart: '성벽 화공대', hangu_boss: '합종 총공격' }
+          nodeLabels: { hangu_vanguard: '함곡 서문보', hangu_gates: '정란 소각', hangu_rampart: '성벽 화공대', hangu_boss: '합종 총공격' }
         },
         ch5: {
           title: '제5장 · 업성 군량전', shortTitle: 'Ch.5 업성', mapTitle: '업성 군량로', hudShort: '업성 군량로',
-          bossSummary: '열미 전성→밀림 우회→알여 군량로→요운 결전', faction: '조군 · 업성', region: '조 남부 · 밀림 보급로', clearTag: '군량 차단',
-          puzzleTitle: '업성 · 밀림 우회로', shortHint: '북측 밀림 순찰을 피해 조군 보급선을 단번에 끊어라!', clueHint: '밀림 우회 현장에서 순찰 단서를 읽어 돌파하세요.',
+          bossSummary: '열미 전성→야습 단량→알여 군량로→요운 결전', faction: '조군 · 업성', region: '조 남부 · 밀림 보급로', clearTag: '군량 차단',
+          puzzleTitle: '업성 · 야습 단량 참수전', shortHint: '4턴 내 후열 치중대장을 처치해 조군 보급선을 끊어라!', clueHint: '4턴 내 후열 치중대장 참수 시 즉시 승리!',
           opening: [
             { speaker: 'shin', text: '제5장 업성 군량전! 열미와 알여 군량로를 연속 돌파해 조군 보급선을 끊어버리자!' },
-            { speaker: 'karyoten', text: '북쪽 밀림은 순찰이 삼엄해. 현장에서 우회로를 파악해 요운을 기습하자!' }
+            { speaker: 'karyoten', text: '북쪽 밀림 야습으로 치중대장을 먼저 베고 요운을 기습하자!' }
           ],
-          nodeLabels: { ye_liewei: '열미 전성', ye_stealth: '밀림 우회', ye_supply: '알여 군량로', ye_boss: '군량 결전' }
+          nodeLabels: { ye_liewei: '열미 전성', ye_stealth: '야습 단량', ye_supply: '알여 군량로', ye_boss: '군량 결전' }
         },
         ch6: {
           title: '제6장 · 주해평원 결전', shortTitle: 'Ch.6 주해평원', mapTitle: '주해평원', hudShort: '주해평원',
-          bossSummary: '양익 전령→우익 각성→중군 좌익→마남자 결전', faction: '조군 · 주해', region: '조 동부 · 대평원', clearTag: '주해 제패',
-          puzzleTitle: '주해 · 비신 각성진', shortHint: '양익 전령을 차단하고 우익 각성진을 열어 마남자를 격파하라!', clueHint: '우익 각성진 현장에서 호응 단서를 읽어 해독하세요.',
+          bossSummary: '양익 전령→단량 각성전→중군 좌익→마남자 결전', faction: '조군 · 주해', region: '조 동부 · 대평원', clearTag: '주해 제패',
+          puzzleTitle: '주해 · 단량 배수 각성전', shortHint: '군량 금지・6턴 전멸전! 매 턴 각성 공격+8%로 마남자 전선을 뚫어라!', clueHint: '군량 금지・6턴 내 전멸 시 승리 (매 턴 각성 +8%, 사기 하한 75)!',
           opening: [
             { speaker: 'shin', text: '제6장 주해평원 결전! 물러설 곳은 없다, 비신대 전원 각성해서 평원을 뚫어버리자!' },
-            { speaker: 'kyokai', text: '먼저 동쪽 전령을 끊고 우익 고지에서 각성진을 완성한 뒤 마남자 중군을 뚫는다.' }
+            { speaker: 'kyokai', text: '먼저 동쪽 전령을 끊고 단량 배수 각성전을 돌파한 뒤 마남자 중군을 뚫는다.' }
           ],
-          nodeLabels: { shukai_wings: '양익 전령병', shukai_gate: '우익 각성진', shukai_flank: '중군 좌익채', shukai_boss: '주해 중군 결전' }
+          nodeLabels: { shukai_wings: '양익 전령병', shukai_gate: '단량 각성전', shukai_flank: '중군 좌익채', shukai_boss: '주해 중군 결전' }
         },
         ch7: {
           title: '제7장 · 함양 동진전', shortTitle: 'Ch.7 함양 동진', mapTitle: '동진 관도', hudShort: '동진 관도',
@@ -4194,7 +4194,12 @@ function getV34EntityPairs(lang) {
       '雷雲重步隊甲': '雷雲重歩隊甲', '趙軍強弓隊甲': '趙軍強弓甲', '趙軍強弓隊乙': '趙軍強弓乙', '馬呈重騎長': '馬呈重騎長',
       '雁門鐵壁步甲': '雁門鉄壁歩甲', '趙北境弓隊甲': '趙北境弓甲', '趙北境弓隊乙': '趙北境弓乙', '岳嬰突騎將': '岳嬰突騎将',
       '趙本陣重衛甲': '趙本陣重衛甲', '趙精銳箭隊甲': '趙精鋭箭隊甲', '趙精銳箭隊乙': '趙精鋭箭隊乙', '紀慧離眼將': '紀慧離眼将',
-      '丘陵': '丘陵', '山道': '山道', '城壁': '城壁', '平原': '平原', '荒草': '草むら', '高地': '高地'
+      '丘陵': '丘陵', '山道': '山道', '城壁': '城壁', '平原': '平原', '荒草': '草むら', '高地': '高地',
+      '魏攻城井闌': '魏攻城井闌', '井闌盾衛甲': '井闌盾衛甲', '井闌盾衛乙': '井闌盾衛乙', '塔樓火箭手': '塔楼火箭手',
+      '趙輜重隊長': '趙輜重隊長', '護糧盾衛甲': '護糧盾衛甲', '護糧長槍衛': '護糧長槍衛', '密林哨弓': '密林哨弓',
+      '趙右翼破陣將': '趙右翼破陣将', '峩龍精銳步甲': '峩龍精鋭歩甲', '峩龍精銳步乙': '峩龍精鋭歩乙', '朱海追擊弓騎': '朱海追撃弓騎',
+      '城牆火線': '城壁火線', '密林夜道': '密林夜道', '朱海血原': '朱海血原',
+      '焚毀攻城井闌': '攻城井闌焼却', '夜襲斷糧': '夜襲断糧', '斷糧覺醒戰': '断糧覚醒戦'
     },
     en: {
       '飛信隊': 'Hi Shin Unit', '河了貂': 'Karyo Ten', '縛虎申': 'Bakukoshin', '王騎': 'Ouki',
@@ -4230,6 +4235,12 @@ function getV34EntityPairs(lang) {
       '丘陵': 'Hills', '山道': 'Pass', '草叢': 'Grass', '晴空': 'Clear', '暴雨': 'Storm', '濃霧': 'Fog', '強風': 'Gale',
       '鐵壁護盾': 'Iron Shield', '激昂護盾': 'Enraged Shield', '血戰狂怒': 'Blood Fury', '不屈飛信': 'Unbroken Hi Shin',
       '雙連戰': '2-Wave Boss', '首戰勝利': 'Victory', '平手': 'Draw', '敵將勝': 'Enemy Win', '我方勝': 'Ally Win',
+      '魏攻城井闌': 'Wei Siege Tower', '井闌盾衛甲': 'Tower Shield A', '井闌盾衛乙': 'Tower Halberd B', '塔樓火箭手': 'Tower Firebow',
+      '趙輜重隊長': 'Zhao Supply Capt.', '護糧盾衛甲': 'Convoy Shield A', '護糧長槍衛': 'Convoy Spear B', '密林哨弓': 'Woods Scout Bow',
+      '趙右翼破陣將': 'Zhao Wing Breaker', '峩龍精銳步甲': 'Chogaryu Guard A', '峩龍精銳步乙': 'Chogaryu Halberd B', '朱海追擊弓騎': 'Shukai Horse Bow',
+      '城牆火線': 'Wall Fireline', '密林夜道': 'Night Woods', '朱海血原': 'Shukai Bloodfield',
+      '焚毀攻城井闌': 'Burn Siege Tower', '夜襲斷糧': 'Night Supply Raid', '斷糧覺醒戰': 'Starvation Awakening',
+      '易燃×1.8': 'BURN ×1.8', '斬首目標': 'TARGET', '斷糧覺醒': 'AWAKEN',
       '信': 'Shin', '淵': 'En', '崇': 'Suugen'
     },
     ko: {
@@ -4265,6 +4276,12 @@ function getV34EntityPairs(lang) {
       '丘陵': '구릉', '山道': '산길', '城壁': '성벽', '平原': '평원', '高地': '고지', '晴空': '맑음', '暴雨': '폭우', '濃霧': '짙은 안개', '強風': '강풍',
       '鐵壁護盾': '철벽 보호막', '激昂護盾': '격앙 보호막', '血戰狂怒': '혈전 광분', '不屈飛信': '불굴 비신',
       '雙連戰': '2연전 보스', '首戰勝利': '첫 승리', '平手': '무승부', '敵將勝': '적장 승', '我方勝': '아군 승',
+      '魏攻城井闌': '위 공성 정란', '井闌盾衛甲': '정란 방패위 갑', '井闌盾衛乙': '정란 극위 을', '塔樓火箭手': '망루 화전수',
+      '趙輜重隊長': '조 치중대장', '護糧盾衛甲': '호량 방패위 갑', '護糧長槍衛': '호량 장창위', '密林哨弓': '밀림 초병궁',
+      '趙右翼破陣將': '조 우익 파진장', '峩龍精銳步甲': '아룡 정예보병 갑', '峩龍精銳步乙': '아룡 정예극 을', '朱海追擊弓騎': '주해 추격궁기',
+      '城牆火線': '성벽 화선', '密林夜道': '밀림 야도', '朱海血原': '주해 혈원',
+      '焚毀攻城井闌': '정란 소각', '夜襲斷糧': '야습 단량', '斷糧覺醒戰': '단량 각성전',
+      '易燃×1.8': '화염×1.8', '斬首目標': '참수목표', '斷糧覺醒': '단량각성',
       '信': '신', '淵': '연', '崇': '숭'
     }
   };

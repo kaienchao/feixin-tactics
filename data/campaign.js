@@ -47,6 +47,40 @@ const GAME_CONFIG = {
     moraleLossOnAllyFall: 6
   },
 
+  // v54：本能火種（戰機點火）規則常數
+  instinctSparks: {
+    startRound: 2,
+    intervalRounds: 2,
+    types: {
+      strike: {
+        id: 'strike',
+        icon: '🔥',
+        dmgMult: 1.35,
+        extraBreak: 1,
+        followUpMult: 0.55,
+        teamMoraleBonus: 6,
+        formations: ['crane_wing', 'white_horse']
+      },
+      tactic: {
+        id: 'tactic',
+        icon: '🌪',
+        tacticDmgMult: 1.30,
+        spRefundRatio: 0.40,
+        splashRatio: 0.35,
+        enemyMoraleDrop: 10,
+        tacticIds: ['fire_attack', 'water_flood', 'dispel']
+      },
+      fortify: {
+        id: 'fortify',
+        icon: '🛡',
+        dmgCutRatio: 0.25,
+        bondGain: 28,
+        counterBreak: 1,
+        formations: ['fish_scale']
+      }
+    }
+  },
+
   strategist: {
     id: 'karyoten',
     name: '河了貂',
@@ -1147,12 +1181,36 @@ const CAMPAIGN_CHAPTERS = [
       {
         id: 'hangu_gates',
         type: 'puzzle',
+        puzzleMode: 'tactical_event',
         order: 2,
-        label: '三門聯防',
+        label: '焚毀攻城井闌',
         x: 442,
         y: 412,
         requires: ['hangu_vanguard'],
-        puzzleTitle: '⚡ 函谷關・三門聯防機關',
+        terrain: '城牆火線',
+        puzzleTitle: '🔥 函谷關・限回合焚毀攻城井闌',
+        bossKey: 'ch4_siege_tower',
+        bossName: '魏攻城井闌',
+        bossTitle: '函谷三門・合縱巨型井闌車',
+        bossQuote: '「巨木井闌壓上城頭！五回合內不焚毀此塔，三門便守不住了！」',
+        bossDesc: '🔥 函谷戰役事件關：限 5 回合內焚毀【魏攻城井闌】即勝！火攻、破城火油與本能點火對井闌造成 1.8× 焚燒傷害；破關贈下戰開戰士氣 +10・軍氣 +15% 餘威＋暗寶【激勵軍鼓】！',
+        eventConfig: {
+          id: 'hangu_siege_tower',
+          turnLimit: 5,
+          winCondition: 'kill_key_target',
+          keyTargetId: 'wei_siege_tower',
+          flammableMult: 1.8,
+          noBossShield: true,
+          bonusRewardType: 'scorch_warmup',
+          moraleBonus: 10,
+          bondBonus: 15
+        },
+        enemies: [
+          { id: 'wei_siege_tower', name: '魏攻城井闌', title: '函谷三門・易燃巨型攻城塔', bossKey: 'ch4_siege_tower', icon: 'boss', str: 74, int: 40, maxHp: 980, hp: 980, morale: 76, linePos: 'front', isKeyTarget: true, isFlammableTarget: true, noBossShield: true },
+          { id: 'wei_inf_a', name: '井闌盾衛甲', title: '攻城車前排重盾衛', icon: 'heavy', str: 72, int: 42, maxHp: 580, hp: 580, morale: 66, linePos: 'front' },
+          { id: 'wei_inf_b', name: '井闌盾衛乙', title: '攻城車前排長戟衛', icon: 'heavy', str: 70, int: 42, maxHp: 560, hp: 560, morale: 64, linePos: 'front' },
+          { id: 'wei_arc_a', name: '塔樓火箭手', title: '井闌頂層狙擊弓隊', icon: 'archer', str: 76, int: 48, maxHp: 440, hp: 440, morale: 62, linePos: 'back' }
+        ],
         sequence: ['left', 'up', 'right', 'down'],
         rewardItemId: 'ch4_drum',
         rewardType: 'sp_xp',
@@ -1290,12 +1348,34 @@ const CAMPAIGN_CHAPTERS = [
       {
         id: 'ye_stealth',
         type: 'puzzle',
+        puzzleMode: 'tactical_event',
         order: 2,
-        label: '密林繞道',
+        label: '夜襲斷糧',
         x: 540,
         y: 152,
         requires: ['ye_liewei'],
-        puzzleTitle: '⚡ 鄴城・北側密林繞道暗號',
+        terrain: '密林夜道',
+        puzzleTitle: '🥷 鄴城・夜襲斷糧斬首戰',
+        bossKey: 'ch5_supply_raid',
+        bossName: '趙輜重隊長',
+        bossTitle: '鄴城糧道・夜間護糧輜重隊',
+        bossQuote: '「秦軍夜襲！重盾衛頂在前方，護送糧車立刻撤退！」',
+        bossDesc: '🥷 鄴城戰役事件關：限 4 回合內斬殺後排【趙輜重隊長】即刻奪糧獲勝！善用楚水穿後、奇策火計與本能點火直取後排；勝後額外奪得軍糧 +2＋暗寶【斷糧兵符】！',
+        eventConfig: {
+          id: 'ye_supply_raid',
+          turnLimit: 4,
+          winCondition: 'kill_key_target',
+          keyTargetId: 'zhao_supply_capt',
+          noBossShield: true,
+          bonusRewardType: 'bonus_rations',
+          bonusRations: 2
+        },
+        enemies: [
+          { id: 'wei_inf_a', name: '護糧盾衛甲', title: '夜間糧隊前排盾衛', icon: 'heavy', str: 74, int: 42, maxHp: 640, hp: 640, morale: 68, linePos: 'front' },
+          { id: 'wei_inf_b', name: '護糧長槍衛', title: '夜間糧隊前排長槍', icon: 'heavy', str: 76, int: 44, maxHp: 610, hp: 610, morale: 66, linePos: 'front' },
+          { id: 'zhao_supply_capt', name: '趙輜重隊長', title: '鄴城軍糧押運主官（後排關鍵目標）', bossKey: 'ch5_supply_raid', icon: 'boss', str: 72, int: 68, maxHp: 760, hp: 760, morale: 72, linePos: 'back', isKeyTarget: true, noBossShield: true },
+          { id: 'wei_arc_a', name: '密林哨弓', title: '糧道暗哨弓隊', icon: 'archer', str: 78, int: 48, maxHp: 460, hp: 460, morale: 62, linePos: 'back' }
+        ],
         sequence: ['up', 'right', 'down', 'left'],
         rewardItemId: 'ch5_tally',
         rewardType: 'sp_xp',
@@ -1429,12 +1509,34 @@ const CAMPAIGN_CHAPTERS = [
       {
         id: 'shukai_gate',
         type: 'puzzle',
+        puzzleMode: 'tactical_event',
         order: 2,
-        label: '右翼覺醒陣',
+        label: '斷糧覺醒戰',
         x: 782,
         y: 148,
         requires: ['shukai_wings'],
-        puzzleTitle: '⚡ 朱海・飛信覺醒變陣暗號',
+        terrain: '朱海血原',
+        puzzleTitle: '🩸 朱海平原・斷糧背水覺醒戰',
+        bossKey: 'ch6_awakening',
+        bossName: '趙右翼破陣將',
+        bossTitle: '朱海右翼・背水覺醒死鬥',
+        bossQuote: '「糧草斷絕三天了？看這群秦國餓狼還能撐幾回合！」',
+        bossDesc: '🩸 朱海戰役事件關：全場禁用【軍糧】，限 6 回合內全殲敵軍！背水激發飛信覺醒——每回合全軍普攻累積 +8%、士氣不低於 75；破關得暗寶【蚩尤護符】！',
+        eventConfig: {
+          id: 'shukai_awakening',
+          turnLimit: 6,
+          winCondition: 'wipe_all',
+          banRations: true,
+          awakeningPerRound: 0.08,
+          moraleFloor: 75,
+          noBossShield: true
+        },
+        enemies: [
+          { id: 'shukai_raider_lead', name: '趙右翼破陣將', title: '朱海右翼・趙軍精銳先鋒', bossKey: 'ch6_awakening', icon: 'boss', str: 84, int: 56, maxHp: 940, hp: 940, morale: 80, linePos: 'front', noBossShield: true },
+          { id: 'wei_inf_a', name: '峩龍精銳步甲', title: '趙峩龍右翼重步', icon: 'heavy', str: 74, int: 46, maxHp: 640, hp: 640, morale: 70, linePos: 'front' },
+          { id: 'wei_inf_b', name: '峩龍精銳步乙', title: '趙峩龍右翼長戟', icon: 'heavy', str: 72, int: 44, maxHp: 620, hp: 620, morale: 68, linePos: 'front' },
+          { id: 'wei_arc_a', name: '朱海追擊弓騎', title: '朱海草原輕弓騎', icon: 'archer', str: 76, int: 50, maxHp: 500, hp: 500, morale: 66, linePos: 'back' }
+        ],
         sequence: ['right', 'down', 'left', 'up'],
         rewardItemId: 'ch6_charm',
         rewardType: 'sp_xp',
@@ -1929,6 +2031,22 @@ const BOSS_VISUAL_SIGNATURES = {
     key: 'ch8_riboku', frameColor: '#ffd84d', slotBg: 'radial-gradient(circle at 50% 60%, #4d3e14 0%, #0a0912 84%)',
     classIcon: '👑', unitClass: '天下總帥', cornerTag: '終戰2/2', basePreset: 'riboku_strat',
     cloak: ['#ece3cc', '#b8ab88', '#6e6248'], armor: ['#293b6b', '#182445', '#0c1224'], trim: ['#fff8cc', '#ffd84d', '#b88b14']
+  },
+  // v54：三大名戰役事件關專屬頭目視覺
+  ch4_siege_tower: {
+    key: 'ch4_siege_tower', frameColor: '#ff7b29', slotBg: 'radial-gradient(circle at 50% 60%, #59250b 0%, #100805 84%)',
+    classIcon: '🔥', unitClass: '攻城井闌', cornerTag: '易燃×1.8', basePreset: 'kanmei_mace',
+    cloak: ['#8a3b14', '#54210a', '#290f04'], armor: ['#7a5230', '#4d311a', '#26170c'], trim: ['#ffe0a3', '#ff8c38', '#b54a0e']
+  },
+  ch5_supply_raid: {
+    key: 'ch5_supply_raid', frameColor: '#54e0a8', slotBg: 'radial-gradient(circle at 50% 60%, #103d30 0%, #06100d 84%)',
+    classIcon: '🥷', unitClass: '輜重主官', cornerTag: '斬首目標', basePreset: 'riboku_strat',
+    cloak: ['#1d6b57', '#114236', '#08211b'], armor: ['#354a5c', '#202e3b', '#0f161d'], trim: ['#c8ffe8', '#54e0a8', '#1d8a64']
+  },
+  ch6_awakening: {
+    key: 'ch6_awakening', frameColor: '#ff4d5a', slotBg: 'radial-gradient(circle at 50% 60%, #4f121b 0%, #0e0508 84%)',
+    classIcon: '🩸', unitClass: '破陣死鬥', cornerTag: '斷糧覺醒', basePreset: 'rinko_dual',
+    cloak: ['#b81d2d', '#6e0f19', '#36070c'], armor: ['#472830', '#2b161b', '#14090c'], trim: ['#ffd6da', '#ff596a', '#a31626']
   }
 };
 

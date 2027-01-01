@@ -1877,6 +1877,10 @@ const state = {
   lastBattleSummary: null,      // 提案 M：最近一戰高光戰報快照（僅記憶體）
   drillWarmupBuff: null,        // 提案 N：軍營演武／旅將請益之「下戰一次性熱身加成」（僅記憶體，防 F5 刷屬性）
   isTravelerSpar: false,        // 提案 N：是否為地圖旅將友誼切磋戰（不耗主線兵力）
+  instinctSpark: null,          // v54：本能火種（戰機點火）當回合活躍狀態（僅記憶體）
+  battleSparkIgnites: 0,        // v54：本場成功點火次數（僅記憶體）
+  sparkFortifyRound: 0,         // v54：鐵壁逆撲點火減傷生效回合（僅記憶體）
+  tacticalEvent: null,          // v54：Ch.4/5/6 戰役事件關狀態（僅記憶體）
   activeNodeId: null,
   dualWaveIndex: 0,
   hasActiveBattle: false,
@@ -2260,6 +2264,8 @@ const DOM = {
   battleCutinPortrait2: document.getElementById('battle-cutin-portrait-2'),
   battleVfxCanvas: document.getElementById('battle-vfx-canvas'),
   rushHudStrip: document.getElementById('rush-hud-strip'),
+  tacticalEventPill: document.getElementById('tactical-event-pill'),
+  instinctSparkPill: document.getElementById('instinct-spark-pill'),
   battleClashWrap: document.getElementById('battle-clash-wrap'),
   battleClashCanvas: document.getElementById('battle-clash-canvas'),
   qteTimingOverlay: document.getElementById('qte-timing-overlay'),
@@ -2908,6 +2914,9 @@ const CampaignEngine = (() => {
   }
 
   function buildChapterEnemies(node, waveIdx = 0) {
+    if (node && Array.isArray(node.enemies) && node.enemies.length > 0) {
+      return cloneRoster(node.enemies, 'enemy');
+    }
     const wave = node && Array.isArray(node.waves) ? (node.waves[waveIdx] || node.waves[0]) : null;
     const hpScale = wave ? wave.hpScale : (node?.hpScale || 1.04);
     const strBonus = wave ? wave.strBonus : (node?.strBonus || 2);
@@ -3504,7 +3513,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v53</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v54</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -5285,6 +5294,468 @@ function syncBattleBgmWithRage() {
   RetroSFX.setRageIntensity(hasRageBoss);
 }
 
+// v54：🔥「本能火種（戰機點火）」系統 — 第 2 回合起每 2 回合或 BOSS 50% 二階狂怒出現 1 回合戰場火種，手操點火觸發大回報
+const InstinctSparkSystem = (() => {
+  const ORDER = ['strike', 'tactic', 'fortify'];
+  let lastSparkType = '';
+
+  const FALLBACK_COPY = {
+    zh: {
+      badgePrefix: '本能火種',
+      ignitedLabel: '🔥 本能點火已燃！',
+      types: {
+        strike: { title: '斬將破綻', hint: '前排單攻／鶴翼・白馬陣點火', shout: '本能點火・斬將破陣！', fx: '🔥 本能點火！' },
+        tactic: { title: '奇策焚陣', hint: '火攻／水計／解策計點火', shout: '知略點火・焚陣破敵！', fx: '🌪 知略點火！' },
+        fortify: { title: '鐵壁逆撲', hint: '🛡固守／魚鱗陣接招點火', shout: '鐵壁逆撲・反震破盾！', fx: '🛡 逆勢點火！' }
+      }
+    },
+    ja: {
+      badgePrefix: '本能の火種',
+      ignitedLabel: '🔥 火種点火完了！',
+      types: {
+        strike: { title: '斬将の隙', hint: '前衛単攻・鶴翼/白馬陣で点火', shout: '本能点火・一閃破陣！', fx: '🔥 本能点火！' },
+        tactic: { title: '奇策焚陣', hint: '火攻・水計・解策計で点火', shout: '知略点火・連環焚陣！', fx: '🌪 知略点火！' },
+        fortify: { title: '鉄壁逆襲', hint: '🛡固守・魚鱗陣被弾で点火', shout: '鉄壁逆襲・反震破盾！', fx: '🛡 逆勢点火！' }
+      }
+    },
+    en: {
+      badgePrefix: 'Instinct Spark',
+      ignitedLabel: '🔥 Spark Ignited!',
+      types: {
+        strike: { title: 'Strike Opening', hint: 'Front Attack / Crane or Horse', shout: 'Instinct Ignited! Charge!', fx: '🔥 SPARK STRIKE!' },
+        tactic: { title: 'Tactic Surge', hint: 'Cast Fire / Water / Dispel', shout: 'Tactic Spark! Scorch All!', fx: '🌪 TACTIC SPARK!' },
+        fortify: { title: 'Iron Counter', hint: 'Guard or Fish Scale Defense', shout: 'Iron Counter! Break Shield!', fx: '🛡 IRON COUNTER!' }
+      }
+    },
+    ko: {
+      badgePrefix: '본능의 불씨',
+      ignitedLabel: '🔥 불씨 점화 완료!',
+      types: {
+        strike: { title: '참장 빈틈', hint: '전열 단공 / 학익·백마진 점화', shout: '본능 점화・파진 일섬!', fx: '🔥 본능 점화!' },
+        tactic: { title: '기책 분진', hint: '화공 / 수계 / 해책계 점화', shout: '지략 점화・전열 분쇄!', fx: '🌪 지략 점화!' },
+        fortify: { title: '철벽 역습', hint: '🛡고수 / 어린진 방어로 점화', shout: '철벽 역습・반진 파방!', fx: '🛡 역세 점화!' }
+      }
+    }
+  };
+
+  function getCopy(langOverride) {
+    const lang = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(langOverride) : (v2Prefs.lang || 'zh');
+    const loc = (typeof MuseCopy !== 'undefined' && MuseCopy.get && MuseCopy.get('instinctSparkUi', lang)) || null;
+    const base = FALLBACK_COPY[lang] || FALLBACK_COPY.zh;
+    return loc ? { ...base, ...loc, types: { ...base.types, ...(loc.types || {}) } } : base;
+  }
+
+  function getConfig() {
+    return (typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.instinctSparks) || {
+      startRound: 2,
+      intervalRounds: 2,
+      types: {
+        strike: { id: 'strike', icon: '🔥', dmgMult: 1.35, extraBreak: 1, followUpMult: 0.55, teamMoraleBonus: 6, formations: ['crane_wing', 'white_horse'] },
+        tactic: { id: 'tactic', icon: '🌪', tacticDmgMult: 1.30, spRefundRatio: 0.40, splashRatio: 0.35, enemyMoraleDrop: 10, tacticIds: ['fire_attack', 'water_flood', 'dispel'] },
+        fortify: { id: 'fortify', icon: '🛡', dmgCutRatio: 0.25, bondGain: 28, counterBreak: 1, formations: ['fish_scale'] }
+      }
+    };
+  }
+
+  function reset() {
+    state.instinctSpark = null;
+    state.battleSparkIgnites = 0;
+    state.sparkFortifyRound = 0;
+    lastSparkType = '';
+    syncUi();
+  }
+
+  function getActive() {
+    const sp = state.instinctSpark;
+    if (!sp || sp.ignited) return null;
+    const expRound = Number(sp.expiresRound || sp.spawnedRound || 0);
+    if (state.round > expRound) return null;
+    return sp;
+  }
+
+  function pickTypeForBattle(round, preferType = null) {
+    const cfg = getConfig();
+    if (preferType && cfg.types[preferType]) return preferType;
+    if (state.tacticalEvent && state.tacticalEvent.id === 'hangu_siege_tower') {
+      return round % 4 === 2 ? 'tactic' : 'strike';
+    }
+    if (state.tacticalEvent && state.tacticalEvent.id === 'shukai_awakening') {
+      return ORDER[(Math.floor(round / 2) + 2) % ORDER.length];
+    }
+    const candidates = ORDER.filter((k) => k !== lastSparkType);
+    const idx = Math.max(0, (Math.floor(round / 2) + (state.sessionId || 0)) % candidates.length);
+    return candidates[idx] || 'strike';
+  }
+
+  function spawn(type, reason = 'round', opts = {}) {
+    const cfg = getConfig();
+    const resolved = cfg.types[type] ? type : 'strike';
+    const expiresRound = Number.isFinite(opts.expiresRound) ? opts.expiresRound : state.round;
+    lastSparkType = resolved;
+    state.instinctSpark = {
+      type: resolved,
+      spawnedRound: state.round,
+      expiresRound,
+      ignited: false,
+      reason
+    };
+    const tCfg = cfg.types[resolved];
+    const cp = getCopy('zh');
+    const tCopy = (cp.types && cp.types[resolved]) || { title: resolved, hint: '' };
+    const reasonTag = reason === 'boss_p2' ? '（敵將二階狂怒露破綻！）' : '';
+    addLog(`${tCfg.icon}【本能火種・${tCopy.title}】戰機浮現${reasonTag}！手操【${tCopy.hint}】即可點火破局（本回合有效）！`, 'crit');
+    syncUi();
+    return state.instinctSpark;
+  }
+
+  function onRoundStart(round) {
+    const cfg = getConfig();
+    const cur = state.instinctSpark;
+    if (cur && (cur.ignited || round > Number(cur.expiresRound || cur.spawnedRound || 0))) {
+      state.instinctSpark = null;
+    }
+    if (!state.instinctSpark && round >= cfg.startRound && (round - cfg.startRound) % cfg.intervalRounds === 0) {
+      spawn(pickTypeForBattle(round), 'round', { expiresRound: round });
+      return;
+    }
+    syncUi();
+  }
+
+  function spawnOnBossPhase2(bossUnit) {
+    const remainingAllies = state.allies.filter((u) => u && u.hp > 0 && !state.actedAllyIds.includes(u.id));
+    const hasActableAllyLeft = state.phase === 'player' && remainingAllies.length > 1;
+    const expiresRound = hasActableAllyLeft ? state.round : state.round + 1;
+    const nextType = hasActableAllyLeft ? 'strike' : 'fortify';
+    return spawn(nextType, 'boss_p2', { expiresRound, bossName: bossUnit ? bossUnit.name : '' });
+  }
+
+  function tryIgnite(expectedType, ctx = {}) {
+    if (v2Prefs.autoBattle && !ctx.allowAuto) return { ignited: false };
+    const active = getActive();
+    if (!active || active.type !== expectedType) return { ignited: false };
+    const cfg = getConfig().types[expectedType];
+    if (!cfg) return { ignited: false };
+
+    active.ignited = true;
+    active.ignitedRound = state.round;
+    state.battleSparkIgnites = (state.battleSparkIgnites || 0) + 1;
+
+    const lang = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+    const cp = getCopy(lang);
+    const tCopy = (cp.types && cp.types[expectedType]) || { title: expectedType, shout: '本能點火！', fx: '🔥 本能點火！' };
+    const actor = ctx.actor || getActiveAlly() || state.allies[0];
+
+    if (typeof RetroSFX !== 'undefined') {
+      if (typeof RetroSFX.shieldBreakHorn === 'function') RetroSFX.shieldBreakHorn();
+      else RetroSFX.crit();
+    }
+    triggerScreenShake();
+    triggerHaptic([24, 18, 36]);
+    triggerCenterFx(tCopy.fx, expectedType === 'fortify' ? 'form' : (expectedType === 'tactic' ? 'tactic' : 'fire'));
+    if (typeof BattleCutin !== 'undefined') {
+      BattleCutin.show({
+        charId: (ctx.strat && ctx.strat.id) || (actor && actor.id) || 'shin',
+        shout: tCopy.shout,
+        sub: `${cfg.icon} ${cp.badgePrefix}・${tCopy.title}（${actor ? actor.name : '飛信隊'}）`,
+        theme: expectedType === 'tactic' ? 'tactic' : 'fire',
+        force: true
+      });
+    }
+    if (typeof BattleMvpAndTitles !== 'undefined') {
+      BattleMvpAndTitles.recordHighlight(cfg.icon, `${actor ? actor.name : '飛信隊'} 點燃【${tCopy.title}】`);
+    }
+    syncUi();
+    return { ignited: true, cfg, copy: tCopy };
+  }
+
+  function applyFortifyEffect(actor, shockTarget, cfg) {
+    const fCfg = cfg || getConfig().types.fortify;
+    state.sparkFortifyRound = state.round;
+    if (typeof BondComboSystem !== 'undefined') {
+      BondComboSystem.addGauge(fCfg.bondGain || 28);
+    }
+    let shockNote = '';
+    const target = (shockTarget && shockTarget.hp > 0) ? shockTarget : (ensureValidLockedTarget() || getLiving(state.enemies)[0]);
+    if (target && target.hp > 0) {
+      const shockRaw = Math.max(24, Math.round(((actor && actor.str) || 75) * 0.45));
+      const shockRes = applyDamageToEnemy(target, shockRaw, { breakTicks: fCfg.counterBreak || 1, isCrit: true });
+      if (typeof BattleMvpAndTitles !== 'undefined' && actor) {
+        BattleMvpAndTitles.recordDamage(actor, shockRes.damage, { shieldBroken: shockRes.shieldBrokenNow, killed: target.hp === 0 });
+      }
+      spawnFloatingText(target.id, `🛡逆撲 -${shockRes.damage}`, 'crit');
+      updateUnitRowDom(target);
+      if (target.hp === 0) {
+        handleBossFallCollapse(target);
+        ensureValidLockedTarget();
+      }
+      shockNote = `，反震 ${target.name} -${shockRes.damage}（破盾+${fCfg.counterBreak || 1}）`;
+    }
+    addLog(
+      `🛡【本能點火・鐵壁逆撲】${actor ? actor.name : '我軍'} 抓準戰機！本回合全軍受擊 -${Math.round((fCfg.dmgCutRatio || 0.25) * 100)}%、軍氣 +${fCfg.bondGain || 28}%${shockNote}！`,
+      'crit'
+    );
+    updateHeaderAndHints();
+  }
+
+  function syncUi() {
+    if (!DOM.instinctSparkPill) return;
+    const sp = state.instinctSpark;
+    const expRound = sp ? Number(sp.expiresRound || sp.spawnedRound || 0) : 0;
+    const showIgnited = Boolean(sp && sp.ignited && sp.ignitedRound === state.round);
+    const showActive = Boolean(sp && !sp.ignited && state.round <= expRound);
+    if (!showActive && !showIgnited) {
+      DOM.instinctSparkPill.className = 'instinct-spark-pill hidden';
+      DOM.instinctSparkPill.textContent = '';
+      DOM.instinctSparkPill.title = '';
+      return;
+    }
+    const lang = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+    const cp = getCopy(lang);
+    const tCfg = getConfig().types[sp.type] || getConfig().types.strike;
+    const tCopy = (cp.types && cp.types[sp.type]) || { title: sp.type, hint: '' };
+    if (showIgnited) {
+      DOM.instinctSparkPill.className = 'instinct-spark-pill is-ignited';
+      DOM.instinctSparkPill.textContent = cp.ignitedLabel;
+      DOM.instinctSparkPill.title = `${tCfg.icon} ${tCopy.title}`;
+      return;
+    }
+    DOM.instinctSparkPill.className = `instinct-spark-pill is-${sp.type}`;
+    DOM.instinctSparkPill.textContent = `${tCfg.icon} ${tCopy.title}｜${tCopy.hint}`;
+    DOM.instinctSparkPill.title = `${cp.badgePrefix}: ${tCopy.title} — ${tCopy.hint}`;
+  }
+
+  function getTriggerCount() {
+    return Math.max(0, Math.floor(Number(state.battleSparkIgnites) || 0));
+  }
+
+  return {
+    reset,
+    getActive,
+    pickTypeForBattle,
+    spawn,
+    onRoundStart,
+    spawnOnBossPhase2,
+    tryIgnite,
+    applyFortifyEffect,
+    syncUi,
+    getTriggerCount,
+    getCopy
+  };
+})();
+window[GAME_CONFIG.namespace].InstinctSparkSystem = InstinctSparkSystem;
+
+// v54：🏰 Ch.4 / Ch.5 / Ch.6 三大名戰役事件關系統
+const TacticalEventSystem = (() => {
+  const FALLBACK_EVENT_UI = {
+    zh: {
+      badge: '戰役事件關',
+      turnsLeftFmt: '剩 {n} 回合',
+      banRationsTag: '禁軍糧',
+      awkTagFmt: '覺醒 +{pct}%',
+      events: {
+        hangu_siege_tower: {
+          pill: '🔥 焚毀井闌（火×1.8）',
+          ruleLog: '🔥【函谷事件關】限 5 回合焚毀【魏攻城井闌】即勝！火攻、破城火油與本能點火造成 1.8× 焚燒傷！',
+          timeoutTitle: '🔥 焚塔超時・暫退重整',
+          timeoutDesc: '未能在 5 回合內焚毀魏軍攻城井闌，飛信隊先撤回城牆重整（可多備破城火油或善用火攻＋本能點火再戰）！'
+        },
+        ye_supply_raid: {
+          pill: '🥷 斬殺後排輜重隊長',
+          ruleLog: '🥷【鄴城事件關】限 4 回合內斬殺後排【趙輜重隊長】即刻奪糧獲勝！善用楚水穿後、火計與本能點火！',
+          timeoutTitle: '🥷 輜重逃脫・夜襲未成',
+          timeoutDesc: '超過 4 回合，趙軍輜重隊長已率糧車脫逃！返回密林重整陣勢後隨時可再度夜襲！'
+        },
+        shukai_awakening: {
+          pill: '🩸 朱海全殲',
+          ruleLog: '🩸【朱海事件關】全場禁用【軍糧】、限 6 回合全殲敵軍！背水覺醒每回合普攻累積 +8% 且士氣不低於 75！',
+          timeoutTitle: '🩸 背水超時・暫退重整',
+          timeoutDesc: '超過 6 回合仍未全殲趙右翼精銳，飛信隊暫退休整（善用固守／激勵與本能點火配合覺醒增傷破局）！'
+        }
+      }
+    },
+    ja: {
+      badge: '戦役イベント戦',
+      turnsLeftFmt: '残 {n}T',
+      banRationsTag: '兵糧禁止',
+      awkTagFmt: '覚醒 +{pct}%',
+      events: {
+        hangu_siege_tower: {
+          pill: '🔥 井闌を焼却（火×1.8）',
+          ruleLog: '🔥【函谷イベント戦】5ターン以内に【魏攻城井闌】を焼却せよ！火攻・火油・本能点火は 1.8× 炎上ダメージ！',
+          timeoutTitle: '🔥 焼却失敗・一時撤退',
+          timeoutDesc: '5ターン以内に攻城井闌を破壊できず撤退しました。火攻・破城火油と本能点火を合わせて再挑戦しよう！'
+        },
+        ye_supply_raid: {
+          pill: '🥷 後衛輜重隊長を討て',
+          ruleLog: '🥷【鄴城イベント戦】4ターン以内に後衛の【趙輜重隊長】を斬首すれば即時勝利！楚水や火計・本能点火を活用せよ！',
+          timeoutTitle: '🥷 輜重逃亡・夜襲失敗',
+          timeoutDesc: '4ターンを超過し輜重隊長が逃亡しました。陣容を整えて再度夜襲を仕掛けよう！'
+        },
+        shukai_awakening: {
+          pill: '🩸 朱海全滅',
+          ruleLog: '🩸【朱海イベント戦】兵糧禁止・6ターン以内に全滅せよ！背水覚醒で毎ターン攻撃 +8%・士気下限 75！',
+          timeoutTitle: '🩸 背水制限超過・撤退',
+          timeoutDesc: '6ターン以内に趙右翼を殲滅できず撤退しました。激励・固守と覚醒火力を合わせて再挑戦しよう！'
+        }
+      }
+    },
+    en: {
+      badge: 'Campaign Event',
+      turnsLeftFmt: '{n}T Left',
+      banRationsTag: 'No Rations',
+      awkTagFmt: 'Awaken +{pct}%',
+      events: {
+        hangu_siege_tower: {
+          pill: '🔥 Burn Siege Tower (Fire ×1.8)',
+          ruleLog: '🔥 [Hangu Event] Destroy the Siege Tower within 5 rounds! Fire Attack, Siege Oil & Instinct Sparks deal 1.8× burn DMG!',
+          timeoutTitle: '🔥 Siege Tower Held — Retreat',
+          timeoutDesc: 'The Siege Tower survived 5 rounds. Regroup at camp and combine Fire Attack, Siege Oil, and Instinct Sparks!'
+        },
+        ye_supply_raid: {
+          pill: '🥷 Slay Backline Supply Capt.',
+          ruleLog: '🥷 [Ye Night Raid] Slay the backline Supply Captain within 4 rounds for instant victory! Use Sosui pierce, Fire & Sparks!',
+          timeoutTitle: '🥷 Convoy Escaped — Retreat',
+          timeoutDesc: 'After 4 rounds the Supply Captain escaped with the convoy. Regroup and strike the backline faster!'
+        },
+        shukai_awakening: {
+          pill: '🩸 Wipe All Foes',
+          ruleLog: '🩸 [Shukai Awakening] Rations banned! Wipe all foes in 6 rounds. Awakening stacks +8% ATK/round & morale floor 75!',
+          timeoutTitle: '🩸 Starvation Limit — Retreat',
+          timeoutDesc: 'Unable to wipe the Zhao flank within 6 rounds. Combine Guard, Rally, and Awakening stacks to break through!'
+        }
+      }
+    },
+    ko: {
+      badge: '전역 이벤트전',
+      turnsLeftFmt: '{n}턴 남음',
+      banRationsTag: '군량 금지',
+      awkTagFmt: '각성 +{pct}%',
+      events: {
+        hangu_siege_tower: {
+          pill: '🔥 정란 소각 (화×1.8)',
+          ruleLog: '🔥 [함곡 이벤트전] 5턴 내 위 공성 정란을 불태우면 즉시 승리! 화공·화유·본능 점화는 1.8× 화염 피해!',
+          timeoutTitle: '🔥 소각 시간 초과・철수',
+          timeoutDesc: '5턴 내 공성 정란을 파괴하지 못해 철수했습니다. 화공·파성 화유와 본능 점화를 조합해 재도전하세요!'
+        },
+        ye_supply_raid: {
+          pill: '🥷 후열 치중대장 참수',
+          ruleLog: '🥷 [업성 이벤트전] 4턴 내 후열 치중대장을 처치하면 즉시 승리! 초수 후열 관통·화계·본능 점화를 활용하세요!',
+          timeoutTitle: '🥷 보급대 도주・야습 실패',
+          timeoutDesc: '4턴이 지나 치중대장이 도주했습니다. 진형을 정비하고 후열을 집중 타격해 재도전하세요!'
+        },
+        shukai_awakening: {
+          pill: '🩸 주해 전원 섬멸',
+          ruleLog: '🩸 [주해 이벤트전] 군량 사용 금지! 6턴 내 적 전멸 시 승리. 매 턴 각성 공격 +8% 및 사기 하한 75 유지!',
+          timeoutTitle: '🩸 배수 제한 초과・철수',
+          timeoutDesc: '6턴 내 조 우익을 전멸시키지 못해 철수했습니다. 고수·격려와 각성 화력을 조합해 재도전하세요!'
+        }
+      }
+    }
+  };
+
+  function getEvent() {
+    return state.tacticalEvent || null;
+  }
+
+  function getUi(langOverride) {
+    const lang = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(langOverride) : (v2Prefs.lang || 'zh');
+    const loc = (typeof MuseCopy !== 'undefined' && MuseCopy.get && MuseCopy.get('tacticalEventUi', lang)) || null;
+    const base = FALLBACK_EVENT_UI[lang] || FALLBACK_EVENT_UI.zh;
+    return loc ? { ...base, ...loc, events: { ...base.events, ...(loc.events || {}) } } : base;
+  }
+
+  function getLocEvent(eventId, langOverride) {
+    const ui = getUi(langOverride);
+    return (ui.events && ui.events[eventId]) || null;
+  }
+
+  function getRemainingRounds() {
+    const ev = getEvent();
+    if (!ev || !ev.turnLimit) return 0;
+    return Math.max(0, ev.turnLimit - state.round + 1);
+  }
+
+  function isRationsBanned() {
+    return Boolean(state.tacticalEvent && state.tacticalEvent.banRations);
+  }
+
+  function getAwakeningBonus() {
+    const ev = getEvent();
+    if (!ev || !ev.awakeningPerRound || state.round <= 1) return 0;
+    return Math.min(6, state.round - 1) * ev.awakeningPerRound;
+  }
+
+  function syncUi() {
+    if (!DOM.tacticalEventPill) return;
+    const ev = getEvent();
+    if (!ev) {
+      DOM.tacticalEventPill.className = 'tactical-event-pill hidden';
+      DOM.tacticalEventPill.textContent = '';
+      DOM.tacticalEventPill.title = '';
+      return;
+    }
+    const lang = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+    const ui = getUi(lang);
+    const evCopy = getLocEvent(ev.id, lang);
+    const left = getRemainingRounds();
+    const parts = [evCopy ? evCopy.pill : ui.badge];
+    if (ev.turnLimit > 0) parts.push((ui.turnsLeftFmt || '{n}T').replace('{n}', String(left)));
+    if (ev.banRations) parts.push(ui.banRationsTag || 'No Rations');
+    const awk = getAwakeningBonus();
+    if (awk > 0) parts.push((ui.awkTagFmt || '+{pct}%').replace('{pct}', String(Math.round(awk * 100))));
+    DOM.tacticalEventPill.className = `tactical-event-pill${left <= 1 ? ' is-urgent' : ''}`;
+    DOM.tacticalEventPill.textContent = parts.join(' ｜ ');
+    DOM.tacticalEventPill.title = evCopy ? evCopy.ruleLog : parts.join(' | ');
+  }
+
+  function triggerTimeoutDefeat() {
+    const ev = getEvent();
+    if (!ev) return;
+    ev.timedOut = true;
+    state.phase = 'defeat';
+    state.isResolving = false;
+    state.hasActiveBattle = false;
+    state.activeNodeId = null;
+    state.dualWaveIndex = 0;
+    state.allOutCooldown = 0;
+    state.awakenCooldown = 0;
+    lastClearedChapterNode = null;
+    lastNewlyRecruitedAllies = [];
+    lastBattleHardSeals = null;
+    // 限回合事件關撤退保留半血底線，返回地圖即可重整再戰
+    state.allies.forEach((u) => {
+      if (u) {
+        u.isGuarding = false;
+        u.hp = Math.max(u.hp, Math.round(u.maxHp * 0.5));
+      }
+    });
+    BattleTutorial.onBattleEnded();
+    v2Progress.winStreak = 0;
+    v2Progress.lastBattleOutcome = 'defeat_retry';
+    saveV2Meta();
+    grantMapSafeBuffer();
+    saveProgress(false, 'map');
+    refreshTitleSaveState();
+    RetroSFX.setBgmMode('none');
+    RetroSFX.defeat();
+    const evCopyZh = getLocEvent(ev.id, 'zh');
+    addLog(evCopyZh ? `⏳ ${evCopyZh.timeoutDesc}` : '⏳ 超過事件關回合限制，飛信隊暫退重整…', 'enemy');
+    showResultOverlay(false);
+  }
+
+  return {
+    getEvent,
+    getUi,
+    getLocEvent,
+    getRemainingRounds,
+    isRationsBanned,
+    getAwakeningBonus,
+    syncUi,
+    triggerTimeoutDefeat
+  };
+})();
+window[GAME_CONFIG.namespace].TacticalEventSystem = TacticalEventSystem;
+
 function startEncounterBattle(options = {}) {
   const {
     context = 'random',
@@ -5305,7 +5776,8 @@ function startEncounterBattle(options = {}) {
     dailyTier = 'standard',
     squadChallengeCode = null,
     weatherId = null,
-    travelerRef = null
+    travelerRef = null,
+    tacticalEvent = null
   } = options;
 
   if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
@@ -5373,12 +5845,17 @@ function startEncounterBattle(options = {}) {
   state.currentBattleTerrain = terrain;
   state.round = 1;
   state.formationChangedThisRound = false;
+  state.tacticalEvent = (tacticalEvent && typeof tacticalEvent === 'object')
+    ? { ...tacticalEvent, activeNodeId, timedOut: false }
+    : null;
   const activeChForForm = CampaignEngine.getActiveChapter();
-  const resolvedEnemyForm = typeof enemyFormationId !== 'undefined'
-    ? enemyFormationId
-    : ((context === 'chapter_node' || context === 'ch8_node') && activeChForForm
-        ? CampaignEngine.getNodeEnemyFormation(activeChForForm.id, activeNodeId, dualWaveIndex)
-        : null);
+  const resolvedEnemyForm = state.tacticalEvent
+    ? null
+    : (typeof enemyFormationId !== 'undefined'
+        ? enemyFormationId
+        : ((context === 'chapter_node' || context === 'ch8_node') && activeChForForm
+            ? CampaignEngine.getNodeEnemyFormation(activeChForForm.id, activeNodeId, dualWaveIndex)
+            : null));
   state.enemyFormationId = resolvedEnemyForm && ENEMY_FORMATIONS[resolvedEnemyForm] ? resolvedEnemyForm : null;
   state.enemyFormationHitsOnCounter = 0;
   state.enemyFormationRedeployed = false;
@@ -5397,7 +5874,7 @@ function startEncounterBattle(options = {}) {
     ((activeChForForm && activeChForForm.id === 'ch0') || Boolean(activeNodeId && CampaignEngine.getNode('ch0', activeNodeId)))
   );
   if ((!isIsolated || isQuickSkirmish) && !isPrologueCh0) applyCampaignDiffScaleToEnemies(state.enemies, { isIsolated: false });
-  const hardAdaptive = (!isIsolated && !isPrologueCh0)
+  const hardAdaptive = (!isIsolated && !isPrologueCh0 && !state.tacticalEvent)
     ? applyHardAdaptiveScaleToEnemies(state.enemies, activeChForForm ? activeChForForm.order : 1)
     : { active: false };
   ensureUnitLinePositions(state.enemies);
@@ -5428,7 +5905,10 @@ function startEncounterBattle(options = {}) {
       });
     }
   }
-  state.lockedTargetId = state.enemies[0]?.id || null;
+  const keyEventTarget = (state.tacticalEvent && state.tacticalEvent.keyTargetId)
+    ? state.enemies.find((e) => e && e.id === state.tacticalEvent.keyTargetId && e.hp > 0)
+    : null;
+  state.lockedTargetId = (keyEventTarget && keyEventTarget.id) || state.enemies[0]?.id || null;
   state.actedAllyIds = [];
   state.activeAllyIndex = Math.max(0, state.allies.findIndex((u) => u.hp > 0));
   state.logs = [];
@@ -5436,6 +5916,7 @@ function startEncounterBattle(options = {}) {
   state.isResolving = false;
   state.openDrawer = null;
   resetDuelState(isIsolated); // 每日試煉／名將連戰／軍團約戰／旅將切磋／首戰試玩重置單挑次數
+  InstinctSparkSystem.reset();
 
   const appliedWarmup = (!isTravelerSpar && !isQuickSkirmish) ? consumeDrillWarmupBuffIfActive() : null;
   const endgameAura = !isIsolated ? getEndgameHiShinAura() : null;
@@ -5450,6 +5931,9 @@ function startEncounterBattle(options = {}) {
     u.biheiFeignUsed = false;
     u.shinPursuitUsedRound = 0;
     u.enInterceptUsedRound = 0;
+    if (state.tacticalEvent && state.tacticalEvent.moraleFloor > 0 && u.hp > 0) {
+      u.morale = Math.max(u.morale || 0, state.tacticalEvent.moraleFloor);
+    }
   });
   if (endgameAura && endgameAura.startMorale > 0) {
     state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, endgameAura.startMorale); });
@@ -5507,6 +5991,10 @@ function startEncounterBattle(options = {}) {
   const startAura = getActiveTerrainAura();
   const startWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : null;
   addLog(introLog || `遭遇【${title}】（${isQuickSkirmish ? '首戰試玩・不影響主線存檔' : isTravelerSpar ? '友軍切磋・主線兵力無損' : isSquadVs ? `好友切磋碼 ${squadChallengeCode || ''}` : isBossRush ? '無盡名將車輪戰' : (isDaily ? '公平標準賽 Lv.5' : `${diff.label}難度`)}）！點敵軍列鎖定目標，點我方列可調前／後排。`, isCritIntro ? 'crit' : 'sys');
+  if (state.tacticalEvent) {
+    const evStartCopy = TacticalEventSystem.getLocEvent(state.tacticalEvent.id, 'zh');
+    if (evStartCopy && evStartCopy.ruleLog) addLog(evStartCopy.ruleLog, 'crit');
+  }
   if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
     addLog(`🪶 軍師【${activeStratStart.name}】坐鎮威懾：開戰全軍士氣 +${activeStratStart.startMoraleBonus}！`, 'crit');
   }
@@ -5590,6 +6078,8 @@ function startEncounterBattle(options = {}) {
   DOM.resultOverlay.classList.add('hidden');
   closeDrawer(false);
   buildUnitRowsOnce();
+  TacticalEventSystem.syncUi();
+  InstinctSparkSystem.syncUi();
   renderAll();
   applyV2VisualPrefs();
   if (typeof BattleVfxEngine !== 'undefined') BattleVfxEngine.resize();
@@ -5634,7 +6124,7 @@ function resumeActiveBattleFromMap() {
 
     if (CampaignEngine.isNodeChapter(activeCh.id)) {
       const targetNode = challenge.node;
-      if (targetNode && targetNode.type === 'puzzle') {
+      if (targetNode && targetNode.type === 'puzzle' && targetNode.puzzleMode !== 'tactical_event') {
         if (typeof WuzhangPuzzle !== 'undefined') WuzhangPuzzle.open(targetNode);
       } else if (targetNode && typeof MapExplorer !== 'undefined') {
         MapExplorer.openChapterNodeConfirm(targetNode, { isDiffRematch: challenge.isDiffRematch });
@@ -5664,6 +6154,8 @@ function resumeActiveBattleFromMap() {
     EnemyIntentSystem.planForRound();
   }
   if (typeof BondComboSystem !== 'undefined') BondComboSystem.syncUi();
+  TacticalEventSystem.syncUi();
+  InstinctSparkSystem.syncUi();
 
   DOM.titleScreen.classList.add('hidden');
   DOM.mapScreen.classList.add('hidden');
@@ -5732,6 +6224,7 @@ function initNewBattle(clearOldSave = true) {
   state.autoRationUsedRound = 0;
   state.activeNodeId = null;
   state.dualWaveIndex = 0;
+  state.tacticalEvent = null;
   state.hasActiveBattle = true;
   state.currentBattleTitle = GAME_CONFIG.stage.stageName;
   state.currentBattleTerrain = GAME_CONFIG.stage.terrain;
@@ -5768,6 +6261,8 @@ function initNewBattle(clearOldSave = true) {
   state.isResolving = false;
   state.openDrawer = null;
   resetDuelState(true);
+  InstinctSparkSystem.reset();
+  TacticalEventSystem.syncUi();
   const appliedWarmup = consumeDrillWarmupBuffIfActive();
   const endgameAura = getEndgameHiShinAura();
   const activeStratStart = getActiveStrategist();
@@ -6043,7 +6538,10 @@ function addLog(text, type = '') {
 
 function adjustMorale(unit, delta) {
   const before = unit.morale;
-  unit.morale = clamp(Math.round(unit.morale + delta), GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax);
+  const minMorale = (unit && unit.side === 'ally' && state.tacticalEvent && state.tacticalEvent.moraleFloor > 0)
+    ? Math.max(GAME_CONFIG.combat.moraleMin, state.tacticalEvent.moraleFloor)
+    : GAME_CONFIG.combat.moraleMin;
+  unit.morale = clamp(Math.round(unit.morale + delta), minMorale, GAME_CONFIG.combat.moraleMax);
   return unit.morale - before;
 }
 
@@ -6064,7 +6562,7 @@ function initBossShieldOnEnemies(enemies) {
     if (!e) return;
     e.isRouting = false;
     e.isGuarding = false;
-    const isBoss = Boolean(resolveBossVisual(e));
+    const isBoss = Boolean(resolveBossVisual(e)) && !e.noBossShield && !(state.tacticalEvent && state.tacticalEvent.noBossShield);
     e.isBossUnit = isBoss;
     if (isBoss) {
       const dailyMod = getActiveDailyModifier();
@@ -6229,6 +6727,9 @@ function applyDamageToEnemy(target, rawDmg, opts = {}) {
       text: `🔥 【${target.name}】HP 跌破 50%（${target.hp}/${target.maxHp}・${hpPctNow}%），觸發二階「血戰狂怒」（激昂護盾 ${p2Hits} 擊減傷 ${Math.round(p2Mit * 100)}%・士氣 +${isShuraDailyP2 ? 20 : 15}）！`,
       type: 'crit'
     });
+    if (typeof InstinctSparkSystem !== 'undefined') {
+      InstinctSparkSystem.spawnOnBossPhase2(target);
+    }
     const isHardCampaignBossP2 = !isDailyCtxP2 && isHardCampaignBossContext();
     if (isShuraDailyP2 || isHardCampaignBossP2) {
       const waveRatio = isShuraDailyP2 ? 0.20 : 0.14;
@@ -6461,6 +6962,13 @@ function calcNormalAttack(attacker, defender = null) {
 
   if (isAllyAtk && dailyMod && dailyMod.allyStrMult) {
     dmg *= dailyMod.allyStrMult;
+  }
+  if (isAllyAtk && typeof TacticalEventSystem !== 'undefined') {
+    const awkBonus = TacticalEventSystem.getAwakeningBonus();
+    if (awkBonus > 0) {
+      dmg *= (1 + awkBonus);
+      tacticNotes.push(`🩸背水覺醒+${Math.round(awkBonus * 100)}%`);
+    }
   }
   if (isAllyAtk && rushMod.atkMultBonus > 0) {
     dmg *= (1 + rushMod.atkMultBonus);
@@ -8849,7 +9357,12 @@ function triggerCenterFx(label, styleClass = 'slash') {
       '🌬 巫舞連斬！': { ja: '🌬 巫舞連斬！', en: '🌬 SHIYUU TWIN!', ko: '🌬 무무 연참!' },
       '🛡 副長死守！': { ja: '🛡 副長死守！', en: '🛡 LT. SHIELD!', ko: '🛡 부장 사수!' },
       '🎭 戰場裝死！': { ja: '🎭 死んだフリ！', en: '🎭 FEIGN DEATH!', ko: '🎭 죽은 척 회피!' },
-      '⚔ 劍陣反擊！': { ja: '⚔ 剣陣反撃！', en: '⚔ BLADE COUNTER!', ko: '⚔ 검진 반격!' }
+      '⚔ 劍陣反擊！': { ja: '⚔ 剣陣反撃！', en: '⚔ BLADE COUNTER!', ko: '⚔ 검진 반격!' },
+      '🔥 本能點火！': { ja: '🔥 本能点火！', en: '🔥 SPARK STRIKE!', ko: '🔥 본능 점화!' },
+      '🌪 知略點火！': { ja: '🌪 知略点火！', en: '🌪 TACTIC SPARK!', ko: '🌪 지략 점화!' },
+      '🛡 逆勢點火！': { ja: '🛡 逆勢点火！', en: '🛡 IRON COUNTER!', ko: '🛡 역세 점화!' },
+      '🔥 井闌焚毀！': { ja: '🔥 井闌炎上！', en: '🔥 TOWER BURNED!', ko: '🔥 정란 소각!' },
+      '🥷 輜重斬首！': { ja: '🥷 輜重斬首！', en: '🥷 CONVOY SLAIN!', ko: '🥷 치중 참수!' }
     };
     const hit = fxMap[label];
     if (hit && hit[curLang]) displayLabel = hit[curLang];
@@ -8914,7 +9427,26 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   const isMainCombat = !(state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs');
   const endgameAura = (attacker.side === 'ally' && defender.side === 'enemy' && isMainCombat) ? getEndgameHiShinAura() : null;
   const auraChargeMult = (endgameAura && isCharge) ? (1 + (endgameAura.chargeMultBonus || 0)) : 1;
-  const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1) * qteStrikeMult * auraChargeMult));
+  // v54：本能火種【斬將破綻】點火（前排單攻或鶴翼／白馬陣攻擊）
+  let sparkStrikeRes = { ignited: false };
+  if (
+    attacker.side === 'ally' &&
+    defender.side === 'enemy' &&
+    !isAllOut &&
+    !isFollowUp &&
+    typeof InstinctSparkSystem !== 'undefined' &&
+    (atkLine === 'front' || state.formationId === 'crane_wing' || state.formationId === 'white_horse')
+  ) {
+    sparkStrikeRes = InstinctSparkSystem.tryIgnite('strike', { actor: attacker, target: defender });
+  }
+  const sparkStrikeMult = sparkStrikeRes.ignited ? ((sparkStrikeRes.cfg && sparkStrikeRes.cfg.dmgMult) || 1.35) : 1;
+  const sparkFlammableMult = (
+    (sparkStrikeRes.ignited || followUpTag === '🔥本能點火') &&
+    defender.isFlammableTarget &&
+    state.tacticalEvent &&
+    state.tacticalEvent.flammableMult > 1
+  ) ? state.tacticalEvent.flammableMult : 1;
+  const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1) * qteStrikeMult * auraChargeMult * sparkStrikeMult * sparkFlammableMult));
   let damage = rawDamage;
   let shielded = false;
   let allyGuarded = false;
@@ -8924,6 +9456,8 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   const modNotes = [];
   if (retargetReason) modNotes.push(retargetReason);
   if (isHeavyCharge) modNotes.push(damageMult >= 1.75 ? '💢蓄力斬×1.8' : '💢蓄力斬×1.65');
+  if (sparkStrikeRes.ignited) modNotes.push(`🔥本能點火×${sparkStrikeMult}`);
+  if (sparkFlammableMult > 1) modNotes.push(`🔥易燃井闌×${sparkFlammableMult}`);
   if (qteGrade === 'perfect' && attacker.side === 'ally') modNotes.push('⚡完美一閃×1.25');
   else if (qteGrade === 'good' && attacker.side === 'ally') modNotes.push('連斬×1.1');
   if (endgameAura && isCharge) {
@@ -8960,6 +9494,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       : 0;
     const gakuraiFrontBreak = (attacker.side === 'ally' && attacker.id === 'gakurai' && atkLine === 'front' && !isAllOut) ? 1 : 0;
     const oukiTraitBreak = (attacker.side === 'ally' && attacker.id === 'ouki') ? 1 : 0;
+    const sparkStrikeBreak = sparkStrikeRes.ignited ? ((sparkStrikeRes.cfg && sparkStrikeRes.cfg.extraBreak) || 1) : 0;
     const extraBreak = (promo && promo.extraBreak ? promo.extraBreak : 0)
       + (isCharge && dailyMod && dailyMod.extraBreak ? dailyMod.extraBreak : 0)
       + (rushMod.extraBreak || 0)
@@ -8970,6 +9505,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       + masterChargeBreak
       + gakuraiFrontBreak
       + oukiTraitBreak
+      + sparkStrikeBreak
       + (Number(traitExtraBreak) || 0);
     const postBreakMult = (isBrokenBossNow && dailyMod && dailyMod.postBreakMult)
       ? dailyMod.postBreakMult
@@ -8985,7 +9521,14 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     if (bondDuoMult > 1) modNotes.push('💞飛信雙璧+6%');
     const baseBreakTicks = isAllOut ? 1 : (isCharge ? 2 : 1);
     const effectiveExtraBreak = isAllOut ? 0 : extraBreak;
-    appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: baseBreakTicks + effectiveExtraBreak, isCrit: isCharge || flank.isPincer || qteGrade === 'perfect' });
+    appliedEnemy = applyDamageToEnemy(defender, dmgInput, { breakTicks: baseBreakTicks + effectiveExtraBreak, isCrit: isCharge || flank.isPincer || qteGrade === 'perfect' || sparkStrikeRes.ignited });
+    if (sparkStrikeRes.ignited) {
+      const mBonus = (sparkStrikeRes.cfg && sparkStrikeRes.cfg.teamMoraleBonus) || 6;
+      getLiving(state.allies).forEach((m) => {
+        adjustMorale(m, mBonus);
+        updateUnitRowDom(m);
+      });
+    }
     damage = appliedEnemy.damage;
     shielded = appliedEnemy.shielded;
     if (attacker.side === 'ally') {
@@ -9054,6 +9597,12 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       modNotes.push('破防全額');
     }
   } else {
+    if (attacker.side === 'enemy' && state.formationId === 'fish_scale' && typeof InstinctSparkSystem !== 'undefined') {
+      const sparkFortifyHit = InstinctSparkSystem.tryIgnite('fortify', { actor: defender, attacker, source: 'fish_scale' });
+      if (sparkFortifyHit.ignited) {
+        InstinctSparkSystem.applyFortifyEffect(defender, attacker, sparkFortifyHit.cfg);
+      }
+    }
     const activeSeal = (state.battleContext === 'daily') ? null : getActiveWarSeal();
     const masterBuildDef = getMasterRelicBuild();
     const isIronwall = Boolean(activeSeal && activeSeal.id === 'ironwall');
@@ -9069,6 +9618,12 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     if (masterBuildDef && masterBuildDef.defCut > 0) {
       damage = Math.max(rules.minDamage, Math.round(damage * (1 - masterBuildDef.defCut)));
       modNotes.push(`💠主槽鐵壁-${Math.round(masterBuildDef.defCut * 100)}%`);
+    }
+    if (state.sparkFortifyRound === state.round) {
+      const fCut = (GAME_CONFIG.instinctSparks && GAME_CONFIG.instinctSparks.types && GAME_CONFIG.instinctSparks.types.fortify && GAME_CONFIG.instinctSparks.types.fortify.dmgCutRatio) || 0.25;
+      damage = Math.max(rules.minDamage, Math.round(damage * (1 - fCut)));
+      allyGuarded = true;
+      modNotes.push(`🛡本能鐵壁-${Math.round(fCut * 100)}%`);
     }
     if (enTraitIntercept) {
       const enTrait = getHeroTraitDef('en');
@@ -9314,6 +9869,29 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   updateHeaderAndHints();
 
   const hitSession = state.sessionId;
+  // v54：本能火種【斬將破綻】點火追加友軍免費 0.55× 追擊斬
+  if (sparkStrikeRes.ignited && attacker.side === 'ally' && !isFollowUp) {
+    const sparkPartner = getLiving(state.allies)
+      .filter((a) => a.id !== attacker.id)
+      .sort((a, b) => (b.str || 0) - (a.str || 0))[0] || null;
+    const sparkFollowTarget = (defender && defender.hp > 0)
+      ? defender
+      : (getLiving(state.enemies).sort((a, b) => a.hp - b.hp)[0] || null);
+    if (sparkPartner && sparkFollowTarget) {
+      addLog(`🔥【本能點火・全軍追擊】${attacker.name} 點燃戰機（全軍士氣 +${(sparkStrikeRes.cfg && sparkStrikeRes.cfg.teamMoraleBonus) || 6}），${sparkPartner.name} 順勢衝鋒追斬 ${sparkFollowTarget.name}！`, 'crit');
+      await sleep(getBattleDelay(140));
+      if (hitSession !== state.sessionId) return;
+      if (sparkPartner.hp > 0 && sparkFollowTarget.hp > 0) {
+        await executeNormalAttack(sparkPartner, sparkFollowTarget, {
+          damageMult: (sparkStrikeRes.cfg && sparkStrikeRes.cfg.followUpMult) || 0.55,
+          isFollowUp: true,
+          followUpTag: '🔥本能點火'
+        });
+      }
+    } else {
+      addLog(`🔥【本能點火・斬將破綻】${attacker.name} 點燃戰機破敵，全軍士氣 +${(sparkStrikeRes.cfg && sparkStrikeRes.cfg.teamMoraleBonus) || 6}！`, 'crit');
+    }
+  }
   // v53 路線 A：信【斬首突進】擊殺敵軍時士氣+10、軍氣+12%，並免費對殘敵發動追擊斬（每回合 1 次）
   if (attacker.side === 'ally' && attacker.id === 'shin' && !isFollowUp && defender.hp === 0 && attacker.hp > 0 && attacker.shinPursuitUsedRound !== state.round) {
     const shTrait = getHeroTraitDef('shin');
@@ -9414,18 +9992,44 @@ let lastNewlyRecruitedAllies = [];
 let lastBattleWasEasterEgg = false;
 
 function checkBattleOutcome() {
+  if (state.tacticalEvent && state.tacticalEvent.winCondition === 'kill_key_target' && state.tacticalEvent.keyTargetId) {
+    const keyTarget = state.enemies.find((e) => e && e.id === state.tacticalEvent.keyTargetId);
+    if (keyTarget && keyTarget.hp <= 0 && getLiving(state.enemies).length > 0) {
+      state.enemies.forEach((e) => {
+        if (e && e.hp > 0) {
+          e.hp = 0;
+          e.isRouting = true;
+          updateUnitRowDom(e);
+        }
+      });
+      const fxKey = state.tacticalEvent.id === 'hangu_siege_tower' ? '🔥 井闌焚毀！' : '🥷 輜重斬首！';
+      triggerCenterFx(fxKey, 'crit');
+      addLog(
+        state.tacticalEvent.id === 'hangu_siege_tower'
+          ? '🔥【攻城井闌焚毀】巨塔轟然倒塌，護塔聯軍驚恐潰散，飛信隊速戰破局！'
+          : '🥷【輜重隊長伏誅】趙軍糧隊群龍無首、棄糧逃竄，夜襲斷糧大功告成！',
+        'crit'
+      );
+    }
+  }
   if (getLiving(state.enemies).length === 0) {
     const isNodeBattle = (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node') && Boolean(state.activeNodeId);
     const activeCh = isNodeBattle ? CampaignEngine.getActiveChapter() : null;
+    const fallbackOwnerCh = isNodeBattle
+      ? (CAMPAIGN_CHAPTERS.find((c) => CampaignEngine.getNode(c.id, state.activeNodeId)) || null)
+      : null;
     const chapterNode = isNodeBattle
       ? (CampaignEngine.getNode(activeCh.id, state.activeNodeId)
         || CampaignEngine.getNode('ch0', state.activeNodeId)
+        || (fallbackOwnerCh ? CampaignEngine.getNode(fallbackOwnerCh.id, state.activeNodeId) : null)
         || CampaignEngine.getNode('ch8', state.activeNodeId))
       : null;
     const ownerChapter = chapterNode
       ? (CampaignEngine.getNode(activeCh.id, chapterNode.id)
         ? activeCh
-        : (CampaignEngine.getNode('ch0', chapterNode.id) ? CampaignEngine.getChapter('ch0') : CampaignEngine.getChapter('ch8')))
+        : (CampaignEngine.getNode('ch0', chapterNode.id)
+            ? CampaignEngine.getChapter('ch0')
+            : (fallbackOwnerCh || CampaignEngine.getChapter('ch8'))))
       : null;
 
     // 雙連戰第一戰突破（如 Ch.4 合縱總攻、Ch.8 洛陽雙戰）→ 無縫銜接第二戰，不退出戰場
@@ -9665,6 +10269,7 @@ function checkBattleOutcome() {
         ? (ownerChapter.mapChests || []).find((mc) => mc.id === chapterNode.rewardItemId)
         : null;
       CampaignEngine.markNodeCleared(ownerChapter.id, chapterNode.id, {
+        solvedPuzzle: Boolean(chapterNode.type === 'puzzle'),
         rewardItemId: linkedChest ? null : (chapterNode.rewardItemId || null),
         diffKey: curDiffKey
       });
@@ -9678,6 +10283,25 @@ function checkBattleOutcome() {
           : `🎁 本章實地金箱【${linkedChest.name}】藏於側道，返回【${ownerChapter.mapTitle}】探索即可開啟！`;
       } else if (chapterNode.rewardItemId && !alreadyGotItem) {
         nodeRewardNote = CampaignEngine.applyNodeReward(chapterNode);
+      }
+      if (state.tacticalEvent) {
+        if (state.tacticalEvent.bonusRewardType === 'scorch_warmup') {
+          state.drillWarmupBuff = {
+            active: true,
+            moraleBonus: state.tacticalEvent.moraleBonus || 10,
+            bondBonus: state.tacticalEvent.bondBonus || 15,
+            spFull: false,
+            label: '函谷焚塔餘威'
+          };
+          nodeRewardNote = `${nodeRewardNote ? `${nodeRewardNote} ` : ''}🔥 下戰享「函谷焚塔餘威」（開戰士氣 +${state.drillWarmupBuff.moraleBonus}・軍氣 +${state.drillWarmupBuff.bondBonus}%）！`;
+        } else if (state.tacticalEvent.bonusRewardType === 'bonus_rations') {
+          const maxRat = getBaseRationsLimit();
+          const prevRat = state.items.rations || 0;
+          const addRat = state.tacticalEvent.bonusRations || 2;
+          state.items.rations = Math.min(maxRat, prevRat + addRat);
+          const gainedRat = state.items.rations - prevRat;
+          nodeRewardNote = `${nodeRewardNote ? `${nodeRewardNote} ` : ''}${gainedRat > 0 ? `🥷 截獲趙軍軍糧 +${gainedRat}（持有 ${state.items.rations}/${maxRat}）！` : `🥷 截獲趙軍糧車（軍糧已滿 ${state.items.rations}/${maxRat}）！`}`;
+        }
       }
       mapState.randomWins += 1;
     } else if (beatBoss) {
@@ -9756,17 +10380,19 @@ function checkBattleOutcome() {
     const overlevelMul = calcOverlevelXpFactor(curLvForXp, chOrder);
     const lureModeCfg = state.battleLureBonus ? getEncounterModeCfg('lure') : null;
     const baseRandomXp = 26 + Math.max(0, chOrder - 1) * 8;
-    const rawXpGain = isDualFinale
-      ? 115 + chOrder * 15
-      : isFinalChapterNode
-        ? 80 + chOrder * 14
-        : chapterNode
-          ? 50 + chOrder * 10
-          : beatElite
-            ? 135
-            : beatBoss
-              ? 80
-              : Math.round(baseRandomXp * (lureModeCfg ? lureModeCfg.xpMul : 1));
+    const rawXpGain = (chapterNode && chapterNode.puzzleMode === 'tactical_event' && Number(chapterNode.rewardAmount) > 0)
+      ? Number(chapterNode.rewardAmount)
+      : isDualFinale
+        ? 115 + chOrder * 15
+        : isFinalChapterNode
+          ? 80 + chOrder * 14
+          : chapterNode
+            ? 50 + chOrder * 10
+            : beatElite
+              ? 135
+              : beatBoss
+                ? 80
+                : Math.round(baseRandomXp * (lureModeCfg ? lureModeCfg.xpMul : 1));
     let xpGain = rawXpGain;
     let xpTagNote = '';
     if (state.battleContext === 'random') {
@@ -10034,9 +10660,15 @@ function showResultOverlay(isWin) {
       ? `你以 R.${state.round}（存活 ${survivors}/${state.allies.length}）拿下蛇甘先鋒首戰演練！既有主線存檔完整無損。`
       : '試玩演練不影響主線存檔與兵力，隨時可再練手感或返回標題！';
     if (DOM.btnResultMap) DOM.btnResultMap.textContent = '返回標題畫面';
+    const qSparkCnt = (typeof InstinctSparkSystem !== 'undefined') ? InstinctSparkSystem.getTriggerCount() : 0;
+    const qLang = MuseCopy.getLang();
+    const qSparkPill = qSparkCnt > 0
+      ? `<div class="result-build-strip" style="grid-column:1 / -1;"><span>🔥 ${qLang === 'en' ? `Instinct Sparks Ignited: ${qSparkCnt}` : qLang === 'ja' ? `本能点火：${qSparkCnt}回` : qLang === 'ko' ? `본능 점화: ${qSparkCnt}회` : `本能點火：${qSparkCnt} 次`}</span></div>`
+      : '';
     DOM.resultStats.innerHTML = `
       <div class="result-mode-pill" style="grid-column:1 / -1;">⚡ 首戰試玩模式｜主線存檔零覆寫・隨時體驗核心戰鬥</div>
       ${mvpStripHtml}
+      ${qSparkPill}
       <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
       <div><span class="result-stat-label">存活將士</span>${survivors}/${state.allies.length}</div>
       <div><span class="result-stat-label">殘餘兵力</span>${remainingHp}/${totalMaxHp}</div>
@@ -10323,9 +10955,19 @@ function showResultOverlay(isWin) {
     }
   } else {
     if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';
-    DOM.resultTitle.textContent = '飛信隊・敗走…';
-    DOM.resultTitle.className = 'result-title lose';
-    DOM.resultDesc.textContent = '敵軍攻勢猛烈，飛信隊暫時撤退。可返回起點營地休整重振旗鼓（也可切換「童子兵」輕鬆模式）！';
+    const langLose = MuseCopy.getLang();
+    const timedEv = (state.tacticalEvent && state.tacticalEvent.timedOut && typeof TacticalEventSystem !== 'undefined')
+      ? TacticalEventSystem.getLocEvent(state.tacticalEvent.id, langLose)
+      : null;
+    if (timedEv) {
+      DOM.resultTitle.textContent = timedEv.timeoutTitle;
+      DOM.resultTitle.className = 'result-title lose';
+      DOM.resultDesc.textContent = timedEv.timeoutDesc;
+    } else {
+      DOM.resultTitle.textContent = '飛信隊・敗走…';
+      DOM.resultTitle.className = 'result-title lose';
+      DOM.resultDesc.textContent = '敵軍攻勢猛烈，飛信隊暫時撤退。可返回起點營地休整重振旗鼓（也可切換「童子兵」輕鬆模式）！';
+    }
     if (DOM.btnResultMap) DOM.btnResultMap.textContent = '回營地重整';
   }
 
@@ -10339,8 +10981,20 @@ function showResultOverlay(isWin) {
             ? `🌱 서장 초보마을 집결 (${clearedInfo.unlockedCount}/5인) · 본편 8/8 기록 무관`
             : `🌱 序章新手村集結（${clearedInfo.unlockedCount}/5 人）｜不影響主線 8/8 制霸帳目`}</div>`
     : lastBattleWasEasterEgg
-      ? `<div class="result-mode-pill is-egg" style="grid-column:1 / -1;">👑 彩蛋模式（王騎助陣）｜彩蛋勝 ${eggWins}（標準勝 ${stdWins}）</div>`
-      : `<div class="result-mode-pill" style="grid-column:1 / -1;">🏅 標準進度（純飛信隊）｜標準勝 ${stdWins}${eggWins > 0 ? `・彩蛋勝 ${eggWins}` : ''}</div>`;
+      ? `<div class="result-mode-pill is-egg" style="grid-column:1 / -1;">${curLangRes === 'en'
+          ? `👑 Bonus Mode (Ouki) · Bonus Wins ${eggWins} (Std ${stdWins})`
+          : curLangRes === 'ja'
+            ? `👑 王騎彩蛋モード｜彩蛋勝 ${eggWins}（標準勝 ${stdWins}）`
+            : curLangRes === 'ko'
+              ? `👑 왕기 보너스 모드 · 보너스 승 ${eggWins} (표준 ${stdWins})`
+              : `👑 彩蛋模式（王騎助陣）｜彩蛋勝 ${eggWins}（標準勝 ${stdWins}）`}</div>`
+      : `<div class="result-mode-pill" style="grid-column:1 / -1;">${curLangRes === 'en'
+          ? `🏅 Standard Mode (Hi Shin) · Std Wins ${stdWins}${eggWins > 0 ? ` · Bonus ${eggWins}` : ''}`
+          : curLangRes === 'ja'
+            ? `🏅 標準進度（純飛信隊）｜標準勝 ${stdWins}${eggWins > 0 ? `・彩蛋勝 ${eggWins}` : ''}`
+            : curLangRes === 'ko'
+              ? `🏅 표준 진행 (비신대) · 표준 승 ${stdWins}${eggWins > 0 ? ` · 보너스 ${eggWins}` : ''}`
+              : `🏅 標準進度（純飛信隊）｜標準勝 ${stdWins}${eggWins > 0 ? `・彩蛋勝 ${eggWins}` : ''}`}</div>`;
 
   const wildDropStripHtml = (isWin && isRandom && lastBattleWildDrop)
     ? (() => {
@@ -10408,8 +11062,16 @@ function showResultOverlay(isWin) {
       : curLangRes === 'ko'
         ? `고유 특기 발동: ${traitTrigCnt}회`
         : `飛信絕活發動：${traitTrigCnt} 次`;
-  const buildStripHtml = (buildParts.length > 0 || traitTrigCnt > 0)
-    ? `<div class="result-build-strip" style="grid-column:1 / -1;">${buildParts.length > 0 ? `<span>💠 ${buildParts.join(' ｜ ')}</span>` : ''}<span>⚡ ${traitSummaryTxt}</span></div>`
+  const sparkIgniteCnt = (typeof InstinctSparkSystem !== 'undefined') ? InstinctSparkSystem.getTriggerCount() : 0;
+  const sparkSummaryTxt = curLangRes === 'en'
+    ? `Instinct Sparks Ignited: ${sparkIgniteCnt}`
+    : curLangRes === 'ja'
+      ? `本能点火：${sparkIgniteCnt}回`
+      : curLangRes === 'ko'
+        ? `본능 점화: ${sparkIgniteCnt}회`
+        : `本能點火：${sparkIgniteCnt} 次`;
+  const buildStripHtml = (buildParts.length > 0 || traitTrigCnt > 0 || sparkIgniteCnt > 0)
+    ? `<div class="result-build-strip" style="grid-column:1 / -1;">${buildParts.length > 0 ? `<span>💠 ${buildParts.join(' ｜ ')}</span>` : ''}<span>⚡ ${traitSummaryTxt}</span><span>🔥 ${sparkSummaryTxt}</span></div>`
     : '';
   const hasNewUnlockInDetails = Boolean(
     (mvpOutcome && Array.isArray(mvpOutcome.newlyUnlocked) && mvpOutcome.newlyUnlocked.length > 0) ||
@@ -10510,6 +11172,7 @@ function scheduleAutoTurn() {
       lowestAlly &&
       (state.items.rations || 0) > 0 &&
       state.rationsBlockedRound !== state.round &&
+      !(typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned()) &&
       state.autoRationUsedRound !== state.round &&
       (isWildCtx
         ? ((lowestRatio <= 0.25 && enemyHpRatio > 0.25) || (lowestRatio <= 0.32 && teamHpRatio <= 0.55))
@@ -10617,6 +11280,12 @@ async function handleAllyGuard() {
   spawnFloatingText(ally.id, gLang === 'en' ? '🛡 Guard' : gLang === 'ko' ? '🛡 고수' : '🛡 固守', 'morale-up');
   triggerCenterFx(gLang === 'en' ? 'GUARD!' : gLang === 'ko' ? '고수!' : '固守！', 'form');
   addLog(`🛡 ${ally.name} 展開【固守】姿態（本回合受擊減傷 55%、士氣 +${mGain}、軍氣 +14%，並挺身掩護友軍）！`, 'heal');
+  if (typeof InstinctSparkSystem !== 'undefined') {
+    const sparkFortify = InstinctSparkSystem.tryIgnite('fortify', { actor: ally, source: 'guard' });
+    if (sparkFortify.ignited) {
+      InstinctSparkSystem.applyFortifyEffect(ally, ensureValidLockedTarget() || getLiving(state.enemies)[0], sparkFortify.cfg);
+    }
+  }
   updateUnitRowDom(ally);
   updateHeaderAndHints();
 
@@ -10703,6 +11372,53 @@ async function executeTactic(tacticId) {
   const masterTacBonus = masterBuildTac.tacticDmgBonus || 0;
   const masterTacBreak = masterBuildTac.extraBreak || 0;
 
+  // v54：本能火種【奇策焚陣】點火（火攻／水計／解策計：威力+30%、返還 40% SP、濺射 35% 傷＋敵士氣 -10）
+  let sparkTacticRes = { ignited: false };
+  let sparkSpRefund = 0;
+  if (
+    ['fire_attack', 'water_flood', 'dispel'].includes(tactic.id) &&
+    typeof InstinctSparkSystem !== 'undefined'
+  ) {
+    sparkTacticRes = InstinctSparkSystem.tryIgnite('tactic', { actor: ally, strat, tactic });
+    if (sparkTacticRes.ignited) {
+      const refundRatio = (sparkTacticRes.cfg && sparkTacticRes.cfg.spRefundRatio) || 0.40;
+      sparkSpRefund = Math.max(1, Math.round(spCost * refundRatio));
+      state.sp = Math.min(state.maxSp, state.sp + sparkSpRefund);
+      updateHeaderAndHints();
+    }
+  }
+  const sparkTacticMult = sparkTacticRes.ignited ? ((sparkTacticRes.cfg && sparkTacticRes.cfg.tacticDmgMult) || 1.30) : 1;
+  const applySparkTacticSplash = (primaryTarget, primaryDmg) => {
+    if (!sparkTacticRes.ignited) return;
+    const splashRatio = (sparkTacticRes.cfg && sparkTacticRes.cfg.splashRatio) || 0.35;
+    const moraleDrop = (sparkTacticRes.cfg && sparkTacticRes.cfg.enemyMoraleDrop) || 10;
+    const baseSplash = primaryDmg > 0
+      ? Math.max(18, Math.round(primaryDmg * splashRatio))
+      : Math.max(30, Math.round((strat.int || 88) * 1.45 * splashRatio));
+    let splashedCnt = 0;
+    getLiving(state.enemies).forEach((e) => {
+      adjustMorale(e, -moraleDrop);
+      if (!primaryTarget || e.id !== primaryTarget.id) {
+        const spFlammable = (e.isFlammableTarget && state.tacticalEvent && state.tacticalEvent.flammableMult > 1) ? state.tacticalEvent.flammableMult : 1;
+        const sRes = applyDamageToEnemy(e, Math.round(baseSplash * spFlammable), { breakTicks: 1, isFire: tactic.id === 'fire_attack' });
+        splashedCnt += 1;
+        if (typeof BattleMvpAndTitles !== 'undefined') {
+          BattleMvpAndTitles.recordDamage(strat, sRes.damage, { shieldBroken: sRes.shieldBrokenNow, killed: e.hp === 0 });
+        }
+        spawnFloatingText(e.id, `🌪波及 -${sRes.damage}`, 'fire');
+        if (e.hp === 0) {
+          handleBossFallCollapse(e);
+          ensureValidLockedTarget();
+        }
+      }
+      updateUnitRowDom(e);
+    });
+    addLog(
+      `🌪【本能點火・奇策焚陣】返還 ${sparkSpRefund} SP（目前 ${state.sp}/${state.maxSp}）！餘波濺射 ${splashedCnt} 隊敵軍（約 -${baseSplash} 傷・敵全體士氣 -${moraleDrop}）！`,
+      'crit'
+    );
+  };
+
   if (tactic.type === 'damage_single') {
     const target = ensureValidLockedTarget();
     if (target) {
@@ -10722,6 +11438,9 @@ async function executeTactic(tacticId) {
       const stratExtraBreak = strat.extraShieldBreak || 0;
       const totalBreak = 2 + terrainExtraBreak + weatherFireBreak + rushFireBreak + stratExtraBreak + masterTacBreak;
       const countersYulin = state.enemyFormationId === 'yulin_e';
+      const flammableFireMult = (target.isFlammableTarget && state.tacticalEvent && state.tacticalEvent.flammableMult > 1)
+        ? state.tacticalEvent.flammableMult
+        : 1;
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus)
         * (countersYulin ? 1.15 : 1)
         * stratDmgMult
@@ -10730,6 +11449,8 @@ async function executeTactic(tacticId) {
         * rushFireMult
         * terrainFireMult
         * weatherFireMult
+        * sparkTacticMult
+        * flammableFireMult
         * randRange(0.94, 1.08);
       const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: true });
       const dmg = applied.damage;
@@ -10751,15 +11472,19 @@ async function executeTactic(tacticId) {
       const fireRowSprite = enemyRowSprites.get(target.id);
       if (fireRowSprite && !fireRowSprite.destroyed) fireRowSprite.setAnimState('hit');
       spawnFloatingText(target.id, applied.shielded ? `🛡火計 -${dmg}` : `火計 -${dmg}`, 'fire');
-      triggerCenterFx(tactic.fxLabel, 'fire');
-      BattleCutin.show({
-        charId: strat.id || 'karyoten',
-        shout: '奇策・火燒連營！',
-        sub: `${ally.name} 策應焚燒 ${target.name}（-${dmg}・SP-${spCost}）`,
-        theme: 'fire'
-      });
+      if (!sparkTacticRes.ignited) {
+        triggerCenterFx(tactic.fxLabel, 'fire');
+        BattleCutin.show({
+          charId: strat.id || 'karyoten',
+          shout: '奇策・火燒連營！',
+          sub: `${ally.name} 策應焚燒 ${target.name}（-${dmg}・SP-${spCost}）`,
+          theme: 'fire'
+        });
+      }
       if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakAction('fire', strat.name);
       const fireNotes = [];
+      if (sparkTacticRes.ignited) fireNotes.push(`🌪奇策點火+${Math.round((sparkTacticMult - 1) * 100)}%`);
+      if (flammableFireMult > 1) fireNotes.push(`🔥易燃井闌×${flammableFireMult}`);
       if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
       if (stratDmgMult > 1) fireNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
       if (sealTacBonus > 0) fireNotes.push(`🔱智謀戰印+${Math.round(sealTacBonus * 100)}%`);
@@ -10796,6 +11521,7 @@ async function executeTactic(tacticId) {
       }
       updateUnitRowDom(target);
       if (target.hp > 0) flushEnemyDamagePostLogs(applied);
+      applySparkTacticSplash(target, dmg);
     }
   } else if (tactic.type === 'water_single') {
     const target = ensureValidLockedTarget();
@@ -10815,6 +11541,7 @@ async function executeTactic(tacticId) {
         * (1 + sealTacBonus + masterTacBonus)
         * weatherWaterMult
         * dailyWaterMult
+        * sparkTacticMult
         * randRange(0.95, 1.07);
       const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: false });
       const dmg = applied.damage;
@@ -10837,14 +11564,17 @@ async function executeTactic(tacticId) {
       const waterRowSprite = enemyRowSprites.get(target.id);
       if (waterRowSprite && !waterRowSprite.destroyed) waterRowSprite.setAnimState('hit');
       spawnFloatingText(target.id, applied.shielded ? `🛡水計 -${dmg}` : `🌊水計 -${dmg}`, 'morale-down');
-      triggerCenterFx(tactic.fxLabel, 'tactic');
-      BattleCutin.show({
-        charId: strat.id || 'karyoten',
-        shout: '奇策・水淹七軍！',
-        sub: `${ally.name} 引洪流沖擊 ${target.name}（-${dmg}・SP-${spCost}）`,
-        theme: 'tactic'
-      });
+      if (!sparkTacticRes.ignited) {
+        triggerCenterFx(tactic.fxLabel, 'tactic');
+        BattleCutin.show({
+          charId: strat.id || 'karyoten',
+          shout: '奇策・水淹七軍！',
+          sub: `${ally.name} 引洪流沖擊 ${target.name}（-${dmg}・SP-${spCost}）`,
+          theme: 'tactic'
+        });
+      }
       const waterNotes = [];
+      if (sparkTacticRes.ignited) waterNotes.push(`🌪奇策點火+${Math.round((sparkTacticMult - 1) * 100)}%`);
       if (activeWeather.id === 'rain') waterNotes.push('🌧暴雨洪流+35%・破盾+1');
       else if (activeWeather.id === 'fog') waterNotes.push('🌫濃霧計-12%');
       if (stratDmgMult > 1) waterNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
@@ -10874,6 +11604,7 @@ async function executeTactic(tacticId) {
       }
       updateUnitRowDom(target);
       if (target.hp > 0) flushEnemyDamagePostLogs(applied);
+      applySparkTacticSplash(target, dmg);
     }
   } else if (tactic.type === 'heal_all') {
     const weatherHealMult = (activeWeather.healMult || 1) * (activeWeather.tacticMult || 1);
@@ -10937,13 +11668,15 @@ async function executeTactic(tacticId) {
 
     RetroSFX.formation();
     RetroSFX.debuff();
-    triggerCenterFx(tactic.fxLabel, 'form');
-    BattleCutin.show({
-      charId: strat.id || 'karyoten',
-      shout: '看破玄機・解策破陣！',
-      sub: `${ally.name} 策應軍師破陣削盾`,
-      theme: 'tactic'
-    });
+    if (!sparkTacticRes.ignited) {
+      triggerCenterFx(tactic.fxLabel, 'form');
+      BattleCutin.show({
+        charId: strat.id || 'karyoten',
+        shout: '看破玄機・解策破陣！',
+        sub: `${ally.name} 策應軍師破陣削盾`,
+        theme: 'tactic'
+      });
+    }
     getLiving(state.enemies).forEach((e) => {
       let hitFx = Boolean(brokenForm);
       if (e.isGuarding) {
@@ -11002,6 +11735,7 @@ async function executeTactic(tacticId) {
     if (guardsCleared > 0) effects.push('解除敵軍守備');
     effects.push(`我軍士氣 +${moraleUp}`);
     addLog(`${ally.name} 策應軍師 ${strat.name} 施展【${tactic.name}】！${effects.join('、')}！`, 'crit');
+    applySparkTacticSplash(null, 0);
   }
 
   updateHeaderAndHints();
@@ -11202,6 +11936,11 @@ async function useItem(itemId, targetId = null) {
     addLog('⏳ 今日試煉詞條【絕糧背水】生效中：本戰禁用軍糧！', 'sys');
     return;
   }
+  if (item.id === 'rations' && typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned()) {
+    RetroSFX.debuff();
+    addLog('🩸 朱海戰役事件【斷糧背水】生效中：本戰全場禁用軍糧（請靠激勵／固守／覺醒破局）！', 'sys');
+    return;
+  }
   if (item.id === 'rations' && state.rationsBlockedRound === state.round) {
     RetroSFX.debuff();
     addLog('⚠ 突發軍情【糧道受阻】：本回合暫時無法補給軍糧（下回合恢復）！', 'sys');
@@ -11316,7 +12055,10 @@ async function useItem(itemId, targetId = null) {
 
     const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear', fireMult: 1 };
     const weatherMult = activeWeather.id === 'gale' ? 1.18 : (activeWeather.id === 'rain' ? 0.85 : 1);
-    const raw = (Number(item.flatDamage) || 155) * weatherMult * randRange(0.95, 1.06);
+    const flammableOilMult = (target.isFlammableTarget && state.tacticalEvent && state.tacticalEvent.flammableMult > 1)
+      ? state.tacticalEvent.flammableMult
+      : 1;
+    const raw = (Number(item.flatDamage) || 155) * weatherMult * flammableOilMult * randRange(0.95, 1.06);
     const ticks = Number(item.breakTicks) || 2;
     const applied = applyDamageToEnemy(target, raw, { breakTicks: ticks, isFire: true });
     const dmg = applied.damage;
@@ -11337,6 +12079,7 @@ async function useItem(itemId, targetId = null) {
     spawnFloatingText(target.id, applied.shielded ? `🛢-${dmg}` : `🔥-${dmg}`, 'fire');
     triggerCenterFx(item.name, 'fire');
     const oilNotes = [];
+    if (flammableOilMult > 1) oilNotes.push(`🔥易燃井闌×${flammableOilMult}`);
     if (applied.shieldBrokenNow) {
       oilNotes.push(`破盾一擊・護盾-${Math.round((applied.mitigation || 0.6) * 100)}%→碎裂`);
     } else if (applied.shielded) {
@@ -11633,6 +12376,11 @@ function endOfRoundCleanup() {
     addLog(`☯ 敵軍【${curEnemyForm.name}】運轉不息，敵方全體士氣 +${curEnemyForm.moraleRegen}！`, 'enemy');
   }
 
+  if (state.tacticalEvent && state.tacticalEvent.turnLimit > 0 && state.round >= state.tacticalEvent.turnLimit && getLiving(state.enemies).length > 0) {
+    TacticalEventSystem.triggerTimeoutDefeat();
+    return;
+  }
+
   state.round += 1;
   if (state.rationsBlockedRound && state.rationsBlockedRound < state.round) {
     state.rationsBlockedRound = 0;
@@ -11648,6 +12396,7 @@ function endOfRoundCleanup() {
   // Ch.4–Ch.8 守將若仍在陣且原陣已被破，標準於第 3 回合、千人將於第 2 回合起可重整布陣一次
   const redeployMinRound = v2Prefs.difficulty === 'hard' ? 2 : 3;
   if (
+    !state.tacticalEvent &&
     state.round >= redeployMinRound &&
     !state.enemyFormationId &&
     !state.enemyFormationRedeployed &&
@@ -11670,6 +12419,26 @@ function endOfRoundCleanup() {
   }
 
   addLog(`第 ${state.round} 回合開始！${strat.name} 回復 ${spGain} SP（目前 ${state.sp}/${state.maxSp}）。`, 'sys');
+  if (state.tacticalEvent && state.tacticalEvent.awakeningPerRound > 0) {
+    const awkPct = Math.round(TacticalEventSystem.getAwakeningBonus() * 100);
+    if (state.tacticalEvent.moraleFloor > 0) {
+      getLiving(state.allies).forEach((u) => {
+        if (u.morale < state.tacticalEvent.moraleFloor) {
+          u.morale = state.tacticalEvent.moraleFloor;
+          updateUnitRowDom(u);
+        }
+      });
+    }
+    if (awkPct > 0) {
+      addLog(`🩸【飛信背水覺醒】第 ${state.round} 回合：全軍普攻累積 +${awkPct}%（士氣鎖定 ≥${state.tacticalEvent.moraleFloor || 75}）！`, 'crit');
+    }
+  }
+  if (typeof InstinctSparkSystem !== 'undefined') {
+    InstinctSparkSystem.onRoundStart(state.round);
+  }
+  if (typeof TacticalEventSystem !== 'undefined') {
+    TacticalEventSystem.syncUi();
+  }
   if (typeof WeatherAndEvents !== 'undefined') {
     WeatherAndEvents.maybeShiftWeatherOnNewRound();
     WeatherAndEvents.maybeTriggerBattleEvent();
@@ -11845,13 +12614,14 @@ function openDrawer(kind) {
     });
   } else if (kind === 'items') {
     const stratUi = (deepT && deepT.stratUi) || {};
-    const rationsBlocked = state.rationsBlockedRound === state.round;
+    const eventRationsBanned = Boolean(typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned());
+    const rationsBlocked = state.rationsBlockedRound === state.round || eventRationsBanned;
     const locUnitName = (u) => (!u ? '' : (langNow === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, langNow) : u.name)));
     const moraleShort = langNow === 'en' ? 'Mor' : langNow === 'ko' ? '사' : '士';
     const fallenAllies = state.allies.filter((a) => a && a.hp <= 0);
     const defaultTabId = (fallenAllies.length > 0 && (state.items.revive_pill || 0) > 0)
       ? 'revive_pill'
-      : (state.sp < 18 && (state.items.sp_tonic || 0) > 0)
+      : ((state.sp < 18 || eventRationsBanned) && (state.items.sp_tonic || 0) > 0)
         ? 'sp_tonic'
         : 'rations';
     let selectedItemId = defaultTabId;
@@ -11868,10 +12638,15 @@ function openDrawer(kind) {
         : '';
       DOM.drawerTitle.textContent = `${deepT.itemTitle}：${activeItem.icon || ''} ${locIt.name}`;
       DOM.drawerSub.textContent = (activeItem.id === 'rations' && rationsBlocked)
-        ? (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)'
-            : langNow === 'ja' ? '⚠ 本ターン【兵糧寸断】兵糧停止中（智復丹・招魂丹・火油は使用可！）'
-              : langNow === 'ko' ? '⚠ 이번 턴 【보급 차단】 군량 일시 중단 (지복단·초혼단·화유는 사용 가능!)'
-                : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）')
+        ? (eventRationsBanned
+            ? (langNow === 'en' ? '🩸 Shukai Starvation Event: Rations banned this battle (SP Tonic, Revive & Oil work!)'
+                : langNow === 'ja' ? '🩸 朱海断糧イベント：本戦は兵糧禁止（智復丹・招魂丹・火油は使用可！）'
+                  : langNow === 'ko' ? '🩸 주해 단량 이벤트: 이번 전투는 군량 금지 (지복단·초혼단·화유는 사용 가능!)'
+                    : '🩸 朱海【斷糧背水】事件：本戰全場禁用軍糧（智復丹／招魂丹／火油仍可使用！）')
+            : (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)'
+                : langNow === 'ja' ? '⚠ 本ターン【兵糧寸断】兵糧停止中（智復丹・招魂丹・火油は使用可！）'
+                  : langNow === 'ko' ? '⚠ 이번 턴 【보급 차단】 군량 일시 중단 (지복단·초혼단·화유는 사용 가능!)'
+                    : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）'))
         : `×${cnt}/${cap}${fullTag} ｜ ${locIt.desc}`;
 
       // 4-item tab strip
@@ -13953,6 +14728,8 @@ function updateHeaderAndHints() {
       DOM.rushHudStrip.classList.add('hidden');
     }
   }
+  if (typeof TacticalEventSystem !== 'undefined') TacticalEventSystem.syncUi();
+  if (typeof InstinctSparkSystem !== 'undefined') InstinctSparkSystem.syncUi();
 
   if (DOM.enemyPanelTitle) {
     DOM.enemyPanelTitle.textContent = `${enemyFaction} (${v23T.lockHint || '點選鎖定'})`;
@@ -14032,9 +14809,12 @@ function updateHeaderAndHints() {
   const rationsCnt = state.items.rations ?? 0;
   const totalBag = GAME_CONFIG.items.reduce((acc, it) => acc + (state.items[it.id] || 0), 0);
   const bagLabel = (deepT.stratUi && deepT.stratUi.bagHint) || '行囊';
-  DOM.cmdItemHint.textContent = state.rationsBlockedRound === state.round
-    ? (curLang === 'en' ? `⚠ Oil/SP (${totalBag - rationsCnt})` : `⚠ 糧阻·餘${totalBag - rationsCnt}`)
-    : `${bagLabel} ×${totalBag} (🍙${rationsCnt})`;
+  const rationsBanNow = Boolean(typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned());
+  DOM.cmdItemHint.textContent = rationsBanNow
+    ? (curLang === 'en' ? `🩸 No Rations (${totalBag - rationsCnt})` : curLang === 'ja' ? `🩸 兵糧禁止·残${totalBag - rationsCnt}` : curLang === 'ko' ? `🩸 군량금지 (${totalBag - rationsCnt})` : `🩸 禁軍糧·餘${totalBag - rationsCnt}`)
+    : state.rationsBlockedRound === state.round
+      ? (curLang === 'en' ? `⚠ Oil/SP (${totalBag - rationsCnt})` : `⚠ 糧阻·餘${totalBag - rationsCnt}`)
+      : `${bagLabel} ×${totalBag} (🍙${rationsCnt})`;
   if (DOM.cmdRetreatSub) {
     DOM.cmdRetreatSub.textContent = isQuickSkirmish
       ? (curLang === 'en' ? 'Exit Trial' : curLang === 'ja' ? '試遊終了' : curLang === 'ko' ? '체험 종료' : '退出試玩')

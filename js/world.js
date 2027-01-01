@@ -600,7 +600,7 @@ const MapExplorer = (() => {
       // 4. 章節四大關鍵節點石台底座（套用守將專屬色框識別）
       activeCh.nodes.forEach((nd) => {
         const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
-        const isPuzzle = nd.type === 'puzzle';
+        const isPuzzle = nd.type === 'puzzle' && nd.puzzleMode !== 'tactical_event';
         const isRally = nd.type === 'rally';
         const isDual = nd.type === 'dual_battle';
         const bossSig = (!isPuzzle && !isRally) ? resolveBossVisual(nd, 0) : null;
@@ -1349,6 +1349,10 @@ const MapExplorer = (() => {
     mapRuntime.isMoving = false;
 
     const isDual = node.type === 'dual_battle' && Array.isArray(node.waves) && node.waves.length > 1;
+    const isTacticalEvent = Boolean(node.puzzleMode === 'tactical_event' && node.eventConfig);
+    const evCopyLoc = (isTacticalEvent && typeof TacticalEventSystem !== 'undefined')
+      ? TacticalEventSystem.getLocEvent(node.eventConfig.id, curLang)
+      : null;
     const flagshipSig = isDual
       ? (resolveBossVisual(node, 1) || resolveBossVisual(node, 0))
       : resolveBossVisual(node, 0);
@@ -1362,18 +1366,22 @@ const MapExplorer = (() => {
       DOM.bossConfirmTitle.textContent = isDiffRematch
         ? bdT.nodeTitleRematch.replace('{diff}', diffLabel).replace('{base}', locBase)
         : (isRemote ? bdT.nodeTitleRemote.replace('{base}', locBase) : locBase);
-      DOM.bossConfirmQuote.textContent = bdT.nodeQuoteFallback;
-      DOM.bossConfirmDesc.textContent = (isDiffRematch
-        ? bdT.nodeDescRematch
-        : isRemote ? bdT.nodeDescRemote : bdT.nodeDescMain)
-        .replace(/\{diff\}/g, diffLabel)
-        .replace(/\{ch\}/g, locCh.shortTitle)
-        .replace(/\{node\}/g, locNodeLabel)
-        .replace(/\{steps\}/g, String(gateInfo.steps))
-        .replace(/\{idx\}/g, String(nodeIdx))
-        .replace(/\{tot\}/g, String(totalNodes))
-        .replace(/\{rec\}/g, String(activeCh.order))
-        .replace(/\{lv\}/g, String(rank.lv));
+      DOM.bossConfirmQuote.textContent = isTacticalEvent && evCopyLoc
+        ? evCopyLoc.pill
+        : bdT.nodeQuoteFallback;
+      DOM.bossConfirmDesc.textContent = isTacticalEvent && evCopyLoc
+        ? `${evCopyLoc.ruleLog} (${nodeIdx}/${totalNodes} · Lv.${rank.lv})`
+        : (isDiffRematch
+            ? bdT.nodeDescRematch
+            : isRemote ? bdT.nodeDescRemote : bdT.nodeDescMain)
+            .replace(/\{diff\}/g, diffLabel)
+            .replace(/\{ch\}/g, locCh.shortTitle)
+            .replace(/\{node\}/g, locNodeLabel)
+            .replace(/\{steps\}/g, String(gateInfo.steps))
+            .replace(/\{idx\}/g, String(nodeIdx))
+            .replace(/\{tot\}/g, String(totalNodes))
+            .replace(/\{rec\}/g, String(activeCh.order))
+            .replace(/\{lv\}/g, String(rank.lv));
       const fightLabel = isDiffRematch
         ? (isDual ? bdT.nodeBtnRematchDual.replace('{diff}', diffLabel) : bdT.nodeBtnRematch.replace('{diff}', diffLabel).replace('{lead}', locLeadName))
         : isRemote
@@ -1393,16 +1401,17 @@ const MapExplorer = (() => {
         : (isRemote ? `快速攻關・${baseTitle}` : baseTitle);
       DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
       const baseDesc = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
+      const shieldSuffix = isTacticalEvent ? '' : ' 🛡 守將首回合持有鐵壁護盾！';
       DOM.bossConfirmDesc.textContent = isDiffRematch
-        ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）。🛡 守將首回合持有鐵壁護盾！`
+        ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）。${shieldSuffix}`
         : isRemote
-          ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）🛡 守將首回合持有鐵壁護盾！`
-          : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc} 🛡 守將首回合持有鐵壁護盾！`;
+          ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）${isTacticalEvent ? `｜${baseDesc}` : shieldSuffix}`
+          : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc}${shieldSuffix}`;
       const fightLabel = isDiffRematch
         ? (isDual ? `挑戰【${diffLabel}】雙連戰！` : `挑戰【${diffLabel}】${rawLeadName}！`)
         : isRemote
-          ? (isDual ? '快速開戰（雙連戰）' : '快速開戰（跳過行軍）')
-          : (isDual ? `迎戰雙連戰・${rawLeadName}！` : `迎戰${rawLeadName}！`);
+          ? (isDual ? '快速開戰（雙連戰）' : isTacticalEvent ? '快速開戰（事件關）' : '快速開戰（跳過行軍）')
+          : (isDual ? `迎戰雙連戰・${rawLeadName}！` : isTacticalEvent ? `展開事件戰・${node.label}！` : `迎戰${rawLeadName}！`);
       applyBossConfirmVisual(
         flagshipSig,
         fightLabel,
@@ -1428,6 +1437,7 @@ const MapExplorer = (() => {
       const wave = Array.isArray(node.waves) ? (node.waves[waveIdx] || node.waves[0]) : null;
       const title = wave ? wave.title : `Ch.${activeCh.order} ${node.label}`;
       const enemies = CampaignEngine.buildChapterEnemies(node, waveIdx);
+      const isTacticalEvent = Boolean(node.puzzleMode === 'tactical_event' && node.eventConfig);
       startEncounterBattle({
         context: 'chapter_node',
         activeNodeId: node.id,
@@ -1435,9 +1445,12 @@ const MapExplorer = (() => {
         title,
         terrain: node.terrain || activeCh.terrain || '城關',
         enemies,
+        tacticalEvent: isTacticalEvent ? node.eventConfig : null,
         introLog: node.type === 'dual_battle'
           ? `終局雙連戰【${title}】開打！連續擊破兩波強敵即大獲全勝！`
-          : `飛信隊強攻【${activeCh.shortTitle}・${node.label}】！擊破敵守將即可推進戰線！`
+          : isTacticalEvent
+            ? `🔥 戰役事件關【${activeCh.shortTitle}・${node.label}】開打！善用本能火種與專屬破關條件一舉制敵！`
+            : `飛信隊強攻【${activeCh.shortTitle}・${node.label}】！擊破敵守將即可推進戰線！`
       });
     }, 220);
   }
@@ -2081,8 +2094,10 @@ const MapExplorer = (() => {
             const linkedC = (activeCh.mapChests || []).find((mc) => mc.id === nd.rewardItemId);
             const picked = Boolean(linkedC && CampaignEngine.getProgress(activeCh.id).foundItems.includes(linkedC.id));
             const echoMsg = linkedC && !picked
-              ? `⚡ 【${nd.label}】已破解！破關信物點【${linkedC.name}】正在附近閃光待領取！`
-              : `⚡ 【${nd.label}】石碑已啟動完畢，前方通道暢通無阻！`;
+              ? `⚡ 【${nd.label}】已突破！破關信物點【${linkedC.name}】正在附近閃光待領取！`
+              : nd.puzzleMode === 'tactical_event'
+                ? `🔥 【${nd.label}】戰役事件關已制霸，前方通道暢通無阻！`
+                : `⚡ 【${nd.label}】石碑已啟動完畢，前方通道暢通無阻！`;
             showBanner(echoMsg, 2200);
           }
           continue;
@@ -2098,7 +2113,7 @@ const MapExplorer = (() => {
             return;
           }
           RetroSFX.target();
-          if (nd.type === 'puzzle') {
+          if (nd.type === 'puzzle' && nd.puzzleMode !== 'tactical_event') {
             if (typeof WuzhangPuzzle !== 'undefined') WuzhangPuzzle.open(nd);
           } else if (nd.type === 'rally') {
             openPortalDialog('prologue_depart');
@@ -2352,7 +2367,7 @@ const MapExplorer = (() => {
         const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
         const unlocked = CampaignEngine.isNodeUnlocked(activeCh.id, nd.id);
         const isNext = Boolean(nextNode && nextNode.id === nd.id);
-        const isPuzzle = nd.type === 'puzzle';
+        const isPuzzle = nd.type === 'puzzle' && nd.puzzleMode !== 'tactical_event';
         const isRally = nd.type === 'rally';
         const bossSig = (!isPuzzle && !isRally) ? resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0) : null;
         const ringR = (nd.type === 'dual_battle' ? 40 : 30) + (isNext ? Math.sin(t * 5) * 3 : 0);
@@ -2671,7 +2686,7 @@ const MapExplorer = (() => {
     if (isNodeCh && activeCh) {
       const finalNd = CampaignEngine.getFinalNode(activeCh.id);
       activeCh.nodes.forEach((nd) => {
-        if (nd.type === 'puzzle' || nd.type === 'rally' || CampaignEngine.isNodeCleared(activeCh.id, nd.id)) return;
+        if ((nd.type === 'puzzle' && nd.puzzleMode !== 'tactical_event') || nd.type === 'rally' || CampaignEngine.isNodeCleared(activeCh.id, nd.id)) return;
         const isFinal = Boolean(finalNd && finalNd.id === nd.id);
         const sig = resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0);
         const preset = sig ? getBossVoxelPreset(sig) : null;
@@ -2853,8 +2868,9 @@ const MapExplorer = (() => {
       activeCh.nodes.forEach((nd) => {
         const cleared = CampaignEngine.isNodeCleared(activeCh.id, nd.id);
         const isNext = Boolean(nextNode && nextNode.id === nd.id);
-        const sig = (nd.type !== 'puzzle' && nd.type !== 'rally') ? resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0) : null;
-        ctx.fillStyle = cleared ? '#ffd84d' : isNext ? (nd.type === 'puzzle' ? '#4de3ff' : nd.type === 'rally' ? '#ffd84d' : (sig ? sig.frameColor : '#ff5454')) : '#7b87a4';
+        const isStelePuzzle = nd.type === 'puzzle' && nd.puzzleMode !== 'tactical_event';
+        const sig = (!isStelePuzzle && nd.type !== 'rally') ? resolveBossVisual(nd, nd.type === 'dual_battle' ? 1 : 0) : null;
+        ctx.fillStyle = cleared ? '#ffd84d' : isNext ? (isStelePuzzle ? '#4de3ff' : nd.type === 'rally' ? '#ffd84d' : (sig ? sig.frameColor : '#ff5454')) : '#7b87a4';
         ctx.fillRect(mmX + nd.x * sx - 2.5, mmY + nd.y * sy - 2.5, 5, 5);
       });
       const chMmFound = new Set(CampaignEngine.getProgress(activeCh.id).foundItems || []);
@@ -3010,13 +3026,17 @@ const MapExplorer = (() => {
         DOM.btnMapToBattle.textContent = curLang === 'en' ? 'Mastery' : curLang === 'ja' ? '制覇戦' : curLang === 'ko' ? '제패전' : '制霸戰';
         DOM.btnMapToBattle.title = `${getDifficultyCfg().label}・${locCh.shortTitle}`;
       } else if (isNodeCh) {
-        const isRemoteBattle = Boolean(nextNode && nextNode.type !== 'puzzle' && nextNode.type !== 'rally' && gateInfo.isRemote);
+        const isSteleNext = Boolean(nextNode && nextNode.type === 'puzzle' && nextNode.puzzleMode !== 'tactical_event');
+        const isEventNext = Boolean(nextNode && nextNode.puzzleMode === 'tactical_event');
+        const isRemoteBattle = Boolean(nextNode && !isSteleNext && nextNode.type !== 'rally' && gateInfo.isRemote);
         DOM.btnMapToBattle.textContent = curLang !== 'zh'
-          ? (isRemoteBattle ? (curLang === 'en' ? 'Boss' : curLang === 'ja' ? '直戦' : '직전') : deepT.mapBattle)
+          ? (isEventNext
+              ? (curLang === 'en' ? 'Event' : curLang === 'ja' ? '事件戦' : '이벤트')
+              : (isRemoteBattle ? (curLang === 'en' ? 'Boss' : curLang === 'ja' ? '直戦' : '직전') : deepT.mapBattle))
           : (canResume
               ? '續戰'
               : nextNode
-                ? (nextNode.type === 'puzzle' ? '機關' : nextNode.type === 'rally' ? '出村' : (isRemoteBattle ? '直攻關卡' : '攻關'))
+                ? (isSteleNext ? '機關' : isEventNext ? '事件戰' : nextNode.type === 'rally' ? '出村' : (isRemoteBattle ? '直攻關卡' : '攻關'))
                 : '已討伐');
         DOM.btnMapToBattle.title = canResume
           ? (curLang === 'en' ? 'Resume active battle' : curLang === 'ja' ? '中断中の戦闘を再開' : curLang === 'ko' ? '진행 중인 전투 재개' : '切回未完戰局')
@@ -3762,8 +3782,14 @@ const WuzhangPuzzle = (() => {
 
   function open(node = null) {
     if (!DOM.puzzleDialog) return;
+    if (node && node.puzzleMode === 'tactical_event') {
+      if (typeof MapExplorer !== 'undefined' && typeof MapExplorer.openChapterNodeConfirm === 'function') {
+        MapExplorer.openChapterNodeConfirm(node);
+      }
+      return;
+    }
     const ch = CampaignEngine.getActiveChapter();
-    const defaultPuzzle = (ch.nodes || []).find((n) => n.type === 'puzzle') || CampaignEngine.getNode('ch8', 'wuzhang_puzzle');
+    const defaultPuzzle = (ch.nodes || []).find((n) => n.type === 'puzzle' && n.puzzleMode !== 'tactical_event') || CampaignEngine.getNode('ch8', 'wuzhang_puzzle');
     activeNode = node || defaultPuzzle;
     activeChapter = (activeNode && (ch.nodes || []).some((n) => n.id === activeNode.id))
       ? ch
@@ -5811,7 +5837,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v53</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v54</div>
     `;
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
@@ -6393,7 +6419,7 @@ const CampHub = (() => {
                     const ndCleared = prog.clearedNodes.includes(nd.id);
                     const ndUnlocked = CampaignEngine.isNodeUnlocked(ch.id, nd.id);
                     const cls = ndCleared ? 'is-done' : ndUnlocked ? 'is-next' : '';
-                    const prefix = ndCleared ? '✓' : ndUnlocked ? (nd.type === 'puzzle' ? '⚡' : '⚔') : '🔒';
+                    const prefix = ndCleared ? '✓' : ndUnlocked ? (nd.puzzleMode === 'tactical_event' ? '🔥' : nd.type === 'puzzle' ? '⚡' : '⚔') : '🔒';
                     const ndLabel = locCh.nodeLabel(nd.id, nd.label);
                     return `<span class="campaign-node-pill ${cls}">${prefix} ${ndLabel}</span>`;
                   }).join('')}
@@ -6477,19 +6503,31 @@ const CampHub = (() => {
       }
       if (hintCardEl) {
         const puzzleNode = (ch.nodes || []).find((n) => n.type === 'puzzle');
+        const isEventPuzzle = Boolean(puzzleNode && puzzleNode.puzzleMode === 'tactical_event' && puzzleNode.eventConfig);
+        const evHintLoc = (isEventPuzzle && typeof TacticalEventSystem !== 'undefined')
+          ? TacticalEventSystem.getLocEvent(puzzleNode.eventConfig.id, curLang)
+          : null;
         const puzzleLabel = puzzleNode ? locCh.nodeLabel(puzzleNode.id, puzzleNode.label) : '';
         const puzzleSolved = Boolean(puzzleNode && (prog.solvedPuzzles.includes(puzzleNode.id) || prog.clearedNodes.includes(puzzleNode.id)));
-        const rawHint = puzzleNode
-          ? (puzzleSolved
-              ? (pT.puzzleSolvedFmt || '✓ 已破解【{node}】：{hint}')
-                  .replace('{node}', puzzleLabel)
-                  .replace('{hint}', locCh.shortHint)
-              : (locCh.clueHint || (pT.puzzleClueFallbackFmt || '機關【{node}】藏於【{map}】，實地抵達即可互動推敲（防爆雷：答案預設隱藏）。')
-                  .replace('{node}', puzzleLabel)
-                  .replace('{map}', locCh.mapTitle)))
-          : (curLang === 'zh' && isKid ? ch.puzzleHint.kidHint : locCh.shortHint);
+        const rawHint = isEventPuzzle && evHintLoc
+          ? (puzzleSolved ? `✓ ${evHintLoc.pill}` : evHintLoc.ruleLog)
+          : puzzleNode
+            ? (puzzleSolved
+                ? (pT.puzzleSolvedFmt || '✓ 已破解【{node}】：{hint}')
+                    .replace('{node}', puzzleLabel)
+                    .replace('{hint}', locCh.shortHint)
+                : (locCh.clueHint || (pT.puzzleClueFallbackFmt || '機關【{node}】藏於【{map}】，實地抵達即可互動推敲（防爆雷：答案預設隱藏）。')
+                    .replace('{node}', puzzleLabel)
+                    .replace('{map}', locCh.mapTitle)))
+            : (curLang === 'zh' && isKid ? ch.puzzleHint.kidHint : locCh.shortHint);
         const hintLine = MuseCopy.truncate(rawHint, curLang === 'en' ? 96 : 62, 'truncate_ellipsis');
-        const puzzleTag = puzzleNode ? (puzzleSolved ? (pT.puzzleSolvedTag || '✓ 機關已破') : (pT.puzzleLockedTag || '🔒 實地解謎')) : badgeText;
+        const puzzleTag = isEventPuzzle
+          ? (puzzleSolved
+              ? (curLang === 'en' ? '✓ Event Cleared' : curLang === 'ja' ? '✓ 事件戦制覇' : curLang === 'ko' ? '✓ 이벤트 완료' : '✓ 事件戰已破')
+              : (curLang === 'en' ? '🔥 Campaign Event' : curLang === 'ja' ? '🔥 戦役イベント戦' : curLang === 'ko' ? '🔥 전역 이벤트전' : '🔥 戰役事件關'))
+          : puzzleNode
+            ? (puzzleSolved ? (pT.puzzleSolvedTag || '✓ 機關已破') : (pT.puzzleLockedTag || '🔒 實地解謎'))
+            : badgeText;
         const hiddenSummary = (ch.hiddenItems || []).map((it) => {
           const found = prog.foundItems.includes(it.id);
           const locR = getLocRelic(it, curLang);
@@ -12389,7 +12427,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v53';
+  const APP_BUILD_VERSION = 'feixin-tactics-v54';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {

@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v53'/, 'v53 Service Worker cache version bumped to feixin-tactics-v53'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v54'/, 'v54 Service Worker cache version bumped to feixin-tactics-v54'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,8 +261,8 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v53<\/span>/, 'v53 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v53/, 'v53 Visible build version footer in Settings'],
+    ['index.html', /id="title-ver-badge">v54<\/span>/, 'v54 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v54/, 'v54 Visible build version footer in Settings'],
     ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
     ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
     ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
@@ -289,7 +289,7 @@ if (!exists('index.html')) {
     ['js/engine.js', /hideRestartBtn\s*=\s*Boolean\(isRandom/, 'v51 Misleading Boss-restart button hidden on wild, Ch.0, and won-node results'],
     ['js/world.js', /is-prologue-skip[\s\S]*?老手專用捷徑/, 'v51 Ch.0 skip button muted styling & accurate non-cleared tooltip present'],
     ['sw.js', /type\s*===\s*'GET_VERSION'[\s\S]*?CACHE_VERSION/, 'v51 Service Worker GET_VERSION message reply handler present'],
-    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v53'[\s\S]*?silentTakeover\s*=\s*true/, 'v53 SW same-version silent takeover synced to feixin-tactics-v53'],
+    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v54'[\s\S]*?silentTakeover\s*=\s*true/, 'v54 SW same-version silent takeover synced to feixin-tactics-v54'],
     ['styles.css', /\.map-next-ch-btn\.is-prologue-skip[\s\S]*?progress\.xp-progress-bar::-webkit-progress-value[\s\S]*?progress\.xp-progress-bar::-moz-progress-bar/, 'v51 Muted skip button & cross-browser native <progress> CSS present'],
     ['data/campaign.js', /recruitRelation:\s*'vanguard'[\s\S]*?recruitRelation:\s*'volunteer'[\s\S]*?recruitRelation:\s*'temporary'/, 'v52 Ch.0 companion lore (vanguard En, volunteer Suugen, temporary warfire companion Kyokai) present'],
     ['data/i18n.js', /非城戶村起點，於蛇甘前線循戰火暫列同伍[\s\S]*?Vanguard En[\s\S]*?임시 동행/, 'v52 4-lang road-muster and Kyokai temporary companion lore aligned'],
@@ -303,7 +303,15 @@ if (!exists('index.html')) {
     ['index.html', /id="qte-first-tip"/, 'v53 Route C first-time QTE visual tip banner markup present'],
     ['js/world.js', /FX2_RELIC_IDS[\s\S]*?squad-master-relic-panel[\s\S]*?data-pref="persistWildAuto"\s+id="seg-persist-wild-auto"/, 'v53 2-slot Master Relic UI, FX2- index 25 codec, and Wild AUTO Persist Settings toggle present'],
     ['data/i18n.js', /heroTraitsUi:[\s\S]*?masterRelicUi:[\s\S]*?Decapitation Surge[\s\S]*?참수 돌진/, 'v53 4-lang Hero Traits and Master Relic Slots i18n pack present'],
-    ['styles.css', /\.master-relic-slot-grid[\s\S]*?\.qte-first-tip[\s\S]*?\.result-details-disclosure::details-content/, 'v53 Route A+C CSS including Modern Web Guidance native <details> progressive styles present']
+    ['styles.css', /\.master-relic-slot-grid[\s\S]*?\.qte-first-tip[\s\S]*?\.result-details-disclosure::details-content/, 'v53 Route A+C CSS including Modern Web Guidance native <details> progressive styles present'],
+    ['data/campaign.js', /instinctSparks:\s*\{[\s\S]*?hangu_siege_tower[\s\S]*?ye_supply_raid[\s\S]*?shukai_awakening/, 'v54 Route B Instinct Sparks rules & Ch.4/5/6 Tactical Event Battles catalog present'],
+    ['data/campaign.js', /id:\s*'hangu_gates',\s*\n\s*type:\s*'puzzle',\s*\n\s*puzzleMode:\s*'tactical_event'/, 'v54 Zero-migration FX2 guarantee: Ch.4/5/6 event nodes retain type puzzle + puzzleMode tactical_event'],
+    ['index.html', /id="tactical-event-pill"[^>]*aria-live="polite"[\s\S]*?id="instinct-spark-pill"[^>]*aria-live="polite"/, 'v54 Compact aria-live battle-center pills for Tactical Events and Instinct Sparks present'],
+    ['js/engine.js', /const InstinctSparkSystem\s*=[\s\S]*?const TacticalEventSystem\s*=[\s\S]*?spawnOnBossPhase2\(/, 'v54 InstinctSparkSystem and TacticalEventSystem modules wired in engine.js'],
+    ['js/engine.js', /winCondition\s*===\s*'kill_key_target'[\s\S]*?solvedPuzzle:\s*Boolean\(chapterNode\.type\s*===\s*'puzzle'\)[\s\S]*?Instinct Sparks Ignited:/, 'v54 Key-target instant victory, solvedPuzzle parity, and result spark count wired'],
+    ['js/world.js', /puzzleMode\s*===\s*'tactical_event'[\s\S]*?tacticalEvent:\s*isTacticalEvent\s*\?\s*node\.eventConfig\s*:\s*null/, 'v54 Map routing and node confirm launcher for Ch.4/5/6 tactical events wired'],
+    ['data/i18n.js', /Burn Siege Tower[\s\S]*?Night Supply Raid[\s\S]*?Starvation Awakening[\s\S]*?정란 소각[\s\S]*?단량 각성전/, 'v54 4-lang Tactical Event names and entity translations present (0 CJK leak)'],
+    ['styles.css', /\.tactical-event-pill\.is-urgent[\s\S]*?\.instinct-spark-pill\.is-fortify[\s\S]*?\.instinct-spark-pill,\s*\n\s*\.tactical-event-pill\.is-urgent/, 'v54 GPU-only pill styles with prefers-reduced-motion guards present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);
