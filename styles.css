@@ -7740,6 +7740,19 @@ progress.xp-progress-bar::-moz-progress-bar {
   border-color: #9ce0ff;
   background: rgba(34, 78, 122, 0.92);
 }
+.seg-btn.is-voice-cycle {
+  border-color: rgba(255, 206, 108, 0.72);
+  color: #ffe8ad;
+  background: rgba(78, 56, 20, 0.78);
+}
+.seg-btn.is-voice-cycle:hover:not(:disabled) {
+  border-color: #ffd84d;
+  background: rgba(108, 76, 26, 0.92);
+}
+.seg-btn.is-voice-cycle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .voice-diag-line {
   margin-top: 3px;
   color: #9fd8ff;

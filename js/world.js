@@ -5897,6 +5897,7 @@ const CampHub = (() => {
             <button type="button" class="seg-btn ${!v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
           </div>
           <button type="button" class="seg-btn is-voice-test" id="btn-voice-test">${curLang === 'en' ? '🔊 Test' : curLang === 'ja' ? '🔊 試聴' : curLang === 'ko' ? '🔊 테스트' : '🔊 試聽'}</button>
+          <button type="button" class="seg-btn is-voice-cycle" id="btn-voice-cycle">${curLang === 'en' ? '🔄 Switch' : curLang === 'ja' ? '🔄 声切替' : curLang === 'ko' ? '🔄 음성 변경' : '🔄 換聲線'}</button>
         </div>
       </div>
 
@@ -5960,14 +5961,28 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v56</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v57</div>
     `;
 
-    // v56：語音引擎即時診斷＋桌機 Chrome 試聽按鈕（被動讀取語音表，靜音時零排程）
+    // v56＋v57：語音引擎即時診斷＋桌機 Chrome 試聽／換聲線按鈕（被動讀取語音表，靜音時零排程）
     const updateVoiceDiagUi = (customWarn = '') => {
       const el = document.getElementById('voice-diag-line');
+      const cycleBtn = document.getElementById('btn-voice-cycle');
       if (!el || typeof VoiceAnnouncer === 'undefined' || typeof VoiceAnnouncer.getDiagnostics !== 'function') return;
       const d = VoiceAnnouncer.getDiagnostics(curLang);
+      if (cycleBtn) {
+        const canCycle = d.supported && d.matchingCount > 1;
+        cycleBtn.disabled = !canCycle;
+        cycleBtn.title = canCycle
+          ? (curLang === 'en' ? `Cycle between ${d.matchingCount} voices (Chrome Cloud / OS Local)`
+              : curLang === 'ja' ? `${d.matchingCount} 種の音声を切替（Chrome クラウド／OS ローカル）`
+                : curLang === 'ko' ? `${d.matchingCount}개 음성 전환 (Chrome 클라우드 / OS 로컬)`
+                  : `輪流切換 ${d.matchingCount} 組可用聲線（Chrome 雲端同音軌／Windows 本機）`)
+          : (curLang === 'en' ? 'Only 1 matching voice on this device'
+              : curLang === 'ja' ? 'この言語の音声は 1 件のみです'
+                : curLang === 'ko' ? '현재 언어에 일치하는 음성이 1개뿐입니다'
+                  : '目前此語系僅偵測到 1 組聲線');
+      }
       let msg = customWarn;
       let isWarn = Boolean(customWarn);
       if (!msg) {
@@ -5985,21 +6000,24 @@ const CampHub = (() => {
                 : '🔇 主音效目前靜音中，請先開啟上方主音效再啟用／試聽語音。';
         } else if (d.lastErrorCode) {
           isWarn = true;
-          msg = curLang === 'en' ? `⚠ Speech engine error (${d.lastErrorCode}) — check OS audio & voice pack.`
-            : curLang === 'ja' ? `⚠ 音声エンジン異常（${d.lastErrorCode}）— OS音量と音声パックを確認してください。`
-              : curLang === 'ko' ? `⚠ 음성 엔진 오류 (${d.lastErrorCode}) — OS 오디오와 음성 팩을 확인하세요.`
-                : `⚠ 語音引擎回報異常（${d.lastErrorCode}）— 請確認系統音量與繁中語音包。`;
+          msg = curLang === 'en' ? `⚠ Speech engine error (${d.lastErrorCode}) — try clicking "🔄 Switch".`
+            : curLang === 'ja' ? `⚠ 音声エンジン異常（${d.lastErrorCode}）—「🔄 声切替」をお試しください。`
+              : curLang === 'ko' ? `⚠ 음성 엔진 오류 (${d.lastErrorCode}) — "🔄 음성 변경"을 눌러보세요.`
+                : `⚠ 語音引擎回報異常（${d.lastErrorCode}）— 請點「🔄 換聲線」切換聲線！`;
         } else if (d.matchedVoice) {
           const locKind = d.matchedVoice.localService
-            ? (curLang === 'en' ? 'Local' : curLang === 'ja' ? 'ローカル' : curLang === 'ko' ? '로컬' : '本機')
-            : (curLang === 'en' ? 'Cloud' : curLang === 'ja' ? 'クラウド' : curLang === 'ko' ? '클라우드' : '雲端');
+            ? (curLang === 'en' ? 'OS Local' : curLang === 'ja' ? 'OSローカル' : curLang === 'ko' ? 'OS 로컬' : '系統本機')
+            : (curLang === 'en' ? 'Chrome Cloud' : curLang === 'ja' ? 'Chromeクラウド' : curLang === 'ko' ? 'Chrome 클라우드' : 'Chrome 雲端');
+          const idxTag = d.matchingCount > 1 && d.matchedIndex >= 0 ? ` · ${d.matchedIndex + 1}/${d.matchingCount}` : '';
           const okPrefix = d.lastStartedOk
             ? (curLang === 'en' ? '✅ Active · ' : curLang === 'ja' ? '✅ 再生OK・' : curLang === 'ko' ? '✅ 재생 정상 · ' : '✅ 已播報・')
-            : '';
-          msg = curLang === 'en' ? `${okPrefix}🎙 Engine: ${d.matchedVoice.name} (${d.matchedVoice.lang} · ${locKind})`
-            : curLang === 'ja' ? `${okPrefix}🎙 音声エンジン：${d.matchedVoice.name}（${d.matchedVoice.lang}・${locKind}）`
-              : curLang === 'ko' ? `${okPrefix}🎙 음성 엔진: ${d.matchedVoice.name} (${d.matchedVoice.lang} · ${locKind})`
-                : `${okPrefix}🎙 語音引擎：${d.matchedVoice.name}（${d.matchedVoice.lang}・${locKind}）`;
+            : (d.spokenCount > 0
+                ? (curLang === 'en' ? '📣 Sent · ' : curLang === 'ja' ? '📣 送信済・' : curLang === 'ko' ? '📣 전송됨 · ' : '📣 已送出・')
+                : '');
+          msg = curLang === 'en' ? `${okPrefix}🎙 Engine: ${d.matchedVoice.name} (${d.matchedVoice.lang} · ${locKind}${idxTag})`
+            : curLang === 'ja' ? `${okPrefix}🎙 音声エンジン：${d.matchedVoice.name}（${d.matchedVoice.lang}・${locKind}${idxTag}）`
+              : curLang === 'ko' ? `${okPrefix}🎙 음성 엔진: ${d.matchedVoice.name} (${d.matchedVoice.lang} · ${locKind}${idxTag})`
+                : `${okPrefix}🎙 語音引擎：${d.matchedVoice.name}（${d.matchedVoice.lang}・${locKind}${idxTag}）`;
         } else if (d.totalVoices > 0) {
           isWarn = true;
           msg = curLang === 'en' ? `⚠ ${d.totalVoices} voices found, none matching English — check OS speech settings.`
@@ -6043,6 +6061,27 @@ const CampHub = (() => {
         if (typeof VoiceAnnouncer !== 'undefined' && typeof VoiceAnnouncer.speakTest === 'function') {
           VoiceAnnouncer.speakTest({ bypassPref: true });
           updateVoiceDiagUi();
+        }
+      });
+    }
+
+    const voiceCycleBtn = document.getElementById('btn-voice-cycle');
+    if (voiceCycleBtn) {
+      voiceCycleBtn.addEventListener('click', () => {
+        if (typeof VoiceAnnouncer === 'undefined' || typeof VoiceAnnouncer.cycleVoice !== 'function') return;
+        const res = VoiceAnnouncer.cycleVoice(curLang);
+        if (!res) return;
+        if (RetroSFX.isEnabled()) {
+          RetroSFX.click();
+          updateVoiceDiagUi();
+        } else {
+          updateVoiceDiagUi(curLang === 'en'
+            ? `🔄 Switched to ${res.voice.name} (${res.index + 1}/${res.total}) — unmute above to hear.`
+            : curLang === 'ja'
+              ? `🔄 ${res.voice.name}（${res.index + 1}/${res.total}）に切替済 — 音量をオンにして試聴。`
+              : curLang === 'ko'
+                ? `🔄 ${res.voice.name} (${res.index + 1}/${res.total})로 변경됨 — 음소거를 해제하세요.`
+                : `🔄 已切換至 ${res.voice.name}（${res.index + 1}/${res.total}）— 請先開啟上方主音效再試聽！`);
         }
       });
     }
@@ -11476,15 +11515,20 @@ const VoiceAnnouncer = (() => {
   let lastErrorCode = '';
   let lastVoiceName = '';
   let lastStartedOk = false;
+  let lastUsedRemoteVoice = false; // v57：Chrome 135+ 雲端語音常不觸發 onend，下一句前固定先 cancel 防卡死
   let spokenCount = 0;
   let mutedBlockedCount = 0;
   let activeUtter = null;          // v56：保留模組層強參考，防止桌機 Chrome V8 GC 提前回收 utterance 吞音
   let pendingSpeakTimer = null;    // v56：cancel() 後短延遲再 speak()，避免桌機 Chrome 同期清掉新語音
-  let stallWatchTimer = null;      // v56：遠端語音若無回應，單次自動改試備援語音（非輪詢）
   let cachedVoices = [];
   let voicesListenerBound = false;
   let remoteFallbackUnpinned = false;
   let onStateChangeCb = null;
+
+  function isDesktopChrome() {
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /Chrome\//i.test(ua) && !/Edg\//i.test(ua) && !/OPR\//i.test(ua) && !/Android/i.test(ua);
+  }
 
   function getSynth() {
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
@@ -11534,16 +11578,17 @@ const VoiceAnnouncer = (() => {
     return refreshVoices(true);
   }
 
-  function pickBestVoice(langCode, skipVoiceName = '') {
+  function getMatchingVoices(langCode) {
     const voices = refreshVoices(true);
-    if (!voices.length) return null;
+    if (!voices.length) return [];
     const prefs = VOICE_PREFIX_PREF[langCode] || VOICE_PREFIX_PREF.zh;
-    let best = null;
-    let bestScore = -1;
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+    const preferChromeCloud = isDesktopChrome() && online && !remoteFallbackUnpinned;
+    const scored = [];
+    const seen = new Set();
     for (let i = 0; i < voices.length; i += 1) {
       const v = voices[i];
-      if (!v || !v.lang) continue;
-      if (skipVoiceName && v.name === skipVoiceName) continue;
+      if (!v || !v.lang || !v.name || seen.has(v.name)) continue;
       const vl = normTag(v.lang);
       let score = -1;
       for (let p = 0; p < prefs.length; p += 1) {
@@ -11557,16 +11602,34 @@ const VoiceAnnouncer = (() => {
         }
       }
       if (score < 0) continue;
-      // 桌機 Chrome 優先本機 OS 語音（零網路延遲、不因雲端 TTS 超時靜默）；無本機語音則選雲端語音
-      if (v.localService) score += 24;
-      if (v.default) score += 4;
-      if (remoteFallbackUnpinned && !v.localService) score -= 50;
-      if (score > bestScore) {
-        bestScore = score;
-        best = v;
+      seen.add(v.name);
+      const isGoogleCloud = !v.localService && /google/i.test(v.name);
+      if (preferChromeCloud) {
+        // v57：桌機 Chrome 線上優先內建 Google 雲端語音（直接走 Chrome 分頁音軌，避開 Windows SAPI 輸出異常）
+        if (isGoogleCloud) score += 30;
+        else if (v.localService) score += 14;
+      } else {
+        // 行動端／Edge／Safari／離線優先本機系統語音
+        if (v.localService) score += 24;
+        else if (isGoogleCloud && !remoteFallbackUnpinned) score += 8;
       }
+      if (v.default) score += 3;
+      if (remoteFallbackUnpinned && !v.localService) score -= 50;
+      scored.push({ voice: v, score, idx: i });
     }
-    return best;
+    scored.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+    return scored.map((item) => item.voice);
+  }
+
+  function pickBestVoice(langCode, skipVoiceName = '') {
+    const list = getMatchingVoices(langCode).filter((v) => !skipVoiceName || v.name !== skipVoiceName);
+    if (!list.length) return null;
+    const pinnedName = (!skipVoiceName && typeof v2Prefs.voiceName === 'string') ? v2Prefs.voiceName.trim() : '';
+    if (pinnedName) {
+      const exact = list.find((v) => v.name === pinnedName);
+      if (exact) return exact;
+    }
+    return list[0];
   }
 
   function clearTimers() {
@@ -11574,15 +11637,12 @@ const VoiceAnnouncer = (() => {
       clearTimeout(pendingSpeakTimer);
       pendingSpeakTimer = null;
     }
-    if (stallWatchTimer) {
-      clearTimeout(stallWatchTimer);
-      stallWatchTimer = null;
-    }
   }
 
   function cancel() {
     clearTimers();
     activeUtter = null;
+    lastUsedRemoteVoice = false;
     try {
       const synth = getSynth();
       if (synth && typeof synth.cancel === 'function' && (synth.speaking || synth.pending || synth.paused)) {
@@ -11641,38 +11701,28 @@ const VoiceAnnouncer = (() => {
       utter.rate = 1.05;
       utter.pitch = 1.0;
       utter.volume = clamp(RetroSFX.getVolumes().sfxVolume, 0.35, 1.0);
+      const usingRemote = Boolean(utter.voice && !utter.voice.localService);
       lastVoiceName = (utter.voice && utter.voice.name) || '';
       lastErrorCode = '';
       lastStartedOk = false;
 
-      let started = false;
       utter.onstart = () => {
-        started = true;
         lastStartedOk = true;
-        if (stallWatchTimer) {
-          clearTimeout(stallWatchTimer);
-          stallWatchTimer = null;
-        }
         notifyUiChange();
       };
       utter.onend = () => {
-        if (stallWatchTimer) {
-          clearTimeout(stallWatchTimer);
-          stallWatchTimer = null;
-        }
         if (activeUtter === utter) activeUtter = null;
+        lastUsedRemoteVoice = false;
         notifyUiChange();
       };
       utter.onerror = (ev) => {
-        if (stallWatchTimer) {
-          clearTimeout(stallWatchTimer);
-          stallWatchTimer = null;
-        }
         const err = (ev && ev.error) ? String(ev.error) : 'error';
         if (activeUtter === utter) activeUtter = null;
         if (err !== 'canceled' && err !== 'interrupted') {
           lastErrorCode = err;
-          if (!isRetry && utter.voice && !utter.voice.localService && (err === 'network' || err === 'synthesis-failed' || err === 'voice-unavailable')) {
+          lastUsedRemoteVoice = false;
+          const isAutoVoice = !(typeof v2Prefs.voiceName === 'string' && v2Prefs.voiceName.trim());
+          if (!isRetry && isAutoVoice && utter.voice && !utter.voice.localService && (err === 'network' || err === 'synthesis-failed' || err === 'voice-unavailable')) {
             remoteFallbackUnpinned = true;
             speak(clean, forceLang, { fromUserGesture, bypassPref, isRetry: true, skipVoiceName: utter.voice.name });
             return;
@@ -11688,33 +11738,24 @@ const VoiceAnnouncer = (() => {
         }
         try {
           activeUtter = utter;
+          lastUsedRemoteVoice = usingRemote;
           if (typeof synth.resume === 'function') synth.resume();
           synth.speak(utter);
           if (synth.paused && typeof synth.resume === 'function') synth.resume();
-          // 僅對非本機雲端語音掛一次 1.8s 假死救援，避免桌機 Chrome 雲端語音靜默卡死
-          if (!isRetry && utter.voice && !utter.voice.localService) {
-            stallWatchTimer = setTimeout(() => {
-              stallWatchTimer = null;
-              if (started || activeUtter !== utter) return;
-              if (!RetroSFX.isEnabled() || document.hidden) return;
-              remoteFallbackUnpinned = true;
-              try { synth.cancel(); } catch (_) {}
-              activeUtter = null;
-              speak(clean, forceLang, { fromUserGesture: true, bypassPref, isRetry: true, skipVoiceName: utter.voice.name });
-            }, 1800);
-          }
         } catch (_) {
           lastErrorCode = 'exception';
+          lastUsedRemoteVoice = false;
           if (activeUtter === utter) activeUtter = null;
           notifyUiChange();
         }
       };
 
       clearTimers();
-      const needCancel = Boolean(synth.speaking || synth.pending);
+      // v57：播報中／佇列中／上一句為 Chrome 雲端語音時（防 Chrome 135+ 不觸發 onend 卡佇列），先 cancel 再延遲 60ms 播下一句
+      const needCancel = Boolean(synth.speaking || synth.pending || lastUsedRemoteVoice);
       if (needCancel) {
         try { synth.cancel(); } catch (_) {}
-        // v56：桌機 Chrome 同期 cancel()+speak() 易將新語音一併清除，延遲 60ms 並 resume() 解凍
+        lastUsedRemoteVoice = false;
         pendingSpeakTimer = setTimeout(() => {
           pendingSpeakTimer = null;
           dispatchSpeak();
@@ -11752,6 +11793,26 @@ const VoiceAnnouncer = (() => {
     });
   }
 
+  function cycleVoice(forceLang) {
+    const lang = MuseCopy.getLang(forceLang);
+    const list = getMatchingVoices(lang);
+    if (!list.length) return null;
+    remoteFallbackUnpinned = false;
+    lastErrorCode = '';
+    const cur = pickBestVoice(lang);
+    const curIdx = cur ? list.findIndex((v) => v.name === cur.name) : -1;
+    const nextIdx = (curIdx + 1) % list.length;
+    const next = list[nextIdx];
+    v2Prefs.voiceName = next.name;
+    saveV2Prefs();
+    if (RetroSFX.isEnabled()) {
+      speakTest({ forceLang: lang, bypassPref: true });
+    } else {
+      notifyUiChange();
+    }
+    return { voice: next, index: nextIdx, total: list.length };
+  }
+
   function getDiagnostics(forceLang) {
     const lang = MuseCopy.getLang(forceLang);
     const synth = getSynth();
@@ -11762,7 +11823,10 @@ const VoiceAnnouncer = (() => {
         enabled: Boolean(v2Prefs.voiceAnnounce),
         lang,
         totalVoices: 0,
+        matchingCount: 0,
+        matchedIndex: -1,
         matchedVoice: null,
+        isManualVoice: false,
         lastErrorCode,
         lastVoiceName,
         lastStartedOk,
@@ -11770,14 +11834,19 @@ const VoiceAnnouncer = (() => {
       };
     }
     const voices = refreshVoices(true);
+    const matching = getMatchingVoices(lang);
     const matched = pickBestVoice(lang);
+    const matchedIndex = matched ? matching.findIndex((v) => v.name === matched.name) : -1;
     return {
       supported: true,
       sfxEnabled: RetroSFX.isEnabled(),
       enabled: Boolean(v2Prefs.voiceAnnounce),
       lang,
       totalVoices: voices.length,
+      matchingCount: matching.length,
+      matchedIndex,
       matchedVoice: matched ? { name: matched.name, lang: matched.lang, localService: Boolean(matched.localService) } : null,
+      isManualVoice: Boolean(v2Prefs.voiceName && matched && matched.name === v2Prefs.voiceName),
       lastErrorCode,
       lastVoiceName,
       lastStartedOk,
@@ -11896,12 +11965,15 @@ const VoiceAnnouncer = (() => {
     speakVictory,
     speakDuel,
     primeVoices,
+    getMatchingVoices,
     pickBestVoice,
+    cycleVoice,
     getDiagnostics,
     setOnStateChange: (cb) => { onStateChangeCb = typeof cb === 'function' ? cb : null; },
     cancel,
     getStatus: () => ({
       enabled: Boolean(v2Prefs.voiceAnnounce),
+      voiceName: v2Prefs.voiceName || '',
       sfxEnabled: RetroSFX.isEnabled(),
       spokenCount,
       mutedBlockedCount,
@@ -13010,7 +13082,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v56';
+  const APP_BUILD_VERSION = 'feixin-tactics-v57';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {

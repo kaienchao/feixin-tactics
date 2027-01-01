@@ -4,6 +4,16 @@
 
 ---
 
+## 🔄 v57（2027-01-01）— 桌機 Chrome 雲端同音軌優先 × 設定頁一鍵「🔄 換聲線」
+
+針對實機確診「Windows 本機語音（`Microsoft Hanhan`／SAPI）在部分 USB 喇叭或 Windows 設定下自身無聲，但 Chrome 遊戲音樂與 YouTube 正常」的情境，徹底改為 **桌機 Chrome 線上優先內建 Google 雲端語音＋手動一鍵換聲線**：
+
+1. **桌機 Chrome 線上自動優先 `Google 國語（臺灣）` 雲端語音**：直接走 Chrome 瀏覽器自己的分頁音訊通道（與遊戲 BGM／音效、YouTube 同一顆輸出喇叭），完全繞開 Windows SAPI 靜音或輸出裝置分流問題；離線、Android 手機、Safari 或 Edge 則維持本機優先。
+2. **修掉 Chrome 135+ Google 雲端語音連播卡佇列坑**：移除原本 1.8 秒未觸發 `onstart` 就強行切回本機的計時器（避免把正在講話的 Google 語音腰斬），並改為雲端語音播完後下一句自動先 `cancel → 60ms → resume → speak`，確保場場連播不卡死。
+3. **設定頁新增「`🔄 換聲線`」按鈕＋聲線序號顯示**：就在 `🔊 試聽` 旁邊，一鍵在當前語系所有可用聲線（如 `Google 國語（臺灣）` 與 `Microsoft Hanhan`）之間輪流切換並即時試唸，偏好自動保存在現有設定鍵（`tstd_feixin_v1_prefs`），雙 F5 重載不跑掉。
+
+---
+
 ## 🗣 v56（2027-01-01）— 桌機 Chrome 語音播報相容強化 × 一鍵試聽與語音引擎即時診斷
 
 針對「手機 Android Chrome 語音正常，但電腦桌機 Chrome 僅音樂／音效正常、語音播報無聲」的實機回報，全面根治桌機瀏覽器 Web Speech API 四大相容雷點（嚴守預設靜音、零背景排程、3 存檔鍵不動、頂列 `<=56px`、彈窗 `<=92dvh` 與四語零漏字）：

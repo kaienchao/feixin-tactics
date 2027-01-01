@@ -20,6 +20,7 @@ const v2Prefs = {
   oukiEnabled: true,
   encounterMode: 'normal', // 'normal' | 'lure' | 'avoid'
   voiceAnnounce: false,    // 提案 H：親子語音播報（Web Speech API，靜音與背景零觸發）
+  voiceName: '',           // v57：使用者指定語音聲線名稱（空字串＝自動，桌機 Chrome 優先雲端同音軌）
   activeTiming: true,      // v26：回合「一閃連斬／見切格擋」即時判定（AUTO 自動略過）
   skipPrologue: false,     // v50：老手可一鍵略過獨立新手村（Ch.0），直接滿編 5 人進 Ch.1
   persistWildAuto: false,  // v53 路線 C：野戰自動續開 AUTO（遇 Boss／章節戰自動暫停防翻車）
@@ -45,6 +46,7 @@ try {
       if (typeof p.mapTutorialDone === 'boolean') v2Prefs.mapTutorialDone = p.mapTutorialDone;
       if (typeof p.oukiEnabled === 'boolean') v2Prefs.oukiEnabled = p.oukiEnabled;
       if (typeof p.voiceAnnounce === 'boolean') v2Prefs.voiceAnnounce = p.voiceAnnounce;
+      if (typeof p.voiceName === 'string') v2Prefs.voiceName = p.voiceName.slice(0, 120);
       if (typeof p.activeTiming === 'boolean') v2Prefs.activeTiming = p.activeTiming;
       if (typeof p.skipPrologue === 'boolean') v2Prefs.skipPrologue = p.skipPrologue;
       if (typeof p.persistWildAuto === 'boolean') v2Prefs.persistWildAuto = p.persistWildAuto;
@@ -3514,7 +3516,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v56</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v57</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
