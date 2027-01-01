@@ -21,6 +21,7 @@ const v2Prefs = {
   encounterMode: 'normal', // 'normal' | 'lure' | 'avoid'
   voiceAnnounce: false,    // 提案 H：親子語音播報（Web Speech API，靜音與背景零觸發）
   activeTiming: true,      // v26：回合「一閃連斬／見切格擋」即時判定（AUTO 自動略過）
+  skipPrologue: false,     // v50：老手可一鍵略過獨立新手村（Ch.0），直接滿編 5 人進 Ch.1
   showFps: /[?&]debug=1\b/.test(window.location.search)
 };
 
@@ -43,6 +44,7 @@ try {
       if (typeof p.oukiEnabled === 'boolean') v2Prefs.oukiEnabled = p.oukiEnabled;
       if (typeof p.voiceAnnounce === 'boolean') v2Prefs.voiceAnnounce = p.voiceAnnounce;
       if (typeof p.activeTiming === 'boolean') v2Prefs.activeTiming = p.activeTiming;
+      if (typeof p.skipPrologue === 'boolean') v2Prefs.skipPrologue = p.skipPrologue;
       if (MAP_CONFIG.encounterModes && MAP_CONFIG.encounterModes[p.encounterMode]) {
         v2Prefs.encounterMode = p.encounterMode;
       }
@@ -105,8 +107,50 @@ function createDefaultProgression() {
     interruptCount: 0,
     hardSeals: { manual: [], flawless: [] },
     strategistId: 'karyoten',
-    warSealId: 'breaker'
+    warSealId: 'breaker',
+    prologue: normalizePrologueState(null, Boolean(typeof v2Prefs !== 'undefined' && v2Prefs.skipPrologue))
   };
+}
+
+const PROLOGUE_START_SQUAD_IDS = ['shin', 'bihei'];
+const PROLOGUE_NODE_IDS = ['ch0_en', 'ch0_suugen', 'ch0_kyokai', 'ch0_depart'];
+
+function normalizePrologueState(raw, autoCompleted = false) {
+  const skipPref = Boolean(typeof v2Prefs !== 'undefined' && v2Prefs.skipPrologue);
+  const src = (raw && typeof raw === 'object') ? raw : null;
+  const doneByFlag = Boolean(
+    autoCompleted ||
+    skipPref ||
+    (src && (src.completed || src.skipped || (Array.isArray(src.clearedNodes) && src.clearedNodes.includes('ch0_depart'))))
+  );
+  if (doneByFlag) {
+    return {
+      completed: true,
+      skipped: Boolean((src && src.skipped) || (skipPref && (!src || !src.completed))),
+      unlockedIds: DEFAULT_ACTIVE_SQUAD_IDS.slice(),
+      clearedNodes: PROLOGUE_NODE_IDS.slice()
+    };
+  }
+  const coreSet = new Set(DEFAULT_ACTIVE_SQUAD_IDS);
+  const nodeSet = new Set(PROLOGUE_NODE_IDS);
+  const rawUnlocked = (src && Array.isArray(src.unlockedIds)) ? src.unlockedIds.filter((id) => coreSet.has(id)) : [];
+  const rawCleared = (src && Array.isArray(src.clearedNodes)) ? src.clearedNodes.filter((id) => nodeSet.has(id)) : [];
+  const unlockedSet = new Set([...PROLOGUE_START_SQUAD_IDS, ...rawUnlocked]);
+  if (rawCleared.includes('ch0_en')) unlockedSet.add('en');
+  if (rawCleared.includes('ch0_suugen')) unlockedSet.add('suugen');
+  if (rawCleared.includes('ch0_kyokai')) unlockedSet.add('kyokai');
+  return {
+    completed: false,
+    skipped: false,
+    unlockedIds: DEFAULT_ACTIVE_SQUAD_IDS.filter((id) => unlockedSet.has(id)),
+    clearedNodes: PROLOGUE_NODE_IDS.filter((id) => rawCleared.includes(id))
+  };
+}
+
+function isPrologueIncomplete(prog = v2Progress) {
+  if (typeof v2Prefs !== 'undefined' && v2Prefs.skipPrologue) return false;
+  const pr = prog && prog.prologue ? prog.prologue : null;
+  return Boolean(pr && !pr.completed && !pr.skipped);
 }
 
 function normalizeHardSeals(raw) {
@@ -333,7 +377,26 @@ function normalizeProgression(raw) {
     interruptCount: Number.isFinite(Number(raw.interruptCount)) ? Math.max(0, Math.floor(Number(raw.interruptCount))) : 0,
     hardSeals: normalizeHardSeals(raw.hardSeals),
     strategistId: stratId,
-    warSealId
+    warSealId,
+    prologue: (() => {
+      const hasLegacyProgress = Boolean(
+        xp > 0 ||
+        totalWins > 0 ||
+        duelWinsTotal > 0 ||
+        stickers.length > 0 ||
+        recruitedAllies.length > 0 ||
+        raw.oukiUnlocked ||
+        raw.speedBoots ||
+        (Number(raw.strBonusChest) || 0) > 0 ||
+        raw.eliteCleared ||
+        standardStats.wins > 0 ||
+        standardStats.chaptersCleared.length > 0 ||
+        bonusStats.wins > 0 ||
+        bonusStats.chaptersCleared.length > 0
+      );
+      const rawPro = (raw.prologue && typeof raw.prologue === 'object') ? raw.prologue : null;
+      return normalizePrologueState(rawPro, !rawPro && hasLegacyProgress);
+    })()
   };
 }
 
@@ -467,6 +530,18 @@ function mergeProgressionFromRaw(target, raw, adoptSquad = false) {
   if (norm.hardSeals) {
     target.hardSeals.manual = [...new Set([...(target.hardSeals.manual || []), ...(norm.hardSeals.manual || [])])];
     target.hardSeals.flawless = [...new Set([...(target.hardSeals.flawless || []), ...(norm.hardSeals.flawless || [])])];
+  }
+  const tPro = normalizePrologueState(target.prologue, false);
+  const nPro = normalizePrologueState(norm.prologue, false);
+  if (tPro.completed || nPro.completed) {
+    target.prologue = normalizePrologueState({ completed: true, skipped: Boolean(tPro.skipped && nPro.skipped) }, true);
+  } else {
+    target.prologue = normalizePrologueState({
+      completed: false,
+      skipped: false,
+      unlockedIds: [...new Set([...tPro.unlockedIds, ...nPro.unlockedIds])],
+      clearedNodes: [...new Set([...tPro.clearedNodes, ...nPro.clearedNodes])]
+    }, false);
   }
 }
 
@@ -607,12 +682,17 @@ function normalizeCampaignState(raw, savedMapState = null) {
   }
 
   const unlockedChapters = computeSequentialUnlockedChapters(chapters);
-  const activeCand = typeof src.activeChapterId === 'string'
-    && CAMPAIGN_CHAPTER_MAP[src.activeChapterId]
-    && CAMPAIGN_CHAPTER_MAP[src.activeChapterId].status === 'playable'
-    && unlockedChapters.includes(src.activeChapterId)
-    ? src.activeChapterId
-    : 'ch1';
+  const keepPrologueActive = src.activeChapterId === 'ch0'
+    && typeof PROLOGUE_CHAPTER !== 'undefined'
+    && (typeof v2Progress === 'undefined' || isPrologueIncomplete(v2Progress));
+  const activeCand = keepPrologueActive
+    ? 'ch0'
+    : (typeof src.activeChapterId === 'string'
+        && CAMPAIGN_CHAPTER_MAP[src.activeChapterId]
+        && CAMPAIGN_CHAPTER_MAP[src.activeChapterId].status === 'playable'
+        && unlockedChapters.includes(src.activeChapterId)
+        ? src.activeChapterId
+        : 'ch1');
 
   return {
     schemaVersion: 1,
@@ -652,8 +732,12 @@ function mergeCampaignState(target, incoming, adoptActive = false) {
     target.chapters[ch.id] = t;
   });
   target.unlockedChapters = computeSequentialUnlockedChapters(target.chapters);
-  if (adoptActive && target.unlockedChapters.includes(norm.activeChapterId)) {
+  const prologueAllowed = typeof PROLOGUE_CHAPTER !== 'undefined'
+    && (typeof v2Progress === 'undefined' || isPrologueIncomplete(v2Progress));
+  if (adoptActive && (target.unlockedChapters.includes(norm.activeChapterId) || (prologueAllowed && norm.activeChapterId === 'ch0'))) {
     target.activeChapterId = norm.activeChapterId;
+  } else if (target.activeChapterId === 'ch0' && prologueAllowed) {
+    target.activeChapterId = 'ch0';
   } else if (!target.unlockedChapters.includes(target.activeChapterId)) {
     target.activeChapterId = 'ch1';
   }
@@ -760,8 +844,106 @@ const campaignState = (() => {
     mergeCampaignState(base, normalizeCampaignState(saveCampaign, saveMap), false);
   }
   reconcileLegacyRelicsAndUnlocks(base, v2Progress);
+  const hasAnyMainChapterProgress = CAMPAIGN_CHAPTERS.some((ch) => {
+    const p = base.chapters[ch.id];
+    return Boolean(p && (p.cleared || (p.clearedNodes && p.clearedNodes.length > 0) || (p.foundItems && p.foundItems.length > 0)));
+  });
+  if (hasAnyMainChapterProgress && isPrologueIncomplete(v2Progress)) {
+    v2Progress.prologue = normalizePrologueState(v2Progress.prologue, true);
+  }
+  if (!metaCampaign && !saveCampaign && isPrologueIncomplete(v2Progress) && !hasAnyMainChapterProgress && typeof PROLOGUE_CHAPTER !== 'undefined') {
+    base.activeChapterId = 'ch0';
+  } else if (base.activeChapterId === 'ch0' && !isPrologueIncomplete(v2Progress)) {
+    base.activeChapterId = 'ch1';
+  }
   return base;
 })();
+
+function completePrologue(skipped = false, options = {}) {
+  const { enterCh1Map = false, grantRallyXp = 0, persistPref = false, silent = false } = options;
+  if (persistPref && skipped) {
+    v2Prefs.skipPrologue = true;
+    saveV2Prefs();
+  }
+  v2Progress.prologue = {
+    completed: true,
+    skipped: Boolean(skipped),
+    unlockedIds: DEFAULT_ACTIVE_SQUAD_IDS.slice(),
+    clearedNodes: PROLOGUE_NODE_IDS.slice()
+  };
+  v2Progress.activeSquadIds = DEFAULT_ACTIVE_SQUAD_IDS.slice();
+  if (grantRallyXp > 0) {
+    grantPartyXp(grantRallyXp);
+  }
+  if (!enterCh1Map && campaignState.activeChapterId === 'ch0') {
+    campaignState.activeChapterId = 'ch1';
+  }
+  saveV2Meta();
+  if (typeof applyActiveSquadToParty === 'function') {
+    applyActiveSquadToParty(true);
+    state.allies.forEach((u) => {
+      if (u) {
+        u.hp = u.maxHp;
+        u.morale = Math.max(u.morale || 75, 78);
+      }
+    });
+  }
+  if (enterCh1Map && typeof CampaignEngine !== 'undefined' && typeof CampaignEngine.switchChapter === 'function') {
+    CampaignEngine.switchChapter('ch1', { enterMap: true, silent });
+  } else if (typeof refreshTitleSaveState === 'function') {
+    refreshTitleSaveState();
+  }
+  return true;
+}
+
+function getItemWildDropCap(itemId) {
+  const it = (GAME_CONFIG.items || []).find((x) => x.id === itemId);
+  if (!it) return 0;
+  if (itemId === 'rations') return getBaseRationsLimit();
+  const extra = (typeof WILD_CONSUMABLE_DROPS !== 'undefined' && Number.isFinite(WILD_CONSUMABLE_DROPS.extraCapOverInit))
+    ? WILD_CONSUMABLE_DROPS.extraCapOverInit
+    : 3;
+  return getItemInitCount(it) + extra;
+}
+
+function rollWildConsumableDrop(rollOverride = null, pickOverride = null) {
+  if (typeof WILD_CONSUMABLE_DROPS === 'undefined' || !Array.isArray(WILD_CONSUMABLE_DROPS.pool)) return null;
+  const roll = (typeof rollOverride === 'number' && Number.isFinite(rollOverride)) ? rollOverride : Math.random();
+  if (roll >= WILD_CONSUMABLE_DROPS.chance) return null;
+  const pool = WILD_CONSUMABLE_DROPS.pool;
+  const totalWeight = pool.reduce((s, e) => s + (e.weight || 1), 0) || 1;
+  let pick = ((typeof pickOverride === 'number' && Number.isFinite(pickOverride)) ? pickOverride : Math.random()) * totalWeight;
+  let chosenId = pool[0].itemId;
+  for (let i = 0; i < pool.length; i += 1) {
+    pick -= (pool[i].weight || 1);
+    if (pick <= 0) {
+      chosenId = pool[i].itemId;
+      break;
+    }
+  }
+  const tryOrder = [chosenId, ...pool.map((p) => p.itemId).filter((id) => id !== chosenId), 'rations'];
+  for (let i = 0; i < tryOrder.length; i += 1) {
+    const id = tryOrder[i];
+    const cap = getItemWildDropCap(id);
+    const cur = Math.max(0, Math.floor(Number(state.items && state.items[id]) || 0));
+    if (cur < cap) {
+      state.items[id] = cur + 1;
+      const def = (GAME_CONFIG.items || []).find((x) => x.id === id);
+      return {
+        itemId: id,
+        icon: def ? def.icon : '🎒',
+        name: def ? def.name : id,
+        newCount: state.items[id],
+        cap,
+        capped: false
+      };
+    }
+  }
+  const chosenCap = getItemWildDropCap(chosenId);
+  const chosenDef = (GAME_CONFIG.items || []).find((x) => x.id === chosenId);
+  const chosenCur = Math.max(0, Math.floor(Number(state.items && state.items[chosenId]) || 0));
+  return { itemId: chosenId, icon: chosenDef ? chosenDef.icon : '🎒', name: chosenDef ? chosenDef.name : chosenId, newCount: chosenCur, cap: chosenCap, capped: true };
+}
 
 // 若舊存檔已有勝場或通關紀錄且未設定 mapTutorialDone，避免對老玩家強跳初次地圖教學
 if ((v2Progress.totalWins > 0 || getClearedChapterIds(campaignState).length > 0) && !v2Prefs.mapTutorialDone) {
@@ -1185,9 +1367,11 @@ function getLocRankTitle(lv, fallbackTitle = '', lang) {
 
 function getLocChapter(chId = (typeof campaignState !== 'undefined' ? campaignState.activeChapterId : 'ch1'), lang) {
   const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
-  const base = (typeof CAMPAIGN_CHAPTER_MAP !== 'undefined' && CAMPAIGN_CHAPTER_MAP[chId])
-    || (typeof CAMPAIGN_CHAPTERS !== 'undefined' && CAMPAIGN_CHAPTERS[0])
-    || { id: chId || 'ch1', order: 1, title: '', shortTitle: '', mapTitle: '', bossSummary: '', puzzleHint: {} };
+  const base = (chId === 'ch0' && typeof PROLOGUE_CHAPTER !== 'undefined')
+    ? PROLOGUE_CHAPTER
+    : ((typeof CAMPAIGN_CHAPTER_MAP !== 'undefined' && CAMPAIGN_CHAPTER_MAP[chId])
+      || (typeof CAMPAIGN_CHAPTERS !== 'undefined' && CAMPAIGN_CHAPTERS[0])
+      || { id: chId || 'ch1', order: 1, title: '', shortTitle: '', mapTitle: '', bossSummary: '', puzzleHint: {} });
   const chMap = V2_CONFIG.pI18n && V2_CONFIG.pI18n.chapters && V2_CONFIG.pI18n.chapters[l];
   const ov = l !== 'zh' && chMap ? chMap[base.id] : null;
   const theme = (typeof CampaignEngine !== 'undefined' && CampaignEngine.getMapTheme) ? CampaignEngine.getMapTheme(base.id) : null;
@@ -2114,7 +2298,16 @@ const MuseCopy = (() => {
 })();
 
 const CampaignEngine = (() => {
+  function getPrologueChapter() {
+    return (typeof PROLOGUE_CHAPTER !== 'undefined') ? PROLOGUE_CHAPTER : null;
+  }
+
+  function isPrologueChapter(chId = campaignState.activeChapterId) {
+    return chId === 'ch0' && Boolean(getPrologueChapter());
+  }
+
   function getChapter(chId = campaignState.activeChapterId) {
+    if (chId === 'ch0' && typeof PROLOGUE_CHAPTER !== 'undefined') return PROLOGUE_CHAPTER;
     return CAMPAIGN_CHAPTER_MAP[chId] || CAMPAIGN_CHAPTERS[0];
   }
 
@@ -2175,6 +2368,20 @@ const CampaignEngine = (() => {
   }
 
   function getProgress(chId = campaignState.activeChapterId) {
+    if (chId === 'ch0') {
+      if (!v2Progress.prologue || typeof v2Progress.prologue !== 'object') {
+        v2Progress.prologue = normalizePrologueState(null, false);
+      }
+      const pr = v2Progress.prologue;
+      const done = Boolean(pr.completed || pr.skipped);
+      return {
+        cleared: done,
+        clearsByDiff: { kid: false, normal: done, hard: false },
+        clearedNodes: pr.clearedNodes || [],
+        solvedPuzzles: [],
+        foundItems: []
+      };
+    }
     if (!campaignState.chapters[chId]) {
       campaignState.chapters[chId] = {
         cleared: false,
@@ -2192,18 +2399,21 @@ const CampaignEngine = (() => {
   }
 
   function getPrevChapter(chId) {
+    if (chId === 'ch0') return null;
     const ch = CAMPAIGN_CHAPTER_MAP[chId];
     if (!ch || (ch.order || 1) <= 1) return null;
     return CAMPAIGN_CHAPTERS.find((c) => c.order === ch.order - 1) || null;
   }
 
   function getNextChapter(chId = campaignState.activeChapterId) {
+    if (chId === 'ch0') return CAMPAIGN_CHAPTER_MAP.ch1 || CAMPAIGN_CHAPTERS[0] || null;
     const ch = CAMPAIGN_CHAPTER_MAP[chId];
     if (!ch) return null;
     return CAMPAIGN_CHAPTERS.find((c) => c.order === (ch.order || 1) + 1 && c.status === 'playable') || null;
   }
 
   function getUnopenedChapterChestCount(chId = campaignState.activeChapterId) {
+    if (chId === 'ch0') return 0;
     const ch = getChapter(chId);
     if (!ch) return 0;
     if (!isNodeChapter(ch.id)) {
@@ -2215,6 +2425,7 @@ const CampaignEngine = (() => {
   }
 
   function isChapterUnlocked(chId) {
+    if (chId === 'ch0') return Boolean(getPrologueChapter());
     const ch = CAMPAIGN_CHAPTER_MAP[chId];
     if (!ch || ch.status !== 'playable') return false;
     if (ch.id === 'ch1' || (ch.order || 1) <= 1) return true;
@@ -2231,6 +2442,10 @@ const CampaignEngine = (() => {
   }
 
   function markChapterDiffCleared(chId, diffKey = (v2Prefs.difficulty || 'normal')) {
+    if (chId === 'ch0') {
+      completePrologue(false, { enterCh1Map: false });
+      return { kid: false, normal: true, hard: false };
+    }
     const prog = getProgress(chId);
     const dk = (diffKey === 'kid' || diffKey === 'hard') ? diffKey : 'normal';
     prog.clearsByDiff = normalizeClearsByDiff(prog.clearsByDiff, prog.cleared);
@@ -2306,6 +2521,26 @@ const CampaignEngine = (() => {
   }
 
   function markNodeCleared(chId, nodeId, options = {}) {
+    if (chId === 'ch0') {
+      if (!v2Progress.prologue || typeof v2Progress.prologue !== 'object') {
+        v2Progress.prologue = normalizePrologueState(null, false);
+      }
+      if (nodeId && !v2Progress.prologue.clearedNodes.includes(nodeId)) {
+        v2Progress.prologue.clearedNodes.push(nodeId);
+      }
+      const node = getNode('ch0', nodeId);
+      if (node && node.recruitCoreId && !v2Progress.prologue.unlockedIds.includes(node.recruitCoreId)) {
+        v2Progress.prologue.unlockedIds.push(node.recruitCoreId);
+      }
+      if (nodeId === 'ch0_depart') {
+        v2Progress.prologue.completed = true;
+        v2Progress.prologue.unlockedIds = DEFAULT_ACTIVE_SQUAD_IDS.slice();
+      }
+      v2Progress.prologue = normalizePrologueState(v2Progress.prologue, v2Progress.prologue.completed);
+      mapRuntime.staticLayerDirty = true;
+      saveV2Meta();
+      return;
+    }
     const prog = getProgress(chId);
     if (nodeId && !prog.clearedNodes.includes(nodeId)) {
       prog.clearedNodes.push(nodeId);
@@ -2505,7 +2740,9 @@ const CampaignEngine = (() => {
     const bossTitle = wave ? wave.title : (node?.bossTitle || '戰役守將');
     const bossKey = (wave && wave.bossKey) || node?.bossKey || 'bakukoshin';
     const chId = campaignState.activeChapterId;
+    const isCh0 = chId === 'ch0';
     const escortPrefix = ({
+      ch0: '魏偵察',
       ch1: '魏',
       ch2: '趙',
       ch3: '魏',
@@ -2516,8 +2753,8 @@ const CampaignEngine = (() => {
       ch8: '洛陽'
     })[chId] || '敵';
     const escortNameMap = {
-      wei_inf_a: `${escortPrefix}重步兵甲`,
-      wei_inf_b: `${escortPrefix}重步兵乙`,
+      wei_inf_a: `${escortPrefix}步兵甲`,
+      wei_inf_b: `${escortPrefix}步兵乙`,
       wei_arc_a: `${escortPrefix}弓手甲`,
       wei_arc_b: `${escortPrefix}弓手乙`
     };
@@ -2525,12 +2762,16 @@ const CampaignEngine = (() => {
       ? `${node.id}_w${waveIdx}`
       : (node ? node.id : '');
     const ltMap = CHAPTER_NODE_LIEUTENANTS[ltKey] || null;
-    const enemies = cloneRoster(GAME_CONFIG.enemies, 'enemy');
+    const sourceDefs = (node && Array.isArray(node.unitIds) && node.unitIds.length > 0)
+      ? node.unitIds.map((uid) => GAME_CONFIG.enemies.find((e) => e.id === uid)).filter(Boolean)
+      : GAME_CONFIG.enemies;
+    const enemies = cloneRoster(sourceDefs.length > 0 ? sourceDefs : GAME_CONFIG.enemies, 'enemy');
+    const minHpFloor = isCh0 ? 150 : 240;
     enemies.forEach((e, idx) => {
-      e.maxHp = Math.max(240, Math.round((e.maxHp * hpScale) / 10) * 10);
+      e.maxHp = Math.max(minHpFloor, Math.round((e.maxHp * hpScale) / 10) * 10);
       e.hp = e.maxHp;
-      e.str += strBonus;
-      e.morale = clamp(e.morale + 5 + waveIdx * 6, GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax);
+      e.str = Math.max(36, e.str + strBonus);
+      e.morale = clamp(e.morale + (isCh0 ? 0 : 5 + waveIdx * 6), GAME_CONFIG.combat.moraleMin, GAME_CONFIG.combat.moraleMax);
       if (idx === 0) {
         e.name = bossName;
         e.title = bossTitle;
@@ -2575,6 +2816,28 @@ const CampaignEngine = (() => {
     const ch = getChapter(chId);
     const prog = getProgress(ch.id);
     const pT = getPText();
+    const curLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+    if (ch.id === 'ch0') {
+      const unlockedCnt = (v2Progress.prologue && Array.isArray(v2Progress.prologue.unlockedIds))
+        ? v2Progress.prologue.unlockedIds.length
+        : 2;
+      const done = !isPrologueIncomplete(v2Progress);
+      const levelTag = curLang === 'en' ? 'Prologue' : curLang === 'ja' ? '序章' : curLang === 'ko' ? '서장' : '序章';
+      const shortStatus = done
+        ? (curLang === 'en' ? '5/5 Ready' : curLang === 'ja' ? '集結済' : curLang === 'ko' ? '5인 완료' : '集結完成')
+        : (curLang === 'en' ? `${unlockedCnt}/5 Muster` : curLang === 'ja' ? `${unlockedCnt}/5 集結中` : curLang === 'ko' ? `${unlockedCnt}/5 집결` : `${unlockedCnt}/5 集結中`);
+      return {
+        recLevel: 1,
+        levelTag,
+        statusTag: done ? `✓ ${shortStatus}` : `🌱 ${shortStatus}`,
+        shortStatus,
+        statusCls: '',
+        clearTier: done ? 'normal' : 'none',
+        clearsByDiff: { kid: false, normal: done, hard: false },
+        unlocked: true,
+        lockReason: ''
+      };
+    }
     const recLevel = Math.max(1, Number(ch.order) || 1);
     const unlocked = isChapterUnlocked(ch.id);
     const prevCh = getPrevChapter(ch.id);
@@ -2649,8 +2912,8 @@ const CampaignEngine = (() => {
 
   function switchChapter(chId, options = {}) {
     const { enterMap = true, silent = false } = options;
-    const ch = CAMPAIGN_CHAPTER_MAP[chId];
-    if (!ch || ch.status !== 'playable') return false;
+    const ch = getChapter(chId);
+    if (!ch || ch.id !== chId || ch.status !== 'playable') return false;
     if (!isChapterUnlocked(ch.id)) {
       const meta = getChapterMetaBadge(ch.id);
       if (!silent) RetroSFX.debuff();
@@ -2658,6 +2921,12 @@ const CampaignEngine = (() => {
         MapExplorer.showBanner(`🔒 ${meta.lockReason || '請先通關前一章解鎖！'}`, 2400);
       }
       return false;
+    }
+    // 鐵律保護：只要離開 Ch.0 進入主線 Ch.1–Ch.8，自動補齊 5 名核心戰友並標記序章完成，絕不帶 2 人誤入主線！
+    if (ch.id !== 'ch0' && isPrologueIncomplete(v2Progress)) {
+      v2Progress.prologue = normalizePrologueState({ completed: true, skipped: true }, true);
+      v2Progress.activeSquadIds = DEFAULT_ACTIVE_SQUAD_IDS.slice();
+      if (typeof applyActiveSquadToParty === 'function') applyActiveSquadToParty(true);
     }
     const changed = campaignState.activeChapterId !== chId;
     campaignState.activeChapterId = chId;
@@ -2718,6 +2987,7 @@ const CampaignEngine = (() => {
       if (locCh && locCh.faction) return locCh.faction;
     }
     const map = {
+      ch0: '魏偵察隊',
       ch1: '魏軍',
       ch2: '趙軍・馬陽',
       ch3: '魏軍・山陽',
@@ -2732,6 +3002,8 @@ const CampaignEngine = (() => {
 
   return {
     chapters: CAMPAIGN_CHAPTERS,
+    getPrologueChapter,
+    isPrologueChapter,
     getChapter,
     getActiveChapter,
     getPrevChapter,
@@ -2767,6 +3039,9 @@ const CampaignEngine = (() => {
   };
 })();
 window[GAME_CONFIG.namespace].CampaignEngine = CampaignEngine;
+window[GAME_CONFIG.namespace].completePrologue = completePrologue;
+window[GAME_CONFIG.namespace].rollWildConsumableDrop = rollWildConsumableDrop;
+window[GAME_CONFIG.namespace].getItemWildDropCap = getItemWildDropCap;
 window[GAME_CONFIG.namespace].getRelicCatalog = getRelicCatalog;
 window[GAME_CONFIG.namespace].getRelicBonuses = getRelicBonuses;
 window[GAME_CONFIG.namespace].hardResetAllSaves = hardResetAllSaves;
@@ -2780,6 +3055,10 @@ function getEncounterModeCfg(mode = v2Prefs.encounterMode) {
 }
 
 function getEffectiveEncounterParams(zone, mode = v2Prefs.encounterMode) {
+  const activeCh = (typeof CampaignEngine !== 'undefined' && CampaignEngine.getActiveChapter) ? CampaignEngine.getActiveChapter() : null;
+  if (activeCh && activeCh.noRandomEncounters) {
+    return { enabled: false, minSteps: 999, chancePerStep: 0, pitySteps: 999, modeCfg: getEncounterModeCfg(mode) };
+  }
   const base = MAP_CONFIG.encounter[zone];
   if (!base) return { enabled: false, minSteps: 999, chancePerStep: 0, pitySteps: 999, modeCfg: getEncounterModeCfg(mode) };
   const mCfg = getEncounterModeCfg(mode);
@@ -2992,7 +3271,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v49</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v50</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -3217,6 +3496,14 @@ function applyProgressionBonusesToRoster(alliesList) {
 function getActiveSquadDefs() {
   syncRecruitedAlliesFromCampaign();
   const allDefs = getAllStandardAllyDefs();
+  if (isPrologueIncomplete(v2Progress) && typeof campaignState !== 'undefined' && campaignState.activeChapterId === 'ch0') {
+    const unlockedIds = (v2Progress.prologue && Array.isArray(v2Progress.prologue.unlockedIds))
+      ? v2Progress.prologue.unlockedIds
+      : PROLOGUE_START_SQUAD_IDS;
+    const proIds = [...new Set(['shin', ...unlockedIds])].slice(0, 5);
+    v2Progress.activeSquadIds = proIds;
+    return proIds.map((id) => allDefs.find((a) => a.id === id)).filter(Boolean);
+  }
   const allowed = new Set([...GAME_CONFIG.allies.map((a) => a.id), ...(v2Progress.recruitedAllies || [])]);
   const chosenIds = [...new Set(['shin', ...(v2Progress.activeSquadIds || DEFAULT_ACTIVE_SQUAD_IDS).filter((id) => allowed.has(id))])].slice(0, 5);
   DEFAULT_ACTIVE_SQUAD_IDS.forEach((id) => {
@@ -4142,7 +4429,9 @@ function getTitleSaveSummary() {
     const sepL = curLang === 'en' ? '(' : '（';
     const sepR = curLang === 'en' ? ')' : '）';
     if (isMapSave) {
-      const chProg = savedCamp.chapters[savedCh.id] || { cleared: false, clearedNodes: [] };
+      const chProg = savedCh.id === 'ch0'
+        ? CampaignEngine.getProgress('ch0')
+        : (savedCamp.chapters[savedCh.id] || { cleared: false, clearedNodes: [] });
       const totalNodes = (savedCh.nodes || []).length;
       const bossNote = isNodeCh
         ? (chProg.cleared ? `・${locSavedCh.clearTag}` : `・${chProg.clearedNodes.length}/${totalNodes} ${pT.nodesTag || '節點'}`)
@@ -4317,20 +4606,21 @@ function initNewMapAdventure(clearOldSave = true) {
     mapState.trail = createDefaultTrail(sp.x, sp.y, sp.facing);
   }
   const curLang = MuseCopy.getLang();
+  const hintStr = locCh.clueHint || locCh.shortHint || '';
   const mapAnnounce = curLang === 'en'
     ? (isNodeCh
-        ? `Marching into [${locCh.title}]! ${locCh.clueHint || 'Clear key nodes and search for golden chests!'}`
+        ? `Marching into [${locCh.title}]! ${hintStr || 'Clear key nodes and search for golden chests!'}`
         : `Arrived at ${locCh.mapTitle} Camp! Find golden chests & storm the NE Pass!`)
     : curLang === 'ja'
       ? (isNodeCh
-          ? `【${locCh.title}】へ進軍！${locCh.clueHint || '重要拠点を突破し宝箱を探せ！'}`
+          ? `【${locCh.title}】へ進軍！${hintStr || '重要拠点を突破し宝箱を探せ！'}`
           : `${locCh.mapTitle}の本営に到着！宝箱を探し東北関所を突破せよ！`)
       : curLang === 'ko'
         ? (isNodeCh
-            ? `[${locCh.title}] 진군! ${locCh.clueHint || '주요 거점을 돌파하고 금상자를 찾아라!'}`
+            ? `[${locCh.title}] 진군! ${hintStr || '주요 거점을 돌파하고 금상자를 찾아라!'}`
             : `${locCh.mapTitle} 출발 본영 도착! 금상자를 찾고 동북 관문을 돌파하라!`)
         : (isNodeCh
-            ? `進軍【${activeCh.title}】！${activeCh.puzzleHint.clueHint || '推進關鍵節點並搜尋實地金箱！'}`
+            ? `進軍【${activeCh.title}】！${(activeCh.puzzleHint && activeCh.puzzleHint.clueHint) || '推進關鍵節點並搜尋實地金箱！'}`
             : '抵達蛇甘平原起點營地！搜尋金寶箱並突破東北隘口！');
   enterMapPhase({
     grantSafe: false,
@@ -4863,12 +5153,34 @@ function startEncounterBattle(options = {}) {
   state.allies.forEach((u) => { if (u) u.isGuarding = false; });
   ensureUnitLinePositions(state.allies);
   state.enemies = enemies;
-  if (!isIsolated || isQuickSkirmish) applyCampaignDiffScaleToEnemies(state.enemies, { isIsolated: false });
-  const hardAdaptive = !isIsolated
+  const isPrologueCh0 = Boolean(
+    context === 'chapter_node' &&
+    ((activeChForForm && activeChForForm.id === 'ch0') || Boolean(activeNodeId && CampaignEngine.getNode('ch0', activeNodeId)))
+  );
+  if ((!isIsolated || isQuickSkirmish) && !isPrologueCh0) applyCampaignDiffScaleToEnemies(state.enemies, { isIsolated: false });
+  const hardAdaptive = (!isIsolated && !isPrologueCh0)
     ? applyHardAdaptiveScaleToEnemies(state.enemies, activeChForForm ? activeChForForm.order : 1)
     : { active: false };
   ensureUnitLinePositions(state.enemies);
   initBossShieldOnEnemies(state.enemies);
+  if (isPrologueCh0) {
+    const ch0Node = CampaignEngine.getNode('ch0', activeNodeId);
+    if (ch0Node && ch0Node.noShield) {
+      state.enemies.forEach((e) => {
+        if (!e) return;
+        e.bossShieldActive = false;
+        e.bossShieldHitsLeft = 0;
+        e.bossShieldMaxHits = 0;
+      });
+    } else if (ch0Node && Number.isFinite(ch0Node.shieldHits) && state.enemies[0]) {
+      const sh = Math.max(1, Math.floor(ch0Node.shieldHits));
+      state.enemies[0].bossShieldActive = true;
+      state.enemies[0].bossShieldHitsLeft = sh;
+      state.enemies[0].bossShieldMaxHits = sh;
+      state.enemies[0].bossShieldMitigation = 0.45;
+      state.enemies[0].bossPhase2Triggered = true; // 教學輕盾不開二階狂怒
+    }
+  }
   if (isBossRush && typeof BossRushEngine !== 'undefined') {
     const weekly = BossRushEngine.getWeeklyModifier();
     if (weekly && weekly.bonusBossShield > 0) {
@@ -5301,6 +5613,16 @@ function loadSavedBattle() {
   state.allOutCooldown = Number.isFinite(Number(saved.allOutCooldown)) ? Math.max(0, Math.floor(Number(saved.allOutCooldown))) : 0;
   state.roundHitsByEnemy = {};
   state.allies = saved.allies;
+  if (typeof isPrologueIncomplete === 'function' && !isPrologueIncomplete(v2Progress)) {
+    const desiredDefs = getActiveSquadDefs();
+    if (Array.isArray(state.allies) && state.allies.length < desiredDefs.length) {
+      const existingIds = new Set(state.allies.map((a) => a.id));
+      const fullClone = cloneRoster(desiredDefs, 'ally');
+      fullClone.forEach((u) => {
+        if (!existingIds.has(u.id)) state.allies.push(u);
+      });
+    }
+  }
   if (v2Progress.oukiUnlocked) ensureOukiInParty(false);
   applyProgressionBonusesToRoster(state.allies);
   ensureUnitLinePositions(state.allies);
@@ -5343,10 +5665,11 @@ function loadSavedBattle() {
     ? clamp(saved.duelUsedCount, 0, DUEL_CONFIG.maxUsesPerBattle)
     : 0;
 
-  // 舊存檔若缺省 mapState，自動補預設值不報錯
-  applyMapState(normalizeMapState(saved.mapState));
+  // 舊存檔若缺省 mapState，自動補預設值不報錯；若已由序章 Ch.0 略過切換至 Ch.1，重置至 Ch.1 起點
+  const transitionedFromCh0 = Boolean(saved.campaign && saved.campaign.activeChapterId === 'ch0' && campaignState.activeChapterId !== 'ch0');
+  applyMapState(transitionedFromCh0 ? createDefaultMapState() : normalizeMapState(saved.mapState));
 
-  const savedPhase = saved.gamePhase === 'map' ? 'map' : 'battle';
+  const savedPhase = (transitionedFromCh0 || saved.gamePhase === 'map') ? 'map' : 'battle';
   const activeCh = CampaignEngine.getActiveChapter();
   if (savedPhase === 'map' || !state.enemies.some((e) => e.hp > 0)) {
     enterMapPhase({
@@ -8528,6 +8851,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
 
 let lastBattleXpResult = { leveledUp: false, rank: null, gained: 0 };
 let lastClearedChapterNode = null; // { chapter, node, isFinal, rewardNote }
+let lastBattleWildDrop = null; // { itemId, icon, name, newCount, cap, capped }
 let lastNewlyRecruitedAllies = [];
 let lastBattleWasEasterEgg = false;
 
@@ -8536,10 +8860,14 @@ function checkBattleOutcome() {
     const isNodeBattle = (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node') && Boolean(state.activeNodeId);
     const activeCh = isNodeBattle ? CampaignEngine.getActiveChapter() : null;
     const chapterNode = isNodeBattle
-      ? (CampaignEngine.getNode(activeCh.id, state.activeNodeId) || CampaignEngine.getNode('ch8', state.activeNodeId))
+      ? (CampaignEngine.getNode(activeCh.id, state.activeNodeId)
+        || CampaignEngine.getNode('ch0', state.activeNodeId)
+        || CampaignEngine.getNode('ch8', state.activeNodeId))
       : null;
     const ownerChapter = chapterNode
-      ? (CampaignEngine.getNode(activeCh.id, chapterNode.id) ? activeCh : CampaignEngine.getChapter('ch8'))
+      ? (CampaignEngine.getNode(activeCh.id, chapterNode.id)
+        ? activeCh
+        : (CampaignEngine.getNode('ch0', chapterNode.id) ? CampaignEngine.getChapter('ch0') : CampaignEngine.getChapter('ch8')))
       : null;
 
     // 雙連戰第一戰突破（如 Ch.4 合縱總攻、Ch.8 洛陽雙戰）→ 無縫銜接第二戰，不退出戰場
@@ -8686,11 +9014,60 @@ function checkBattleOutcome() {
         const sp = allyRowSprites.get(u.id);
         if (sp && !sp.destroyed) sp.setAnimState('attack');
       });
+      lastBattleWildDrop = null;
       lastBattleXpResult = { leveledUp: false, rank: getCurrentRank(), gained: 0 };
       RetroSFX.setBgmMode('none');
       RetroSFX.victory();
       if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakVictory();
       addLog(`⚡ 首戰試玩大勝！以 ${state.round} 回合突破蛇甘先鋒陣線（試玩模式・不影響主線存檔）！`, 'crit');
+      showResultOverlay(true);
+      return true;
+    }
+
+    if (chapterNode && ownerChapter && ownerChapter.id === 'ch0') {
+      lastBattleWildDrop = null;
+      const alreadyCleared = CampaignEngine.isNodeCleared('ch0', chapterNode.id);
+      CampaignEngine.markNodeCleared('ch0', chapterNode.id);
+      const recruitId = chapterNode.recruitCoreId || null;
+      const recruitDef = recruitId ? GAME_CONFIG.allies.find((a) => a.id === recruitId) : null;
+      applyActiveSquadToParty(true);
+      state.allies.forEach((u) => {
+        if (!u) return;
+        if (recruitId && u.id === recruitId) {
+          u.hp = u.maxHp;
+          u.morale = Math.max(u.morale || 78, 82);
+        } else if (u.hp > 0) {
+          u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.5));
+        }
+      });
+      state.sp = Math.min(state.maxSp, state.sp + 15);
+      const proXp = alreadyCleared ? 0 : Math.max(0, Number(chapterNode.prologueXp) || 10);
+      lastBattleXpResult = proXp > 0
+        ? grantPartyXp(proXp)
+        : { leveledUp: false, rank: getCurrentRank(), gained: 0 };
+      const unlockedCnt = state.allies.length;
+      const recruitSummary = recruitDef
+        ? `🎖 核心夥伴【${recruitDef.name}】歸隊！飛信隊目前已集結 ${unlockedCnt}/5 人！${chapterNode.recruitQuote ? ` ${chapterNode.recruitQuote}` : ''}`
+        : `🌱 突破【${chapterNode.label}】！`;
+      lastClearedChapterNode = {
+        chapter: ownerChapter,
+        node: chapterNode,
+        isFinal: false,
+        isPrologue: true,
+        recruitAlly: recruitDef || null,
+        unlockedCount: unlockedCnt,
+        rewardNote: recruitSummary
+      };
+      state.activeNodeId = null;
+      state.dualWaveIndex = 0;
+      grantMapSafeBuffer();
+      saveV2Meta();
+      saveProgress(false, 'map');
+      RetroSFX.setBgmMode('none');
+      RetroSFX.victory();
+      if (recruitDef) RetroSFX.recruit(1.25);
+      if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakVictory();
+      addLog(`🌱 【新手村集結】突破【${chapterNode.label}】（起步軍功 +${lastBattleXpResult.gained}，不計入主線 8/8 勝場）！${recruitSummary}`, 'crit');
       showResultOverlay(true);
       return true;
     }
@@ -8849,6 +9226,12 @@ function checkBattleOutcome() {
         lureLootNote = ` 🥁 引敵加成：軍功 +30%（軍糧已滿）！`;
       }
     }
+    lastBattleWildDrop = state.battleContext === 'random' ? rollWildConsumableDrop() : null;
+    const wildDropNote = lastBattleWildDrop
+      ? (lastBattleWildDrop.capped
+          ? ' 🎁 繳獲補給（行囊已達上限）！'
+          : ` 🎁 繳獲消耗品：【${lastBattleWildDrop.icon} ${lastBattleWildDrop.name} +1】（${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap}）！`)
+      : '';
     state.battleLureBonus = false;
     // v35：千人將金印（手操制霸／無傷制霸）—— 僅在千人將難度擊敗守將／終戰時登錄，不新增 localStorage 鍵
     lastBattleHardSeals = null;
@@ -8909,7 +9292,7 @@ function checkBattleOutcome() {
             ? `魏軍增援精銳崩潰！飛信隊威震中原（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！`
             : beatBoss
               ? `縛虎申主力崩潰！蛇甘平原隘口${clearTierBadge}（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！`
-              : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！${lureLootNote}返回地圖享安全緩衝。`,
+              : `成功擊退【${state.currentBattleTitle}】（軍功 +${lastBattleXpResult.gained}${xpTagNote}）！${lureLootNote}${wildDropNote}返回地圖享安全緩衝。`,
       'crit'
     );
     if (lastBattleHardSeals) {
@@ -9276,7 +9659,15 @@ function showResultOverlay(isWin) {
 
   if (isWin) {
     spawnVictoryConfetti();
-    if (clearedInfo) {
+    if (clearedInfo && clearedInfo.isPrologue) {
+      const { chapter: ch, node: nd, recruitAlly, unlockedCount, rewardNote } = clearedInfo;
+      DOM.resultTitle.textContent = recruitAlly
+        ? `🎖 ${recruitAlly.name} 歸隊！（${unlockedCount}/5）`
+        : `${nd.label}・突破！`;
+      DOM.resultTitle.className = 'result-title win';
+      DOM.resultDesc.textContent = `${rewardNote || ''}${unlockedCount >= 5 ? ' 飛信隊五人集結完畢！前往前方「出村誓師碑」即可滿狀態直赴 Ch.1 蛇甘平原！' : ' 繼續沿村道前進，集齊 5 人小隊！'}`;
+      if (DOM.btnResultMap) DOM.btnResultMap.textContent = `返回${ch.mapTitle}繼續集結`;
+    } else if (clearedInfo) {
       const { chapter: ch, node: nd, isFinal, rewardNote } = clearedInfo;
       const theme = CampaignEngine.getMapTheme(ch.id);
       DOM.resultTitle.textContent = isFinal
@@ -9333,11 +9724,40 @@ function showResultOverlay(isWin) {
     if (DOM.btnResultMap) DOM.btnResultMap.textContent = '回營地重整';
   }
 
-  const modeBadgeHtml = lastBattleWasEasterEgg
-    ? `<div class="result-mode-pill is-egg" style="grid-column:1 / -1;">👑 彩蛋模式（王騎助陣）｜彩蛋勝 ${eggWins}（標準勝 ${stdWins}）</div>`
-    : `<div class="result-mode-pill" style="grid-column:1 / -1;">🏅 標準進度（純飛信隊）｜標準勝 ${stdWins}${eggWins > 0 ? `・彩蛋勝 ${eggWins}` : ''}</div>`;
-
   const curLangRes = MuseCopy.getLang();
+  const modeBadgeHtml = (clearedInfo && clearedInfo.isPrologue)
+    ? `<div class="result-mode-pill" style="grid-column:1 / -1;">${curLangRes === 'en'
+        ? `🌱 Prologue Village Muster (${clearedInfo.unlockedCount}/5) · Main 8/8 tally untouched`
+        : curLangRes === 'ja'
+          ? `🌱 序章・初心者村集結（${clearedInfo.unlockedCount}/5人）｜本編 8/8 記録に影響なし`
+          : curLangRes === 'ko'
+            ? `🌱 서장 초보마을 집결 (${clearedInfo.unlockedCount}/5인) · 본편 8/8 기록 무관`
+            : `🌱 序章新手村集結（${clearedInfo.unlockedCount}/5 人）｜不影響主線 8/8 制霸帳目`}</div>`
+    : lastBattleWasEasterEgg
+      ? `<div class="result-mode-pill is-egg" style="grid-column:1 / -1;">👑 彩蛋模式（王騎助陣）｜彩蛋勝 ${eggWins}（標準勝 ${stdWins}）</div>`
+      : `<div class="result-mode-pill" style="grid-column:1 / -1;">🏅 標準進度（純飛信隊）｜標準勝 ${stdWins}${eggWins > 0 ? `・彩蛋勝 ${eggWins}` : ''}</div>`;
+
+  const wildDropStripHtml = (isWin && isRandom && lastBattleWildDrop)
+    ? (() => {
+        const dropLocName = (typeof getLocItem === 'function' ? getLocItem(lastBattleWildDrop.itemId, curLangRes).name : '') || lastBattleWildDrop.name;
+        const dropTxt = lastBattleWildDrop.capped
+          ? (curLangRes === 'en'
+              ? `🎒 <strong>Supply Loot Capped:</strong> Bag full (${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap}) — no overflow.`
+              : curLangRes === 'ja'
+                ? `🎒 <strong>野戦補給上限：</strong>所持上限に達しました（${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap}・溢れなし）`
+                : curLangRes === 'ko'
+                  ? `🎒 <strong>야전 보급 상한:</strong> 가방이 가득 찼습니다 (${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap}, 초과 없음)`
+                  : `🎒 <strong>野戰繳獲達上限：</strong>背包補給已滿（${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap}，嚴守上限不溢位）`)
+          : (curLangRes === 'en'
+              ? `🎁 <strong>Wild Supply Loot!</strong> ${lastBattleWildDrop.icon} ${dropLocName} +1 (Held ${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap} · Auto-saved)`
+              : curLangRes === 'ja'
+                ? `🎁 <strong>野戦補給を獲得！</strong>${lastBattleWildDrop.icon} ${dropLocName} +1（所持 ${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap}・自動保存済）`
+                : curLangRes === 'ko'
+                  ? `🎁 <strong>야전 보급품 획득!</strong> ${lastBattleWildDrop.icon} ${dropLocName} +1 (보유 ${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap} · 자동 저장)`
+                  : `🎁 <strong>野戰繳獲消耗品！</strong>${lastBattleWildDrop.icon} ${dropLocName} +1（目前持有 ${lastBattleWildDrop.newCount}/${lastBattleWildDrop.cap}，已自動入庫存檔）`);
+        return `<div class="result-mvp-strip" id="result-wild-drop-strip" style="grid-column:1 / -1;border-color:rgba(94,242,138,0.75);background:linear-gradient(90deg,rgba(14,52,32,0.72),rgba(20,76,48,0.52));color:#b8ffcf;"><span>${dropTxt}</span></div>`;
+      })()
+    : '';
   const hardSealStripHtml = (() => {
     if (!isWin || !lastBattleHardSeals) return '';
     const hs = lastBattleHardSeals;
@@ -9370,6 +9790,7 @@ function showResultOverlay(isWin) {
 
   DOM.resultStats.innerHTML = `
     ${modeBadgeHtml}
+    ${wildDropStripHtml}
     ${hardSealStripHtml}
     ${mvpStripHtml}
     <div><span class="result-stat-label">總回合</span>R.${state.round}</div>

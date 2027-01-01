@@ -1818,6 +1818,155 @@ function getBossVoxelPreset(visual) {
   return derived;
 }
 
+// v50：獨立「新手村（Ch.0 序章）」設定（刻意獨立於 CAMPAIGN_CHAPTERS 之外，絕不影響 8/8 制霸與 25/25 暗寶帳目）
+const PROLOGUE_CHAPTER = {
+  id: 'ch0',
+  order: 0,
+  isPrologue: true,
+  noRandomEncounters: true,
+  status: 'playable',
+  title: '序章・城戶村初集結',
+  shortTitle: 'Ch.0 新手村',
+  mapTitle: '城戶村',
+  terrain: '村道',
+  bossSummary: '村口木橋(淵)→演武場(崇)→竹林外哨(羌瘣)→出村誓師(5人滿編)',
+  atlasPos: { x: 0.14, y: 0.72, region: '秦西・城戶村', lvTag: '序章', flagshipBossKey: 'ch2_fengji' },
+  mapTheme: {
+    hudShort: 'Ch.0 新手村',
+    campLabel: '城戶村起點・休整處',
+    zoneCamp: '城戶村口',
+    zoneRoad: '鄉間村道',
+    bgStops: ['#1c2d20', '#273a26', '#333120'],
+    roadOuter: 'rgba(72, 58, 38, 0.85)',
+    roadInner: '#8a7250',
+    dustColor: '#f5e2a8',
+    clearTag: '五人集結完成'
+  },
+  mapLayout: {
+    style: 'village_road',
+    spawn: { x: 108, y: 360, facing: 1 },
+    campZone: { x: 26, y: 292, w: 162, h: 142 },
+    roadWaypoints: [
+      { x: 108, y: 360 }, { x: 265, y: 342 }, { x: 432, y: 285 },
+      { x: 615, y: 245 }, { x: 785, y: 260 }
+    ],
+    rivers: [
+      { width: 22, color: '#24667d', foam: 'rgba(182, 236, 255, 0.42)', pts: [[298, 0], [292, 180], [284, 342], [274, 560]] }
+    ],
+    bridges: [{ x: 284, y: 342, w: 48, h: 26, angle: -0.08 }],
+    mountains: [
+      { x: 486, y: 112, r: 42 }, { x: 564, y: 102, r: 48 }, { x: 760, y: 112, r: 44 }
+    ],
+    forests: [
+      { x: 185, y: 196, r: 32 }, { x: 545, y: 368, r: 34 }, { x: 668, y: 368, r: 36 }, { x: 375, y: 424, r: 30 }
+    ],
+    ambushZones: []
+  },
+  puzzleHint: {
+    title: '飛信隊・城戶村初集結',
+    shortHint: '沿村道依序會合淵、崇、羌瘣，五人滿編即可直赴蛇甘平原！',
+    clueHint: '沿村道依序會合淵、崇、羌瘣，五人滿編即可直赴蛇甘平原！'
+  },
+  introDialogue: [
+    { speaker: 'shin', text: '從城戶村出發啦！尾平，現在只有我們兩個人，沿著村道先找淵兄、崇和羌瘣會合，湊齊五人小隊再殺上蛇甘平原！' },
+    { speaker: 'karyoten', text: '跟隨發光箭頭或按【🧭 導航】就能輕鬆集結夥伴！老手若想直接五人開打 Ch.1，隨時也能按上方【⏩ 略過→Ch.1】或進設定跳過新手村喔！' }
+  ],
+  nodes: [
+    {
+      id: 'ch0_en',
+      type: 'battle',
+      order: 1,
+      label: '村口木橋・淵兄報到',
+      x: 265,
+      y: 342,
+      requires: [],
+      terrain: '村橋',
+      bossKey: 'ch2_fengji',
+      bossName: '魏探路輕兵',
+      bossTitle: '城戶村口・魏軍探子',
+      bossQuote: '「兩個秦國小子也敢擋道？吃我一槍！」',
+      bossDesc: '新手村第 1 站（2人初陣）：擊退村口攔路的 1 名魏軍探子，立即迎回副長【淵】（小隊 2→3 人）！',
+      unitIds: ['wei_inf_a'],
+      hpScale: 0.44,
+      strBonus: -10,
+      noShield: true,
+      recruitCoreId: 'en',
+      prologueXp: 10,
+      recruitQuote: '「信、尾平，我來接應你們了！有我淵在前面頂著，儘管往前衝！」'
+    },
+    {
+      id: 'ch0_suugen',
+      type: 'battle',
+      order: 2,
+      label: '村外演武場・步兵長崇',
+      x: 432,
+      y: 285,
+      requires: ['ch0_en'],
+      terrain: '演武場',
+      bossKey: 'ch2_mangoku',
+      bossName: '魏巡邏什長',
+      bossTitle: '演武場・魏軍巡哨隊',
+      bossQuote: '「才三個人就想破陣？放箭！」',
+      bossDesc: '新手村第 2 站（3人會戰）：聯手擊退 2 名魏軍巡哨，迎回步兵長【崇】（小隊 3→4 人）！',
+      unitIds: ['wei_inf_a', 'wei_arc_a'],
+      hpScale: 0.50,
+      strBonus: -8,
+      noShield: true,
+      recruitCoreId: 'suugen',
+      prologueXp: 10,
+      recruitQuote: '「劍法練得不錯嘛！我崇正式入列，步兵陣線交給我！」'
+    },
+    {
+      id: 'ch0_kyokai',
+      type: 'battle',
+      order: 3,
+      label: '竹林外哨・救出羌瘣',
+      x: 615,
+      y: 245,
+      requires: ['ch0_suugen'],
+      terrain: '竹林',
+      bossKey: 'ch2_fengji',
+      bossName: '魏先遣什長',
+      bossTitle: '竹林外哨・魏軍先遣隊',
+      bossQuote: '「這名劍客身法詭異，快架起盾陣圍住她！」',
+      bossDesc: '新手村第 3 站（4人破盾教學）：擊破帶 2 層輕盾的先遣什長（3 敵），迎回【羌瘣】，飛信隊 5 人正式滿編！',
+      unitIds: ['bakukoshin', 'wei_inf_a', 'wei_arc_a'],
+      hpScale: 0.54,
+      strBonus: -6,
+      shieldHits: 2,
+      recruitCoreId: 'kyokai',
+      prologueXp: 15,
+      recruitQuote: '「呼吸已定……信，你的隊伍很有趣，我羌瘣加入飛信隊！」'
+    },
+    {
+      id: 'ch0_depart',
+      type: 'rally',
+      order: 4,
+      label: '出村誓師碑・赴蛇甘平原',
+      x: 785,
+      y: 260,
+      requires: ['ch0_kyokai'],
+      terrain: '官道口',
+      prologueXp: 15,
+      rallyTitle: '🚩 飛信隊五人滿編・誓師出陣！',
+      rallyDesc: '信、羌瘣、淵、尾平、崇五位核心戰友全數集結完畢！領取起步軍功並全隊滿狀態直赴【第一章・蛇甘平原】！'
+    }
+  ],
+  hiddenItems: [],
+  mapChests: []
+};
+
+// v50：野地隨機遇敵 15% 消耗品戰利品掉落表（嚴守單一上限對帳，不污染 25 件暗寶與 3 存檔鍵）
+const WILD_CONSUMABLE_DROPS = {
+  chance: 0.15,
+  extraCapOverInit: 3,
+  pool: [
+    { itemId: 'sp_tonic',    weight: 45 },
+    { itemId: 'siege_oil',   weight: 35 },
+    { itemId: 'revive_pill', weight: 20 }
+  ]
+};
+
 const SAVE_KEY = `${GAME_CONFIG.savePrefix}_save`;
 const PREFS_KEY = `${GAME_CONFIG.savePrefix}_prefs`;
 

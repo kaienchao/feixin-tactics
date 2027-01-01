@@ -2339,6 +2339,16 @@ const V2_CONFIG = {
     },
     chapters: {
       ja: {
+        ch0: {
+          title: '序章・城戸村の初集結', shortTitle: 'Ch.0 初心者村', mapTitle: '城戸村', hudShort: '城戸村',
+          bossSummary: '木橋(淵)→演武場(崇)→竹林(羌瘣)→出陣誓詞(5人集結)', faction: '魏偵察隊', region: '秦西・城戸村', clearTag: '5人集結完了',
+          puzzleTitle: '飛信隊・初集結', shortHint: '村道を進み淵・崇・羌瘣を合流させて5人編成で蛇甘平原へ！', clueHint: '',
+          opening: [
+            { speaker: 'shin', text: '城戸村から出陣だ！尾平、今は2人だけだが村道で淵・崇・羌瘣を集めて5人で蛇甘平原へ突撃するぞ！' },
+            { speaker: 'karyoten', text: '矢印や【🧭 自動移動】で迷わず合流できるよ！経験者は【⏩ スキップ→Ch.1】や設定から即5人で Ch.1 へ飛べるよ！' }
+          ],
+          nodeLabels: { ch0_en: '木橋・淵合流', ch0_suugen: '演武場・崇合流', ch0_kyokai: '竹林外哨・羌瘣救出', ch0_depart: '出村石碑・蛇甘へ' }
+        },
         ch1: {
           title: '第一章・蛇甘平原の初陣', shortTitle: 'Ch.1 蛇甘平原', mapTitle: '蛇甘平原', hudShort: '蛇甘平原',
           bossSummary: '縛虎申＋魏重歩兵＋魏弓兵', faction: '魏軍', region: '秦・関中南原', clearTag: '蛇甘制圧',
@@ -2421,6 +2431,16 @@ const V2_CONFIG = {
         }
       },
       en: {
+        ch0: {
+          title: 'Prologue · Joto Village Muster', shortTitle: 'Ch.0 Village', mapTitle: 'Joto Village', hudShort: 'Joto Village',
+          bossSummary: 'Bridge(En) → Yard(Suugen) → Bamboo(Kyokai) → Depart (5/5)', faction: 'Wei Scouts', region: 'W. Qin · Joto Village', clearTag: '5/5 Assembled',
+          puzzleTitle: 'Hi Shin Squad Muster', shortHint: 'Walk the village road to rally En, Suugen & Kyokai into a 5-hero squad!', clueHint: '',
+          opening: [
+            { speaker: 'shin', text: 'Heading out from Joto Village! Just you and me for now, Bihei—let us rally En, Suugen, and Kyokai on the road!' },
+            { speaker: 'karyoten', text: 'Follow the guide arrow or tap Auto-Walk! Veterans can tap Skip to Ch.1 anytime to jump straight in with all 5 heroes.' }
+          ],
+          nodeLabels: { ch0_en: 'Bridge · Rally En', ch0_suugen: 'Yard · Rally Suugen', ch0_kyokai: 'Bamboo · Save Kyokai', ch0_depart: 'Village Gate · To Ch.1' }
+        },
         ch1: {
           title: 'Ch.1 · First Battle at Dakan Plains', shortTitle: 'Ch.1 Dakan Plains', mapTitle: 'Dakan Plains', hudShort: 'Dakan Plains',
           bossSummary: 'Bakukoshin + Wei Infantry & Archers', faction: 'Wei Army', region: 'Qin · Southern Plains', clearTag: 'Dakan Won',
@@ -2503,6 +2523,16 @@ const V2_CONFIG = {
         }
       },
       ko: {
+        ch0: {
+          title: '서장 · 성호마을 첫 집결', shortTitle: 'Ch.0 초보마을', mapTitle: '성호마을', hudShort: '성호마을',
+          bossSummary: '목교(연)→연무장(숭)→대숲(강외)→출진 서약(5인 집결)', faction: '위 정찰대', region: '진 서부 · 성호마을', clearTag: '5인 집결 완료',
+          puzzleTitle: '비신대 첫 집결', shortHint: '마을 길을 따라 연·숭·강외와 합류해 5인 편대로 사감평원으로 출진하세요!', clueHint: '',
+          opening: [
+            { speaker: 'shin', text: '성호마을에서 출발이다! 미평, 지금은 둘뿐이지만 길에서 연·숭·강외를 모아 5인으로 사감평원에 가자!' },
+            { speaker: 'karyoten', text: '화살표나 자동이동으로 편하게 합류해! 숙련자는 상단 스킵 버튼이나 설정에서 바로 5인으로 Ch.1에 진입할 수 있어!' }
+          ],
+          nodeLabels: { ch0_en: '목교 · 연 합류', ch0_suugen: '연무장 · 숭 합류', ch0_kyokai: '대숲 초소 · 강외 구출', ch0_depart: '마을 비석 · Ch.1 출진' }
+        },
         ch1: {
           title: '제1장 · 사감평원 첫 출진', shortTitle: 'Ch.1 사감평원', mapTitle: '사감평원', hudShort: '사감평원',
           bossSummary: '박호신 + 위 중보병/궁병', faction: '위군', region: '진 · 관중 남원', clearTag: '사감 제압',
@@ -3283,6 +3313,7 @@ const V34_I18N = {
       langSub: '繁中 / 日本語 / English / 한국어（標題、指令、戰報與軍營同步切換）',
       diffLabel: '遊戲難度', diffSub: '童子兵附單挑發光提示與戰後回血',
       diffKid: '童子兵', diffNormal: '伍長', diffHard: '千人將',
+      skipPrologueLabel: '🌱 新手村序章（Ch.0）', skipPrologueSub: '新開局從 2 人集結至 5 人再赴 Ch.1；切換「略過」可立即滿編 5 人直進 Ch.1', skipProloguePlay: '體驗集結', skipPrologueSkip: '⏩ 略過→Ch.1',
       encLabel: '野地遇敵策略', encNormal: '⚔ 一般', encLure: '🥁 引敵', encAvoid: '🥷 避敵',
       encDescs: {
         normal: '標準行軍：大道 9%（保底 20 步）／伏兵帶 14.5%（保底 12 步）',
@@ -3330,6 +3361,7 @@ const V34_I18N = {
       langSub: '繁中 / 日本語 / English / 한국어（UI・戦報・軍営を即時切替）',
       diffLabel: 'ゲーム難易度', diffSub: '見習いは一騎討ちヒント＋戦後回復付き',
       diffKid: '見習い', diffNormal: '伍長', diffHard: '千人将',
+      skipPrologueLabel: '🌱 初心者村序章（Ch.0）', skipPrologueSub: '新規開始で2人から5人へ集結；「スキップ」で即5人編成のまま Ch.1 へ直行', skipProloguePlay: '集結を体験', skipPrologueSkip: '⏩ スキップ',
       encLabel: '野戦エンカウント方針', encNormal: '⚔ 標準', encLure: '🥁 誘引', encAvoid: '🥷 回避',
       encDescs: {
         normal: '標準行軍：街道 9%（天井20歩）／伏兵帯 14.5%（天井12歩）',
@@ -3377,6 +3409,7 @@ const V34_I18N = {
       langSub: 'ZH / JA / EN / KO (Instantly updates UI, battle logs, camp & share cards)',
       diffLabel: 'Difficulty', diffSub: 'Story mode includes duel hints & post-battle recovery',
       diffKid: 'Story', diffNormal: 'Standard', diffHard: 'Grand Gen',
+      skipPrologueLabel: '🌱 Village Prologue (Ch.0)', skipPrologueSub: 'New runs muster 2→5 heroes before Ch.1; switch to Skip for instant 5-hero Ch.1 start', skipProloguePlay: 'Play Muster', skipPrologueSkip: '⏩ Skip→Ch.1',
       encLabel: 'Encounter Policy', encNormal: '⚔ Normal', encLure: '🥁 Lure', encAvoid: '🥷 Avoid',
       encDescs: {
         normal: 'Standard march: Road 9% (pity 20 steps) / Ambush 14.5% (pity 12 steps)',
@@ -3424,6 +3457,7 @@ const V34_I18N = {
       langSub: '繁中 / 日本語 / English / 한국어 (전 화면·전투 로그·군영 즉시 전환)',
       diffLabel: '게임 난이도', diffSub: '견습 난이도는 일기토 힌트 및 전후 회복 지원',
       diffKid: '견습', diffNormal: '오장', diffHard: '천인장',
+      skipPrologueLabel: '🌱 초보마을 서장 (Ch.0)', skipPrologueSub: '새 시작 시 2인→5인 집결 체험; 「건너뛰기」 선택 시 즉시 5인 편대로 Ch.1 직행', skipProloguePlay: '집결 체험', skipPrologueSkip: '⏩ 건너뛰기',
       encLabel: '야전 조우 전략', encNormal: '⚔ 일반', encLure: '🥁 유인', encAvoid: '🥷 회피',
       encDescs: {
         normal: '표준 행군: 대로 9% (천장 20보) / 복병대 14.5% (천장 12보)',

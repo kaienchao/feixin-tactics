@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v49'/, 'v49 Service Worker cache version bumped to feixin-tactics-v49'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v50'/, 'v50 Service Worker cache version bumped to feixin-tactics-v50'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,8 +261,8 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v49<\/span>/, 'v49 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v49/, 'v49 Visible build version footer in Settings'],
+    ['index.html', /id="title-ver-badge">v50<\/span>/, 'v50 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v50/, 'v50 Visible build version footer in Settings'],
     ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
     ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
     ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
@@ -274,13 +274,29 @@ if (!exists('index.html')) {
     ['js/engine.js', /duelState\._unlockAtMs\s*&&\s*Date\.now\(\)\s*<\s*duelState\._unlockAtMs/, 'v49 Duel round-unlock 260ms double-click debounce present'],
     ['index.html', /id="duel-dialog"[^>]*closedby="closerequest"[\s\S]*?id="new-campaign-dialog"/, 'v49 Duel dialog Esc closerequest and New Campaign confirmation dialog present'],
     ['js/world.js', /strat-sp-preview[\s\S]*?squad-preview-tag[\s\S]*?id="squad-party-breakdown"[\s\S]*?set-inactive-tag/, 'v49 Squad tab 5-member breakdown, strategist SP preview, recruit preview, and inactive set tags present'],
-    ['data/i18n.js', /統一 Lv\.5 精銳武裝起跑[\s\S]*?Fair Lv\.5 Armed Squad Start[\s\S]*?約 3\.6%/, 'v49 Boss Rush Lv.5 armed copy and Avoid ~3.6% ambush odds localized']
+    ['data/i18n.js', /統一 Lv\.5 精銳武裝起跑[\s\S]*?Fair Lv\.5 Armed Squad Start[\s\S]*?約 3\.6%/, 'v49 Boss Rush Lv.5 armed copy and Avoid ~3.6% ambush odds localized'],
+    ['data/campaign.js', /const PROLOGUE_CHAPTER\s*=\s*\{[\s\S]*?id:\s*'ch0'[\s\S]*?isPrologue:\s*true[\s\S]*?noRandomEncounters:\s*true/, 'v50 Standalone Ch.0 Village (PROLOGUE_CHAPTER) defined outside CAMPAIGN_CHAPTERS'],
+    ['data/campaign.js', /const WILD_CONSUMABLE_DROPS\s*=\s*\{[\s\S]*?chance:\s*0\.15[\s\S]*?extraCapOverInit:\s*3/, 'v50 Wild random battle 15% capped consumable drop table present'],
+    ['data/i18n.js', /ch0:\s*\{[\s\S]*?ch0_en:[\s\S]*?ch0_depart:/, 'v50 4-lang Ch.0 Village localization & node labels present'],
+    ['data/i18n.js', /skipPrologueLabel:[\s\S]*?skipPrologueSkip:/, 'v50 4-lang Settings Skip Prologue toggle copy present'],
+    ['js/engine.js', /function normalizePrologueState\([\s\S]*?function isPrologueIncomplete\([\s\S]*?function completePrologue\(/, 'v50 Prologue progression state, legacy auto-skip, and completePrologue lifecycle present'],
+    ['js/engine.js', /function getItemWildDropCap\([\s\S]*?function rollWildConsumableDrop\(/, 'v50 Wild consumable drop cap reconciliation helper present'],
+    ['js/world.js', /proInProgress\s*\?\s*64\s*:\s*0[\s\S]*?if\s*\(flags\s*&\s*64\)/, 'v50 FX2- flags bit 6 (64) prologue compatibility codec present (zero conflict with bits 0-5)'],
+    ['js/world.js', /data-pref="skipPrologue"\s+id="seg-skip-prologue"/, 'v50 Settings one-tap Skip Prologue toggle present'],
+    ['js/world.js', /prologue_depart[\s\S]*?prologue_skip[\s\S]*?depart_prologue[\s\S]*?skip_prologue/, 'v50 Ch.0 Rally Departure & One-Tap Skip portal dialogs wired']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);
     else fail(`Domain check failed (${file}): ${desc}`);
   }
   const campaignSrc = readUtf8('data/campaign.js');
+  const mainChBlock = campaignSrc.match(/const CAMPAIGN_CHAPTERS\s*=\s*\[([\s\S]*?)\n\];/);
+  const mainChIds = mainChBlock ? [...mainChBlock[1].matchAll(/\bid:\s*'(ch\d+)'/g)].map((m) => m[1]) : [];
+  if (mainChIds.length === 8 && !mainChIds.includes('ch0')) {
+    pass(`v50 CAMPAIGN_CHAPTERS strictly preserved at 8 chapters (${mainChIds.join(',')}); Ch.0 isolated`);
+  } else {
+    fail(`CAMPAIGN_CHAPTERS count integrity failed: found [${mainChIds.join(',')}]`);
+  }
   if (!/乾糧上限/.test(campaignSrc)) {
     pass('v47 Copy unified: 0 remaining 乾糧上限 in data/campaign.js');
   } else {
