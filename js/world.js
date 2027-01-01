@@ -161,15 +161,15 @@ const MapExplorer = (() => {
     }
     if (DOM.mapPortalTitle) {
       if (isPrologueDepart) {
-        DOM.mapPortalTitle.textContent = curLang === 'en' ? '🚩 Hi Shin 5/5 Ready — March to Ch.1!'
-          : curLang === 'ja' ? '🚩 飛信隊5人集結・Ch.1蛇甘平原へ出陣！'
-          : curLang === 'ko' ? '🚩 비신대 5인 집결 · Ch.1 사감평원 출진!'
-          : '🚩 飛信隊五人滿編・誓師赴 Ch.1 蛇甘平原！';
+        DOM.mapPortalTitle.textContent = curLang === 'en' ? '🚩 5-Man Go-Squad Ready — March to Ch.1!'
+          : curLang === 'ja' ? '🚩 五人組結成・Ch.1蛇甘平原へ出陣！'
+          : curLang === 'ko' ? '🚩 5인 편대 결성 · Ch.1 사감평원 출진!'
+          : '🚩 五人同伍就位・誓師赴 Ch.1 蛇甘平原！';
       } else if (isPrologueSkip) {
-        DOM.mapPortalTitle.textContent = curLang === 'en' ? '⏩ Skip Village & Enter Ch.1 (5/5)?'
-          : curLang === 'ja' ? '⏩ 初心者村をスキップして Ch.1 へ進みますか？'
-          : curLang === 'ko' ? '⏩ 초보마을을 건너뛰고 Ch.1로 갈까요?'
-          : '⏩ 確定略過新手村・直入 Ch.1 嗎？';
+        DOM.mapPortalTitle.textContent = curLang === 'en' ? '⏩ Skip Prologue & Enter Ch.1 (5/5)?'
+          : curLang === 'ja' ? '⏩ 序章をスキップして Ch.1 へ進みますか？'
+          : curLang === 'ko' ? '⏩ 서장을 건너뛰고 Ch.1로 갈까요?'
+          : '⏩ 確定略過序章・直入 Ch.1 嗎？';
       } else if (isAdvance) {
         DOM.mapPortalTitle.textContent = hasNext
           ? ui.advanceTitleFmt.replace('{ch}', locNextCh.shortTitle)
@@ -181,12 +181,12 @@ const MapExplorer = (() => {
     if (DOM.mapPortalDesc) {
       if (isPrologueDepart) {
         DOM.mapPortalDesc.textContent = curLang === 'en'
-          ? 'Shin, Kyokai, En, Bihei, and Suugen are united! Claim +15 starter EXP, heal to 100%, and march straight into Ch.1 Dakan Plains (8/8 campaign tracking starts cleanly in Ch.1).'
+          ? 'Shin & Bihei from Joto Village are joined on the road by Vanguard En, Volunteer Suugen, and temporary companion Kyokai! Claim +15 starter EXP, heal to 100%, and march into Ch.1 Dakan Plains.'
           : curLang === 'ja'
-            ? '信・羌瘣・淵・尾平・崇の5人が勢揃い！起步軍功+15と全回復を受け取り、いざ第1章・蛇甘平原へ！（8/8 制覇記録は Ch.1 から計測）'
+            ? '城戸村発の信・尾平に、先遣の淵・義勇の崇・戦火を辿り暫定同行する羌瘣が合流し5人組が完成！起步軍功+15と全回復を得て第1章・蛇甘平原へ出陣します。'
             : curLang === 'ko'
-              ? '신·강외·연·미평·숭 5인이 모두 모였습니다! 시작 군공 +15 및 완전 회복 후 제1장 사감평원으로 출진합니다 (8/8 기록은 Ch.1부터 시작).'
-              : '信、羌瘣、淵、尾平、崇五位核心戰友已全數就位！領取起步軍功 +15 並全員滿血，立刻開赴【第一章・蛇甘平原】（8/8 制霸帳目從 Ch.1 正式起算）！';
+              ? '성호마을 출신 신·미평이 관도에서 선발대 연, 의용군 숭, 전화를 따라 임시 동행하는 강외와 5인 오를 결성했습니다! 시작 군공 +15 및 완전 회복 후 제1장 사감평원으로 출진합니다.'
+              : '自城戶村出發的信與尾平，沿官道會合秦軍先遣淵、義勇軍崇與循戰火暫列同行的羌瘣——五人同伍就位！領取起步軍功 +15 並全員滿血，開赴【第一章・蛇甘平原】（8/8 制霸自 Ch.1 起算）！';
       } else if (isPrologueSkip) {
         DOM.mapPortalDesc.textContent = curLang === 'en'
           ? 'All 5 core Hi Shin heroes will unlock immediately at full HP and march straight to Ch.1 Dakan Plains. You can re-enable Prologue anytime in Settings.'
@@ -5130,8 +5130,15 @@ const CampHub = (() => {
             const locA = getLocCodex(ally.id, curLang);
             const effStr = ally.str + rank.strBonus + relics.str + (promo.str || 0);
             const effHp = ally.maxHp + rank.hpBonus + relics.hp + (promo.hp || 0);
+            const ch0OriginTag = ally.id === 'en'
+              ? (curLang === 'en' ? 'Ch.0 Vanguard Ally' : curLang === 'ja' ? 'Ch.0 先遣同行' : curLang === 'ko' ? 'Ch.0 선발대 동행' : 'Ch.0 官道先遣同行')
+              : ally.id === 'suugen'
+                ? (curLang === 'en' ? 'Ch.0 Volunteer Ally' : curLang === 'ja' ? 'Ch.0 義勇同行' : curLang === 'ko' ? 'Ch.0 의용군 동행' : 'Ch.0 校場義勇同行')
+                : ally.id === 'kyokai'
+                  ? (curLang === 'en' ? 'Ch.0 Temp. Companion' : curLang === 'ja' ? 'Ch.0 暫定同行' : curLang === 'ko' ? 'Ch.0 임시 동행' : 'Ch.0 循戰火暫列同行')
+                  : (curLang === 'en' ? 'Ch.0 Road Muster' : curLang === 'ja' ? 'Ch.0 官道集結' : curLang === 'ko' ? 'Ch.0 관도 집결' : 'Ch.0 官道集結');
             const unlockTxt = isBase && inCh0Muster
-              ? (curLang === 'en' ? 'Ch.0 Village Muster' : curLang === 'ja' ? 'Ch.0 初心者村合流' : curLang === 'ko' ? 'Ch.0 초보마을 합류' : 'Ch.0 新手村集結')
+              ? ch0OriginTag
               : (curLang === 'zh'
                   ? (ally.unlockHint || pT.recruitFallback || '推章入隊')
                   : (recruitChTagMap[ally.id] ? `${recruitChTagMap[ally.id]} ${pT.shortCleared || 'Clear'}` : (pT.recruitFallback || 'Recruit')));
@@ -5711,7 +5718,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v51</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v52</div>
     `;
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
@@ -12289,7 +12296,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v51';
+  const APP_BUILD_VERSION = 'feixin-tactics-v52';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {

@@ -144,11 +144,11 @@ const V2_CONFIG = {
 
   codexBios: {
     shin:           { role: '秦軍・飛信隊隊長', quote: '「我要成為天下大將軍！」', bio: '憑著一腔熱血與無匹突破力衝鋒陷陣的少年隊長，高士氣突擊威力驚人。' },
-    kyokai:         { role: '秦軍・副長（巫舞）', quote: '「呼吸放慢……接下來就是我的節奏。」', bio: '身懷傳說刺客流派「蚩尤」巫舞的少女劍士，全隊最高武力與冷靜智謀兼備。' },
+    kyokai:         { role: '秦軍・副長（巫舞）', quote: '「呼吸放慢……接下來就是我的節奏。」', bio: '身懷傳說刺客流派「蚩尤」巫舞的少女劍士；非城戶村起點，於蛇甘前線循戰火暫列同伍並肩作戰，並於後段正式入隊成為飛信隊副長。' },
     karyoten:       { role: '飛信隊軍師', quote: '「大家聽我號令，火攻與陣型交給我！」', bio: '頭戴招牌草編貓頭鷹兜帽的鬼才軍師，掌管 SP 施放火攻、激勵與解策計。' },
-    en:             { role: '飛信隊副長（鐵盾）', quote: '「別怕！有老夫頂在最前面！」', bio: '值得信賴的秦軍老將，持巨盾穩住陣腳，兵力厚實是全隊最堅實防線。' },
-    bihei:          { role: '飛信隊步兵', quote: '「雖然有點抖，但我絕不丟下同伴！」', bio: '與信同鄉的活寶長槍兵，關鍵時刻總能咬牙撐住、帶動士氣。' },
-    suugen:         { role: '飛信隊步兵長', quote: '「劍舉高！跟著隊長殺出血路！」', bio: '戴著黑皮眼罩的精銳步兵長，劍術扎實、統率步兵陣列有條不紊。' },
+    en:             { role: '飛信隊副長（先遣鐵盾）', quote: '「別怕！有老夫頂在最前面！」', bio: '於城戶官道主動接應新兵同行的秦軍先遣老將，持巨盾穩住陣腳，日後成為飛信隊最堅實防線。' },
+    bihei:          { role: '飛信隊步兵', quote: '「雖然有點抖，但我絕不丟下同伴！」', bio: '與信同自城戶村出發的活寶長槍兵，關鍵時刻總能咬牙撐住、帶動士氣。' },
+    suugen:         { role: '飛信隊步兵長（義勇）', quote: '「劍舉高！跟著隊長殺出血路！」', bio: '於徵兵校場結伴同行的秦國義勇精銳劍士，劍術扎實、統率步兵陣列有條不紊。' },
     sosui:          { role: '飛信隊副長（騎兵隊）', quote: '「騎兵翼交給我楚水，絕不讓陣線動搖！」', bio: '通關第二章馬陽後入隊的沉穩騎兵副長，攻守兼備且擅長穩定全軍陣腳。' },
     gakurai:        { role: '秦軍・飛麃重騎隊長', quote: '「為了麃公大人的意志，重騎碾過去！」', bio: '通關第四章函谷關後歸隊的原麃公軍飛麃重騎悍將，血量雄厚、正面衝鋒無堅不摧。' },
     naki:           { role: '飛信隊游擊精銳隊長', quote: '「別看我懶散，真砍起來可是比誰都快。」', bio: '通關第六章朱海平原後正式加入的奇襲名將，高武力高士氣擅長繞背收割強敵。' },
@@ -2340,14 +2340,14 @@ const V2_CONFIG = {
     chapters: {
       ja: {
         ch0: {
-          title: '序章・城戸村の初集結', shortTitle: 'Ch.0 初心者村', mapTitle: '城戸村', hudShort: '城戸村',
-          bossSummary: '木橋(淵)→演武場(崇)→竹林(羌瘣)→出陣誓詞(5人集結)', faction: '魏偵察隊', region: '秦西・城戸村', clearTag: '5人集結完了',
-          puzzleTitle: '飛信隊・初集結', shortHint: '村道を進み淵・崇・羌瘣を合流させて5人編成で蛇甘平原へ！', clueHint: '',
+          title: '序章・城戸村出陣・蛇甘官道集結', shortTitle: 'Ch.0 城戸官道', mapTitle: '城戸官道', hudShort: '城戸官道',
+          bossSummary: '官道木橋(先遣・淵)→徴兵校場(義勇・崇)→外林哨(暫定同行・羌瘣)→誓詞碑(5人組)', faction: '魏偵察隊', region: '秦西・城戸官道', clearTag: '5人組結成',
+          puzzleTitle: '城戸村出陣・蛇甘官道集結', shortHint: '同郷の尾平と出発し、官道で先遣の淵・義勇の崇・戦火を辿る羌瘣と合流しよう！', clueHint: '',
           opening: [
-            { speaker: 'shin', text: '城戸村から出陣だ！尾平、今は2人だけだが村道で淵・崇・羌瘣を集めて5人で蛇甘平原へ突撃するぞ！' },
-            { speaker: 'karyoten', text: '矢印や【🧭 自動移動】で迷わず合流できるよ！経験者は【⏩ スキップ→Ch.1】や設定から即5人で Ch.1 へ飛べるよ！' }
+            { speaker: 'shin', text: '城戸村から出陣だ！尾平、同村の2人で先に出るぞ——官道で秦軍の先遣や義勇仲間と合流して、5人組を揃えて蛇甘平原へ突撃だ！' },
+            { speaker: 'karyoten', text: '矢印や【🧭 自動移動】で官道を辿って合流しよう！経験者は【⏩ スキップ→Ch.1】や設定から即5人で Ch.1 へ飛べるよ！' }
           ],
-          nodeLabels: { ch0_en: '木橋・淵合流', ch0_suugen: '演武場・崇合流', ch0_kyokai: '竹林外哨・羌瘣救出', ch0_depart: '出村石碑・蛇甘へ' }
+          nodeLabels: { ch0_en: '官道木橋・先遣淵同行', ch0_suugen: '徴兵校場・義勇崇同行', ch0_kyokai: '外林前哨・羌瘣暫定同行', ch0_depart: '前線誓詞碑・蛇甘へ' }
         },
         ch1: {
           title: '第一章・蛇甘平原の初陣', shortTitle: 'Ch.1 蛇甘平原', mapTitle: '蛇甘平原', hudShort: '蛇甘平原',
@@ -2432,14 +2432,14 @@ const V2_CONFIG = {
       },
       en: {
         ch0: {
-          title: 'Prologue · Joto Village Muster', shortTitle: 'Ch.0 Village', mapTitle: 'Joto Village', hudShort: 'Joto Village',
-          bossSummary: 'Bridge(En) → Yard(Suugen) → Bamboo(Kyokai) → Depart (5/5)', faction: 'Wei Scouts', region: 'W. Qin · Joto Village', clearTag: '5/5 Assembled',
-          puzzleTitle: 'Hi Shin Squad Muster', shortHint: 'Walk the village road to rally En, Suugen & Kyokai into a 5-hero squad!', clueHint: '',
+          title: 'Prologue · Joto Road Muster', shortTitle: 'Ch.0 Joto Road', mapTitle: 'Joto Road', hudShort: 'Joto Road',
+          bossSummary: 'Bridge(Vanguard En) → Yard(Volunteer Suugen) → Woods(Temp. Kyokai) → Rally (5/5)', faction: 'Wei Scouts', region: 'W. Qin · Joto Road', clearTag: '5/5 Go-Squad',
+          puzzleTitle: 'Joto Village to Dakan Road', shortHint: 'Depart Joto Village with Bihei to meet Vanguard En, Volunteer Suugen & temporary companion Kyokai!', clueHint: '',
           opening: [
-            { speaker: 'shin', text: 'Heading out from Joto Village! Just you and me for now, Bihei—let us rally En, Suugen, and Kyokai on the road!' },
-            { speaker: 'karyoten', text: 'Follow the guide arrow or tap Auto-Walk! Veterans can tap Skip to Ch.1 anytime to jump straight in with all 5 heroes.' }
+            { speaker: 'shin', text: 'Leaving Joto Village! Just the two of us from our village, Bihei—let us link up with Qin vanguard and volunteer allies on the Dakan Road!' },
+            { speaker: 'karyoten', text: 'Follow the guide arrow or tap Auto-Walk to form a 5-man squad! Veterans can tap Skip to Ch.1 anytime to jump straight in with all 5 heroes.' }
           ],
-          nodeLabels: { ch0_en: 'Bridge · Rally En', ch0_suugen: 'Yard · Rally Suugen', ch0_kyokai: 'Bamboo · Save Kyokai', ch0_depart: 'Village Gate · To Ch.1' }
+          nodeLabels: { ch0_en: 'Bridge · Vanguard En', ch0_suugen: 'Yard · Volunteer Suugen', ch0_kyokai: 'Woods · Temp. Kyokai', ch0_depart: 'Front Gate · To Ch.1' }
         },
         ch1: {
           title: 'Ch.1 · First Battle at Dakan Plains', shortTitle: 'Ch.1 Dakan Plains', mapTitle: 'Dakan Plains', hudShort: 'Dakan Plains',
@@ -2524,14 +2524,14 @@ const V2_CONFIG = {
       },
       ko: {
         ch0: {
-          title: '서장 · 성호마을 첫 집결', shortTitle: 'Ch.0 초보마을', mapTitle: '성호마을', hudShort: '성호마을',
-          bossSummary: '목교(연)→연무장(숭)→대숲(강외)→출진 서약(5인 집결)', faction: '위 정찰대', region: '진 서부 · 성호마을', clearTag: '5인 집결 완료',
-          puzzleTitle: '비신대 첫 집결', shortHint: '마을 길을 따라 연·숭·강외와 합류해 5인 편대로 사감평원으로 출진하세요!', clueHint: '',
+          title: '서장 · 성호마을 출진 · 사감 관도 집결', shortTitle: 'Ch.0 성호관도', mapTitle: '성호관도', hudShort: '성호관도',
+          bossSummary: '관도 목교(선발 연)→징병 교장(의용 숭)→외곽 숲(임시 동행 강외)→출진 비석(5인 편대)', faction: '위 정찰대', region: '진 서부 · 성호관도', clearTag: '5인 편대 결성',
+          puzzleTitle: '성호마을 출진 · 사감 관도 집결', shortHint: '고향 친구 미평과 출발해 관도에서 선발대 연·의용군 숭·전화를 따라온 강외와 5인 편대를 꾸리세요!', clueHint: '',
           opening: [
-            { speaker: 'shin', text: '성호마을에서 출발이다! 미평, 지금은 둘뿐이지만 길에서 연·숭·강외를 모아 5인으로 사감평원에 가자!' },
-            { speaker: 'karyoten', text: '화살표나 자동이동으로 편하게 합류해! 숙련자는 상단 스킵 버튼이나 설정에서 바로 5인으로 Ch.1에 진입할 수 있어!' }
+            { speaker: 'shin', text: '성호마을에서 출발이다! 미평, 우리 마을에선 둘뿐이지만 관도에서 진군 선발대와 의용군 동료들을 만나 5인 편대를 맞춰 사감평원으로 돌격하자!' },
+            { speaker: 'karyoten', text: '화살표나 자동이동으로 관도를 따라 합류해! 숙련자는 상단 스킵 버튼이나 설정에서 바로 5인으로 Ch.1에 진입할 수 있어!' }
           ],
-          nodeLabels: { ch0_en: '목교 · 연 합류', ch0_suugen: '연무장 · 숭 합류', ch0_kyokai: '대숲 초소 · 강외 구출', ch0_depart: '마을 비석 · Ch.1 출진' }
+          nodeLabels: { ch0_en: '관도 목교 · 선발 연 동행', ch0_suugen: '징병 교장 · 의용 숭 동행', ch0_kyokai: '외곽 초소 · 강외 임시 동행', ch0_depart: '전선 비석 · Ch.1 출진' }
         },
         ch1: {
           title: '제1장 · 사감평원 첫 출진', shortTitle: 'Ch.1 사감평원', mapTitle: '사감평원', hudShort: '사감평원',
@@ -2618,11 +2618,11 @@ const V2_CONFIG = {
     codex: {
       ja: {
         shin: { name: '信', role: '秦軍・飛信隊隊長', quote: '「俺は天下の大将軍になる男だ！」', bio: '熱い闘志と圧倒的な突破力で先陣を切る若き隊長。高士気時の突撃は驚異的。' },
-        kyokai: { name: '羌瘣', role: '秦軍・副長（巫舞）', quote: '「呼吸を落とす……ここからは私の間合いだ。」', bio: '伝説の暗殺剣「蚩尤」の巫舞を操る剣士。隊内随一の武力と冷静な頭脳を誇る。' },
+        kyokai: { name: '羌瘣', role: '秦軍・副長（巫舞）', quote: '「呼吸を落とす……ここからは私の間合いだ。」', bio: '伝説の暗殺剣「蚩尤」の巫舞を操る剣士。城戸村出身ではなく戦火を辿り蛇甘前線で暫定同行し、後段で正式入隊する。' },
         karyoten: { name: '河了貂', role: '飛信隊軍師', quote: '「みんな合図に合わせて！火計と陣形は任せて！」', bio: '藁の蓑がトレードマークの軍師。SPを操り火計・激励・解策計で戦局を支配する。' },
-        en: { name: '淵', role: '飛信隊副長（鉄盾）', quote: '「怖気づくな！このワシが最前線で支える！」', bio: '頼れる古参の副長。重盾と高い兵力で飛信隊の陣線を堅く支える守護の要。' },
-        bihei: { name: '尾平', role: '飛信隊歩兵', quote: '「足は震えてるけど、仲間は絶対に見捨てねえ！」', bio: '信と同郷のムードメーカー。土壇場で踏ん張り隊の士気を盛り上げる槍兵。' },
-        suugen: { name: '崇原', role: '飛信隊歩兵長', quote: '「剣を掲げろ！隊長に続いて血路を拓くぞ！」', bio: '黒い眼帯の精鋭歩兵長。確かな剣技で歩兵列を整然と率いる実力者。' },
+        en: { name: '淵', role: '飛信隊副長（先遣鉄盾）', quote: '「怖気づくな！このワシが最前線で支える！」', bio: '城戸官道で新兵を援護し同行する秦軍先遣の古参。重盾と高い兵力で陣線を堅く支える。' },
+        bihei: { name: '尾平', role: '飛信隊歩兵', quote: '「足は震えてるけど、仲間は絶対に見捨てねえ！」', bio: '信と城戸村から共に出陣したムードメーカー。土壇場で踏ん張り隊の士気を盛り上げる槍兵。' },
+        suugen: { name: '崇原', role: '飛信隊歩兵長（義勇）', quote: '「剣を掲げろ！隊長に続いて血路を拓くぞ！」', bio: '徴兵校場で合流し同行する秦の義勇精鋭剣士。確かな剣技で歩兵列を整然と率いる実力者。' },
         sosui: { name: '楚水', role: '飛信隊副長（騎兵）', quote: '「騎兵翼はこの楚水に任せろ、陣形は崩させん！」', bio: '第2章馬陽制覇後に加入する沈着な騎兵副長。攻守のバランスに優れる。' },
         gakurai: { name: '岳雷', role: '秦軍・飛麃重騎隊長', quote: '「麃公様の意志を継ぎ、重騎で押し潰す！」', bio: '第4章函谷関後に合流する飛麃重騎の猛将。屈強な兵力で正面突破を担う。' },
         naki: { name: '那貴', role: '飛信隊遊撃隊長', quote: '「気だるそうに見えるか？斬る時ゃ誰より速いぜ。」', bio: '第6章朱海平原後に正式加入する奇襲の名手。高い武力と士気で強敵を狩る。' },
@@ -2636,11 +2636,11 @@ const V2_CONFIG = {
       },
       en: {
         shin: { name: 'Shin', role: 'Qin · Hi Shin Captain', quote: '"I will become a Great General under the Heavens!"', bio: 'A fiery young captain whose relentless charge breaks enemy lines at high morale.' },
-        kyokai: { name: 'Kyoukai', role: 'Qin · Lt. (Shiyuu Dance)', quote: '"Slow your breath... now you are in my rhythm."', bio: 'Master of the legendary Shiyuu sword dance, combining top martial might with calm tactics.' },
+        kyokai: { name: 'Kyoukai', role: 'Qin · Lt. (Shiyuu Dance)', quote: '"Slow your breath... now you are in my rhythm."', bio: 'Master of the Shiyuu sword dance; not from Joto Village, she follows the flames of war as a temporary front-line companion before formally joining later.' },
         karyoten: { name: 'Karyo Ten', role: 'Hi Shin Strategist', quote: '"Follow my signal—leave Fire Tactics and Formations to me!"', bio: 'Owl-hooded genius strategist managing SP for Fire, Rally, and Counter-Formation plays.' },
-        en: { name: 'En', role: 'Hi Shin Lt. (Iron Shield)', quote: '"Stand firm! Old En holds the front line!"', bio: 'Steadfast veteran lieutenant whose heavy shield and deep HP anchor the squad.' },
-        bihei: { name: 'Bihei', role: 'Hi Shin Spearman', quote: '"My knees are shaking, sure—but I never leave a comrade!"', bio: "Shin's loyal hometown comrade who holds the line and sparks squad spirit." },
-        suugen: { name: 'Suugen', role: 'Infantry Commander', quote: '"Raise your blades! Carve a path behind Captain Shin!"', bio: 'Eyepatched veteran swordsman who commands the Hi Shin infantry with iron discipline.' },
+        en: { name: 'En', role: 'Hi Shin Lt. (Vanguard Shield)', quote: '"Stand firm! Old En holds the front line!"', bio: 'Steadfast Qin vanguard veteran who escorts recruits along Joto Road and anchors the front line.' },
+        bihei: { name: 'Bihei', role: 'Hi Shin Spearman', quote: '"My knees are shaking, sure—but I never leave a comrade!"', bio: "Shin's loyal comrade who marches out of Joto Village beside him and lifts squad morale." },
+        suugen: { name: 'Suugen', role: 'Infantry Cmdr (Volunteer)', quote: '"Raise your blades! Carve a path behind Captain Shin!"', bio: 'Skilled Qin volunteer swordsman who links up at the muster yard and leads the infantry line.' },
         sosui: { name: 'Sosui', role: 'Cavalry Lieutenant', quote: '"Leave the cavalry flank to me—our line will not waver!"', bio: 'Composed cavalry officer joining after Ch.2 Bayou; excels at steady offense and defense.' },
         gakurai: { name: 'Gakurai', role: 'Hi Hyou Heavy Cav', quote: '"For Duke Hyou—crush straight through them!"', bio: 'Heavy cavalry veteran joining after Ch.4 Kankoku with towering HP and sheer frontal force.' },
         naki: { name: 'Naki', role: 'Recon & Ambush Capt.', quote: '"Look lazy? Wait until my blade starts swinging."', bio: 'Swift ambush specialist joining after Ch.6 Shukai; high STR and morale finisher.' },
@@ -2654,11 +2654,11 @@ const V2_CONFIG = {
       },
       ko: {
         shin: { name: '신', role: '진군 · 비신대 대장', quote: '"나는 천하대장군이 될 사나이다!"', bio: '불타는 투지와 돌파력으로 선봉을 뚫는 소년 대장. 높은 사기 돌격이 압도적이다.' },
-        kyokai: { name: '강외', role: '진군 · 부장 (무무)', quote: '"호흡을 가다듬는다… 지금부터는 내 리듬이야."', bio: '전설의 치우 무무를 펼치는 검객. 대내 최강 무력과 냉철한 판단력을 겸비했다.' },
+        kyokai: { name: '강외', role: '진군 · 부장 (무무)', quote: '"호흡을 가다듬는다… 지금부터는 내 리듬이야."', bio: '치우 무무를 펼치는 검객. 성호마을 출신이 아니며 전화를 따라 전선에서 임시 동행한 뒤 후반에 정식 입대한다.' },
         karyoten: { name: '하료초', role: '비신대 군사', quote: '"모두 신호에 맞춰! 화공과 진형은 나한테 맡겨!"', bio: '부엉이 두건을 쓴 천재 군사. SP로 화공·격려·해책계를 지휘한다.' },
-        en: { name: '연', role: '비신대 부장 (철방패)', quote: '"겁먹지 마라! 이 몸이 최전선에서 버텨주마!"', bio: '믿음직한 베테랑 부장. 두터운 병력과 거대 방패로 비신대 진선을 지킨다.' },
-        bihei: { name: '미평', role: '비신대 보병', quote: '"다리는 좀 떨려도 동료는 절대 안 버려!"', bio: '신과 동향인 분위기 메이커 창병. 위기 순간 끝까지 버텨 사기를 끌어올린다.' },
-        suugen: { name: '숭원', role: '비신대 보병장', quote: '"검을 들어라! 대장을 따라 혈로를 뚫는다!"', bio: '검은 안대의 정예 보병장. 탄탄한 검술로 보병 대열을 정연하게 이끈다.' },
+        en: { name: '연', role: '비신대 부장 (선발 철방패)', quote: '"겁먹지 마라! 이 몸이 최전선에서 버텨주마!"', bio: '성호 관도에서 신병을 호위하며 동행하는 진군 선발대 베테랑. 거대 방패로 최전선을 지킨다.' },
+        bihei: { name: '미평', role: '비신대 보병', quote: '"다리는 좀 떨려도 동료는 절대 안 버려!"', bio: '신과 성호마을에서 함께 출진한 고향 창병. 위기 순간 끝까지 버텨 사기를 끌어올린다.' },
+        suugen: { name: '숭원', role: '비신대 보병장 (의용)', quote: '"검을 들어라! 대장을 따라 혈로를 뚫는다!"', bio: '징병 교장에서 합류해 동행하는 진나라 의용군 정예 검사. 탄탄한 검술로 보병 대열을 이끈다.' },
         sosui: { name: '초수', role: '비신대 기병 부장', quote: '"기병 측면은 내게 맡겨라, 진형은 흔들리지 않는다!"', bio: '제2장 마양 제패 후 합류하는 침착한 기병 부장. 공수 균형이 뛰어나다.' },
         gakurai: { name: '악뢰', role: '진군 · 비표 중기 대장', quote: '"표공 어르신의 뜻대로 중기병으로 밀어버린다!"', bio: '제4장 함곡관 후 합류하는 중기병 맹장. 막강한 병력으로 정면을 돌파한다.' },
         naki: { name: '나귀', role: '비신대 유격 대장', quote: '"나른해 보여도 벨 땐 누구보다 빠르다고."', bio: '제6장 주해평원 후 정식 합류하는 기습 명장. 높은 무력과 사기로 강적을 벤다.' },

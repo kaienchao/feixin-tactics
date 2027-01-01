@@ -3329,7 +3329,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v51</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v52</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -9112,8 +9112,19 @@ function checkBattleOutcome() {
         ? grantPartyXp(proXp)
         : { leveledUp: false, rank: getCurrentRank(), gained: 0 };
       const unlockedCnt = state.allies.length;
+      const rel = chapterNode.recruitRelation || '';
+      const relTagZh = rel === 'vanguard'
+        ? '秦軍先遣'
+        : rel === 'volunteer'
+          ? '秦國義勇'
+          : rel === 'temporary'
+            ? '循戰火暫列同伍'
+            : '同伴';
+      const relActionZh = rel === 'temporary'
+        ? '暫列同行（非同村起點，後段正式入隊）'
+        : '結伴同行';
       const recruitSummary = recruitDef
-        ? `🎖 核心夥伴【${recruitDef.name}】歸隊！飛信隊目前已集結 ${unlockedCnt}/5 人！${chapterNode.recruitQuote ? ` ${chapterNode.recruitQuote}` : ''}`
+        ? `🎖 ${relTagZh}【${recruitDef.name}】${relActionZh}！目前五人伍已集結 ${unlockedCnt}/5 人！${chapterNode.recruitQuote ? ` ${chapterNode.recruitQuote}` : ''}`
         : `🌱 突破【${chapterNode.label}】！`;
       lastClearedChapterNode = {
         chapter: ownerChapter,
@@ -9121,6 +9132,7 @@ function checkBattleOutcome() {
         isFinal: false,
         isPrologue: true,
         recruitAlly: recruitDef || null,
+        recruitRelation: rel,
         unlockedCount: unlockedCnt,
         rewardNote: recruitSummary
       };
@@ -9133,7 +9145,7 @@ function checkBattleOutcome() {
       RetroSFX.victory();
       if (recruitDef) RetroSFX.recruit(1.25);
       if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakVictory();
-      addLog(`🌱 【新手村集結】突破【${chapterNode.label}】（起步軍功 +${lastBattleXpResult.gained}，不計入主線 8/8 勝場）！${recruitSummary}`, 'crit');
+      addLog(`🌱 【城戶官道集結】突破【${chapterNode.label}】（起步軍功 +${lastBattleXpResult.gained}，不計入主線 8/8 勝場）！${recruitSummary}`, 'crit');
       showResultOverlay(true);
       return true;
     }
@@ -9752,13 +9764,22 @@ function showResultOverlay(isWin) {
   if (isWin) {
     spawnVictoryConfetti();
     if (clearedInfo && clearedInfo.isPrologue) {
-      const { chapter: ch, node: nd, recruitAlly, unlockedCount, rewardNote } = clearedInfo;
+      const { chapter: ch, node: nd, recruitAlly, recruitRelation, unlockedCount, rewardNote } = clearedInfo;
+      const curL = MuseCopy.getLang();
+      const locRecName = recruitAlly ? ((typeof getLocCodex === 'function' && getLocCodex(recruitAlly.id, curL).name) || recruitAlly.name) : '';
+      const isTemp = recruitRelation === 'temporary';
       DOM.resultTitle.textContent = recruitAlly
-        ? `🎖 ${recruitAlly.name} 歸隊！（${unlockedCount}/5）`
+        ? (curL === 'en'
+            ? (isTemp ? `🎖 ${locRecName} Joins Temporarily! (${unlockedCount}/5)` : `🎖 ${locRecName} Joins on the Road! (${unlockedCount}/5)`)
+            : curL === 'ja'
+              ? (isTemp ? `🎖 ${locRecName} 暫定同行！（${unlockedCount}/5）` : `🎖 ${locRecName} 同行合流！（${unlockedCount}/5）`)
+              : curL === 'ko'
+                ? (isTemp ? `🎖 ${locRecName} 임시 동행! (${unlockedCount}/5)` : `🎖 ${locRecName} 관도 합류! (${unlockedCount}/5)`)
+                : (isTemp ? `🎖 ${recruitAlly.name} 暫列同行！（${unlockedCount}/5）` : `🎖 ${recruitAlly.name} 結伴同行！（${unlockedCount}/5）`))
         : `${nd.label}・突破！`;
       DOM.resultTitle.className = 'result-title win';
-      DOM.resultDesc.textContent = `${rewardNote || ''}${unlockedCount >= 5 ? ' 飛信隊五人集結完畢！前往前方「出村誓師碑」即可滿狀態直赴 Ch.1 蛇甘平原！' : ' 繼續沿村道前進，集齊 5 人小隊！'}`;
-      if (DOM.btnResultMap) DOM.btnResultMap.textContent = `返回${ch.mapTitle}繼續集結`;
+      DOM.resultDesc.textContent = `${rewardNote || ''}${unlockedCount >= 5 ? ' 五人同伍集結完畢！前往前方「前線誓師碑」即可滿狀態直赴 Ch.1 蛇甘平原！' : ' 繼續沿蛇甘官道前進，會合同行夥伴湊齊 5 人同伍！'}`;
+      if (DOM.btnResultMap) DOM.btnResultMap.textContent = `返回${ch.mapTitle}繼續行軍`;
     } else if (clearedInfo) {
       const { chapter: ch, node: nd, isFinal, rewardNote } = clearedInfo;
       const theme = CampaignEngine.getMapTheme(ch.id);
