@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v50'/, 'v50 Service Worker cache version bumped to feixin-tactics-v50'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v51'/, 'v51 Service Worker cache version bumped to feixin-tactics-v51'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,8 +261,8 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v50<\/span>/, 'v50 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v50/, 'v50 Visible build version footer in Settings'],
+    ['index.html', /id="title-ver-badge">v51<\/span>/, 'v51 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v51/, 'v51 Visible build version footer in Settings'],
     ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
     ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
     ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
@@ -283,7 +283,14 @@ if (!exists('index.html')) {
     ['js/engine.js', /function getItemWildDropCap\([\s\S]*?function rollWildConsumableDrop\(/, 'v50 Wild consumable drop cap reconciliation helper present'],
     ['js/world.js', /proInProgress\s*\?\s*64\s*:\s*0[\s\S]*?if\s*\(flags\s*&\s*64\)/, 'v50 FX2- flags bit 6 (64) prologue compatibility codec present (zero conflict with bits 0-5)'],
     ['js/world.js', /data-pref="skipPrologue"\s+id="seg-skip-prologue"/, 'v50 Settings one-tap Skip Prologue toggle present'],
-    ['js/world.js', /prologue_depart[\s\S]*?prologue_skip[\s\S]*?depart_prologue[\s\S]*?skip_prologue/, 'v50 Ch.0 Rally Departure & One-Tap Skip portal dialogs wired']
+    ['js/world.js', /prologue_depart[\s\S]*?prologue_skip[\s\S]*?depart_prologue[\s\S]*?skip_prologue/, 'v50 Ch.0 Rally Departure & One-Tap Skip portal dialogs wired'],
+    ['js/engine.js', /function getRankXpProgress\([\s\S]*?function renderXpProgressBarHtml\(/, 'v51 Unified EXP progress & semantic native <progress> bar helpers present'],
+    ['js/engine.js', /result-xp-progress[\s\S]*?autoRationUsedRound/, 'v51 Result EXP progress bar and per-round/wild AUTO rations throttle present'],
+    ['js/engine.js', /hideRestartBtn\s*=\s*Boolean\(isRandom/, 'v51 Misleading Boss-restart button hidden on wild, Ch.0, and won-node results'],
+    ['js/world.js', /is-prologue-skip[\s\S]*?老手專用捷徑/, 'v51 Ch.0 skip button muted styling & accurate non-cleared tooltip present'],
+    ['sw.js', /type\s*===\s*'GET_VERSION'[\s\S]*?CACHE_VERSION/, 'v51 Service Worker GET_VERSION message reply handler present'],
+    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v51'[\s\S]*?silentTakeover\s*=\s*true/, 'v51 SW same-version silent takeover prevents false Update badge'],
+    ['styles.css', /\.map-next-ch-btn\.is-prologue-skip[\s\S]*?progress\.xp-progress-bar::-webkit-progress-value[\s\S]*?progress\.xp-progress-bar::-moz-progress-bar/, 'v51 Muted skip button & cross-browser native <progress> CSS present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);

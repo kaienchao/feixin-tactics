@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'feixin-tactics-v50';
+const CACHE_VERSION = 'feixin-tactics-v51';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,10 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'GET_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: CACHE_VERSION });
+    return;
+  }
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }

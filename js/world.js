@@ -206,9 +206,17 @@ const MapExplorer = (() => {
       }
     }
     if (DOM.mapPortalWarn) {
-      const showWarn = isAdvance && unopenedCount > 0;
+      const showWarn = (isAdvance && unopenedCount > 0) || isPrologueSkip;
       DOM.mapPortalWarn.classList.toggle('hidden', !showWarn);
-      if (showWarn) {
+      if (isPrologueSkip) {
+        DOM.mapPortalWarn.textContent = curLang === 'en'
+          ? '⚠ Veteran shortcut: skips remaining Ch.0 muster battles & up to 50 starter EXP.'
+          : curLang === 'ja'
+            ? '⚠ 経験者向け：残りの Ch.0 集結戦と起步軍功（最大 50 EXP）をスキップします。'
+            : curLang === 'ko'
+              ? '⚠ 숙련자용: 남은 Ch.0 집결 전투와 시작 군공(최대 50 EXP)을 건너뜁니다.'
+              : '⚠ 老手專用捷徑：略過將跳過剩餘 Ch.0 集結教學與起步軍功（合計最高 50 EXP），建議初次遊玩先完成 3 場短戰！';
+      } else if (showWarn) {
         DOM.mapPortalWarn.textContent = ui.warnChestsFmt.replace('{n}', String(unopenedCount));
       }
     }
@@ -985,17 +993,17 @@ const MapExplorer = (() => {
             state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 10); });
           } else if (itype === 'morale_rations') {
             state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 14); });
-            state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 2));
+            state.items.rations = Math.min(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 2));
           } else if (itype === 'heal_rations') {
             partialHeal(0.45);
-            state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 3));
+            state.items.rations = Math.min(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 3));
           } else if (itype === 'sp_rations') {
             state.sp = state.maxSp;
-            state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 2));
+            state.items.rations = Math.min(getBaseRationsLimit(), (state.items.rations || 0) + (ch.amount || 2));
           } else if (itype === 'heal_sp') {
             partialHeal(0.50);
             state.sp = state.maxSp;
-            state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit());
+            state.items.rations = Math.min(getBaseRationsLimit(), Math.max(state.items.rations || 0, getBaseRationsLimit()));
           }
           if (relics.foundCount >= 3) unlockSticker('treasure_hunter', true);
           saveV2Meta();
@@ -1031,7 +1039,7 @@ const MapExplorer = (() => {
         const relics = getRelicBonuses();
         state.maxSp = getMaxSpLimit();
         if (ch.rewardType === 'rations') {
-          state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + ch.amount);
+          state.items.rations = Math.min(getBaseRationsLimit(), (state.items.rations || 0) + ch.amount);
         } else if (ch.rewardType === 'speed') {
           v2Progress.speedBoots = true;
           state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 12); });
@@ -3002,27 +3010,41 @@ const MapExplorer = (() => {
         DOM.btnMapToBattle.textContent = curLang === 'en' ? 'Mastery' : curLang === 'ja' ? '制覇戦' : curLang === 'ko' ? '제패전' : '制霸戰';
         DOM.btnMapToBattle.title = `${getDifficultyCfg().label}・${locCh.shortTitle}`;
       } else if (isNodeCh) {
-        const isRemoteBattle = Boolean(nextNode && nextNode.type !== 'puzzle' && gateInfo.isRemote);
+        const isRemoteBattle = Boolean(nextNode && nextNode.type !== 'puzzle' && nextNode.type !== 'rally' && gateInfo.isRemote);
         DOM.btnMapToBattle.textContent = curLang !== 'zh'
-          ? deepT.mapBattle
+          ? (isRemoteBattle ? (curLang === 'en' ? 'Boss' : curLang === 'ja' ? '直戦' : '직전') : deepT.mapBattle)
           : (canResume
               ? '續戰'
               : nextNode
-                ? (nextNode.type === 'puzzle' ? '機關' : (isRemoteBattle ? '速戰' : '攻關'))
+                ? (nextNode.type === 'puzzle' ? '機關' : nextNode.type === 'rally' ? '出村' : (isRemoteBattle ? '直攻關卡' : '攻關'))
                 : '已討伐');
         DOM.btnMapToBattle.title = canResume
-          ? '切回未完戰局'
+          ? (curLang === 'en' ? 'Resume active battle' : curLang === 'ja' ? '中断中の戦闘を再開' : curLang === 'ko' ? '진행 중인 전투 재개' : '切回未完戰局')
           : nextNode
             ? (isRemoteBattle
-                ? `${nextNodeLabel} (${gateInfo.steps})`
+                ? (curLang === 'en'
+                    ? `Jump straight to stage fight: ${nextNodeLabel} (${gateInfo.steps})`
+                    : curLang === 'ja'
+                      ? `移動を省いて拠点戦へ直行：${nextNodeLabel}（${gateInfo.steps}）`
+                      : curLang === 'ko'
+                        ? `행군을 생략하고 거점전 직행: ${nextNodeLabel} (${gateInfo.steps})`
+                        : `略過行軍直攻節點戰：${nextNodeLabel}（${gateInfo.steps}）`)
                 : nextNodeLabel)
             : locCh.shortTitle;
       } else {
         const isRemoteBoss = !mapState.bossCleared && gateInfo.isRemote;
         DOM.btnMapToBattle.textContent = curLang !== 'zh'
-          ? deepT.mapBattle
-          : (canResume ? '續戰' : mapState.bossCleared ? '精銳' : (isRemoteBoss ? '速戰' : '迎戰'));
-        DOM.btnMapToBattle.title = locCh.title;
+          ? (isRemoteBoss ? (curLang === 'en' ? 'Boss' : curLang === 'ja' ? '直攻BOSS' : 'BOSS직전') : deepT.mapBattle)
+          : (canResume ? '續戰' : mapState.bossCleared ? '精銳' : (isRemoteBoss ? '直攻BOSS' : '迎戰'));
+        DOM.btnMapToBattle.title = isRemoteBoss
+          ? (curLang === 'en'
+              ? `Jump straight to Ch.1 Boss fight (${locCh.title})`
+              : curLang === 'ja'
+                ? `移動を省いて第1章BOSSへ直行（${locCh.title}）`
+                : curLang === 'ko'
+                  ? `행군을 생략하고 제1장 BOSS전 직행 (${locCh.title})`
+                  : `略過行軍直接迎戰本關 BOSS（${locCh.title}）`)
+          : locCh.title;
       }
     }
 
@@ -3031,6 +3053,7 @@ const MapExplorer = (() => {
     const leader = getMapLeaderUnit();
     const livingCount = getLiving(state.allies).length;
     const rank = getCurrentRank();
+    const xpInfo = typeof getRankXpProgress === 'function' ? getRankXpProgress() : null;
     const locRank = getLocRankTitle(rank.lv, rank.title);
     if (DOM.mapObjectiveChip) {
       if (isNodeCh) {
@@ -3079,15 +3102,28 @@ const MapExplorer = (() => {
 
     if (DOM.mapLeaderLabel && leader) {
       const locLeaderName = getLocCodex(leader.id).name || leader.name;
-      DOM.mapLeaderLabel.textContent = (pT.mapLeaderFmt || '領隊：{name}（Lv.{lv} {rank}）')
+      const baseLeaderTxt = (pT.mapLeaderFmt || '領隊：{name}（Lv.{lv} {rank}）')
         .replace('{name}', locLeaderName)
         .replace('{lv}', String(rank.lv))
         .replace('{rank}', locRank);
+      const xpSuffix = xpInfo && typeof formatXpProgressInline === 'function'
+        ? `・${formatXpProgressInline(curLang, xpInfo)}`
+        : '';
+      DOM.mapLeaderLabel.textContent = `${baseLeaderTxt}${xpSuffix}`;
     }
     if (DOM.mapPartyCount) {
-      DOM.mapPartyCount.textContent = (pT.mapPartyFmt || '隊 {a}/{t}')
-        .replace('{a}', String(livingCount))
-        .replace('{t}', String(state.allies.length));
+      const isCh0Count = Boolean(activeCh && activeCh.id === 'ch0');
+      if (isCh0Count) {
+        const joinedCnt = state.allies.length;
+        const musterLbl = curLang === 'en' ? 'Muster' : curLang === 'ja' ? '集結' : curLang === 'ko' ? '집결' : '集結';
+        DOM.mapPartyCount.textContent = livingCount < joinedCnt
+          ? `${musterLbl} ${joinedCnt}/5 (${livingCount})`
+          : `${musterLbl} ${joinedCnt}/5`;
+      } else {
+        DOM.mapPartyCount.textContent = (pT.mapPartyFmt || '隊 {a}/{t}')
+          .replace('{a}', String(livingCount))
+          .replace('{t}', String(state.allies.length));
+      }
     }
 
     if (DOM.mapPartyPips) {
@@ -3130,13 +3166,40 @@ const MapExplorer = (() => {
       DOM.btnMapNextCh.classList.toggle('hidden', !chCleared && !isCh0Now);
       if (isCh0Now) {
         const readyOut = state.allies.length >= 5 || CampaignEngine.isNodeCleared('ch0', 'ch0_kyokai');
+        DOM.btnMapNextCh.classList.toggle('is-prologue-skip', !readyOut);
         DOM.btnMapNextCh.textContent = readyOut
           ? (curLang === 'en' ? '🚀 To Ch.1' : curLang === 'ja' ? '🚀 Ch.1へ' : curLang === 'ko' ? '🚀 Ch.1 출진' : '🚀 出村→Ch.1')
-          : (curLang === 'en' ? '⏩ Skip→Ch.1' : curLang === 'ja' ? '⏩ Ch.1へ' : curLang === 'ko' ? '⏩ 건너뛰기' : '⏩ 略過→Ch.1');
+          : (curLang === 'en' ? '⏩ Skip→Ch.1' : curLang === 'ja' ? '⏩ スキップ→Ch.1' : curLang === 'ko' ? '⏩ 건너뛰기' : '⏩ 略過→Ch.1');
+        DOM.btnMapNextCh.title = readyOut
+          ? (curLang === 'en'
+              ? 'All 5 heroes assembled! Depart Joto Village for Ch.1 Dakan Plains.'
+              : curLang === 'ja'
+                ? '5人集結完了！城戸村を出発して第1章・蛇甘平原へ進軍！'
+                : curLang === 'ko'
+                  ? '5인 집결 완료! 성호마을을 떠나 제1장 사감평원으로 출진합니다.'
+                  : '飛信隊五人集結完成！立即出村直赴 Ch.1 蛇甘平原！')
+          : (curLang === 'en'
+              ? 'Veteran shortcut: skip Ch.0 muster & remaining starter EXP to jump straight into Ch.1 with 5 heroes.'
+              : curLang === 'ja'
+                ? '経験者向け：Ch.0 の集結戦と残りの起步軍功をスキップし、5人編成で Ch.1 へ直行します。'
+                : curLang === 'ko'
+                  ? '숙련자용: Ch.0 집결전과 남은 시작 EXP를 건너뛰고 5인 편대로 Ch.1에 바로 진입합니다.'
+                  : '老手專用捷徑：略過新手村（Ch.0）集結與剩餘起步軍功，直接以 5 人滿編進入 Ch.1 蛇甘平原。');
       } else if (chCleared) {
+        DOM.btnMapNextCh.classList.remove('is-prologue-skip');
         DOM.btnMapNextCh.textContent = hasNextCh
           ? (mpUi.btnNextChFmt || '🚀 前進 Ch.{n}').replace('{n}', String(nextCh.order))
           : (mpUi.btnAtlas || '🗺 天下輿圖');
+        DOM.btnMapNextCh.title = curLang === 'en'
+          ? 'Chapter cleared! Advance to the next chapter or open the World Atlas.'
+          : curLang === 'ja'
+            ? '本章制覇済み！次の章へ進軍、または天下輿図を開きます。'
+            : curLang === 'ko'
+              ? '본 장 제패 완료! 다음 장으로 진군하거나 천하여도를 엽니다.'
+              : '本章已破！立即前進下一章或開啟天下輿圖';
+      } else {
+        DOM.btnMapNextCh.classList.remove('is-prologue-skip');
+        DOM.btnMapNextCh.title = '';
       }
     }
     if (DOM.mapObjectiveChip) {
@@ -3169,7 +3232,7 @@ const MapExplorer = (() => {
       }
     }
 
-    // v39/v46：桌機右欄充實情報卡（章節節點進度＋本章暗寶雷達＋通關進軍下一章／輿圖／編隊快捷，依簽章快取免每步重繪）
+    // v39/v46/v51：桌機右欄充實情報卡（軍階 EXP 進度條＋章節節點進度＋暗寶雷達＋通關進軍下一章／輿圖／編隊快捷）
     const intelEl = DOM.mapIntelCard || document.getElementById('map-intel-card');
     if (intelEl && activeCh) {
       const chFoundIds = isNodeCh
@@ -3178,11 +3241,17 @@ const MapExplorer = (() => {
       const totalAllRelics = (typeof getAllRelicStats === 'function')
         ? getAllRelicStats().foundCount
         : (v2Progress.foundItems ? v2Progress.foundItems.length : chFoundIds.length);
-      const intelSig = `${curLang}|${activeCh.id}|${zone}|${encModeCfg.id}|${mapState.bossCleared}|${chCleared}|${hasNextCh ? nextCh.id : ''}|${chFoundIds.join(',')}|${chProg ? chProg.clearedNodes.join(',') : ''}|${totalAllRelics}`;
+      const curXpVal = xpInfo ? xpInfo.xp : (v2Progress.xp || 0);
+      const intelSig = `${curLang}|${activeCh.id}|${zone}|${encModeCfg.id}|${mapState.bossCleared}|${chCleared}|${hasNextCh ? nextCh.id : ''}|${chFoundIds.join(',')}|${chProg ? chProg.clearedNodes.join(',') : ''}|${totalAllRelics}|${curXpVal}`;
       if (intelEl.dataset.sig !== intelSig) {
         intelEl.dataset.sig = intelSig;
         const headTitle = curLang === 'en' ? '📜 Field Intel & Relics' : curLang === 'ja' ? '📜 戦役情報・暗宝レーダー' : curLang === 'ko' ? '📜 전역 정보 · 비보 레이더' : '📜 戰役情報・暗寶雷達';
-        const totalBadge = curLang === 'en' ? `Relics ${chFoundIds.length}/${totalItems}` : curLang === 'ja' ? `暗宝 ${chFoundIds.length}/${totalItems}` : curLang === 'ko' ? `비보 ${chFoundIds.length}/${totalItems}` : `暗寶 ${chFoundIds.length}/${totalItems}`;
+        const totalBadge = activeCh.id === 'ch0'
+          ? (curLang === 'en' ? `Squad ${state.allies.length}/5` : curLang === 'ja' ? `集結 ${state.allies.length}/5` : curLang === 'ko' ? `집결 ${state.allies.length}/5` : `集結 ${state.allies.length}/5`)
+          : (curLang === 'en' ? `Relics ${chFoundIds.length}/${totalItems}` : curLang === 'ja' ? `暗宝 ${chFoundIds.length}/${totalItems}` : curLang === 'ko' ? `비보 ${chFoundIds.length}/${totalItems}` : `暗寶 ${chFoundIds.length}/${totalItems}`);
+        const intelXpHtml = (xpInfo && typeof renderXpProgressBarHtml === 'function')
+          ? `<div class="map-intel-xp" id="map-intel-xp">${renderXpProgressBarHtml(xpInfo, curLang)}</div>`
+          : '';
         let nodesHtml = '';
         if (isNodeCh && Array.isArray(activeCh.nodes)) {
           nodesHtml = activeCh.nodes.map((n, idx) => {
@@ -3221,6 +3290,7 @@ const MapExplorer = (() => {
             <span>${headTitle}</span>
             <span class="map-intel-badge">${totalBadge}</span>
           </div>
+          ${intelXpHtml}
           <div class="map-intel-nodes">${nodesHtml}</div>
           <div class="map-intel-relics">${relicsHtml}</div>
           <div class="map-intel-actions">
@@ -5045,6 +5115,7 @@ const CampHub = (() => {
             .replace('{tr}', String(totalRecruitable))}</span>
           <span class="hud-tag">Lv.${rank.lv} ${locRankTitle}</span>
         </div>
+        ${typeof renderXpProgressBarHtml === 'function' ? renderXpProgressBarHtml(null, curLang, 'squad-xp-progress') : ''}
         ${squadStatusMsg ? `<div id="squad-status-msg" class="setting-sub" style="color:var(--accent-gold);">${squadStatusMsg}</div>` : `<div id="squad-status-msg" class="setting-sub">${pT.rosterSub || '通關 Ch.2（楚水）、Ch.4（岳雷）、Ch.6（那貴）自動入隊，可隨時與先發輪換！'}</div>`}
         <div class="squad-grid" id="hub-squad-grid">
           ${allAllies.map((ally) => {
@@ -5640,7 +5711,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v50</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v51</div>
     `;
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
@@ -10926,15 +10997,21 @@ const WeatherAndEvents = (() => {
           healedCount += 1;
         }
       });
-      const cap = getBaseRationsLimit() + 2;
-      const gotRation = (state.items.rations || 0) < cap;
-      if (gotRation) state.items.rations = (state.items.rations || 0) + 1;
+      const cap = getBaseRationsLimit();
+      const curR = Math.max(0, Math.floor(Number(state.items.rations) || 0));
+      const gotRation = curR < cap;
+      if (gotRation) {
+        state.items.rations = Math.min(cap, curR + 1);
+      } else {
+        getLiving(state.allies).forEach((u) => adjustMorale(u, 4));
+      }
+      const nowR = state.items.rations || 0;
       const bannerText = healedCount > 0
-        ? `🌾 流民贈糧！存活將士回復 12% 兵力${gotRation ? '，並獲贈軍糧 +1' : ''}（不刷存檔）`
-        : `🌾 流民贈糧！百姓夾道相迎${gotRation ? '，獲贈軍糧 +1' : '，全軍士氣大振'}！`;
+        ? `🌾 流民贈糧！存活將士回復 12% 兵力${gotRation ? `，獲贈軍糧 +1（${nowR}/${cap}）` : `（軍糧已滿 ${nowR}/${cap}，改振全軍士氣 +4）`}`
+        : `🌾 流民贈糧！百姓夾道相迎${gotRation ? `，獲贈軍糧 +1（${nowR}/${cap}）` : `（軍糧已滿 ${nowR}/${cap}，全軍士氣 +4）`}！`;
       RetroSFX.heal();
       MapExplorer.syncMapUi(true);
-      MapExplorer.showBanner(bannerText, 2500);
+      MapExplorer.showBanner(bannerText, 3600);
       return { id: 'refugee_rations', label: '流民贈糧', text: bannerText };
     }
     return null;
@@ -12212,6 +12289,52 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
+  const APP_BUILD_VERSION = 'feixin-tactics-v51';
+  let silentTakeover = false;
+
+  function queryWorkerVersion(worker) {
+    return new Promise((resolve) => {
+      if (!worker || typeof MessageChannel === 'undefined') {
+        resolve(null);
+        return;
+      }
+      let settled = false;
+      const done = (v) => {
+        if (settled) return;
+        settled = true;
+        resolve(v);
+      };
+      const timer = setTimeout(() => done(null), 1200);
+      try {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = (ev) => {
+          clearTimeout(timer);
+          done(ev && ev.data && typeof ev.data.version === 'string' ? ev.data.version : null);
+        };
+        worker.postMessage({ type: 'GET_VERSION' }, [ch.port2]);
+      } catch (_) {
+        clearTimeout(timer);
+        done(null);
+      }
+    });
+  }
+
+  function evaluateCandidateWorker(worker) {
+    if (!worker) return;
+    queryWorkerVersion(worker).then((ver) => {
+      // v51：若瀏覽器已透過 NetworkFirst 載入最新同版頁面，waiting SW 僅做靜默接管而不誤彈「↻ 新版」
+      if (ver && ver === APP_BUILD_VERSION) {
+        silentTakeover = true;
+        waitingWorker = null;
+        updateReady = false;
+        syncButtons();
+        try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+        return;
+      }
+      markReady(worker);
+    });
+  }
+
   function markReady(worker) {
     waitingWorker = worker || null;
     updateReady = true;
@@ -12225,6 +12348,7 @@ const SwUpdater = (() => {
 
   function applyUpdate() {
     if (!updateReady) return;
+    silentTakeover = false;
     if (RetroSFX.isEnabled()) RetroSFX.click();
     // 更新重載前強制落盤，避免地圖或戰局進度遺失（每日試煉／名將連戰／軍團約戰不覆寫主線存檔）
     const isIsolated = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs';
@@ -12245,6 +12369,10 @@ const SwUpdater = (() => {
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (silentTakeover) {
+        silentTakeover = false;
+        return;
+      }
       if (refreshing) return;
       refreshing = true;
       window.location.reload();
@@ -12252,14 +12380,14 @@ const SwUpdater = (() => {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').then((reg) => {
         if (reg.waiting && navigator.serviceWorker.controller) {
-          markReady(reg.waiting);
+          evaluateCandidateWorker(reg.waiting);
         }
         reg.addEventListener('updatefound', () => {
           const installing = reg.installing;
           if (!installing) return;
           installing.addEventListener('statechange', () => {
             if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              markReady(reg.waiting || installing);
+              evaluateCandidateWorker(reg.waiting || installing);
             }
           });
         });
@@ -12271,7 +12399,8 @@ const SwUpdater = (() => {
     showNotice: (worker = null) => markReady(worker),
     hideNotice,
     applyUpdate,
-    getState: () => ({ updateReady, hasWaitingWorker: Boolean(waitingWorker) })
+    buildVersion: APP_BUILD_VERSION,
+    getState: () => ({ updateReady, hasWaitingWorker: Boolean(waitingWorker), buildVersion: APP_BUILD_VERSION })
   };
 })();
 window[GAME_CONFIG.namespace].SwUpdater = SwUpdater;

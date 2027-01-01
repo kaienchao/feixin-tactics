@@ -2579,7 +2579,7 @@ const CampaignEngine = (() => {
       partialHeal(0.5);
       state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 10); });
       state.sp = state.maxSp;
-      state.items.rations = Math.max(state.items.rations || 0, getBaseRationsLimit());
+      state.items.rations = Math.min(getBaseRationsLimit(), Math.max(state.items.rations || 0, getBaseRationsLimit()));
     } else if (type === 'str_boost' || node.rewardItemId === 'ch8_fulong') {
       applyProgressionBonusesToRoster(state.allies);
     } else if (type === 'heal_str') {
@@ -2588,13 +2588,13 @@ const CampaignEngine = (() => {
       state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 8); });
     } else if (type === 'morale_rations') {
       state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 15); });
-      state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (amt || 2));
+      state.items.rations = Math.min(getBaseRationsLimit(), (state.items.rations || 0) + (amt || 2));
     } else if (type === 'heal_rations') {
       partialHeal(0.45);
-      state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (amt || 3));
+      state.items.rations = Math.min(getBaseRationsLimit(), (state.items.rations || 0) + (amt || 3));
     } else if (type === 'sp_rations') {
       state.sp = state.maxSp;
-      state.items.rations = Math.max(getBaseRationsLimit(), (state.items.rations || 0) + (amt || 2));
+      state.items.rations = Math.min(getBaseRationsLimit(), (state.items.rations || 0) + (amt || 2));
     } else if (type === 'sp_xp') {
       state.sp = state.maxSp;
       state.allies.forEach((u) => { if (u.hp > 0) adjustMorale(u, 12); });
@@ -3129,6 +3129,63 @@ function getCurrentRank() {
   v2Progress.level = current.lv;
   return current;
 }
+
+function getRankXpProgress() {
+  const cur = getCurrentRank();
+  const xp = Math.max(0, Math.floor(Number(v2Progress.xp) || 0));
+  const next = V2_CONFIG.ranks.find((r) => r.lv === cur.lv + 1) || null;
+  const curFloor = Math.max(0, Number(cur.xp) || 0);
+  const nextFloor = next ? Math.max(curFloor + 1, Number(next.xp) || 0) : curFloor;
+  const span = next ? Math.max(1, nextFloor - curFloor) : 1;
+  const intoLevel = next ? clamp(xp - curFloor, 0, span) : span;
+  const remaining = next ? Math.max(0, nextFloor - xp) : 0;
+  const pct = next ? clamp(Math.round((intoLevel / span) * 100), 0, 100) : 100;
+  return {
+    xp,
+    lv: cur.lv,
+    maxLv: getMaxLevel(),
+    title: cur.title,
+    nextLv: next ? next.lv : cur.lv,
+    curFloor,
+    nextFloor,
+    intoLevel,
+    span,
+    remaining,
+    pct,
+    isMax: !next
+  };
+}
+
+function formatXpProgressInline(lang = null, info = null) {
+  const l = lang || (typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh'));
+  const p = info || getRankXpProgress();
+  if (p.isMax) {
+    return l === 'en' ? `EXP ${p.xp} · MAX` : l === 'ja' ? `EXP ${p.xp}・MAX` : l === 'ko' ? `EXP ${p.xp} · MAX` : `EXP ${p.xp}・MAX`;
+  }
+  return `EXP ${p.xp}/${p.nextFloor}`;
+}
+
+function renderXpProgressBarHtml(info = null, lang = null, idAttr = '') {
+  const l = lang || (typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh'));
+  const p = info || getRankXpProgress();
+  const idPart = idAttr ? ` id="${idAttr}"` : '';
+  const leftText = p.isMax
+    ? (l === 'en' ? `Lv.${p.lv}/${p.maxLv} MAX` : l === 'ja' ? `Lv.${p.lv}/${p.maxLv} MAX` : l === 'ko' ? `Lv.${p.lv}/${p.maxLv} MAX` : `Lv.${p.lv}/${p.maxLv} 滿級`)
+    : `EXP ${p.xp}/${p.nextFloor}`;
+  const rightText = p.isMax
+    ? (l === 'en' ? `Total ${p.xp} EXP` : l === 'ja' ? `累計 ${p.xp} EXP` : l === 'ko' ? `누적 ${p.xp} EXP` : `累計 ${p.xp} EXP`)
+    : (l === 'en'
+        ? `${p.remaining} to Lv.${p.nextLv}`
+        : l === 'ja'
+          ? `Lv.${p.nextLv}まであと ${p.remaining}`
+          : l === 'ko'
+            ? `Lv.${p.nextLv}까지 ${p.remaining}`
+            : `距 Lv.${p.nextLv} 還差 ${p.remaining}`);
+  const ariaLabel = p.isMax
+    ? `${leftText} (${rightText})`
+    : `${leftText} · ${rightText}`;
+  return `<div class="xp-progress-wrap"${idPart}><div class="xp-progress-meta"><span>${leftText}</span><span>${rightText}</span></div><progress class="xp-progress-bar ${p.isMax ? 'is-max' : ''}" max="${p.span}" value="${p.isMax ? p.span : p.intoLevel}" aria-label="${ariaLabel}"></progress></div>`;
+}
 function getHardAdaptiveScale(chOrderInput = null, lvInput = null) {
   const recLv = Math.max(1, Number(chOrderInput) || (CampaignEngine.getActiveChapter()?.order) || 1);
   const playerLv = (lvInput !== null && lvInput !== undefined && Number.isFinite(Number(lvInput)))
@@ -3192,6 +3249,7 @@ function applyHardAdaptiveScaleToEnemies(enemies, chOrderInput = null) {
 window[GAME_CONFIG.namespace].getMaxLevel = getMaxLevel;
 window[GAME_CONFIG.namespace].calcOverlevelXpFactor = calcOverlevelXpFactor;
 window[GAME_CONFIG.namespace].getCurrentRank = getCurrentRank;
+window[GAME_CONFIG.namespace].getRankXpProgress = getRankXpProgress;
 window[GAME_CONFIG.namespace].getEndgameHiShinAura = getEndgameHiShinAura;
 window[GAME_CONFIG.namespace].getHardAdaptiveScale = getHardAdaptiveScale;
 window[GAME_CONFIG.namespace].applyCampaignDiffScaleToEnemies = applyCampaignDiffScaleToEnemies;
@@ -3271,7 +3329,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v50</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v51</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -4448,9 +4506,12 @@ function getTitleSaveSummary() {
     ? ((v23T.titles && v23T.titles[eqTitle.id] && v23T.titles[eqTitle.id].name) || eqTitle.name)
     : '';
   const titlePrefix = eqTitle ? (curLang === 'en' ? `[${eqLocName}] ` : `【${eqLocName}】`) : '';
+  const xpTitleInline = (v2Progress.xp > 0 && typeof formatXpProgressInline === 'function')
+    ? `・${formatXpProgressInline(curLang)}`
+    : '';
   const heroCaption = oukiActive
-    ? `${titlePrefix}${pT.oukiSquad || '彩蛋王騎'}・Lv.${rank.lv} ${locRankTitle}`
-    : `${titlePrefix}${pT.squadName || '飛信隊'}・Lv.${rank.lv} ${locRankTitle}`;
+    ? `${titlePrefix}${pT.oukiSquad || '彩蛋王騎'}・Lv.${rank.lv} ${locRankTitle}${xpTitleInline}`
+    : `${titlePrefix}${pT.squadName || '飛信隊'}・Lv.${rank.lv} ${locRankTitle}${xpTitleInline}`;
   const heroProgressText = `${pT.stdWins || '標準勝'} ${stdStats.wins}・${pT.relics || '暗寶'} ${relics.foundCount}/${relics.totalCount}・${pT.stickers || '貼紙'} ${stickersCount}/${stickersTotal}`;
   const eggSplitText = oukiActive
     ? (pT.eggOnFmt || '👑 彩蛋王騎開啟・彩蛋勝 {w}').replace('{w}', String(bonusStats.wins))
@@ -4985,6 +5046,7 @@ function enterMapPhase(options = {}) {
   state.dailyTrialTier = 'standard';
   state.squadChallengeCode = null;
   state.rationsBlockedRound = 0;
+  state.autoRationUsedRound = 0;
   state.battleEventTriggered = false;
   destroyShinRowSprite();
   destroyTitleHeroSprites();
@@ -5125,6 +5187,7 @@ function startEncounterBattle(options = {}) {
   state.squadChallengeCode = isSquadVs ? squadChallengeCode : null;
   state.battleEventTriggered = false;
   state.rationsBlockedRound = 0;
+  state.autoRationUsedRound = 0;
   state.battleLureBonus = Boolean(context === 'random' && lureBonus);
   state.battleUsedEasterEgg = isIsolated ? false : Boolean(isOukiActiveInParty() || state.allies.some((a) => a.id === 'ouki'));
   state.activeNodeId = activeNodeId;
@@ -5464,6 +5527,7 @@ function initNewBattle(clearOldSave = true) {
   state.squadChallengeCode = null;
   state.battleEventTriggered = false;
   state.rationsBlockedRound = 0;
+  state.autoRationUsedRound = 0;
   state.activeNodeId = null;
   state.dualWaveIndex = 0;
   state.hasActiveBattle = true;
@@ -5649,6 +5713,7 @@ function loadSavedBattle() {
   state.squadChallengeCode = null;
   state.battleEventTriggered = false;
   state.rationsBlockedRound = 0;
+  state.autoRationUsedRound = 0;
   if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.discardCampaignBackup();
   if (typeof BossRushEngine !== 'undefined') BossRushEngine.discardCampaignBackup();
   if (typeof SquadChallengeArena !== 'undefined') SquadChallengeArena.discardCampaignBackup();
@@ -5728,6 +5793,7 @@ function returnToTitle() {
   state.squadChallengeCode = null;
   state.battleEventTriggered = false;
   state.rationsBlockedRound = 0;
+  state.autoRationUsedRound = 0;
   state.sessionId += 1;
   state.gamePhase = 'title';
   state.screen = 'title';
@@ -9428,11 +9494,21 @@ function showResultOverlay(isWin) {
       : (isBossRush ? '📋 複製連戰戰報' : ((dUi && dUi.resBtnCopy) || '📋 複製試煉戰報'));
   }
   if (DOM.btnResultRestart) {
+    const isChapterNodeCtx = state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node';
+    const hideRestartBtn = Boolean(isRandom || (clearedInfo && clearedInfo.isPrologue) || (isWin && isChapterNodeCtx));
+    DOM.btnResultRestart.classList.toggle('hidden', hideRestartBtn);
+    const curLangR = MuseCopy.getLang();
     DOM.btnResultRestart.textContent = isQuickSkirmish
-      ? '⚡ 再玩一次'
+      ? (curLangR === 'en' ? '⚡ Play Again' : curLangR === 'ja' ? '⚡ もう一度' : curLangR === 'ko' ? '⚡ 다시 체험' : '⚡ 再玩一次')
       : isTravelerSpar
-        ? '⚔ 再次切磋'
-        : (isSquadVs ? '⚔ 再戰好友軍團' : (isBossRush ? '🔥 再開新輪 (W.1)' : (isDaily ? ((dUi && dUi.resBtnRetry) || '↻ 再戰今日試煉') : '再戰蛇甘平原')));
+        ? (curLangR === 'en' ? '⚔ Spar Again' : curLangR === 'ja' ? '⚔ もう一度手合わせ' : curLangR === 'ko' ? '⚔ 다시 대련' : '⚔ 再次切磋')
+        : (isSquadVs
+            ? (curLangR === 'en' ? '⚔ Rematch Squad' : curLangR === 'ja' ? '⚔ 再戦' : curLangR === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
+            : (isBossRush
+                ? (curLangR === 'en' ? '🔥 New Run (W.1)' : curLangR === 'ja' ? '🔥 新規挑戦 (W.1)' : curLangR === 'ko' ? '🔥 새로 도전 (W.1)' : '🔥 再開新輪 (W.1)')
+                : (isDaily
+                    ? ((dUi && dUi.resBtnRetry) || '↻ 再戰今日試煉')
+                    : (curLangR === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLangR === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLangR === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'))));
   }
 
   if (isQuickSkirmish) {
@@ -9649,9 +9725,25 @@ function showResultOverlay(isWin) {
   }
 
   if (DOM.resultRankBadge) {
-    DOM.resultRankBadge.textContent = lastBattleXpResult.leveledUp && isWin
-      ? `⭐ 晉升！Lv.${rank.lv} ${rank.title}（+${lastBattleXpResult.gained} EXP）`
-      : `Lv.${rank.lv} ${rank.title}・${diff.label}難度${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`;
+    const curLangXp = MuseCopy.getLang();
+    const xpProg = getRankXpProgress();
+    const locRankTitleRes = getLocRankTitle(rank.lv, rank.title, curLangXp);
+    const rankHead = lastBattleXpResult.leveledUp && isWin
+      ? (curLangXp === 'en'
+          ? `⭐ Rank Up! Lv.${rank.lv} ${locRankTitleRes} (+${lastBattleXpResult.gained} EXP)`
+          : curLangXp === 'ja'
+            ? `⭐ 昇格！Lv.${rank.lv} ${locRankTitleRes}（+${lastBattleXpResult.gained} EXP）`
+            : curLangXp === 'ko'
+              ? `⭐ 승급! Lv.${rank.lv} ${locRankTitleRes} (+${lastBattleXpResult.gained} EXP)`
+              : `⭐ 晉升！Lv.${rank.lv} ${locRankTitleRes}（+${lastBattleXpResult.gained} EXP）`)
+      : (curLangXp === 'en'
+          ? `Lv.${rank.lv} ${locRankTitleRes} · ${diff.label}${isWin ? ` (+${lastBattleXpResult.gained} EXP)` : ''}`
+          : curLangXp === 'ja'
+            ? `Lv.${rank.lv} ${locRankTitleRes}・${diff.label}${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`
+            : curLangXp === 'ko'
+              ? `Lv.${rank.lv} ${locRankTitleRes} · ${diff.label}${isWin ? ` (+${lastBattleXpResult.gained} EXP)` : ''}`
+              : `Lv.${rank.lv} ${locRankTitleRes}・${diff.label}難度${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`);
+    DOM.resultRankBadge.innerHTML = `<div>${rankHead}</div>${renderXpProgressBarHtml(xpProg, curLangXp, 'result-xp-progress')}`;
   }
   if (DOM.resultMuseTagline) {
     DOM.resultMuseTagline.textContent = MuseCopy.getBattleResult(outcomeKey);
@@ -9839,7 +9931,17 @@ function scheduleAutoTurn() {
       useItem('revive_pill', fallenAllies[0].id);
       return;
     }
-    const wounded = livingAllies.filter((u) => u.hp / u.maxHp <= 0.48);
+    const isWildCtx = state.battleContext === 'random';
+    const wounded = livingAllies
+      .filter((u) => u.hp / u.maxHp <= 0.48)
+      .sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
+    const teamHpNow = livingAllies.reduce((s, u) => s + u.hp, 0);
+    const teamHpMax = livingAllies.reduce((s, u) => s + u.maxHp, 0) || 1;
+    const teamHpRatio = teamHpNow / teamHpMax;
+    const enemyLiving = getLiving(state.enemies);
+    const enemyHpNow = enemyLiving.reduce((s, e) => s + e.hp, 0);
+    const enemyHpMax = state.enemies.reduce((s, e) => s + (e.maxHp || 1), 0) || 1;
+    const enemyHpRatio = enemyHpNow / enemyHpMax;
     const rally = GAME_CONFIG.tactics.find((t) => t.id === 'rally');
     const fire = GAME_CONFIG.tactics.find((t) => t.id === 'fire_attack');
     const water = GAME_CONFIG.tactics.find((t) => t.id === 'water_flood');
@@ -9849,8 +9951,21 @@ function scheduleAutoTurn() {
       executeTactic('rally');
       return;
     }
-    if (wounded.length >= 1 && (state.items.rations || 0) > 0 && state.rationsBlockedRound !== state.round && wounded[0].hp / wounded[0].maxHp <= 0.35) {
-      useItem('rations', wounded[0].id);
+    // v51：AUTO 軍糧節流（每回合至多 1 顆；野戰僅於單人危急 <=25% 且敵軍尚餘戰力、或全隊總血 <=55% 才補糧）
+    const lowestAlly = wounded[0] || null;
+    const lowestRatio = lowestAlly ? (lowestAlly.hp / lowestAlly.maxHp) : 1;
+    const canUseAutoRation = Boolean(
+      lowestAlly &&
+      (state.items.rations || 0) > 0 &&
+      state.rationsBlockedRound !== state.round &&
+      state.autoRationUsedRound !== state.round &&
+      (isWildCtx
+        ? ((lowestRatio <= 0.25 && enemyHpRatio > 0.25) || (lowestRatio <= 0.32 && teamHpRatio <= 0.55))
+        : (lowestRatio <= 0.32))
+    );
+    if (canUseAutoRation) {
+      state.autoRationUsedRound = state.round;
+      useItem('rations', lowestAlly.id);
       return;
     }
     if (
@@ -11147,13 +11262,17 @@ function openDrawer(kind) {
       const activeItem = GAME_CONFIG.items.find((it) => it.id === itemId) || GAME_CONFIG.items[0];
       const locIt = getLocItem(activeItem, langNow);
       const cnt = state.items[activeItem.id] || 0;
+      const cap = typeof getItemWildDropCap === 'function' ? getItemWildDropCap(activeItem.id) : cnt;
+      const fullTag = cap > 0 && cnt >= cap
+        ? (langNow === 'en' ? ' (MAX)' : langNow === 'ja' ? '（満）' : langNow === 'ko' ? ' (상한)' : '（滿）')
+        : '';
       DOM.drawerTitle.textContent = `${deepT.itemTitle}：${activeItem.icon || ''} ${locIt.name}`;
       DOM.drawerSub.textContent = (activeItem.id === 'rations' && rationsBlocked)
         ? (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)'
             : langNow === 'ja' ? '⚠ 本ターン【兵糧寸断】兵糧停止中（智復丹・招魂丹・火油は使用可！）'
               : langNow === 'ko' ? '⚠ 이번 턴 【보급 차단】 군량 일시 중단 (지복단·초혼단·화유는 사용 가능!)'
                 : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）')
-        : `×${cnt} ｜ ${locIt.desc}`;
+        : `×${cnt}/${cap}${fullTag} ｜ ${locIt.desc}`;
 
       // 4-item tab strip
       const tabStrip = document.createElement('div');
@@ -11162,13 +11281,14 @@ function openDrawer(kind) {
       GAME_CONFIG.items.forEach((it) => {
         const li = getLocItem(it, langNow);
         const c = state.items[it.id] || 0;
+        const cCap = typeof getItemWildDropCap === 'function' ? getItemWildDropCap(it.id) : c;
         const tabBtn = document.createElement('button');
         tabBtn.type = 'button';
         tabBtn.className = `item-bag-tab ${it.id === selectedItemId ? 'is-active' : ''} ${c <= 0 ? 'is-empty' : ''}`;
         tabBtn.dataset.itemTab = it.id;
         tabBtn.setAttribute('role', 'tab');
         tabBtn.setAttribute('aria-selected', String(it.id === selectedItemId));
-        tabBtn.textContent = `${it.icon || ''} ${li.name} ×${c}`;
+        tabBtn.textContent = `${it.icon || ''} ${li.name} ×${c}/${cCap}`;
         tabBtn.addEventListener('click', () => {
           RetroSFX.click();
           renderItemTabBody(it.id);
@@ -13254,7 +13374,7 @@ function updateHeaderAndHints() {
             ? (curLang === 'en' ? '🔥 New Run (W.1)' : curLang === 'ja' ? '🔥 新規挑戦 (W.1)' : curLang === 'ko' ? '🔥 새 도전 (W.1)' : '🔥 再開新輪 (W.1)')
             : isDaily
               ? (curLang === 'en' ? 'Retry Daily' : curLang === 'ja' ? '試練再挑戦' : curLang === 'ko' ? '시련 재도전' : '再戰今日試煉')
-              : (curLang === 'en' ? `Retry ${getLocChapter(activeCh ? activeCh.id : 'ch1', 'en').hudShort}` : curLang === 'ja' ? `${getLocChapter(activeCh ? activeCh.id : 'ch1', 'ja').hudShort}へ再戦` : curLang === 'ko' ? `${getLocChapter(activeCh ? activeCh.id : 'ch1', 'ko').hudShort} 재전` : (activeCh ? `再戰${activeCh.mapTitle}` : '再戰蛇甘平原')));
+              : (curLang === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLang === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLang === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'));
   }
 
   DOM.enemyCountTag.textContent = `${getLiving(state.enemies).length}/${state.enemies.length}`;
