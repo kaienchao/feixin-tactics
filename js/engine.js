@@ -22,6 +22,8 @@ const v2Prefs = {
   voiceAnnounce: false,    // 提案 H：親子語音播報（Web Speech API，靜音與背景零觸發）
   activeTiming: true,      // v26：回合「一閃連斬／見切格擋」即時判定（AUTO 自動略過）
   skipPrologue: false,     // v50：老手可一鍵略過獨立新手村（Ch.0），直接滿編 5 人進 Ch.1
+  persistWildAuto: false,  // v53 路線 C：野戰自動續開 AUTO（遇 Boss／章節戰自動暫停防翻車）
+  qteTipSeen: false,       // v53 路線 C：首次觸發 QTE 一閃時顯示 1 句視覺引導提示
   showFps: /[?&]debug=1\b/.test(window.location.search)
 };
 
@@ -45,6 +47,8 @@ try {
       if (typeof p.voiceAnnounce === 'boolean') v2Prefs.voiceAnnounce = p.voiceAnnounce;
       if (typeof p.activeTiming === 'boolean') v2Prefs.activeTiming = p.activeTiming;
       if (typeof p.skipPrologue === 'boolean') v2Prefs.skipPrologue = p.skipPrologue;
+      if (typeof p.persistWildAuto === 'boolean') v2Prefs.persistWildAuto = p.persistWildAuto;
+      if (typeof p.qteTipSeen === 'boolean') v2Prefs.qteTipSeen = p.qteTipSeen;
       if (MAP_CONFIG.encounterModes && MAP_CONFIG.encounterModes[p.encounterMode]) {
         v2Prefs.encounterMode = p.encounterMode;
       }
@@ -108,6 +112,7 @@ function createDefaultProgression() {
     hardSeals: { manual: [], flawless: [] },
     strategistId: 'karyoten',
     warSealId: 'breaker',
+    masterRelicIds: [],
     prologue: normalizePrologueState(null, Boolean(typeof v2Prefs !== 'undefined' && v2Prefs.skipPrologue))
   };
 }
@@ -347,6 +352,11 @@ function normalizeProgression(raw) {
   const warSealId = (typeof raw.warSealId === 'string' && validSeals.has(raw.warSealId))
     ? raw.warSealId
     : 'breaker';
+  const validRelicKeys = new Set(Object.keys(GAME_CONFIG.relicMasterMap || {}));
+  const maxMasterSlots = GAME_CONFIG.relicMasterMaxSlots || 2;
+  const masterRelicIds = Array.isArray(raw.masterRelicIds)
+    ? [...new Set(raw.masterRelicIds.filter((id) => typeof id === 'string' && validRelicKeys.has(id)))].slice(0, maxMasterSlots)
+    : [];
   return {
     xp,
     level,
@@ -378,6 +388,7 @@ function normalizeProgression(raw) {
     hardSeals: normalizeHardSeals(raw.hardSeals),
     strategistId: stratId,
     warSealId,
+    masterRelicIds,
     prologue: (() => {
       const hasLegacyProgress = Boolean(
         xp > 0 ||
@@ -454,6 +465,11 @@ function mergeProgressionFromRaw(target, raw, adoptSquad = false) {
     target.warSealId = norm.warSealId;
   } else if ((!target.warSealId || target.warSealId === 'breaker') && norm.warSealId && norm.warSealId !== 'breaker') {
     target.warSealId = norm.warSealId;
+  }
+  if (adoptSquad && Array.isArray(raw.masterRelicIds)) {
+    target.masterRelicIds = norm.masterRelicIds.slice();
+  } else if ((!Array.isArray(target.masterRelicIds) || target.masterRelicIds.length === 0) && norm.masterRelicIds.length > 0) {
+    target.masterRelicIds = norm.masterRelicIds.slice();
   }
   if (!target.dailyChallenge) {
     target.dailyChallenge = norm.dailyChallenge;
@@ -1318,6 +1334,155 @@ function setActiveWarSeal(sealId) {
   return { ok: true, seal: cur, msg };
 }
 
+// v53 路線 A：飛信隊角色專屬戰場絕活讀取與多語化
+function getHeroTraitDef(unitOrId) {
+  const id = typeof unitOrId === 'string' ? unitOrId : (unitOrId && unitOrId.id);
+  if (!id || !GAME_CONFIG.heroTraits) return null;
+  return GAME_CONFIG.heroTraits[id] || null;
+}
+
+function getLocHeroTrait(unitOrId, lang) {
+  const base = getHeroTraitDef(unitOrId);
+  if (!base) return null;
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+  const deepT = (typeof getDeepText === 'function') ? getDeepText(l) : null;
+  const ov = (deepT && deepT.heroTraitsUi && deepT.heroTraitsUi.traits && deepT.heroTraitsUi.traits[base.id]) || null;
+  return {
+    ...base,
+    name: (ov && ov.name) || base.name,
+    shortDesc: (ov && ov.shortDesc) || base.shortDesc
+  };
+}
+
+// v53 路線 C：25 暗寶 2 格「戰術主槽」流派詞條與雙槽構築計算
+function getRelicMasterArchetype(relicId) {
+  const map = GAME_CONFIG.relicMasterMap || {};
+  const archId = map[relicId] || null;
+  if (!archId || !GAME_CONFIG.relicMasterArchetypes) return null;
+  return GAME_CONFIG.relicMasterArchetypes[archId] || null;
+}
+
+function getLocMasterArchetype(archOrId, lang) {
+  const arch = typeof archOrId === 'string'
+    ? (GAME_CONFIG.relicMasterArchetypes && GAME_CONFIG.relicMasterArchetypes[archOrId])
+    : archOrId;
+  if (!arch) return null;
+  const l = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang(lang) : (v2Prefs.lang || 'zh');
+  const deepT = (typeof getDeepText === 'function') ? getDeepText(l) : null;
+  const ov = (deepT && deepT.masterRelicUi && deepT.masterRelicUi.archetypes && deepT.masterRelicUi.archetypes[arch.id]) || null;
+  return {
+    ...arch,
+    name: (ov && ov.name) || arch.name,
+    shortEffect: (ov && ov.shortEffect) || arch.shortEffect
+  };
+}
+
+function getMasterRelicBuild(ignoreBattleLock = false) {
+  const maxSlots = GAME_CONFIG.relicMasterMaxSlots || 2;
+  const empty = {
+    maxSlots,
+    slotIds: [],
+    slots: [],
+    singleAtkBonus: 0,
+    chargeChanceBonus: 0,
+    tacticDmgBonus: 0,
+    spCostFlat: 0,
+    defCut: 0,
+    roundHealPct: 0,
+    bondGainMult: 0,
+    startMoraleBonus: 0,
+    extraBreak: 0,
+    brokenAtkBonus: 0
+  };
+  if (!ignoreBattleLock && typeof state !== 'undefined' && (state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs')) {
+    return empty;
+  }
+  const rawIds = (typeof v2Progress !== 'undefined' && Array.isArray(v2Progress.masterRelicIds))
+    ? v2Progress.masterRelicIds
+    : [];
+  if (rawIds.length === 0) return empty;
+  const catalog = (typeof getRelicCatalog === 'function') ? getRelicCatalog() : [];
+  const ownedMap = new Map();
+  catalog.forEach((it) => { if (it && it.found) ownedMap.set(it.id, it); });
+  const seenArch = new Set();
+  rawIds.slice(0, maxSlots).forEach((rid) => {
+    const relic = ownedMap.get(rid);
+    if (!relic) return;
+    const arch = getRelicMasterArchetype(rid);
+    if (!arch) return;
+    // 同流派疊雙槽採 100% + 70% 邊際遞減，鼓勵混搭與雙修而不致數值失衡
+    const weight = seenArch.has(arch.id) ? 0.7 : 1;
+    seenArch.add(arch.id);
+    empty.slotIds.push(rid);
+    empty.slots.push({ relic, archetype: arch, weight });
+    if (arch.singleAtkBonus) empty.singleAtkBonus += arch.singleAtkBonus * weight;
+    if (arch.chargeChanceBonus) empty.chargeChanceBonus += arch.chargeChanceBonus * weight;
+    if (arch.tacticDmgBonus) empty.tacticDmgBonus += arch.tacticDmgBonus * weight;
+    if (arch.spCostFlat) empty.spCostFlat += Math.round(arch.spCostFlat * weight);
+    if (arch.defCut) empty.defCut += arch.defCut * weight;
+    if (arch.roundHealPct) empty.roundHealPct += arch.roundHealPct * weight;
+    if (arch.bondGainMult) empty.bondGainMult += arch.bondGainMult * weight;
+    if (arch.startMoraleBonus) empty.startMoraleBonus += Math.round(arch.startMoraleBonus * weight);
+    if (arch.extraBreak) empty.extraBreak += (weight >= 1 ? arch.extraBreak : 0);
+    if (arch.brokenAtkBonus) empty.brokenAtkBonus += arch.brokenAtkBonus * weight;
+  });
+  return empty;
+}
+
+function toggleMasterRelicSlot(relicId) {
+  const maxSlots = GAME_CONFIG.relicMasterMaxSlots || 2;
+  const catalog = (typeof getRelicCatalog === 'function') ? getRelicCatalog() : [];
+  const relic = catalog.find((it) => it.id === relicId);
+  const langNow = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh';
+  if (!relic || !relic.found) {
+    return {
+      ok: false,
+      msg: langNow === 'en' ? 'Find this relic first to socket it into a Master Slot.'
+        : langNow === 'ja' ? '先にこの暗宝を獲得すると主槽に装着できます。'
+        : langNow === 'ko' ? '먼저 이 암보를 획득해야 전술 주슬롯에 장착할 수 있습니다.'
+        : '需先尋獲此暗寶，才可裝入戰術主槽！'
+    };
+  }
+  const arch = getRelicMasterArchetype(relicId);
+  if (!arch) return { ok: false, msg: '無效的暗寶主槽配置' };
+  const cur = Array.isArray(v2Progress.masterRelicIds) ? v2Progress.masterRelicIds.slice() : [];
+  const locR = (typeof getLocRelic === 'function') ? getLocRelic(relic, langNow) : { name: relic.name };
+  const locA = getLocMasterArchetype(arch, langNow);
+  const existIdx = cur.indexOf(relicId);
+  if (existIdx !== -1) {
+    cur.splice(existIdx, 1);
+    v2Progress.masterRelicIds = cur;
+    saveV2Meta();
+    saveProgress(false);
+    return {
+      ok: true,
+      equipped: false,
+      msg: langNow === 'en' ? `💠 Unsocketed [${locR.name}] from Master Slot (${cur.length}/${maxSlots})`
+        : langNow === 'ja' ? `💠 主槽から【${locR.name}】を解除しました（${cur.length}/${maxSlots}）`
+        : langNow === 'ko' ? `💠 전술 주슬롯에서 【${locR.name}】 해제 (${cur.length}/${maxSlots})`
+        : `💠 已從戰術主槽卸下【${locR.name}】（目前 ${cur.length}/${maxSlots} 槽）`
+    };
+  }
+  let replacedName = '';
+  if (cur.length >= maxSlots) {
+    const oldId = cur.shift();
+    const oldRel = catalog.find((it) => it.id === oldId);
+    replacedName = oldRel ? ((typeof getLocRelic === 'function' ? getLocRelic(oldRel, langNow).name : oldRel.name)) : '';
+  }
+  cur.push(relicId);
+  v2Progress.masterRelicIds = cur;
+  saveV2Meta();
+  saveProgress(false);
+  const msg = langNow === 'en'
+    ? `💠 Socketed [${locR.name}] (${arch.icon} ${locA.name}: ${locA.shortEffect})${replacedName ? ` · Replaced ${replacedName}` : ''}`
+    : langNow === 'ja'
+      ? `💠 主槽装着：【${locR.name}】（${arch.icon}${locA.name}：${locA.shortEffect}）${replacedName ? `・${replacedName}と入替` : ''}`
+      : langNow === 'ko'
+        ? `💠 주슬롯 장착: 【${locR.name}】 (${arch.icon} ${locA.name}: ${locA.shortEffect})${replacedName ? ` · ${replacedName} 교체` : ''}`
+        : `💠 已裝入戰術主槽：【${locR.name}】（${arch.icon}${locA.name}：${locA.shortEffect}）${replacedName ? `・已替換 ${replacedName}` : ''}！`;
+  return { ok: true, equipped: true, msg };
+}
+
 function getEffectiveTacticSpCost(tactic) {
   if (!tactic) return 0;
   const base = Number(tactic.spCost || 0);
@@ -1325,6 +1490,8 @@ function getEffectiveTacticSpCost(tactic) {
   const stratFlat = (state.battleContext === 'daily') ? 0 : (strat.spCostFlat || 0);
   const seal = (state.battleContext === 'daily') ? null : getActiveWarSeal();
   const sealDisc = (seal && seal.id === 'tactician' && seal.stats.spDiscount) ? seal.stats.spDiscount : 0;
+  const masterBuild = getMasterRelicBuild();
+  const masterFlat = masterBuild.spCostFlat || 0;
   const promoDisc = (state.battleContext === 'daily' || state.battleContext === 'boss_rush')
     ? 0
     : (getPromotionBonus().spDiscount || 0);
@@ -1333,7 +1500,7 @@ function getEffectiveTacticSpCost(tactic) {
   const dailyDisc = dailyMod && dailyMod.spDiscount ? dailyMod.spDiscount : 0;
   const rushDisc = getActiveRushModifiers().spDiscount || 0;
   const mult = Math.max(0.45, 1 - promoDisc - bondDisc - dailyDisc - rushDisc - sealDisc);
-  return Math.max(4, Math.round(base * mult) + stratFlat);
+  return Math.max(4, Math.round(base * mult) + stratFlat + masterFlat);
 }
 
 function getUiText(lang) {
@@ -1669,6 +1836,7 @@ function hardResetAllSaves() {
       if (parsed && typeof parsed === 'object') {
         parsed.battleTutorialDone = false;
         parsed.mapTutorialDone = false;
+        parsed.qteTipSeen = false;
         localStorage.setItem(PREFS_KEY, JSON.stringify(parsed));
       }
     }
@@ -1901,6 +2069,12 @@ window[GAME_CONFIG.namespace] = {
   bossVisualSignatures: BOSS_VISUAL_SIGNATURES,
   resolveBossVisual,
   getBossVoxelPreset,
+  getHeroTraitDef,
+  getLocHeroTrait,
+  getRelicMasterArchetype,
+  getLocMasterArchetype,
+  getMasterRelicBuild,
+  toggleMasterRelicSlot,
   allyRosterPresets,
   enemyRosterPresets,
   enemyDuelPresets,
@@ -2092,6 +2266,7 @@ const DOM = {
   qteCard: document.getElementById('qte-card'),
   qteTitle: document.getElementById('qte-title'),
   qteKeyHint: document.getElementById('qte-key-hint'),
+  qteFirstTip: document.getElementById('qte-first-tip'),
   qteSub: document.getElementById('qte-sub'),
   qteZoneGood: document.getElementById('qte-zone-good'),
   qteZonePerfect: document.getElementById('qte-zone-perfect'),
@@ -3329,7 +3504,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v52</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v53</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -4849,6 +5024,7 @@ const BattleTutorial = (() => {
   function reset() {
     v2Prefs.battleTutorialDone = false;
     v2Prefs.mapTutorialDone = false;
+    v2Prefs.qteTipSeen = false;
     saveV2Prefs();
     step = state.gamePhase === 'battle' ? 1 : 0;
     sync();
@@ -5264,13 +5440,25 @@ function startEncounterBattle(options = {}) {
   const appliedWarmup = (!isTravelerSpar && !isQuickSkirmish) ? consumeDrillWarmupBuffIfActive() : null;
   const endgameAura = !isIsolated ? getEndgameHiShinAura() : null;
   const activeStratStart = (!isDaily && !isQuickSkirmish) ? getActiveStrategist() : GAME_CONFIG.strategist;
+  const masterBuildStart = getMasterRelicBuild();
   state.battleUsedAuto = false;
+  state.battleTraitTriggers = 0;
   lastBattleHardSeals = null;
+  state.allies.forEach((u) => {
+    if (!u) return;
+    u.breathRest = false;
+    u.biheiFeignUsed = false;
+    u.shinPursuitUsedRound = 0;
+    u.enInterceptUsedRound = 0;
+  });
   if (endgameAura && endgameAura.startMorale > 0) {
     state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, endgameAura.startMorale); });
   }
   if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
     state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, activeStratStart.startMoraleBonus); });
+  }
+  if (masterBuildStart && masterBuildStart.startMoraleBonus > 0) {
+    state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, masterBuildStart.startMoraleBonus); });
   }
   const rushWavePerks = (isBossRush && typeof BossRushEngine !== 'undefined' && typeof BossRushEngine.consumeWaveStartPerks === 'function')
     ? BossRushEngine.consumeWaveStartPerks()
@@ -5300,10 +5488,13 @@ function startEncounterBattle(options = {}) {
   if (typeof EnemyIntentSystem !== 'undefined') EnemyIntentSystem.planForRound();
 
   const wasAutoOn = Boolean(v2Prefs.autoBattle);
-  if (wasAutoOn) {
+  const keepWildAuto = Boolean(wasAutoOn && v2Prefs.persistWildAuto && context === 'random');
+  if (wasAutoOn && !keepWildAuto) {
     v2Prefs.autoBattle = false;
     saveV2Prefs();
     applyV2VisualPrefs();
+  } else if (keepWildAuto) {
+    state.battleUsedAuto = true;
   }
   const diff = getDifficultyCfg();
   const faction = isTravelerSpar
@@ -5318,6 +5509,10 @@ function startEncounterBattle(options = {}) {
   addLog(introLog || `遭遇【${title}】（${isQuickSkirmish ? '首戰試玩・不影響主線存檔' : isTravelerSpar ? '友軍切磋・主線兵力無損' : isSquadVs ? `好友切磋碼 ${squadChallengeCode || ''}` : isBossRush ? '無盡名將車輪戰' : (isDaily ? '公平標準賽 Lv.5' : `${diff.label}難度`)}）！點敵軍列鎖定目標，點我方列可調前／後排。`, isCritIntro ? 'crit' : 'sys');
   if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
     addLog(`🪶 軍師【${activeStratStart.name}】坐鎮威懾：開戰全軍士氣 +${activeStratStart.startMoraleBonus}！`, 'crit');
+  }
+  if (masterBuildStart && masterBuildStart.slots.length > 0) {
+    const mLabels = masterBuildStart.slots.map((s) => `${s.archetype.icon}${s.relic.name}（${s.archetype.name}）`).join('・');
+    addLog(`💠 暗寶戰術主槽啟動：${mLabels}！`, 'crit');
   }
   if (hardAdaptive && hardAdaptive.active) {
     addLog(`⚔【千人將精銳補齊】敵軍感應飛信隊 Lv.${hardAdaptive.playerLv} 威壓，精銳集結（兵力 ×${hardAdaptive.hpMult.toFixed(2)}・武力 +${hardAdaptive.strBonus}${hardAdaptive.bossExtraShield ? '・守將護盾 +1' : ''}）！`, 'enemy');
@@ -5380,7 +5575,11 @@ function startEncounterBattle(options = {}) {
   if (startEnemyForm) {
     addLog(`🚩 敵軍擺出【${startEnemyForm.name}】！${startEnemyForm.counterHint}`, 'crit');
   }
-  if (wasAutoOn) {
+  if (keepWildAuto) {
+    addLog('🤖【野戰續開 AUTO】已延續上戰 AUTO 托管（遇 Boss／章節戰將自動暫停防翻車）。', 'sys');
+  } else if (wasAutoOn && v2Prefs.persistWildAuto) {
+    addLog('⏸ 進入主將／關卡戰，已依安全設定自動暫停 AUTO 防翻車（可隨時點右上續開）。', 'sys');
+  } else if (wasAutoOn) {
     addLog('⏸ 新戰開打已暫停 AUTO 供手動指揮（可隨時點右上「AUTO」續開）。', 'sys');
   }
   addLog(`第 1 回合開始，請指揮飛信隊迎戰${faction}！`, 'sys');
@@ -5397,6 +5596,9 @@ function startEncounterBattle(options = {}) {
   if (!isIsolated) BattleTutorial.startIfNeeded();
   saveProgress(false);
   syncBattleBgmWithRage();
+  if (keepWildAuto && v2Prefs.autoBattle) {
+    scheduleAutoTurn();
+  }
   if (typeof VoiceAnnouncer !== 'undefined') {
     VoiceAnnouncer.speakBattleStart(title, leadBoss ? leadBoss.name : '');
   }
@@ -5577,6 +5779,18 @@ function initNewBattle(clearOldSave = true) {
   if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
     state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, activeStratStart.startMoraleBonus); });
   }
+  const masterBuildDirect = getMasterRelicBuild();
+  state.battleTraitTriggers = 0;
+  state.allies.forEach((u) => {
+    if (!u) return;
+    u.breathRest = false;
+    u.biheiFeignUsed = false;
+    u.shinPursuitUsedRound = 0;
+    u.enInterceptUsedRound = 0;
+  });
+  if (masterBuildDirect && masterBuildDirect.startMoraleBonus > 0) {
+    state.allies.forEach((u) => { if (u && u.hp > 0) adjustMorale(u, masterBuildDirect.startMoraleBonus); });
+  }
   if (typeof WeatherAndEvents !== 'undefined') {
     WeatherAndEvents.setWeather(WeatherAndEvents.getDefaultWeatherForBattle('direct'), false);
   }
@@ -5599,6 +5813,10 @@ function initNewBattle(clearOldSave = true) {
   addLog(`${GAME_CONFIG.stage.stageFullTitle}開戰（${diff.label}難度）！點敵軍列鎖定目標，點我方列可調前／後排。`, 'sys');
   if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
     addLog(`🪶 軍師【${activeStratStart.name}】坐鎮威懾：開戰全軍士氣 +${activeStratStart.startMoraleBonus}！`, 'crit');
+  }
+  if (masterBuildDirect && masterBuildDirect.slots.length > 0) {
+    const mLabels = masterBuildDirect.slots.map((s) => `${s.archetype.icon}${s.relic.name}（${s.archetype.name}）`).join('・');
+    addLog(`💠 暗寶戰術主槽啟動：${mLabels}！`, 'crit');
   }
   if (hardAdaptive && hardAdaptive.active) {
     addLog(`⚔【千人將精銳補齊】敵軍感應飛信隊 Lv.${hardAdaptive.playerLv} 威壓，精銳集結（兵力 ×${hardAdaptive.hpMult.toFixed(2)}・武力 +${hardAdaptive.strBonus}${hardAdaptive.bossExtraShield ? '・守將護盾 +1' : ''}）！`, 'enemy');
@@ -5624,7 +5842,9 @@ function initNewBattle(clearOldSave = true) {
   if (leadBoss) {
     addLog(`🛡 守將【${leadBoss.name}】開啟「鐵壁護盾」（減傷 60%，火計／突擊／一騎討可速破盾）！`, 'sys');
   }
-  if (wasAutoOn) {
+  if (wasAutoOn && v2Prefs.persistWildAuto) {
+    addLog('⏸ 進入主將戰，已依安全設定自動暫停 AUTO 防翻車（可隨時點右上續開）。', 'sys');
+  } else if (wasAutoOn) {
     addLog('⏸ 新戰開打已暫停 AUTO 供手動指揮（可隨時點右上「AUTO」續開）。', 'sys');
   }
   addLog(`第 1 回合開始，請指揮飛信隊迎戰魏軍！`, 'sys');
@@ -6186,8 +6406,19 @@ function calcNormalAttack(attacker, defender = null) {
     dmg *= terrainAura.backAtkMult;
     tacticNotes.push(`${terrainAura.icon}峽谷後排+${Math.round((terrainAura.backAtkMult - 1) * 100)}%`);
   }
+  let sosuiPierceTriggered = false;
+  let nakiExecTriggered = false;
+  const attackerTrait = (attacker.side === 'ally') ? getHeroTraitDef(attacker.id) : null;
   if (defender) {
-    if (defLine === 'front' && terrainAura && terrainAura.frontDefMult && terrainAura.frontDefMult < 1) {
+    const isSosuiBackPierce = Boolean(
+      attackerTrait && attackerTrait.id === 'sosui' &&
+      (defLine === 'back' || defender.icon === 'archer' || defender.icon === 'bow' || defender.icon === 'strategist')
+    );
+    if (isSosuiBackPierce) {
+      sosuiPierceTriggered = true;
+      dmg *= (1 + (attackerTrait.backlineDmgBonus || 0.22));
+      tacticNotes.push('🐎騎兵切後排+22%');
+    } else if (defLine === 'front' && terrainAura && terrainAura.frontDefMult && terrainAura.frontDefMult < 1) {
       dmg *= terrainAura.frontDefMult;
       tacticNotes.push(`${terrainAura.icon}城關前排-${Math.round((1 - terrainAura.frontDefMult) * 100)}%`);
     } else if (defLine === 'back' && attacker.icon !== 'bow' && attacker.icon !== 'archer') {
@@ -6198,6 +6429,25 @@ function calcNormalAttack(attacker, defender = null) {
         tacticNotes.push('前排掩護-18%');
       }
     }
+    if (attackerTrait && attackerTrait.id === 'shin' && (defender.isBossUnit || defender.isGeneral)) {
+      dmg *= (1 + (attackerTrait.bossDmgBonus || 0.08));
+      tacticNotes.push('🔥隊長直取主將+8%');
+    }
+    if (attackerTrait && attackerTrait.id === 'gakurai' && atkLine === 'front' && (defender.bossShieldActive || defender.isGuarding)) {
+      dmg *= (1 + (attackerTrait.frontShieldDmgBonus || 0.18));
+      tacticNotes.push('🦬飛麃重騎輾壓+18%');
+    }
+    if (attackerTrait && attackerTrait.id === 'naki') {
+      const defIntent = (typeof EnemyIntentSystem !== 'undefined') ? EnemyIntentSystem.getIntent(defender.id) : null;
+      const isVulnerable = (defender.hp / Math.max(1, defender.maxHp) <= (attackerTrait.execHpRatio || 0.55))
+        || Boolean(defender.isBossUnit && !defender.bossShieldActive && defender.bossShieldBrokenRound > 0)
+        || Boolean(defIntent && defIntent.type === 'stunned');
+      if (isVulnerable) {
+        nakiExecTriggered = true;
+        dmg *= (1 + (attackerTrait.execDmgBonus || 0.30));
+        tacticNotes.push('🗡游擊背刺斬+30%');
+      }
+    }
   }
 
   let isCharge = false;
@@ -6206,6 +6456,7 @@ function calcNormalAttack(attacker, defender = null) {
   const promo = (isAllyAtk && state.battleContext !== 'daily' && state.battleContext !== 'boss_rush') ? getPromotionBonus() : null;
   const dailyMod = getActiveDailyModifier();
   const rushMod = getActiveRushModifiers();
+  const masterBuildAtk = isAllyAtk ? getMasterRelicBuild() : null;
   const chargeThreshold = (promo && promo.chargeThreshold) ? promo.chargeThreshold : rules.chargeMoraleThreshold;
 
   if (isAllyAtk && dailyMod && dailyMod.allyStrMult) {
@@ -6228,9 +6479,10 @@ function calcNormalAttack(attacker, defender = null) {
     const terrainChargeChance = (isAllyAtk && terrainAura && terrainAura.chargeChanceBonus) ? terrainAura.chargeChanceBonus : 0;
     const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : null;
     const weatherChargeChance = (activeWeather && activeWeather.chargeChanceBonus) ? activeWeather.chargeChanceBonus : 0;
+    const masterChargeChance = (masterBuildAtk && masterBuildAtk.chargeChanceBonus) ? masterBuildAtk.chargeChanceBonus : 0;
     const chance = Math.min(
       0.88,
-      rules.chargeBaseChance + terrainChargeChance + weatherChargeChance + (attacker.morale - chargeThreshold) * rules.chargeBonusPerPoint
+      rules.chargeBaseChance + terrainChargeChance + weatherChargeChance + masterChargeChance + (attacker.morale - chargeThreshold) * rules.chargeBonusPerPoint
     );
     if (Math.random() < chance) {
       isCharge = true;
@@ -6254,7 +6506,9 @@ function calcNormalAttack(attacker, defender = null) {
     isBaguaDeflect,
     enemyFormMitigated,
     tacticNotes,
-    atkLine
+    atkLine,
+    sosuiPierceTriggered,
+    nakiExecTriggered
   };
 }
 
@@ -7384,14 +7638,36 @@ const ActiveTimingQTE = (() => {
 
     cancel();
     const isParry = kind === 'parry';
+    const isFirstTip = !v2Prefs.qteTipSeen;
     const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
     const perfectHalf = isKid ? 0.16 : 0.105;
     const goodHalf = isKid ? 0.28 : 0.20;
-    const baseDur = isKid ? 880 : 740;
+    const baseDur = (isKid ? 880 : 740) + (isFirstTip ? 220 : 0);
     const durMs = v2Prefs.battleSpeed === 2 ? Math.round(baseDur * 0.82) : baseDur;
     const c = getCopy();
 
-    if (DOM.qteCard) DOM.qteCard.classList.toggle('is-parry', isParry);
+    if (DOM.qteCard) {
+      DOM.qteCard.classList.toggle('is-parry', isParry);
+      DOM.qteCard.classList.toggle('is-first-tip', isFirstTip);
+    }
+    if (DOM.qteFirstTip) {
+      if (isFirstTip) {
+        const curQLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+        DOM.qteFirstTip.textContent = curQLang === 'en'
+          ? '💡 First Tip: Tap or press Space in the GOLD zone for +25% DMG & +1 Shield Break! (Toggleable in Settings)'
+          : curQLang === 'ja'
+            ? '💡 初回ガイド：白線が【中央ゴールド枠】に入ったらクリック／Spaceで+25%＆破盾+1！（設定でOFF可）'
+            : curQLang === 'ko'
+              ? '💡 첫 안내: 흰 선이 [중앙 골드 존]에 들 때 탭/Space 시 +25% 피해·파방+1! (설정에서 끄기 가능)'
+              : '💡 首次提示：白線滑進【中央黃金區】時點按／空白鍵＝+25% 傷＆破盾+1！（可在設定關閉）';
+        DOM.qteFirstTip.classList.remove('hidden');
+        v2Prefs.qteTipSeen = true;
+        saveV2Prefs();
+      } else {
+        DOM.qteFirstTip.textContent = '';
+        DOM.qteFirstTip.classList.add('hidden');
+      }
+    }
     if (DOM.qteTitle) DOM.qteTitle.textContent = isParry ? c.parryTitle : c.strikeTitle;
     if (DOM.qteKeyHint) DOM.qteKeyHint.textContent = c.keyHint;
     if (DOM.qteSub) {
@@ -8254,6 +8530,12 @@ const BondComboSystem = (() => {
     if (state.gamePhase !== 'battle') return state.bondGauge;
     const prev = state.bondGauge || 0;
     let raw = Math.round(Number(delta) || 0);
+    if (raw > 0) {
+      const mBuild = (typeof getMasterRelicBuild === 'function') ? getMasterRelicBuild() : null;
+      if (mBuild && mBuild.bondGainMult > 0) {
+        raw = Math.max(1, Math.round(raw * (1 + mBuild.bondGainMult)));
+      }
+    }
     if (raw > 0 && state.battleContext === 'daily') {
       raw = Math.max(1, Math.round(raw * 0.42));
     } else if (raw > 0 && isHardCampaignBossContext()) {
@@ -8500,12 +8782,14 @@ window[GAME_CONFIG.namespace].BondComboSystem = BondComboSystem;
 
 const floatingTextTracker = new Map();
 const FLOAT_TEXT_SLOTS = [
-  { left: '22%', top: '62%' },
-  { left: '52%', top: '42%' },
-  { left: '78%', top: '62%' },
-  { left: '34%', top: '22%' },
-  { left: '68%', top: '22%' },
-  { left: '50%', top: '76%' }
+  { left: '20%', top: '62%' },
+  { left: '78%', top: '58%' },
+  { left: '50%', top: '34%' },
+  { left: '26%', top: '20%' },
+  { left: '74%', top: '20%' },
+  { left: '50%', top: '78%' },
+  { left: '16%', top: '40%' },
+  { left: '84%', top: '40%' }
 ];
 
 function spawnFloatingText(unitId, text, variant = 'dmg') {
@@ -8513,14 +8797,29 @@ function spawnFloatingText(unitId, text, variant = 'dmg') {
   if (!el) return;
   const now = performance.now();
   const prev = floatingTextTracker.get(unitId);
-  const slotIdx = (prev && now - prev.lastMs < 950)
+  const activeNodes = Array.from(el.querySelectorAll('.float-num'));
+  // 若連段密集超過 4 筆，先清掉最舊浮字防止文字疊成一團
+  while (activeNodes.length >= 4) {
+    const oldest = activeNodes.shift();
+    if (oldest) oldest.remove();
+  }
+  const usedSlots = new Set(activeNodes.map((n) => Number(n.dataset.slot)));
+  let slotIdx = (prev && now - prev.lastMs < 950)
     ? (prev.idx + 1) % FLOAT_TEXT_SLOTS.length
     : 0;
+  for (let i = 0; i < FLOAT_TEXT_SLOTS.length; i += 1) {
+    const cand = (slotIdx + i) % FLOAT_TEXT_SLOTS.length;
+    if (!usedSlots.has(cand)) {
+      slotIdx = cand;
+      break;
+    }
+  }
   floatingTextTracker.set(unitId, { idx: slotIdx, lastMs: now });
   const slot = FLOAT_TEXT_SLOTS[slotIdx];
 
   const badge = document.createElement('span');
   badge.className = `float-num ${variant}`;
+  badge.dataset.slot = String(slotIdx);
   badge.textContent = text;
   badge.style.left = slot.left;
   badge.style.top = slot.top;
@@ -8545,7 +8844,12 @@ function triggerCenterFx(label, styleClass = 'slash') {
       '🛡 見切反震！': { ja: '🛡 見切り反撃！', en: '🛡 DEFLECT!', ko: '🛡 간파 반격!' },
       '💢 蓄力重斬！': { ja: '💢 強撃！', en: '💢 HEAVY BLOW!', ko: '💢 차지 강격!' },
       '固守擋下！': { ja: '固守防御！', en: 'GUARDED!', ko: '고수 방어!' },
-      '敵襲！': { ja: '敵襲！', en: 'ENEMY HIT!', ko: '적습!' }
+      '敵襲！': { ja: '敵襲！', en: 'ENEMY HIT!', ko: '적습!' },
+      '🔥 斬首追擊！': { ja: '🔥 斬首追撃！', en: '🔥 PURSUIT CLEAVE!', ko: '🔥 참수 추격!' },
+      '🌬 巫舞連斬！': { ja: '🌬 巫舞連斬！', en: '🌬 SHIYUU TWIN!', ko: '🌬 무무 연참!' },
+      '🛡 副長死守！': { ja: '🛡 副長死守！', en: '🛡 LT. SHIELD!', ko: '🛡 부장 사수!' },
+      '🎭 戰場裝死！': { ja: '🎭 死んだフリ！', en: '🎭 FEIGN DEATH!', ko: '🎭 죽은 척 회피!' },
+      '⚔ 劍陣反擊！': { ja: '⚔ 剣陣反撃！', en: '⚔ BLADE COUNTER!', ko: '⚔ 검진 반격!' }
     };
     const hit = fxMap[label];
     if (hit && hit[curLang]) displayLabel = hit[curLang];
@@ -8575,7 +8879,20 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   if (!attacker || attacker.hp <= 0 || !defender || defender.hp <= 0) return;
 
   const rules = GAME_CONFIG.combat;
-  const { damageMult = 1, isAllOut = false, isFollowUp = false, followUpTag = '', isHeavyCharge = false, qteGrade = 'skip', parryGrade = 'skip', guardIntercepted = false, retargetReason = '' } = options;
+  const {
+    damageMult = 1,
+    isAllOut = false,
+    isFollowUp = false,
+    followUpTag = '',
+    isHeavyCharge = false,
+    qteGrade = 'skip',
+    parryGrade = 'skip',
+    guardIntercepted = false,
+    retargetReason = '',
+    traitExtraBreak = 0,
+    enTraitIntercept = false,
+    enRescuedName = ''
+  } = options;
   const {
     damage: baseDamage,
     isCharge,
@@ -8584,7 +8901,9 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     isBaguaDeflect,
     enemyFormMitigated,
     tacticNotes,
-    atkLine
+    atkLine,
+    sosuiPierceTriggered,
+    nakiExecTriggered
   } = calcNormalAttack(attacker, defender);
   const flank = (attacker.side === 'ally' && defender.side === 'enemy' && !isFollowUp)
     ? getFlankStatusForEnemy(defender.id, atkLine, isAllOut)
@@ -8601,6 +8920,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   let allyGuarded = false;
   let parryCounterDmg = 0;
   let appliedEnemy = null;
+  let biheiFeignedNow = false;
   const modNotes = [];
   if (retargetReason) modNotes.push(retargetReason);
   if (isHeavyCharge) modNotes.push(damageMult >= 1.75 ? '💢蓄力斬×1.8' : '💢蓄力斬×1.65');
@@ -8624,22 +8944,33 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     const dailyMod = getActiveDailyModifier();
     const rushMod = getActiveRushModifiers();
     const activeSeal = (state.battleContext === 'daily') ? null : getActiveWarSeal();
+    const masterBuild = getMasterRelicBuild();
     const isBreaker = Boolean(activeSeal && activeSeal.id === 'breaker' && attacker.side === 'ally' && !isAllOut);
     const isBrokenBossNow = Boolean(!defender.bossShieldActive && defender.isBossUnit && defender.bossShieldBrokenRound > 0);
     const breakerAtkBonus = isBreaker
       ? (isBrokenBossNow ? (activeSeal.stats.brokenAtkBonus || 0) : (activeSeal.stats.singleAtkBonus || 0))
       : 0;
+    const masterAtkBonus = (attacker.side === 'ally')
+      ? ((!isAllOut ? (masterBuild.singleAtkBonus || 0) : 0) + (isBrokenBossNow ? (masterBuild.brokenAtkBonus || 0) : 0))
+      : 0;
+    const masterChargeBreak = (attacker.side === 'ally' && isCharge && masterBuild.extraBreak) ? masterBuild.extraBreak : 0;
     const breakerChargeBreak = (isBreaker && isCharge && activeSeal.stats.chargeBreakBonus) ? activeSeal.stats.chargeBreakBonus : 0;
     const auraExtraBreak = (endgameAura && endgameAura.extraShieldBreak > 0 && (isCharge || qteGrade === 'perfect'))
       ? endgameAura.extraShieldBreak
       : 0;
+    const gakuraiFrontBreak = (attacker.side === 'ally' && attacker.id === 'gakurai' && atkLine === 'front' && !isAllOut) ? 1 : 0;
+    const oukiTraitBreak = (attacker.side === 'ally' && attacker.id === 'ouki') ? 1 : 0;
     const extraBreak = (promo && promo.extraBreak ? promo.extraBreak : 0)
       + (isCharge && dailyMod && dailyMod.extraBreak ? dailyMod.extraBreak : 0)
       + (rushMod.extraBreak || 0)
       + (flank.extraBreak || 0)
       + (qteGrade === 'perfect' ? 1 : 0)
       + auraExtraBreak
-      + breakerChargeBreak;
+      + breakerChargeBreak
+      + masterChargeBreak
+      + gakuraiFrontBreak
+      + oukiTraitBreak
+      + (Number(traitExtraBreak) || 0);
     const postBreakMult = (isBrokenBossNow && dailyMod && dailyMod.postBreakMult)
       ? dailyMod.postBreakMult
       : 1;
@@ -8647,9 +8978,10 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     const bondDuoMult = (bondBonuses && bondBonuses.duoAtkBonus > 0 && attacker.side === 'ally' && (attacker.id === 'shin' || attacker.id === 'kyokai'))
       ? (1 + bondBonuses.duoAtkBonus)
       : 1;
-    const dmgInput = Math.round(rawDamage * postBreakMult * bondDuoMult * (1 + breakerAtkBonus));
+    const dmgInput = Math.round(rawDamage * postBreakMult * bondDuoMult * (1 + breakerAtkBonus + masterAtkBonus));
     if (postBreakMult > 1) modNotes.push(`鐵壁破防×${postBreakMult}`);
     if (breakerAtkBonus > 0) modNotes.push(`🔱破陣戰印+${Math.round(breakerAtkBonus * 100)}%`);
+    if (masterAtkBonus > 0) modNotes.push(`💠主槽增傷+${Math.round(masterAtkBonus * 100)}%`);
     if (bondDuoMult > 1) modNotes.push('💞飛信雙璧+6%');
     const baseBreakTicks = isAllOut ? 1 : (isCharge ? 2 : 1);
     const effectiveExtraBreak = isAllOut ? 0 : extraBreak;
@@ -8667,6 +8999,33 @@ async function executeNormalAttack(attacker, defender, options = {}) {
         if (typeof AllyBondRelations !== 'undefined') {
           AllyBondRelations.recordTimingSpark(attacker);
         }
+      }
+      // v53 路線 A：楚水／那貴／王騎命中後專屬特技結算
+      if (sosuiPierceTriggered && defender.hp > 0) {
+        const sTrait = getHeroTraitDef('sosui');
+        adjustMorale(defender, -((sTrait && sTrait.backlineMoraleCut) || 8));
+        state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
+      }
+      if (nakiExecTriggered && attacker.hp > 0) {
+        const nTrait = getHeroTraitDef('naki');
+        const leech = Math.max(10, Math.round(damage * ((nTrait && nTrait.execLeechPct) || 0.08)));
+        const prevHp = attacker.hp;
+        attacker.hp = Math.min(attacker.maxHp, attacker.hp + leech);
+        state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
+        if (attacker.hp > prevHp) {
+          spawnFloatingText(attacker.id, `🗡吸魂 +${attacker.hp - prevHp}`, 'heal');
+        }
+      }
+      if (attacker.id === 'ouki' && !isFollowUp) {
+        const oTrait = getHeroTraitDef('ouki');
+        const cut = (oTrait && oTrait.aoeMoraleCut) || 6;
+        state.enemies.forEach((e) => {
+          if (e && e.hp > 0 && e.id !== defender.id) {
+            adjustMorale(e, -cut);
+            updateUnitRowDom(e);
+          }
+        });
+        state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
       }
     }
     if (attacker.side === 'ally' && !isAllOut && !isFollowUp) {
@@ -8696,6 +9055,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     }
   } else {
     const activeSeal = (state.battleContext === 'daily') ? null : getActiveWarSeal();
+    const masterBuildDef = getMasterRelicBuild();
     const isIronwall = Boolean(activeSeal && activeSeal.id === 'ironwall');
     const bondDef = (typeof AllyBondRelations !== 'undefined') ? (AllyBondRelations.getCombatBonuses(state.allies).squadDefReduction || 0) : 0;
     if (bondDef > 0) {
@@ -8705,6 +9065,20 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     if (isIronwall && activeSeal.stats.defCut > 0) {
       damage = Math.max(rules.minDamage, Math.round(damage * (1 - activeSeal.stats.defCut)));
       modNotes.push(`🔱鐵壁戰印-${Math.round(activeSeal.stats.defCut * 100)}%`);
+    }
+    if (masterBuildDef && masterBuildDef.defCut > 0) {
+      damage = Math.max(rules.minDamage, Math.round(damage * (1 - masterBuildDef.defCut)));
+      modNotes.push(`💠主槽鐵壁-${Math.round(masterBuildDef.defCut * 100)}%`);
+    }
+    if (enTraitIntercept) {
+      const enTrait = getHeroTraitDef('en');
+      const cut = (enTrait && enTrait.interceptDefCut) || 0.30;
+      damage = Math.max(rules.minDamage, Math.round(damage * (1 - cut)));
+      allyGuarded = true;
+      state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
+      modNotes.push(`🛡副長死守替${enRescuedName || '友軍'}擋刀-${Math.round(cut * 100)}%`);
+      spawnFloatingText(defender.id, '🛡副長死守!', 'morale-up');
+      triggerCenterFx('🛡 副長死守！', 'form');
     }
     if (guardIntercepted) {
       modNotes.push('🛡固守掩護');
@@ -8742,7 +9116,67 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       allyGuarded = true;
       modNotes.push('格擋-20%');
     }
-    defender.hp = Math.max(0, defender.hp - damage);
+    // v53 路線 A：尾平【戰場裝死】（每場 1 次受致命傷保留 8% 兵力存活＋全軍士氣+10＋偷襲反刺）
+    if (defender.id === 'bihei' && !defender.biheiFeignUsed && (defender.hp - damage) <= 0) {
+      const bTrait = getHeroTraitDef('bihei');
+      const keepHp = Math.max(1, Math.round(defender.maxHp * ((bTrait && bTrait.surviveHpPct) || 0.08)));
+      defender.hp = keepHp;
+      defender.biheiFeignUsed = true;
+      biheiFeignedNow = true;
+      state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
+      modNotes.push('🎭戰場裝死免死');
+      getLiving(state.allies).forEach((m) => {
+        adjustMorale(m, (bTrait && bTrait.rallyMorale) || 10);
+        updateUnitRowDom(m);
+      });
+      BondComboSystem.addGauge((bTrait && bTrait.rallyBond) || 15);
+      RetroSFX.formation();
+      spawnFloatingText(defender.id, '🎭裝死存活!', 'morale-up');
+      triggerCenterFx('🎭 戰場裝死！', 'crit');
+      let sneakNote = '';
+      if (attacker.side === 'enemy' && attacker.hp > 0) {
+        const sneakRaw = Math.max(18, Math.round((defender.str || 58) * ((bTrait && bTrait.sneakCounterMult) || 0.45)));
+        const sneakRes = applyDamageToEnemy(attacker, sneakRaw, { breakTicks: 1, isCrit: true });
+        sneakNote = `並冷不防反刺 ${attacker.name} ${sneakRes.damage} 傷`;
+        spawnFloatingText(attacker.id, `🎭偷襲 -${sneakRes.damage}`, 'crit');
+        if (typeof BattleMvpAndTitles !== 'undefined') {
+          BattleMvpAndTitles.recordDamage(defender, sneakRes.damage, { shieldBroken: sneakRes.shieldBrokenNow, killed: attacker.hp === 0 });
+          BattleMvpAndTitles.recordHighlight('🎭', `${defender.name} 戰場裝死反刺 ${attacker.name} (-${sneakRes.damage})`);
+        }
+        updateUnitRowDom(attacker);
+        if (attacker.hp === 0) {
+          handleBossFallCollapse(attacker);
+          ensureValidLockedTarget();
+        }
+      }
+      addLog(`🎭【戰場裝死】${defender.name} 險遭致命重擊，連忙倒地裝死保住 ${keepHp} 兵力！全軍士氣 +10、軍氣 +15%${sneakNote ? `，${sneakNote}` : ''}！`, 'crit');
+    } else {
+      defender.hp = Math.max(0, defender.hp - damage);
+    }
+    // v53 路線 A：崇【步兵劍陣反擊】（受近戰攻擊存活時反斬 42% 武力傷＋振奮前排士氣 +4）
+    if (defender.id === 'suugen' && defender.hp > 0 && attacker.side === 'enemy' && attacker.hp > 0 && attacker.icon !== 'archer' && attacker.icon !== 'bow') {
+      const sgTrait = getHeroTraitDef('suugen');
+      const sgRaw = Math.max(18, Math.round((defender.str || 66) * ((sgTrait && sgTrait.counterStrRatio) || 0.42)));
+      const sgRes = applyDamageToEnemy(attacker, sgRaw, { breakTicks: 1, isCrit: false });
+      state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
+      getLiving(state.allies).forEach((m) => {
+        if (getUnitLinePos(m, state.allies) === 'front') {
+          adjustMorale(m, (sgTrait && sgTrait.frontMoraleGain) || 4);
+          updateUnitRowDom(m);
+        }
+      });
+      if (typeof BattleMvpAndTitles !== 'undefined') {
+        BattleMvpAndTitles.recordDamage(defender, sgRes.damage, { shieldBroken: sgRes.shieldBrokenNow, killed: attacker.hp === 0 });
+      }
+      spawnFloatingText(attacker.id, `⚔劍陣 -${sgRes.damage}`, 'crit');
+      triggerCenterFx('⚔ 劍陣反擊！', 'crit');
+      addLog(`⚔【步兵劍陣反擊】${defender.name} 格開來襲反斬 ${attacker.name} ${sgRes.damage} 傷害（破盾+1・前排士氣 +4）！`, 'crit');
+      updateUnitRowDom(attacker);
+      if (attacker.hp === 0) {
+        handleBossFallCollapse(attacker);
+        ensureValidLockedTarget();
+      }
+    }
     // v41 鐵壁反擊印：前排或固守受擊時觸發荊棘反震（二階起附帶微幅回血，三階附破盾 +1）
     if (isIronwall && defender.hp > 0 && attacker.side === 'enemy' && attacker.hp > 0) {
       const defLineNow = getUnitLinePos(defender, state.allies);
@@ -8808,7 +9242,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       ? '⚡一閃! '
       : isHeavyCharge
         ? '💢蓄力! '
-        : isBaguaDeflect ? '☯偏斜 ' : (flank.isPincer ? '⚡夾擊! ' : ((shielded || allyGuarded) ? '🛡' : (followUpTag ? '🐎' : '')));
+        : isBaguaDeflect ? '☯偏斜 ' : (flank.isPincer ? '⚡夾擊! ' : ((shielded || allyGuarded) ? '🛡' : (followUpTag ? `${followUpTag.slice(0, 2)} ` : '')));
   if (parryGrade === 'perfect' && attacker.side === 'enemy') {
     RetroSFX.formation();
     triggerScreenShake();
@@ -8821,14 +9255,14 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     triggerScreenShake();
     triggerHaptic([28, 22, 36]);
     spawnFloatingText(defender.id, `${floatPrefix}-${damage}`, 'crit');
-    triggerCenterFx('💢 蓄力重斬！', 'crit');
+    if (!biheiFeignedNow) triggerCenterFx('💢 蓄力重斬！', 'crit');
     addLog(`💢【蓄力大招】${attacker.name} 釋放蓄力重斬擊中 ${defender.name}，造成 ${damage} 傷害${noteSuffix}！`, 'enemy');
   } else if (isCharge || flank.isPincer || qteGrade === 'perfect') {
     RetroSFX.crit();
     triggerScreenShake();
     triggerHaptic([24, 24, 34]);
     spawnFloatingText(defender.id, isCharge ? `${floatPrefix}突擊! -${damage}` : `${floatPrefix}-${damage}`, 'crit');
-    triggerCenterFx(qteGrade === 'perfect' ? '⚡ 完美一閃！' : (flank.isPincer ? '側翼夾擊！' : (followUpTag ? '白馬突擊！' : '突擊！')), 'crit');
+    triggerCenterFx(qteGrade === 'perfect' ? '⚡ 完美一閃！' : (flank.isPincer ? '側翼夾擊！' : (followUpTag === '🔥斬首追擊' ? '🔥 斬首追擊！' : followUpTag === '🌬巫舞連斬' ? '🌬 巫舞連斬！' : (followUpTag ? '白馬突擊！' : '突擊！'))), 'crit');
     if (isCharge) adjustMorale(attacker, rules.moraleGainOnCharge);
     addLog(
       qteGrade === 'perfect'
@@ -8842,10 +9276,14 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     RetroSFX.hit();
     triggerHaptic(12);
     spawnFloatingText(defender.id, `${floatPrefix}-${damage}`, isBaguaDeflect ? 'morale-down' : 'dmg');
-    triggerCenterFx(
-      followUpTag ? '白馬連擊！' : attacker.side === 'ally' ? '斬！' : allyGuarded ? '固守擋下！' : '敵襲！',
-      followUpTag ? 'crit' : (allyGuarded ? 'form' : 'slash')
-    );
+    if (!biheiFeignedNow && !enTraitIntercept) {
+      triggerCenterFx(
+        followUpTag === '🔥斬首追擊' ? '🔥 斬首追擊！'
+          : followUpTag === '🌬巫舞連斬' ? '🌬 巫舞連斬！'
+            : followUpTag ? '白馬連擊！' : attacker.side === 'ally' ? '斬！' : allyGuarded ? '固守擋下！' : '敵襲！',
+        followUpTag ? 'crit' : (allyGuarded ? 'form' : 'slash')
+      );
+    }
     if (isLowMorale) {
       addLog(`${attacker.name} 士氣低落，攻擊 ${defender.name} 造成 ${damage} 傷害${noteSuffix}。`, attacker.side === 'enemy' ? 'enemy' : '');
     } else {
@@ -8875,9 +9313,63 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   if (appliedEnemy && defender.hp > 0) flushEnemyDamagePostLogs(appliedEnemy);
   updateHeaderAndHints();
 
+  const hitSession = state.sessionId;
+  // v53 路線 A：信【斬首突進】擊殺敵軍時士氣+10、軍氣+12%，並免費對殘敵發動追擊斬（每回合 1 次）
+  if (attacker.side === 'ally' && attacker.id === 'shin' && !isFollowUp && defender.hp === 0 && attacker.hp > 0 && attacker.shinPursuitUsedRound !== state.round) {
+    const shTrait = getHeroTraitDef('shin');
+    attacker.shinPursuitUsedRound = state.round;
+    state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
+    adjustMorale(attacker, (shTrait && shTrait.killMoraleGain) || 10);
+    BondComboSystem.addGauge((shTrait && shTrait.killBondGain) || 12);
+    updateUnitRowDom(attacker);
+    const nextTargets = getLiving(state.enemies).sort((a, b) => a.hp - b.hp);
+    const pursuitTarget = nextTargets[0] || null;
+    if (pursuitTarget) {
+      addLog(`🔥【斬首突進】${attacker.name} 斬將士氣大振（+10・軍氣+12%），乘勝追擊 ${pursuitTarget.name}！`, 'crit');
+      await sleep(getBattleDelay(140));
+      if (hitSession !== state.sessionId) return;
+      if (attacker.hp > 0 && pursuitTarget.hp > 0) {
+        await executeNormalAttack(attacker, pursuitTarget, {
+          damageMult: (shTrait && shTrait.killPursuitMult) || 0.60,
+          isAllOut,
+          isFollowUp: true,
+          followUpTag: '🔥斬首追擊'
+        });
+      }
+    }
+  }
+
+  // v53 路線 A：羌瘣【巫舞深呼吸】單點普攻發動「巫舞連斬」（追加 0.58×＋破盾+1），次輪調息回血 10% 後再啟
+  if (attacker.side === 'ally' && attacker.id === 'kyokai' && !isFollowUp && !isAllOut && attacker.hp > 0) {
+    const kyTrait = getHeroTraitDef('kyokai');
+    if (attacker.breathRest) {
+      const healAmt = Math.max(20, Math.round(attacker.maxHp * ((kyTrait && kyTrait.restHealPct) || 0.10)));
+      const prevHp = attacker.hp;
+      attacker.hp = Math.min(attacker.maxHp, attacker.hp + healAmt);
+      attacker.breathRest = false;
+      const gainedHp = attacker.hp - prevHp;
+      spawnFloatingText(attacker.id, gainedHp > 0 ? `🌬調息 +${gainedHp}` : '🌬巫舞就緒', 'heal');
+      addLog(`🌬【巫舞調息】${attacker.name} 穩住深呼吸${gainedHp > 0 ? `回復 ${gainedHp} 兵力` : ''}，下回合再啟「巫舞連斬」！`, 'heal');
+      updateUnitRowDom(attacker);
+    } else if (defender.hp > 0) {
+      attacker.breathRest = true;
+      state.battleTraitTriggers = (state.battleTraitTriggers || 0) + 1;
+      updateUnitRowDom(attacker);
+      await sleep(getBattleDelay(140));
+      if (hitSession !== state.sessionId) return;
+      if (attacker.hp > 0 && defender.hp > 0) {
+        await executeNormalAttack(attacker, defender, {
+          damageMult: (kyTrait && kyTrait.twinSlashMult) || 0.58,
+          isFollowUp: true,
+          followUpTag: '🌬巫舞連斬',
+          traitExtraBreak: (kyTrait && kyTrait.twinBreakBonus) || 1
+        });
+      }
+    }
+  }
+
   // 白馬陣特技：剋【沖方陣】必發疾騎二連擊，累積 2 次強破敵方沖方陣；平時 22% 機率追擊
   if (attacker.side === 'ally' && !isFollowUp && attacker.hp > 0 && state.formationId === 'white_horse') {
-    const hitSession = state.sessionId;
     if (state.enemyFormationId === 'chongfang') {
       state.enemyFormationHitsOnCounter = (state.enemyFormationHitsOnCounter || 0) + 1;
       if (defender.hp > 0) {
@@ -9901,14 +10393,53 @@ function showResultOverlay(isWin) {
     return `<div class="result-mvp-strip" id="result-hard-seal-strip" style="grid-column:1 / -1;border-color:rgba(255,216,77,0.85);background:linear-gradient(90deg,rgba(128,28,16,0.55),rgba(160,112,18,0.42));color:#ffe98a;"><span>${label}</span></div>`;
   })();
 
+  const mBuildRes = getMasterRelicBuild();
+  const buildParts = [];
+  const activeSealRes = (state.battleContext === 'daily') ? null : getActiveWarSeal();
+  if (activeSealRes) buildParts.push(`${activeSealRes.icon} ${activeSealRes.name} T.${activeSealRes.tierRoman}`);
+  if (mBuildRes && mBuildRes.slots.length > 0) {
+    buildParts.push(mBuildRes.slots.map((s) => `${s.archetype.icon}${getLocRelic(s.relic, curLangRes).name}`).join('＋'));
+  }
+  const traitTrigCnt = Math.max(0, Math.floor(Number(state.battleTraitTriggers) || 0));
+  const traitSummaryTxt = curLangRes === 'en'
+    ? `Hero Traits Triggered: ${traitTrigCnt}`
+    : curLangRes === 'ja'
+      ? `固有特技発動：${traitTrigCnt}回`
+      : curLangRes === 'ko'
+        ? `고유 특기 발동: ${traitTrigCnt}회`
+        : `飛信絕活發動：${traitTrigCnt} 次`;
+  const buildStripHtml = (buildParts.length > 0 || traitTrigCnt > 0)
+    ? `<div class="result-build-strip" style="grid-column:1 / -1;">${buildParts.length > 0 ? `<span>💠 ${buildParts.join(' ｜ ')}</span>` : ''}<span>⚡ ${traitSummaryTxt}</span></div>`
+    : '';
+  const hasNewUnlockInDetails = Boolean(
+    (mvpOutcome && Array.isArray(mvpOutcome.newlyUnlocked) && mvpOutcome.newlyUnlocked.length > 0) ||
+    (bondOutcome && Array.isArray(bondOutcome.leveledUp) && bondOutcome.leveledUp.length > 0)
+  );
+  const detailsSummaryLabel = curLangRes === 'en'
+    ? `📊 Battle Breakdown (MVP · Bonds · Build)${hasNewUnlockInDetails ? ' ✦ NEW' : ''}`
+    : curLangRes === 'ja'
+      ? `📊 戦報明細を展開（MVP・絆・構築）${hasNewUnlockInDetails ? ' ✦ NEW' : ''}`
+      : curLangRes === 'ko'
+        ? `📊 전보 상세 펼치기 (MVP · 유대 · 빌드)${hasNewUnlockInDetails ? ' ✦ NEW' : ''}`
+        : `📊 展開戰報明細（MVP・羈絆・構築）${hasNewUnlockInDetails ? ' ✦ NEW' : ''}`;
+  const statLblRound = curLangRes === 'en' ? 'Rounds' : curLangRes === 'ja' ? '総ターン' : curLangRes === 'ko' ? '총 턴' : '總回合';
+  const statLblSurv = curLangRes === 'en' ? 'Survivors' : curLangRes === 'ja' ? '生存将士' : curLangRes === 'ko' ? '생존 장수' : '存活將士';
+  const statLblHp = curLangRes === 'en' ? 'Remaining HP' : curLangRes === 'ja' ? '残存兵力' : curLangRes === 'ko' ? '잔여 병력' : '殘餘兵力';
+
   DOM.resultStats.innerHTML = `
-    ${modeBadgeHtml}
     ${wildDropStripHtml}
     ${hardSealStripHtml}
-    ${mvpStripHtml}
-    <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
-    <div><span class="result-stat-label">存活將士</span>${survivors}/${state.allies.length}</div>
-    <div><span class="result-stat-label">殘餘兵力</span>${remainingHp}/${totalMaxHp}</div>
+    <div><span class="result-stat-label">${statLblRound}</span>R.${state.round}</div>
+    <div><span class="result-stat-label">${statLblSurv}</span>${survivors}/${state.allies.length}</div>
+    <div><span class="result-stat-label">${statLblHp}</span>${remainingHp}/${totalMaxHp}</div>
+    <details class="result-details-disclosure" id="result-details-disclosure" style="grid-column:1 / -1;">
+      <summary class="result-details-summary">${detailsSummaryLabel}</summary>
+      <div class="result-details-body">
+        ${modeBadgeHtml}
+        ${mvpStripHtml}
+        ${buildStripHtml}
+      </div>
+    </details>
   `;
   DOM.resultOverlay.classList.remove('hidden');
   renderAll();
@@ -10168,6 +10699,9 @@ async function executeTactic(tacticId) {
   const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : { id: 'clear', icon: '☀', fireMult: 1, waterMult: 1, healMult: 1, tacticMult: 1, extraFireBreak: 0, extraWaterBreak: 0, extraDispelBreak: 0 };
   const activeSealTac = state.battleContext === 'daily' ? null : getActiveWarSeal();
   const sealTacBonus = (activeSealTac && activeSealTac.id === 'tactician' && activeSealTac.stats.tacticDmgBonus) ? activeSealTac.stats.tacticDmgBonus : 0;
+  const masterBuildTac = getMasterRelicBuild();
+  const masterTacBonus = masterBuildTac.tacticDmgBonus || 0;
+  const masterTacBreak = masterBuildTac.extraBreak || 0;
 
   if (tactic.type === 'damage_single') {
     const target = ensureValidLockedTarget();
@@ -10186,12 +10720,12 @@ async function executeTactic(tacticId) {
       const rushFireBreak = rushMod.extraFireBreak || 0;
       const stratDmgMult = strat.tacticDmgMult || 1;
       const stratExtraBreak = strat.extraShieldBreak || 0;
-      const totalBreak = 2 + terrainExtraBreak + weatherFireBreak + rushFireBreak + stratExtraBreak;
+      const totalBreak = 2 + terrainExtraBreak + weatherFireBreak + rushFireBreak + stratExtraBreak + masterTacBreak;
       const countersYulin = state.enemyFormationId === 'yulin_e';
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus)
         * (countersYulin ? 1.15 : 1)
         * stratDmgMult
-        * (1 + sealTacBonus)
+        * (1 + sealTacBonus + masterTacBonus)
         * dailyFireMult
         * rushFireMult
         * terrainFireMult
@@ -10229,6 +10763,7 @@ async function executeTactic(tacticId) {
       if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
       if (stratDmgMult > 1) fireNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
       if (sealTacBonus > 0) fireNotes.push(`🔱智謀戰印+${Math.round(sealTacBonus * 100)}%`);
+      if (masterTacBonus > 0) fireNotes.push(`💠主槽奇策+${Math.round(masterTacBonus * 100)}%`);
       if (terrainFireMult > 1) fireNotes.push(`${terrainAura.icon}密林火勢+${Math.round((terrainFireMult - 1) * 100)}%`);
       if (terrainExtraBreak > 0) fireNotes.push(`${terrainAura.icon}城關破盾+${terrainExtraBreak}`);
       if (activeWeather.id === 'gale') fireNotes.push(`🌪強風火+25%・破盾+1`);
@@ -10274,10 +10809,10 @@ async function executeTactic(tacticId) {
       const stratExtraBreak = strat.extraShieldBreak || 0;
       const dailyModWater = getActiveDailyModifier();
       const dailyWaterMult = (dailyModWater && dailyModWater.fireMult) ? dailyModWater.fireMult : 1;
-      const totalBreak = 2 + terrainExtraBreak + weatherWaterBreak + stratExtraBreak;
+      const totalBreak = 2 + terrainExtraBreak + weatherWaterBreak + stratExtraBreak + masterTacBreak;
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight)
         * stratDmgMult
-        * (1 + sealTacBonus)
+        * (1 + sealTacBonus + masterTacBonus)
         * weatherWaterMult
         * dailyWaterMult
         * randRange(0.95, 1.07);
@@ -10314,6 +10849,7 @@ async function executeTactic(tacticId) {
       else if (activeWeather.id === 'fog') waterNotes.push('🌫濃霧計-12%');
       if (stratDmgMult > 1) waterNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
       if (sealTacBonus > 0) waterNotes.push(`🔱智謀戰印+${Math.round(sealTacBonus * 100)}%`);
+      if (masterTacBonus > 0) waterNotes.push(`💠主槽奇策+${Math.round(masterTacBonus * 100)}%`);
       if (terrainExtraBreak > 0) waterNotes.push(`${terrainAura.icon}城關破盾+${terrainExtraBreak}`);
       if (applied.shieldBrokenNow) {
         waterNotes.push(`破盾一擊・護盾-${Math.round((applied.mitigation || 0.6) * 100)}%→碎裂`);
@@ -10931,6 +11467,28 @@ async function runEnemyPhase(sessionId) {
     }
 
     if (target) {
+      // v53 路線 A：淵【副長死守】每回合 1 次自動援護信或低血（<45%）友軍（自身血 >25% 且未超集火上限）
+      let enTraitIntercept = false;
+      let enRescuedName = '';
+      if (!guardIntercepted && target.id !== 'en') {
+        const enTrait = getHeroTraitDef('en');
+        const enUnit = livingAllies.find((a) => a.id === 'en');
+        const enMinHp = (enTrait && enTrait.minSelfHpRatio) || 0.25;
+        const rescueRatio = (enTrait && enTrait.allyRescueHpRatio) || 0.45;
+        const needRescue = target.id === 'shin' || (target.hp / Math.max(1, target.maxHp) < rescueRatio);
+        if (
+          enUnit &&
+          enUnit.hp > enUnit.maxHp * enMinHp &&
+          enUnit.enInterceptUsedRound !== state.round &&
+          (focusHitsThisRound.get('en') || 0) < maxFocusPerAlly &&
+          needRescue
+        ) {
+          enUnit.enInterceptUsedRound = state.round;
+          enTraitIntercept = true;
+          enRescuedName = target.name;
+          target = enUnit;
+        }
+      }
       focusHitsThisRound.set(target.id, (focusHitsThisRound.get(target.id) || 0) + 1);
       const isHeavyNow = Boolean(intent && intent.type === 'heavy_charge');
       let parryGrade = 'skip';
@@ -10951,9 +11509,9 @@ async function runEnemyPhase(sessionId) {
         const heavyMult = state.battleContext === 'daily'
           ? (state.dailyTrialTier === 'shura' ? 2.15 : 1.70)
           : (v2Prefs.difficulty === 'hard' ? 1.80 : 1.65);
-        await executeNormalAttack(enemy, target, { damageMult: heavyMult, isHeavyCharge: true, parryGrade, guardIntercepted, retargetReason });
+        await executeNormalAttack(enemy, target, { damageMult: heavyMult, isHeavyCharge: true, parryGrade, guardIntercepted, retargetReason, enTraitIntercept, enRescuedName });
       } else {
-        await executeNormalAttack(enemy, target, { parryGrade, guardIntercepted, retargetReason });
+        await executeNormalAttack(enemy, target, { parryGrade, guardIntercepted, retargetReason, enTraitIntercept, enRescuedName });
       }
       if (checkBattleOutcome()) return;
     } else {
@@ -11028,6 +11586,27 @@ function endOfRoundCleanup() {
   const sealSpRegen = (activeSealEnd && activeSealEnd.id === 'tactician' && activeSealEnd.stats.spRegenBonus) ? activeSealEnd.stats.spRegenBonus : 0;
   state.sp = Math.min(state.maxSp, state.sp + strat.spRegenPerRound + promoSpRegen + endgameSpRegen + dailySpRegen + rushSpRegen + terrainSpRegen + sealSpRegen);
   const spGain = state.sp - prevSp;
+
+  // v53 路線 C：暗寶戰術主槽【鐵壁續航槽】回合末全員回血
+  const masterBuildEnd = getMasterRelicBuild();
+  if (masterBuildEnd && masterBuildEnd.roundHealPct > 0) {
+    let anyHealed = false;
+    getLiving(state.allies).forEach((u) => {
+      if (u.hp < u.maxHp) {
+        const gain = Math.max(8, Math.round(u.maxHp * masterBuildEnd.roundHealPct));
+        const before = u.hp;
+        u.hp = Math.min(u.maxHp, u.hp + gain);
+        if (u.hp > before) {
+          anyHealed = true;
+          spawnFloatingText(u.id, `💠+${u.hp - before}`, 'heal');
+          updateUnitRowDom(u);
+        }
+      }
+    });
+    if (anyHealed) {
+      addLog(`💠 暗寶主槽【鐵壁續航】發動：我軍傷員回合末回復 ${Math.round(masterBuildEnd.roundHealPct * 100)}% 兵力！`, 'heal');
+    }
+  }
 
   // 提案 G：不屈飛信神裝共鳴（回合末回血與加士氣）
   if (state.battleContext === 'boss_rush' && (rushMod.roundHealPct > 0 || rushMod.roundMorale > 0)) {
@@ -13065,6 +13644,9 @@ function createUnitRowElement(unit) {
   const intentPillMarkup = unit.side === 'enemy'
     ? '<span class="unit-intent-pill hidden" title=""></span>'
     : '';
+  const allyTraitMarkup = unit.side === 'ally' && getHeroTraitDef(unit.id)
+    ? '<span class="unit-trait-pill" title=""></span>'
+    : '';
   const isFixedLvBattle = state.battleContext === 'daily' || state.battleContext === 'boss_rush';
   const displayLv = isFixedLvBattle ? 5 : rank.lv;
   const lvMarkup = unit.side === 'ally' && displayLv >= 2
@@ -13080,6 +13662,7 @@ function createUnitRowElement(unit) {
       ${linePillMarkup}
       <span class="unit-name">${unit.name}</span>
       ${lvMarkup}
+      ${allyTraitMarkup}
       ${flankPillMarkup}
       ${intentPillMarkup}
     </div>
@@ -13124,6 +13707,25 @@ function updateUnitRowDom(unit) {
     const lp = getUnitLinePos(unit);
     lineEl.classList.toggle('is-back', lp === 'back');
     lineEl.textContent = lp === 'back' ? uiT.lineBack : uiT.lineFront;
+  }
+
+  const traitEl = row.querySelector('.unit-trait-pill');
+  if (traitEl && unit.side === 'ally') {
+    const curTLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+    const locTrait = getLocHeroTrait(unit.id, curTLang);
+    if (locTrait) {
+      traitEl.title = `${locTrait.icon} ${locTrait.name}：${locTrait.shortDesc}`;
+      traitEl.classList.remove('is-resting', 'is-spent');
+      if (unit.id === 'kyokai' && unit.breathRest) {
+        traitEl.textContent = curTLang === 'en' ? '🌬Rest' : curTLang === 'ko' ? '🌬조식' : '🌬調息';
+        traitEl.classList.add('is-resting');
+      } else if (unit.id === 'bihei' && unit.biheiFeignUsed) {
+        traitEl.textContent = '🎭';
+        traitEl.classList.add('is-spent');
+      } else {
+        traitEl.textContent = locTrait.icon;
+      }
+    }
   }
 
   const flankEl = row.querySelector('.unit-flank-pill');

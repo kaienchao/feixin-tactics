@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v52'/, 'v52 Service Worker cache version bumped to feixin-tactics-v52'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v53'/, 'v53 Service Worker cache version bumped to feixin-tactics-v53'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,8 +261,8 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v52<\/span>/, 'v52 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v52/, 'v52 Visible build version footer in Settings'],
+    ['index.html', /id="title-ver-badge">v53<\/span>/, 'v53 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v53/, 'v53 Visible build version footer in Settings'],
     ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
     ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
     ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
@@ -289,10 +289,21 @@ if (!exists('index.html')) {
     ['js/engine.js', /hideRestartBtn\s*=\s*Boolean\(isRandom/, 'v51 Misleading Boss-restart button hidden on wild, Ch.0, and won-node results'],
     ['js/world.js', /is-prologue-skip[\s\S]*?老手專用捷徑/, 'v51 Ch.0 skip button muted styling & accurate non-cleared tooltip present'],
     ['sw.js', /type\s*===\s*'GET_VERSION'[\s\S]*?CACHE_VERSION/, 'v51 Service Worker GET_VERSION message reply handler present'],
-    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v52'[\s\S]*?silentTakeover\s*=\s*true/, 'v52 SW same-version silent takeover synced to feixin-tactics-v52'],
+    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v53'[\s\S]*?silentTakeover\s*=\s*true/, 'v53 SW same-version silent takeover synced to feixin-tactics-v53'],
     ['styles.css', /\.map-next-ch-btn\.is-prologue-skip[\s\S]*?progress\.xp-progress-bar::-webkit-progress-value[\s\S]*?progress\.xp-progress-bar::-moz-progress-bar/, 'v51 Muted skip button & cross-browser native <progress> CSS present'],
     ['data/campaign.js', /recruitRelation:\s*'vanguard'[\s\S]*?recruitRelation:\s*'volunteer'[\s\S]*?recruitRelation:\s*'temporary'/, 'v52 Ch.0 companion lore (vanguard En, volunteer Suugen, temporary warfire companion Kyokai) present'],
-    ['data/i18n.js', /非城戶村起點，於蛇甘前線循戰火暫列同伍[\s\S]*?Vanguard En[\s\S]*?임시 동행/, 'v52 4-lang road-muster and Kyokai temporary companion lore aligned']
+    ['data/i18n.js', /非城戶村起點，於蛇甘前線循戰火暫列同伍[\s\S]*?Vanguard En[\s\S]*?임시 동행/, 'v52 4-lang road-muster and Kyokai temporary companion lore aligned'],
+    ['data/campaign.js', /heroTraits:\s*\{[\s\S]*?bihei:[\s\S]*?relicMasterArchetypes:\s*\{[\s\S]*?relicMasterMap:\s*\{/, 'v53 Route A 9-Hero Signature Traits & Route C 25-Relic 5-Archetype Master Slot catalog present'],
+    ['js/engine.js', /function getHeroTraitDef\([\s\S]*?function getMasterRelicBuild\([\s\S]*?function toggleMasterRelicSlot\(/, 'v53 Route A/C hero trait & 2-slot Master Relic engine APIs present'],
+    ['js/engine.js', /persistWildAuto:\s*false[\s\S]*?qteTipSeen:\s*false/, 'v53 Route C persistWildAuto & qteTipSeen prefs defaults present'],
+    ['js/engine.js', /keepWildAuto\s*=\s*Boolean\(wasAutoOn\s*&&\s*v2Prefs\.persistWildAuto\s*&&\s*context\s*===\s*'random'\)/, 'v53 Wild AUTO persist keeps AUTO on wild fights and safely pauses on Boss/Chapter fights'],
+    ['js/engine.js', /戰場裝死[\s\S]*?步兵劍陣反擊[\s\S]*?斬首突進[\s\S]*?巫舞調息/, 'v53 Route A hero signature combat triggers (Shin/Kyokai/En/Bihei/Suugen/Sosui/Gakurai/Naki) wired'],
+    ['js/engine.js', /id="result-details-disclosure"[\s\S]*?class="result-details-summary"/, 'v53 Route C semantic native <details> battle result breakdown disclosure present'],
+    ['js/engine.js', /badge\.dataset\.slot\s*=\s*String\(slotIdx\)/, 'v53 Route C DOM-aware 8-lane floating text anti-overlap tracker present'],
+    ['index.html', /id="qte-first-tip"/, 'v53 Route C first-time QTE visual tip banner markup present'],
+    ['js/world.js', /FX2_RELIC_IDS[\s\S]*?squad-master-relic-panel[\s\S]*?data-pref="persistWildAuto"\s+id="seg-persist-wild-auto"/, 'v53 2-slot Master Relic UI, FX2- index 25 codec, and Wild AUTO Persist Settings toggle present'],
+    ['data/i18n.js', /heroTraitsUi:[\s\S]*?masterRelicUi:[\s\S]*?Decapitation Surge[\s\S]*?참수 돌진/, 'v53 4-lang Hero Traits and Master Relic Slots i18n pack present'],
+    ['styles.css', /\.master-relic-slot-grid[\s\S]*?\.qte-first-tip[\s\S]*?\.result-details-disclosure::details-content/, 'v53 Route A+C CSS including Modern Web Guidance native <details> progressive styles present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);

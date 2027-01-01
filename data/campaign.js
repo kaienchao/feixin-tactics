@@ -328,7 +328,162 @@ const GAME_CONFIG = {
         { defCut: 0.16, thornPct: 0.45, hitHeal: 28, counterBreak: 1 }
       ]
     }
-  ]
+  ],
+
+  // v53 路線 A：飛信隊角色專屬戰場絕活（每名武將 1 招不可取代的被動／連攜特技）
+  heroTraits: {
+    shin: {
+      id: 'shin',
+      icon: '🔥',
+      name: '斬首突進',
+      shortDesc: '對主將+8%傷；擊殺敵軍時士氣+10、軍氣+12%，並免費對殘敵發動追擊斬（0.60×，每回合 1 次）',
+      bossDmgBonus: 0.08,
+      killPursuitMult: 0.60,
+      killMoraleGain: 10,
+      killBondGain: 12
+    },
+    kyokai: {
+      id: 'kyokai',
+      icon: '🌬',
+      name: '巫舞深呼吸',
+      shortDesc: '單點普攻發動「巫舞連斬」（追加 0.58× 斬擊＋破盾+1），次輪調息回血 10% 後再啟巫舞',
+      twinSlashMult: 0.58,
+      twinBreakBonus: 1,
+      restHealPct: 0.10
+    },
+    en: {
+      id: 'en',
+      icon: '🛡',
+      name: '副長死守',
+      shortDesc: '每回合 1 次：信或低血（<45%）友軍遇襲時自動援護扛傷（自身血>25%），該擊減傷 30%',
+      interceptDefCut: 0.30,
+      minSelfHpRatio: 0.25,
+      allyRescueHpRatio: 0.45
+    },
+    bihei: {
+      id: 'bihei',
+      icon: '🎭',
+      name: '戰場裝死',
+      shortDesc: '每場 1 次：受致命傷時倒地裝死保留 8% 兵力存活，全軍士氣+10、軍氣+15% 並偷襲反刺（0.45×）',
+      surviveHpPct: 0.08,
+      rallyMorale: 10,
+      rallyBond: 15,
+      sneakCounterMult: 0.45
+    },
+    suugen: {
+      id: 'suugen',
+      icon: '⚔',
+      name: '步兵劍陣反擊',
+      shortDesc: '受近戰攻擊存活時反斬 42% 武力傷害（破盾+1），並振奮前排同袍士氣 +4',
+      counterStrRatio: 0.42,
+      frontMoraleGain: 4
+    },
+    sosui: {
+      id: 'sosui',
+      icon: '🐎',
+      name: '騎兵切後排',
+      shortDesc: '攻擊敵方後排／弓策單位時無視前排掩護，傷害 +22% 並額外削弱目標士氣 -8',
+      backlineDmgBonus: 0.22,
+      backlineMoraleCut: 8
+    },
+    gakurai: {
+      id: 'gakurai',
+      icon: '🦬',
+      name: '飛麃重騎輾壓',
+      shortDesc: '鎮守前排時對護盾／結陣敵軍傷害 +18%，且單點普攻額外破盾 +1 層',
+      frontShieldDmgBonus: 0.18,
+      frontExtraBreak: 1
+    },
+    naki: {
+      id: 'naki',
+      icon: '🗡',
+      name: '游擊背刺斬',
+      shortDesc: '攻擊半血以下（≤55%）或破防／昏迷目標時傷害 +30%，並回復自身 8% 該擊傷害兵力',
+      execHpRatio: 0.55,
+      execDmgBonus: 0.30,
+      execLeechPct: 0.08
+    },
+    ouki: {
+      id: 'ouki',
+      icon: '👑',
+      name: '怪鳥威壓',
+      shortDesc: '普攻震懾敵軍全線（其餘敵軍士氣 -6）並附帶額外破盾 +1 層',
+      aoeMoraleCut: 6,
+      extraBreak: 1
+    }
+  },
+
+  // v53 路線 C：25 暗寶 2 格「戰術主槽」流派詞條（全收集基礎值照常保留，再挑 2 件啟動主槽特效）
+  relicMasterMaxSlots: 2,
+  relicMasterArchetypes: {
+    assault: {
+      id: 'assault',
+      icon: '⚔',
+      name: '破陣猛攻槽',
+      shortEffect: '單體普攻 +10%・突擊率 +8%',
+      singleAtkBonus: 0.10,
+      chargeChanceBonus: 0.08
+    },
+    tactics: {
+      id: 'tactics',
+      icon: '🔥',
+      name: '烈火奇策槽',
+      shortEffect: '火計／水計威力 +14%・戰術耗 SP -2',
+      tacticDmgBonus: 0.14,
+      spCostFlat: -2
+    },
+    sustain: {
+      id: 'sustain',
+      icon: '🛡',
+      name: '鐵壁續航槽',
+      shortEffect: '受擊減傷 -8%・回合末全員回血 +4%',
+      defCut: 0.08,
+      roundHealPct: 0.04
+    },
+    swift: {
+      id: 'swift',
+      icon: '⚡',
+      name: '疾風連攜槽',
+      shortEffect: '軍氣獲取 +25%・開戰全軍士氣 +8',
+      bondGainMult: 0.25,
+      startMoraleBonus: 8
+    },
+    breaker: {
+      id: 'breaker',
+      icon: '👑',
+      name: '霸主破盾槽',
+      shortEffect: '突擊／計策破盾 +1 層・破防後傷害 +14%',
+      extraBreak: 1,
+      brokenAtkBonus: 0.14
+    }
+  },
+  relicMasterMap: {
+    chest_rations: 'sustain',
+    chest_steed: 'swift',
+    chest_bronze_blade: 'assault',
+    chest_ouki_scroll: 'breaker',
+    ch2_bracer: 'sustain',
+    ch2_tally: 'tactics',
+    ch2_steed_charm: 'sustain',
+    ch3_spear: 'assault',
+    ch3_scroll: 'tactics',
+    ch3_ration_pack: 'sustain',
+    ch4_shield: 'sustain',
+    ch4_drum: 'swift',
+    ch4_powder: 'tactics',
+    ch5_quiver: 'assault',
+    ch5_tally: 'tactics',
+    ch5_elixir: 'sustain',
+    ch6_banner: 'swift',
+    ch6_charm: 'tactics',
+    ch6_blade: 'assault',
+    ch7_jade: 'sustain',
+    ch7_tome: 'tactics',
+    ch7_sword: 'assault',
+    ch8_jinxian: 'sustain',
+    ch8_thunder: 'tactics',
+    ch8_fulong: 'breaker'
+  }
 };
 
 const ENEMY_FORMATIONS = {

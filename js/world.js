@@ -4073,6 +4073,16 @@ const FX2_ALLY_IDS = ['shin', 'kyokai', 'en', 'bihei', 'suugen', 'sosui', 'gakur
 const FX2_STRAT_IDS = ['karyoten', 'kyokai', 'sosui', 'ouki'];
 const FX2_SEAL_IDS = ['breaker', 'tactician', 'ironwall'];
 const FX2_PROMO_IDS = ['vanguard', 'iron_shield', 'tactician'];
+const FX2_RELIC_IDS = [
+  'chest_rations', 'chest_steed', 'chest_bronze_blade', 'chest_ouki_scroll',
+  'ch2_bracer', 'ch2_tally', 'ch2_steed_charm',
+  'ch3_spear', 'ch3_scroll', 'ch3_ration_pack',
+  'ch4_shield', 'ch4_drum', 'ch4_powder',
+  'ch5_quiver', 'ch5_tally', 'ch5_elixir',
+  'ch6_banner', 'ch6_charm', 'ch6_blade',
+  'ch7_jade', 'ch7_tome', 'ch7_sword',
+  'ch8_jinxian', 'ch8_thunder', 'ch8_fulong'
+];
 
 function fx2Checksum4(str) {
   let h = 2166136261 >>> 0;
@@ -4195,7 +4205,11 @@ function encodeRetroPassword() {
       Math.max(0, Math.floor(Number(v2Progress.bondComboUses) || 0)),
       Math.max(0, Math.floor(Number(v2Progress.interruptCount) || 0)),
       Math.max(0, Math.floor(Number(v2Progress.mvpCount) || 0))
-    ]
+    ],
+    (Array.isArray(v2Progress.masterRelicIds) ? v2Progress.masterRelicIds : [])
+      .map((rid) => FX2_RELIC_IDS.indexOf(rid))
+      .filter((idx) => idx >= 0)
+      .slice(0, GAME_CONFIG.relicMasterMaxSlots || 2)
   ];
   const encoded = fx2ToBase64Url(JSON.stringify(payload));
   const chk = fx2Checksum4(encoded);
@@ -4429,6 +4443,9 @@ function decodeRetroPassword(inputStr) {
     v2Progress.bondComboUses = Math.max(0, Math.floor(Number(ic[1]) || 0));
     v2Progress.interruptCount = Math.max(0, Math.floor(Number(ic[2]) || 0));
     v2Progress.mvpCount = Math.max(0, Math.floor(Number(ic[3]) || 0));
+    const mrRaw = Array.isArray(arr[25]) ? arr[25] : [];
+    v2Progress.masterRelicIds = [...new Set(mrRaw.map((idx) => FX2_RELIC_IDS[Number(idx)]).filter(Boolean))]
+      .slice(0, GAME_CONFIG.relicMasterMaxSlots || 2);
 
     mapState.bossCleared = Boolean((flags & 4) || (campaignState.chapters.ch1 && campaignState.chapters.ch1.cleared));
     syncRecruitedAlliesFromCampaign();
@@ -5143,6 +5160,10 @@ const CampHub = (() => {
                   ? (ally.unlockHint || pT.recruitFallback || '推章入隊')
                   : (recruitChTagMap[ally.id] ? `${recruitChTagMap[ally.id]} ${pT.shortCleared || 'Clear'}` : (pT.recruitFallback || 'Recruit')));
             const previewTag = curLang === 'en' ? 'Recruit Preview' : curLang === 'ja' ? '合流プレビュー' : curLang === 'ko' ? '합류 미리보기' : '入隊預覽';
+            const locTrait = (typeof getLocHeroTrait === 'function') ? getLocHeroTrait(ally.id, curLang) : null;
+            const traitHtml = locTrait
+              ? `<div class="squad-card-trait" title="${locTrait.icon} ${locTrait.name}：${locTrait.shortDesc}"><strong>${locTrait.icon} ${locTrait.name}</strong><span>${locTrait.shortDesc}</span></div>`
+              : '';
             const actionBtn = isCaptain
               ? `<span class="hud-tag" style="color:var(--accent-gold);">${pT.captainFixed || '隊長固定'}</span>`
               : !isUnlocked
@@ -5155,6 +5176,7 @@ const CampHub = (() => {
                   <span class="squad-card-role">${!isUnlocked ? `<span class="squad-preview-tag">${previewTag}</span>` : (locA.role || ally.roleTag || pT.squadName || '飛信隊')}</span>
                 </div>
                 <div class="squad-card-stats">${!isUnlocked ? `${previewTag}：` : ''}${pT.statStr || '武'} ${ally.str}→${effStr}｜${pT.statHp || '兵'} ${ally.maxHp}→${effHp}｜${pT.statMorale || '士'} ${ally.morale}</div>
+                ${traitHtml}
                 <div style="display:flex;justify-content:flex-end;margin-top:2px;">${actionBtn}</div>
               </div>`;
           }).join('')}
@@ -5189,6 +5211,42 @@ const CampHub = (() => {
             return `<div class="gear-party-chip" title="${tip}"><strong>${locA.name || ally.name}</strong><span>${pT.statStr || '武'} ${ally.str}→${effStr} · ${pT.statHp || '兵'} ${ally.maxHp}→${effHp}</span></div>`;
           }).join('')}
         </div>
+        ${(() => {
+          const mUi = (deepTNow && deepTNow.masterRelicUi) || {};
+          const mBuild = (typeof getMasterRelicBuild === 'function') ? getMasterRelicBuild(true) : { maxSlots: 2, slotIds: [], slots: [] };
+          const maxS = mBuild.maxSlots || 2;
+          const slotCards = Array.from({ length: maxS }, (_, idx) => {
+            const entry = mBuild.slots[idx] || null;
+            if (!entry) {
+              return `
+                <div class="master-relic-slot is-empty" data-master-slot-idx="${idx}">
+                  <div class="master-slot-head"><span>◇ ${(mUi.slotLabelFmt || '戰術主槽 {n}').replace('{n}', String(idx + 1))}</span><span class="hud-tag">${mUi.emptyTag || '空槽'}</span></div>
+                  <div class="master-slot-sub">${mUi.emptyHint || '點選下方已尋獲暗寶「💠 裝入主槽」啟動進階流派詞條'}</div>
+                </div>`;
+            }
+            const locMR = getLocRelic(entry.relic, curLang);
+            const locMA = (typeof getLocMasterArchetype === 'function') ? getLocMasterArchetype(entry.archetype, curLang) : entry.archetype;
+            const dimNote = entry.weight < 1 ? (mUi.stackNote || '（同流派 70%）') : '';
+            return `
+              <div class="master-relic-slot is-filled" data-master-slot-idx="${idx}" data-master-relic-id="${entry.relic.id}">
+                <div class="master-slot-head">
+                  <span>${entry.archetype.icon} <strong>${locMR.name}</strong></span>
+                  <button type="button" class="seg-btn master-slot-remove" data-toggle-master-relic="${entry.relic.id}">${mUi.removeBtn || '✕ 卸下'}</button>
+                </div>
+                <div class="master-slot-arch">${locMA.name}${dimNote}</div>
+                <div class="master-slot-sub">${locMA.shortEffect}</div>
+              </div>`;
+          }).join('');
+          return `
+            <div class="master-relic-panel" id="squad-master-relic-panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="setting-label" style="color:var(--accent-cyan);">${(mUi.headFmt || '💠 暗寶戰術主槽構築（{c}/{m} 槽）').replace('{c}', String(mBuild.slotIds.length)).replace('{m}', String(maxS))}</span>
+                <span class="hud-tag" style="color:#a4ffbb;">${mUi.keepBaseBadge || '25件基礎加成照常保留'}</span>
+              </div>
+              <div class="setting-sub">${mUi.sub || '已尋獲暗寶除永久疊加面板外，另可挑選 2 件裝入「戰術主槽」啟動進階流派詞條（自由搭配破陣／奇策／續航／連攜／破盾；FX2- 完整備份）。'}</div>
+              <div class="master-relic-slot-grid" id="squad-master-relic-slots">${slotCards}</div>
+            </div>`;
+        })()}
         <div class="set-resonance-grid" id="squad-set-bonuses">
           ${setInfo.sets.map((s) => {
             const locS = getLocSet(s, curLang);
@@ -5210,25 +5268,40 @@ const CampHub = (() => {
           <button type="button" class="relic-ch-pill ${squadRelicFilter === 'missing' ? 'is-active' : ''}" data-sq-filter="missing">${pT.filterMissing || '未取得'} ${relics.totalCount - relics.foundCount}</button>
         </div>
         <div class="relic-list" id="squad-relic-list">
-          ${squadRelicsFiltered.length > 0 ? squadRelicsFiltered.map((it) => {
-            const locR = getLocRelic(it, curLang);
-            const locRCh = getLocChapter(it.chapterId, curLang);
-            const srcLabel = it.sourceType === 'chest' ? (pT.relicSourceChest || it.sourceLabel) : (pT.relicSourceNode || it.sourceLabel);
-            const subLine = curLang === 'zh'
-              ? `${it.effect}｜來源：${it.hint}`
-              : `${locR.effect} | ${locRCh.shortTitle} (${srcLabel})`;
-            return `
-            <div class="relic-item ${it.found ? 'is-owned' : ''}" data-relic-id="${it.id}">
-              <div class="relic-item-head">
-                <span class="relic-item-name">${it.found ? '◆' : '◇'} [${locRCh.shortTitle}] ${locR.name}</span>
-                <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;">
-                  <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${srcLabel}</span>
-                  <span class="relic-item-tag">${it.found ? (pT.relicActiveTag || '裝備生效') : (pT.relicMissingTag || '未取得')}</span>
+          ${(() => {
+            const mUiList = (deepTNow && deepTNow.masterRelicUi) || {};
+            const equippedSet = new Set((typeof getMasterRelicBuild === 'function') ? getMasterRelicBuild(true).slotIds : []);
+            return squadRelicsFiltered.length > 0 ? squadRelicsFiltered.map((it) => {
+              const locR = getLocRelic(it, curLang);
+              const locRCh = getLocChapter(it.chapterId, curLang);
+              const srcLabel = it.sourceType === 'chest' ? (pT.relicSourceChest || it.sourceLabel) : (pT.relicSourceNode || it.sourceLabel);
+              const arch = (typeof getRelicMasterArchetype === 'function') ? getRelicMasterArchetype(it.id) : null;
+              const locArch = (arch && typeof getLocMasterArchetype === 'function') ? getLocMasterArchetype(arch, curLang) : arch;
+              const isSocketed = equippedSet.has(it.id);
+              const subLine = curLang === 'zh'
+                ? `${it.effect}｜來源：${it.hint}`
+                : `${locR.effect} | ${locRCh.shortTitle} (${srcLabel})`;
+              const masterLine = locArch
+                ? `<div class="relic-master-perk">${mUiList.perkPrefix || '💠 主槽詞條：'}${locArch.icon} ${locArch.name}（${locArch.shortEffect}）</div>`
+                : '';
+              const socketBtn = it.found && arch
+                ? `<button type="button" class="seg-btn relic-socket-btn ${isSocketed ? 'is-active' : ''}" data-toggle-master-relic="${it.id}">${isSocketed ? (mUiList.equippedBtn || '✓ 主槽生效中') : (mUiList.equipBtn || '💠 裝入主槽')}</button>`
+                : '';
+              return `
+              <div class="relic-item ${it.found ? 'is-owned' : ''} ${isSocketed ? 'is-master-socketed' : ''}" data-relic-id="${it.id}">
+                <div class="relic-item-head">
+                  <span class="relic-item-name">${it.found ? '◆' : '◇'} [${locRCh.shortTitle}] ${locR.name}</span>
+                  <div style="display:flex;align-items:center;gap:3px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                    <span class="relic-source-tag ${it.sourceType === 'chest' ? 'is-chest' : ''}">${srcLabel}</span>
+                    <span class="relic-item-tag">${it.found ? (pT.relicActiveTag || '裝備生效') : (pT.relicMissingTag || '未取得')}</span>
+                    ${socketBtn}
+                  </div>
                 </div>
-              </div>
-              <div class="relic-item-sub">${subLine}</div>
-            </div>`;
-          }).join('') : `<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">${pT.relicAllDone || '🎉 此分類已全數收齊！'}</div>`}
+                <div class="relic-item-sub">${subLine}</div>
+                ${masterLine}
+              </div>`;
+            }).join('') : `<div class="setting-sub" style="padding:6px;text-align:center;color:var(--accent-green);">${pT.relicAllDone || '🎉 此分類已全數收齊！'}</div>`;
+          })()}
         </div>
       </div>
     `;
@@ -5338,6 +5411,19 @@ const CampHub = (() => {
         if (!btn) return;
         RetroSFX.click();
         squadRelicFilter = btn.dataset.sqFilter;
+        renderSquad();
+      });
+    }
+
+    const gearPanel = document.getElementById('squad-gear-panel');
+    if (gearPanel && typeof toggleMasterRelicSlot === 'function') {
+      gearPanel.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-toggle-master-relic]');
+        if (!btn || btn.disabled) return;
+        const res = toggleMasterRelicSlot(btn.dataset.toggleMasterRelic);
+        if (res.ok) RetroSFX.formation();
+        else RetroSFX.debuff();
+        squadStatusMsg = res.msg;
         renderSquad();
       });
     }
@@ -5577,6 +5663,13 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
+        <div><div class="setting-label">${v34T.wildAutoLabel || '🤖 野戰續開 AUTO'}${defBadge(v34T.off)}</div><div class="setting-sub">${v34T.wildAutoSub || '開啟後連續野戰自動保留 AUTO 省手操；遇 BOSS／章節戰仍自動暫停防翻車'}</div></div>
+        <div class="seg-group" data-pref="persistWildAuto" id="seg-persist-wild-auto">
+          <button type="button" class="seg-btn ${v2Prefs.persistWildAuto ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
+          <button type="button" class="seg-btn ${!v2Prefs.persistWildAuto ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
+        </div>
+      </div>
+      <div class="setting-row">
         <div><div class="setting-label">${v34T.crtLabel}${defBadge(v34T.crtClassic)}</div><div class="setting-sub">${v34T.crtSub}</div></div>
         <div class="seg-group" data-pref="crtMode">
           <button type="button" class="seg-btn ${v2Prefs.crtMode === 'classic' ? 'is-active' : ''}" data-val="classic">${v34T.crtClassic}</button>
@@ -5718,7 +5811,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v52</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v53</div>
     `;
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
@@ -12296,7 +12389,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v52';
+  const APP_BUILD_VERSION = 'feixin-tactics-v53';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {

@@ -2847,6 +2847,39 @@ const V2_CONFIG = {
           ironwall:  { name: '鐵壁反擊印', role: '減傷荊棘流', descFmt: '全軍受損 -{def}%、前排/固守受擊反震 {thorn}% 武力{extra}' }
         }
       },
+      heroTraitsUi: {
+        traits: {
+          shin:    { name: '斬首突進', shortDesc: '對主將+8%傷；擊殺敵軍時士氣+10、軍氣+12%，並免費對殘敵發動追擊斬（0.60×，每回合 1 次）' },
+          kyokai:  { name: '巫舞深呼吸', shortDesc: '單點普攻發動「巫舞連斬」（追加 0.58× 斬擊＋破盾+1），次輪調息回血 10% 後再啟巫舞' },
+          en:      { name: '副長死守', shortDesc: '每回合 1 次：信或低血（<45%）友軍遇襲時自動援護扛傷（自身血>25%），該擊減傷 30%' },
+          bihei:   { name: '戰場裝死', shortDesc: '每場 1 次：受致命傷時倒地裝死保留 8% 兵力存活，全軍士氣+10、軍氣+15% 並偷襲反刺（0.45×）' },
+          suugen:  { name: '步兵劍陣反擊', shortDesc: '受近戰攻擊存活時反斬 42% 武力傷害（破盾+1），並振奮前排同袍士氣 +4' },
+          sosui:   { name: '騎兵切後排', shortDesc: '攻擊敵方後排／弓策單位時無視前排掩護，傷害 +22% 並額外削弱目標士氣 -8' },
+          gakurai: { name: '飛麃重騎輾壓', shortDesc: '鎮守前排時對護盾／結陣敵軍傷害 +18%，且單點普攻額外破盾 +1 層' },
+          naki:    { name: '游擊背刺斬', shortDesc: '攻擊半血以下（≤55%）或破防／昏迷目標時傷害 +30%，並回復自身 8% 該擊傷害兵力' },
+          ouki:    { name: '怪鳥威壓', shortDesc: '普攻震懾敵軍全線（其餘敵軍士氣 -6）並附帶額外破盾 +1 層' }
+        }
+      },
+      masterRelicUi: {
+        headFmt: '💠 暗寶戰術主槽構築（{c}/{m} 槽）',
+        keepBaseBadge: '25件基礎加成照常保留',
+        sub: '已尋獲暗寶除永久疊加面板外，另可挑選 2 件裝入「戰術主槽」啟動進階流派詞條（破陣／奇策／續航／連攜／破盾自由混搭；FX2- 完整備份）。',
+        slotLabelFmt: '戰術主槽 {n}',
+        emptyTag: '空槽',
+        emptyHint: '點選下方已尋獲暗寶「💠 裝入主槽」啟動進階流派詞條',
+        removeBtn: '✕ 卸下',
+        equipBtn: '💠 裝入主槽',
+        equippedBtn: '✓ 主槽生效中',
+        perkPrefix: '💠 主槽詞條：',
+        stackNote: '（同流派 70%）',
+        archetypes: {
+          assault: { name: '破陣猛攻槽', shortEffect: '單體普攻 +10%・突擊率 +8%' },
+          tactics: { name: '烈火奇策槽', shortEffect: '火計／水計威力 +14%・戰術耗 SP -2' },
+          sustain: { name: '鐵壁續航槽', shortEffect: '受擊減傷 -8%・回合末全員回血 +4%' },
+          swift:   { name: '疾風連攜槽', shortEffect: '軍氣獲取 +25%・開戰全軍士氣 +8' },
+          breaker: { name: '霸主破盾槽', shortEffect: '突擊／計策破盾 +1 層・破防後傷害 +14%' }
+        }
+      },
       formations: {
         dispersed:   { name: '散開陣', short: '攻防均衡', desc: '標準散開隊形，攻守平衡無破綻（攻100%／受損100%）' },
         fish_scale:  { name: '魚鱗陣', short: '受損-28%', desc: '重甲層層護衛，大幅降低敵軍傷害（受損-28%／攻-10%）' },
@@ -2911,6 +2944,39 @@ const V2_CONFIG = {
           breaker:   { name: '破陣猛攻印', role: '突撃破盾型', descFmt: '単体/突撃ダメ +{atk}%（破防王 +{brk}%）・突撃盾破壊 +1{bond}' },
           tactician: { name: '智謀連計印', role: '省SP連計型', descFmt: '火/水計威力 +{tac}%・計略SP -{disc}%・毎ターンSP +{reg}' },
           ironwall:  { name: '鉄壁反撃印', role: '軽減反震型', descFmt: '味方被ダメ -{def}%・前衛/固守被弾で武力{thorn}%反震{extra}' }
+        }
+      },
+      heroTraitsUi: {
+        traits: {
+          shin:    { name: '斬首突進', shortDesc: '敵将へ+8%傷；撃破時に士気+10・軍気+12%、残敵へ無料追撃（0.60×・毎ターン1回）' },
+          kyokai:  { name: '巫舞深呼吸', shortDesc: '単体攻撃で「巫舞連斬」（0.58×追撃＋破盾+1）、次行動は調息で兵力10%回復し再起動' },
+          en:      { name: '副長死守', shortDesc: '毎ターン1回：信や低兵力(<45%)の味方を自動庇い（自身兵力>25%）、被ダメ30%軽減' },
+          bihei:   { name: '死んだフリ', shortDesc: '1戦1回：致命傷を8%兵力で耐え抜き、全軍士気+10・軍気+15%＆不意打ち反撃(0.45×)' },
+          suugen:  { name: '剣陣反撃', shortDesc: '近接被弾で生存時に武力42%反撃（破盾+1）、前衛同胞の士気+4' },
+          sosui:   { name: '騎兵後衛穿ち', shortDesc: '敵後衛・弓策への攻撃で前衛庇い無視、威力+22%＆対象士気-8' },
+          gakurai: { name: '飛麃重騎蹂躙', shortDesc: '前衛配置で盾/防御敵へ+18%傷、単体攻撃の盾破壊さらに+1' },
+          naki:    { name: '遊撃背刺斬', shortDesc: 'HP55%以下・破防・気絶の敵へ+30%傷、与ダメ8%分を自身回復' },
+          ouki:    { name: '怪鳥の威圧', shortDesc: '通常攻撃で他敵全員の士気-6＆さらに盾破壊+1' }
+        }
+      },
+      masterRelicUi: {
+        headFmt: '💠 暗宝戦術主槽ビルド（{c}/{m} 枠）',
+        keepBaseBadge: '25件基礎効果は常時維持',
+        sub: '獲得済みの暗宝は常時強化に加え、2件を「戦術主槽」へ装着し固有流派効果を発動可能（FX2-保存対応）。',
+        slotLabelFmt: '戦術主槽 {n}',
+        emptyTag: '空枠',
+        emptyHint: '下の獲得済み暗宝から「💠 主槽装着」を選択',
+        removeBtn: '✕ 解除',
+        equipBtn: '💠 主槽装着',
+        equippedBtn: '✓ 主槽発動中',
+        perkPrefix: '💠 主槽効果：',
+        stackNote: '（同流派70%）',
+        archetypes: {
+          assault: { name: '破陣猛攻枠', shortEffect: '単体攻撃 +10%・突撃率 +8%' },
+          tactics: { name: '烈火奇策枠', shortEffect: '火/水計威力 +14%・戦術SP -2' },
+          sustain: { name: '鉄壁継戦枠', shortEffect: '被ダメ -8%・ターン末全員回復 +4%' },
+          swift:   { name: '疾風連係枠', shortEffect: '軍気獲得 +25%・開戦全軍士気 +8' },
+          breaker: { name: '覇王破盾枠', shortEffect: '突撃/計略破盾 +1・破防後ダメ +14%' }
         }
       },
       formations: {
@@ -2979,6 +3045,39 @@ const V2_CONFIG = {
           ironwall:  { name: 'Ironwall Seal', role: 'Guard & Thorn Counter', descFmt: 'Allies take -{def}% DMG; Front/Guard hits reflect {thorn}% STR thorn dmg{extra}' }
         }
       },
+      heroTraitsUi: {
+        traits: {
+          shin:    { name: 'Decapitation Surge', shortDesc: '+8% DMG vs Generals; on kill, +10 Morale, +12% Gauge & free 0.60x pursuit slash (1/turn)' },
+          kyokai:  { name: 'Shiyuu Breath Dance', shortDesc: 'Single attack fires a 0.58x Twin Slash (+1 break), then rests next turn (+10% HP) to recharge' },
+          en:      { name: "Lieutenant's Shield", shortDesc: '1/turn: auto-intercepts hits aimed at Shin or <45% HP allies (if >25% HP) with -30% DMG' },
+          bihei:   { name: 'Feign Death', shortDesc: '1/battle: survives lethal hit at 8% HP, rallies all allies (+10 Morale, +15% Gauge) & 0.45x counter' },
+          suugen:  { name: 'Blade Counter', shortDesc: 'Counters surviving melee hits for 42% STR (+1 break) and boosts frontline Morale +4' },
+          sosui:   { name: 'Backline Cavalry', shortDesc: 'Ignores frontline cover vs backline/archers, deals +22% DMG & drops target Morale -8' },
+          gakurai: { name: 'Hi Hyou Crush', shortDesc: 'From Frontline, +18% DMG vs shielded/guarding foes and +1 shield break on single attacks' },
+          naki:    { name: 'Guerrilla Execute', shortDesc: '+30% DMG vs foes <=55% HP, broken, or stunned, healing self for 8% of damage dealt' },
+          ouki:    { name: 'General Dread', shortDesc: 'Attacks rattle all other living enemies (-6 Morale) and strip +1 extra shield' }
+        }
+      },
+      masterRelicUi: {
+        headFmt: '💠 Relic Master Slots ({c}/{m} Equipped)',
+        keepBaseBadge: 'All 25 Base Stats Always Kept',
+        sub: 'Keep all permanent relic stats, plus socket 2 owned relics into Master Slots for build perks (saved in FX2-).',
+        slotLabelFmt: 'Master Slot {n}',
+        emptyTag: 'Empty',
+        emptyHint: 'Click "💠 Socket" on any owned relic below to activate its archetype perk',
+        removeBtn: '✕ Remove',
+        equipBtn: '💠 Socket',
+        equippedBtn: '✓ Socketed',
+        perkPrefix: '💠 Master Perk: ',
+        stackNote: ' (Same-type 70%)',
+        archetypes: {
+          assault: { name: 'Assault Slot', shortEffect: 'Single ATK +10% · Charge Rate +8%' },
+          tactics: { name: 'Stratagem Slot', shortEffect: 'Fire/Water DMG +14% · Tactic SP -2' },
+          sustain: { name: 'Bastion Slot', shortEffect: 'Incoming DMG -8% · Round Team Heal +4%' },
+          swift:   { name: 'Vanguard Slot', shortEffect: 'Bond Gauge +25% · Opening Morale +8' },
+          breaker: { name: 'Sovereign Slot', shortEffect: 'Charge/Tactic Break +1 · Broken Boss +14%' }
+        }
+      },
       formations: {
         dispersed:   { name: 'Dispersed', short: 'Balanced', desc: 'Versatile baseline formation (ATK 100% / Taken 100%)' },
         fish_scale:  { name: 'Fish Scale', short: 'DEF -28% DMG', desc: 'Armored defense formation (Taken -28% / ATK -10%)' },
@@ -3043,6 +3142,39 @@ const V2_CONFIG = {
           breaker:   { name: '파진 맹공 전인', role: '돌격 파방형', descFmt: '단일/돌격 피해 +{atk}% (파방 보스 +{brk}%), 돌격 방패 파괴 +1{bond}' },
           tactician: { name: '지모 연계 전인', role: '절약 연격형', descFmt: '화/수계 피해 +{tac}%, 전술 SP -{disc}%, 매 턴 SP +{reg}' },
           ironwall:  { name: '철벽 반격 전인', role: '감경 반사형', descFmt: '아군 피격 -{def}%, 전열/고수 피격 시 무력 {thorn}% 반사{extra}' }
+        }
+      },
+      heroTraitsUi: {
+        traits: {
+          shin:    { name: '참수 돌진', shortDesc: '적장 +8% 피해; 격파 시 사기+10·군기+12% 및 잔적 무료 추격참 (0.60x, 턴당 1회)' },
+          kyokai:  { name: '무무 심호흡', shortDesc: '단일 공격 시 무무 연참(0.58x 추가타·파방+1), 다음 행동 조식으로 병력 10% 회복' },
+          en:      { name: '부장 사수', shortDesc: '턴당 1회: 신 또는 저체력(<45%) 아군 피격 시 자동 엄호(본인>25%), 피해 30% 감경' },
+          bihei:   { name: '죽은 척 회피', shortDesc: '전투당 1회: 치명상 시 병력 8%로 생존, 전군 사기+10·군기+15% 및 기습 반격(0.45x)' },
+          suugen:  { name: '보병 검진 반격', shortDesc: '근접 피격 생존 시 무력 42% 반격(파방+1) 및 전열 동료 사기 +4' },
+          sosui:   { name: '기병 후열 돌파', shortDesc: '적 후열/궁수 공격 시 전열 엄호 무시, 피해 +22% 및 적 사기 -8' },
+          gakurai: { name: '비표 중기 유린', shortDesc: '전열 배치 시 방패/방어 적에게 +18% 피해, 단일 공격 방패 파괴 +1' },
+          naki:    { name: '유격 배후 참격', shortDesc: '체력 55% 이하·파방·기절 적에게 +30% 피해 및 피해량 8% 자가 회복' },
+          ouki:    { name: '괴조의 위압', shortDesc: '공격 시 다른 생존 적 전원 사기 -6 및 방패 파괴 +1' }
+        }
+      },
+      masterRelicUi: {
+        headFmt: '💠 암보 전술 주슬롯 빌드 ({c}/{m} 장착)',
+        keepBaseBadge: '25개 기본 스탯 상시 유지',
+        sub: '보유 암보의 영구 능력치는 그대로 유지되며, 2개를 주슬롯에 장착해 유파 특효를 발동합니다 (FX2- 백업 지원).',
+        slotLabelFmt: '전술 주슬롯 {n}',
+        emptyTag: '빈 슬롯',
+        emptyHint: '아래 보유 암보의 "💠 슬롯 장착"을 눌러 특효를 활성화하세요',
+        removeBtn: '✕ 해제',
+        equipBtn: '💠 슬롯 장착',
+        equippedBtn: '✓ 장착 중',
+        perkPrefix: '💠 주슬롯 특효: ',
+        stackNote: ' (동유파 70%)',
+        archetypes: {
+          assault: { name: '파진 맹공 슬롯', shortEffect: '단일 공격 +10% · 돌격률 +8%' },
+          tactics: { name: '열화 기책 슬롯', shortEffect: '화/수계 피해 +14% · 전술 SP -2' },
+          sustain: { name: '철벽 지속 슬롯', shortEffect: '피격 피해 -8% · 턴 말 전원 회복 +4%' },
+          swift:   { name: '질풍 연계 슬롯', shortEffect: '군기 획득 +25% · 개전 아군 사기 +8' },
+          breaker: { name: '패왕 파방 슬롯', shortEffect: '돌격/계책 파방 +1 · 파방 보스 +14%' }
         }
       },
       formations: {
@@ -3334,6 +3466,7 @@ const V34_I18N = {
       audioLabel: '音訊輸出模式', audioSub: '深夜耳機 800ms 柔化高頻與動態，久聽不刺耳', audioStd: '標準音場', audioNight: '🌙 深夜耳機',
       voiceLabel: '🗣 親子語音播報', voiceSub: '戰鬥開打／突擊／火攻四語朗讀（靜音與切背景自動零排程）',
       qteLabel: '⚡ 一閃／見切即時判定', qteSub: '手動普攻觸發黃金一閃（+25%・破盾+1）、敵將重擊觸發見切反震（AUTO 自動跳過）',
+      wildAutoLabel: '🤖 野戰續開 AUTO', wildAutoSub: '開啟後連續野戰自動保留 AUTO 省手操；遇 BOSS／章節戰仍自動暫停防翻車',
       langAltLabel: '標語／戰報語系', langAltSub: '即時切換中／日／英／韓全介面、戰報與分享卡',
       miscLabel: '震動／效能計／新手教學', miscSub: '回饋、FPS 監測與地圖／戰鬥操作導引',
       haptics: '震動', on: '開', off: '關', tutReplay: '重看教學', tutOn: '教學開',
@@ -3382,6 +3515,7 @@ const V34_I18N = {
       audioLabel: 'オーディオ出力プリセット', audioSub: '深夜ヘッドホンは800msで高域と音圧を柔化', audioStd: '標準音場', audioNight: '🌙 深夜用',
       voiceLabel: '🗣 音声アナウンス', voiceSub: '開戦・突撃・火計の四語読み上げ（消音時は完全停止）',
       qteLabel: '⚡ 一閃／見切り QTE', qteSub: '手動攻撃で一閃(+25%・破盾+1)、敵強攻撃で見切り反撃（AUTO時は自動省略）',
+      wildAutoLabel: '🤖 野戦 AUTO 継続', wildAutoSub: 'ONで連続野戦中もAUTOを維持；BOSS・章拠点戦は安全のため自動一時停止',
       langAltLabel: '表示・戦報の言語', langAltSub: '繁中 / 日本語 / EN / 한국어 を即時切替',
       miscLabel: '振動／FPS表示／チュートリアル', miscSub: '触覚フィードバック・FPS監視・操作ガイド',
       haptics: '振動', on: 'ON', off: 'OFF', tutReplay: '再表示', tutOn: '表示中',
@@ -3430,6 +3564,7 @@ const V34_I18N = {
       audioLabel: 'Audio Output Profile', audioSub: 'Night Headphones gently rolls off highs (800ms smooth transition)', audioStd: 'Standard', audioNight: '🌙 Night',
       voiceLabel: '🗣 Voice Announcer', voiceSub: '4-lang battle callouts (zero-schedule when muted/backgrounded)',
       qteLabel: '⚡ Active Timing QTE', qteSub: 'Golden Flash (+25% dmg, +1 break) on attack & Deflect counter on boss charges',
+      wildAutoLabel: '🤖 Keep Wild AUTO', wildAutoSub: 'Retains AUTO across consecutive wild skirmishes; safely pauses on Boss & Chapter battles',
       langAltLabel: 'UI & Report Language', langAltSub: 'Switch ZH / JA / EN / KO across all screens & logs',
       miscLabel: 'Haptics / FPS / Tutorial', miscSub: 'Touch vibration, FPS counter & onboarding guide',
       haptics: 'Haptics', on: 'ON', off: 'OFF', tutReplay: 'Replay Guide', tutOn: 'Guide ON',
@@ -3478,6 +3613,7 @@ const V34_I18N = {
       audioLabel: '오디오 출력 프리셋', audioSub: '심야 헤드폰은 800ms로 고음을 부드럽게 완화', audioStd: '표준 음장', audioNight: '🌙 심야용',
       voiceLabel: '🗣 음성 안내', voiceSub: '개전·돌격·화공 4개국어 안내 (음소거 시 완전 정지)',
       qteLabel: '⚡ 일섬/간파 타이밍 QTE', qteSub: '수동 공격 시 황금 일섬(+25%·파방+1), 적 강공격 시 간파 반격 (AUTO 생략)',
+      wildAutoLabel: '🤖 야전 AUTO 유지', wildAutoSub: '연속 야전에서 AUTO를 자동 유지하며, 보스/장 거점전에서는 안전하게 자동 일시정지',
       langAltLabel: 'UI / 전보 언어', langAltSub: '繁中 / 日本語 / EN / 한국어 즉시 전환',
       miscLabel: '진동 / FPS / 튜토리얼', miscSub: '진동 피드백, FPS 모니터, 조작 가이드',
       haptics: '진동', on: '켜짐', off: '꺼짐', tutReplay: '가이드 재실행', tutOn: '가이드 켜짐',

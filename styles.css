@@ -7343,6 +7343,222 @@ progress.xp-progress-bar::-moz-progress-bar {
   .manual-page h3 { font-size: 16px; }
 }
 
+/* ======================== v53 路線 A+C：飛信專屬絕活、2 格暗寶主槽、QTE 首次提示、結算明細折疊 ======================== */
+.unit-trait-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  min-height: 15px;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 216, 77, 0.45);
+  background: rgba(255, 216, 77, 0.12);
+  color: #ffe88f;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.unit-trait-pill.is-resting {
+  border-color: rgba(77, 227, 255, 0.72);
+  background: rgba(20, 74, 96, 0.62);
+  color: #9ff3ff;
+}
+.unit-trait-pill.is-spent {
+  opacity: 0.42;
+  border-color: rgba(160, 175, 200, 0.3);
+  background: rgba(30, 38, 56, 0.45);
+  color: var(--text-dim);
+}
+
+.squad-card-trait {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 216, 77, 0.28);
+  background: rgba(255, 216, 77, 0.06);
+  font-size: 9.5px;
+  line-height: 1.32;
+}
+.squad-card-trait strong {
+  color: var(--accent-gold);
+  font-weight: 800;
+}
+.squad-card-trait span {
+  color: #cfdcf2;
+}
+
+.master-relic-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(77, 227, 255, 0.45);
+  background: linear-gradient(180deg, rgba(14, 34, 56, 0.72), rgba(9, 18, 34, 0.85));
+}
+.master-relic-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.master-relic-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 8px;
+  border-radius: 5px;
+  border: 1px dashed rgba(148, 178, 216, 0.38);
+  background: rgba(8, 13, 24, 0.65);
+}
+.master-relic-slot.is-filled {
+  border-style: solid;
+  border-color: rgba(77, 227, 255, 0.72);
+  background: linear-gradient(180deg, rgba(18, 44, 72, 0.78), rgba(10, 22, 40, 0.88));
+}
+.master-slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  color: #f0f6ff;
+}
+.master-slot-arch {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+}
+.master-slot-sub {
+  font-size: 9.5px;
+  color: #b9cae4;
+  line-height: 1.3;
+}
+.master-slot-remove,
+.relic-socket-btn {
+  padding: 2px 6px !important;
+  font-size: 9.5px !important;
+  min-height: 20px;
+}
+.relic-master-perk {
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: #9ff3ff;
+  line-height: 1.3;
+}
+.relic-item.is-master-socketed {
+  border-color: rgba(77, 227, 255, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(77, 227, 255, 0.25);
+}
+
+.qte-first-tip {
+  padding: 5px 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 216, 77, 0.75);
+  background: rgba(255, 216, 77, 0.14);
+  color: #fff2b2;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+}
+.qte-card.is-first-tip {
+  border-color: #ffe875;
+}
+
+/* Native <details> result breakdown disclosure (Modern Web Guidance: accessible chevron + progressive ::details-content) */
+.result-details-disclosure {
+  border: 1px solid rgba(148, 178, 216, 0.36);
+  border-radius: 6px;
+  background: rgba(8, 14, 28, 0.72);
+  padding: 0;
+  text-align: left;
+}
+.result-details-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #d6e6ff;
+  cursor: pointer;
+  user-select: none;
+}
+.result-details-summary::-webkit-details-marker {
+  display: none;
+}
+.result-details-summary::before {
+  content: '▾';
+  display: inline-block;
+  flex-shrink: 0;
+  color: var(--accent-gold);
+  rotate: -90deg;
+}
+.result-details-disclosure[open] > .result-details-summary::before {
+  rotate: 0deg;
+}
+.result-details-summary:hover {
+  background: rgba(77, 227, 255, 0.08);
+}
+.result-details-summary:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
+}
+.result-details-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+.result-build-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(77, 227, 255, 0.35);
+  background: rgba(14, 34, 56, 0.52);
+  font-size: 10.5px;
+  color: #bceeff;
+}
+.result-details-disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.result-details-disclosure:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .result-details-summary::before {
+    transition: rotate 0.2s ease;
+  }
+  .result-details-disclosure::details-content {
+    transition: block-size 0.24s ease, content-visibility 0.24s ease;
+    transition-behavior: allow-discrete;
+  }
+}
+
+@media (max-width: 480px) {
+  .master-relic-slot-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 1024px) {
+  .squad-card-trait { font-size: 11px; padding: 5px 7px; }
+  .master-slot-head { font-size: 12.5px; }
+  .master-slot-arch { font-size: 11px; }
+  .master-slot-sub { font-size: 11px; }
+  .relic-master-perk { font-size: 11px; }
+  .result-details-summary { font-size: 12px; padding: 7px 12px; }
+}
+
 /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
 @media (prefers-reduced-motion: reduce) {
   #app.is-screen-shake,
