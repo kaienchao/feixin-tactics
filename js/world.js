@@ -5886,10 +5886,17 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row">
-        <div><div class="setting-label">${v34T.voiceLabel}${defBadge(v34T.off)}</div><div class="setting-sub">${v34T.voiceSub}</div></div>
-        <div class="seg-group" data-pref="voiceAnnounce">
-          <button type="button" class="seg-btn ${v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
-          <button type="button" class="seg-btn ${!v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
+        <div>
+          <div class="setting-label">${v34T.voiceLabel}${defBadge(v34T.off)}</div>
+          <div class="setting-sub">${v34T.voiceSub}</div>
+          <div class="setting-sub voice-diag-line" id="voice-diag-line" role="status" aria-live="polite"></div>
+        </div>
+        <div class="voice-ctl-wrap">
+          <div class="seg-group" data-pref="voiceAnnounce">
+            <button type="button" class="seg-btn ${v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="true">${v34T.on}</button>
+            <button type="button" class="seg-btn ${!v2Prefs.voiceAnnounce ? 'is-active' : ''}" data-val="false">${v34T.off}</button>
+          </div>
+          <button type="button" class="seg-btn is-voice-test" id="btn-voice-test">${curLang === 'en' ? '🔊 Test' : curLang === 'ja' ? '🔊 試聴' : curLang === 'ko' ? '🔊 테스트' : '🔊 試聽'}</button>
         </div>
       </div>
 
@@ -5953,8 +5960,92 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v55</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v56</div>
     `;
+
+    // v56：語音引擎即時診斷＋桌機 Chrome 試聽按鈕（被動讀取語音表，靜音時零排程）
+    const updateVoiceDiagUi = (customWarn = '') => {
+      const el = document.getElementById('voice-diag-line');
+      if (!el || typeof VoiceAnnouncer === 'undefined' || typeof VoiceAnnouncer.getDiagnostics !== 'function') return;
+      const d = VoiceAnnouncer.getDiagnostics(curLang);
+      let msg = customWarn;
+      let isWarn = Boolean(customWarn);
+      if (!msg) {
+        if (!d.supported) {
+          isWarn = true;
+          msg = curLang === 'en' ? '⚠ Web Speech synthesis is unsupported in this browser.'
+            : curLang === 'ja' ? '⚠ このブラウザは Web Speech 音声合成に非対応です。'
+              : curLang === 'ko' ? '⚠ 이 브라우저는 Web Speech 음성 합성을 지원하지 않습니다.'
+                : '⚠ 此瀏覽器不支援 Web Speech 語音合成。';
+        } else if (!d.sfxEnabled) {
+          isWarn = true;
+          msg = curLang === 'en' ? '🔇 Master audio is muted — unmute above to hear voice callouts.'
+            : curLang === 'ja' ? '🔇 メイン音声が消音中です。先に音量をオンにして試聴してください。'
+              : curLang === 'ko' ? '🔇 메인 오디오가 음소거 중입니다. 먼저 소리를 켜고 테스트하세요.'
+                : '🔇 主音效目前靜音中，請先開啟上方主音效再啟用／試聽語音。';
+        } else if (d.lastErrorCode) {
+          isWarn = true;
+          msg = curLang === 'en' ? `⚠ Speech engine error (${d.lastErrorCode}) — check OS audio & voice pack.`
+            : curLang === 'ja' ? `⚠ 音声エンジン異常（${d.lastErrorCode}）— OS音量と音声パックを確認してください。`
+              : curLang === 'ko' ? `⚠ 음성 엔진 오류 (${d.lastErrorCode}) — OS 오디오와 음성 팩을 확인하세요.`
+                : `⚠ 語音引擎回報異常（${d.lastErrorCode}）— 請確認系統音量與繁中語音包。`;
+        } else if (d.matchedVoice) {
+          const locKind = d.matchedVoice.localService
+            ? (curLang === 'en' ? 'Local' : curLang === 'ja' ? 'ローカル' : curLang === 'ko' ? '로컬' : '本機')
+            : (curLang === 'en' ? 'Cloud' : curLang === 'ja' ? 'クラウド' : curLang === 'ko' ? '클라우드' : '雲端');
+          const okPrefix = d.lastStartedOk
+            ? (curLang === 'en' ? '✅ Active · ' : curLang === 'ja' ? '✅ 再生OK・' : curLang === 'ko' ? '✅ 재생 정상 · ' : '✅ 已播報・')
+            : '';
+          msg = curLang === 'en' ? `${okPrefix}🎙 Engine: ${d.matchedVoice.name} (${d.matchedVoice.lang} · ${locKind})`
+            : curLang === 'ja' ? `${okPrefix}🎙 音声エンジン：${d.matchedVoice.name}（${d.matchedVoice.lang}・${locKind}）`
+              : curLang === 'ko' ? `${okPrefix}🎙 음성 엔진: ${d.matchedVoice.name} (${d.matchedVoice.lang} · ${locKind})`
+                : `${okPrefix}🎙 語音引擎：${d.matchedVoice.name}（${d.matchedVoice.lang}・${locKind}）`;
+        } else if (d.totalVoices > 0) {
+          isWarn = true;
+          msg = curLang === 'en' ? `⚠ ${d.totalVoices} voices found, none matching English — check OS speech settings.`
+            : curLang === 'ja' ? `⚠ ${d.totalVoices} 件の音声を検出しましたが日本語音声がありません。OS設定を確認してください。`
+              : curLang === 'ko' ? `⚠ ${d.totalVoices}개 음성 감지, 한국어 음성 팩 없음 — OS 음성 설정을 확인하세요.`
+                : `⚠ 偵測到 ${d.totalVoices} 組系統語音但缺少中文語音包，請於系統「語音設定」安裝繁中語音。`;
+        } else {
+          msg = curLang === 'en' ? 'ℹ Click "🔊 Test" to wake browser speech voices.'
+            : curLang === 'ja' ? 'ℹ 「🔊 試聴」でブラウザの音声エンジンを起動・確認できます。'
+              : curLang === 'ko' ? 'ℹ "🔊 테스트"를 눌러 브라우저 음성 엔진을 확인하세요.'
+                : 'ℹ 點擊「🔊 試聽」即可喚醒並確認電腦語音引擎。';
+        }
+      }
+      el.textContent = msg;
+      el.classList.toggle('is-warn', isWarn);
+    };
+    if (typeof VoiceAnnouncer !== 'undefined') {
+      VoiceAnnouncer.primeVoices();
+      VoiceAnnouncer.setOnStateChange(() => {
+        if (activeTab === 'settings' && DOM.hubDialog && DOM.hubDialog.open) {
+          updateVoiceDiagUi();
+        }
+      });
+    }
+    updateVoiceDiagUi();
+
+    const voiceTestBtn = document.getElementById('btn-voice-test');
+    if (voiceTestBtn) {
+      voiceTestBtn.addEventListener('click', () => {
+        if (!RetroSFX.isEnabled()) {
+          updateVoiceDiagUi(curLang === 'en'
+            ? '🔇 Unmute Game Audio above first, then click Test.'
+            : curLang === 'ja'
+              ? '🔇 先に上のゲーム音声をオンにしてから試聴してください。'
+              : curLang === 'ko'
+                ? '🔇 먼저 위의 게임 오디오를 켠 뒤 테스트하세요.'
+                : '🔇 主音效目前為靜音，請先開啟上方「遊戲音樂與音效」再點試聽！');
+          return;
+        }
+        RetroSFX.click();
+        if (typeof VoiceAnnouncer !== 'undefined' && typeof VoiceAnnouncer.speakTest === 'function') {
+          VoiceAnnouncer.speakTest({ bypassPref: true });
+          updateVoiceDiagUi();
+        }
+      });
+    }
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
     if (gotoSquadBtn) {
@@ -5978,8 +6069,12 @@ const CampHub = (() => {
         if (key === 'difficulty' && v2Prefs.difficulty === 'kid') {
           v2Prefs.kidHelper = true;
         }
-        if (key === 'voiceAnnounce' && !v2Prefs.voiceAnnounce && typeof VoiceAnnouncer !== 'undefined') {
-          VoiceAnnouncer.cancel();
+        if (key === 'voiceAnnounce' && typeof VoiceAnnouncer !== 'undefined') {
+          if (!v2Prefs.voiceAnnounce) {
+            VoiceAnnouncer.cancel();
+          } else if (RetroSFX.isEnabled() && typeof VoiceAnnouncer.speakTest === 'function') {
+            VoiceAnnouncer.speakTest();
+          }
         }
         if (key === 'activeTiming' && !v2Prefs.activeTiming && typeof ActiveTimingQTE !== 'undefined') {
           ActiveTimingQTE.cancel();
@@ -11365,28 +11460,151 @@ const WeatherAndEvents = (() => {
 })();
 
 /* =======================================================================
-   十之十一、提案 H：四語親子語音播報（Web Speech API，靜音／切背景零排程）
+   十之十一、提案 H＋v56：四語親子語音播報（Web Speech API，桌機 Chrome 強化＋靜音／切背景零排程）
    ======================================================================= */
 const VoiceAnnouncer = (() => {
   const LANG_BCP47 = { zh: 'zh-TW', ja: 'ja-JP', en: 'en-US', ko: 'ko-KR' };
+  const VOICE_PREFIX_PREF = {
+    zh: ['zh-tw', 'zh-hant', 'zh-hk', 'zh-cn', 'zh'],
+    ja: ['ja-jp', 'ja'],
+    en: ['en-us', 'en-gb', 'en'],
+    ko: ['ko-kr', 'ko']
+  };
   let lastSpokenAt = 0;
   let lastSpokenText = '';
   let lastBlockedReason = '';
+  let lastErrorCode = '';
+  let lastVoiceName = '';
+  let lastStartedOk = false;
   let spokenCount = 0;
   let mutedBlockedCount = 0;
+  let activeUtter = null;          // v56：保留模組層強參考，防止桌機 Chrome V8 GC 提前回收 utterance 吞音
+  let pendingSpeakTimer = null;    // v56：cancel() 後短延遲再 speak()，避免桌機 Chrome 同期清掉新語音
+  let stallWatchTimer = null;      // v56：遠端語音若無回應，單次自動改試備援語音（非輪詢）
+  let cachedVoices = [];
+  let voicesListenerBound = false;
+  let remoteFallbackUnpinned = false;
+  let onStateChangeCb = null;
+
+  function getSynth() {
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+      return null;
+    }
+    return window.speechSynthesis;
+  }
+
+  function notifyUiChange() {
+    if (typeof onStateChangeCb === 'function') {
+      try { onStateChangeCb(); } catch (_) {}
+    }
+  }
+
+  function normTag(tag) {
+    return String(tag || '').trim().toLowerCase().replace(/_/g, '-');
+  }
+
+  function refreshVoices(bindListener = false) {
+    const synth = getSynth();
+    if (!synth) return [];
+    if (bindListener && !voicesListenerBound) {
+      voicesListenerBound = true;
+      const handleChanged = () => {
+        try {
+          const list = synth.getVoices();
+          if (Array.isArray(list)) cachedVoices = list;
+        } catch (_) {}
+        notifyUiChange();
+      };
+      try {
+        if (typeof synth.addEventListener === 'function') {
+          synth.addEventListener('voiceschanged', handleChanged);
+        } else if ('onvoiceschanged' in synth) {
+          synth.onvoiceschanged = handleChanged;
+        }
+      } catch (_) {}
+    }
+    try {
+      const list = synth.getVoices();
+      if (Array.isArray(list) && list.length > 0) cachedVoices = list;
+    } catch (_) {}
+    return cachedVoices;
+  }
+
+  function primeVoices() {
+    return refreshVoices(true);
+  }
+
+  function pickBestVoice(langCode, skipVoiceName = '') {
+    const voices = refreshVoices(true);
+    if (!voices.length) return null;
+    const prefs = VOICE_PREFIX_PREF[langCode] || VOICE_PREFIX_PREF.zh;
+    let best = null;
+    let bestScore = -1;
+    for (let i = 0; i < voices.length; i += 1) {
+      const v = voices[i];
+      if (!v || !v.lang) continue;
+      if (skipVoiceName && v.name === skipVoiceName) continue;
+      const vl = normTag(v.lang);
+      let score = -1;
+      for (let p = 0; p < prefs.length; p += 1) {
+        const pref = prefs[p];
+        if (vl === pref) {
+          score = 120 - p * 22;
+          break;
+        }
+        if (vl.startsWith(`${pref}-`) || (pref.length === 2 && vl.startsWith(pref))) {
+          score = Math.max(score, 95 - p * 20);
+        }
+      }
+      if (score < 0) continue;
+      // 桌機 Chrome 優先本機 OS 語音（零網路延遲、不因雲端 TTS 超時靜默）；無本機語音則選雲端語音
+      if (v.localService) score += 24;
+      if (v.default) score += 4;
+      if (remoteFallbackUnpinned && !v.localService) score -= 50;
+      if (score > bestScore) {
+        bestScore = score;
+        best = v;
+      }
+    }
+    return best;
+  }
+
+  function clearTimers() {
+    if (pendingSpeakTimer) {
+      clearTimeout(pendingSpeakTimer);
+      pendingSpeakTimer = null;
+    }
+    if (stallWatchTimer) {
+      clearTimeout(stallWatchTimer);
+      stallWatchTimer = null;
+    }
+  }
 
   function cancel() {
+    clearTimers();
+    activeUtter = null;
     try {
-      if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
-        window.speechSynthesis.cancel();
+      const synth = getSynth();
+      if (synth && typeof synth.cancel === 'function' && (synth.speaking || synth.pending || synth.paused)) {
+        synth.cancel();
       }
     } catch (_) {}
   }
 
-  function speak(text, forceLang) {
+  function locActor(name, lang) {
+    const clean = String(name || '').trim();
+    if (!clean || lang === 'zh') return clean;
+    if (typeof replaceV34Entities === 'function') return replaceV34Entities(clean, lang);
+    return clean;
+  }
+
+  function speak(text, forceLang, opts = {}) {
     const clean = String(text || '').trim();
     if (!clean) return false;
-    if (!v2Prefs.voiceAnnounce) {
+    const fromUserGesture = Boolean(opts && opts.fromUserGesture);
+    const bypassPref = Boolean(opts && opts.bypassPref);
+    const isRetry = Boolean(opts && opts.isRetry);
+    if (!bypassPref && !v2Prefs.voiceAnnounce) {
       lastBlockedReason = 'disabled';
       return false;
     }
@@ -11401,62 +11619,201 @@ const VoiceAnnouncer = (() => {
       cancel();
       return false;
     }
-    if (typeof window === 'undefined' || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+    const synth = getSynth();
+    if (!synth) {
       lastBlockedReason = 'unsupported';
       return false;
     }
     const now = performance.now();
-    if (now - lastSpokenAt < 650) {
+    if (!fromUserGesture && !isRetry && now - lastSpokenAt < 650) {
       lastBlockedReason = 'cooldown';
       return false;
     }
     try {
       const langCode = MuseCopy.getLang(forceLang);
+      const skipName = (opts && opts.skipVoiceName) || '';
+      const pickedVoice = pickBestVoice(langCode, skipName);
       const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = LANG_BCP47[langCode] || 'zh-TW';
-      utter.rate = 1.08;
-      utter.pitch = 1.02;
+      utter.lang = (pickedVoice && pickedVoice.lang) || LANG_BCP47[langCode] || 'zh-TW';
+      if (pickedVoice && !(isRetry && remoteFallbackUnpinned && !pickedVoice.localService)) {
+        try { utter.voice = pickedVoice; } catch (_) {}
+      }
+      utter.rate = 1.05;
+      utter.pitch = 1.0;
       utter.volume = clamp(RetroSFX.getVolumes().sfxVolume, 0.35, 1.0);
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
+      lastVoiceName = (utter.voice && utter.voice.name) || '';
+      lastErrorCode = '';
+      lastStartedOk = false;
+
+      let started = false;
+      utter.onstart = () => {
+        started = true;
+        lastStartedOk = true;
+        if (stallWatchTimer) {
+          clearTimeout(stallWatchTimer);
+          stallWatchTimer = null;
+        }
+        notifyUiChange();
+      };
+      utter.onend = () => {
+        if (stallWatchTimer) {
+          clearTimeout(stallWatchTimer);
+          stallWatchTimer = null;
+        }
+        if (activeUtter === utter) activeUtter = null;
+        notifyUiChange();
+      };
+      utter.onerror = (ev) => {
+        if (stallWatchTimer) {
+          clearTimeout(stallWatchTimer);
+          stallWatchTimer = null;
+        }
+        const err = (ev && ev.error) ? String(ev.error) : 'error';
+        if (activeUtter === utter) activeUtter = null;
+        if (err !== 'canceled' && err !== 'interrupted') {
+          lastErrorCode = err;
+          if (!isRetry && utter.voice && !utter.voice.localService && (err === 'network' || err === 'synthesis-failed' || err === 'voice-unavailable')) {
+            remoteFallbackUnpinned = true;
+            speak(clean, forceLang, { fromUserGesture, bypassPref, isRetry: true, skipVoiceName: utter.voice.name });
+            return;
+          }
+          notifyUiChange();
+        }
+      };
+
+      const dispatchSpeak = () => {
+        if (!RetroSFX.isEnabled() || document.hidden || (!bypassPref && !v2Prefs.voiceAnnounce)) {
+          if (activeUtter === utter) activeUtter = null;
+          return;
+        }
+        try {
+          activeUtter = utter;
+          if (typeof synth.resume === 'function') synth.resume();
+          synth.speak(utter);
+          if (synth.paused && typeof synth.resume === 'function') synth.resume();
+          // 僅對非本機雲端語音掛一次 1.8s 假死救援，避免桌機 Chrome 雲端語音靜默卡死
+          if (!isRetry && utter.voice && !utter.voice.localService) {
+            stallWatchTimer = setTimeout(() => {
+              stallWatchTimer = null;
+              if (started || activeUtter !== utter) return;
+              if (!RetroSFX.isEnabled() || document.hidden) return;
+              remoteFallbackUnpinned = true;
+              try { synth.cancel(); } catch (_) {}
+              activeUtter = null;
+              speak(clean, forceLang, { fromUserGesture: true, bypassPref, isRetry: true, skipVoiceName: utter.voice.name });
+            }, 1800);
+          }
+        } catch (_) {
+          lastErrorCode = 'exception';
+          if (activeUtter === utter) activeUtter = null;
+          notifyUiChange();
+        }
+      };
+
+      clearTimers();
+      const needCancel = Boolean(synth.speaking || synth.pending);
+      if (needCancel) {
+        try { synth.cancel(); } catch (_) {}
+        // v56：桌機 Chrome 同期 cancel()+speak() 易將新語音一併清除，延遲 60ms 並 resume() 解凍
+        pendingSpeakTimer = setTimeout(() => {
+          pendingSpeakTimer = null;
+          dispatchSpeak();
+        }, 60);
+      } else {
+        dispatchSpeak();
+      }
+
       lastSpokenAt = now;
       lastSpokenText = clean;
       lastBlockedReason = '';
       spokenCount += 1;
+      notifyUiChange();
       return true;
     } catch (_) {
       lastBlockedReason = 'error';
+      lastErrorCode = 'exception';
+      notifyUiChange();
       return false;
     }
   }
 
+  function speakTest(opts = {}) {
+    const lang = MuseCopy.getLang(opts.forceLang);
+    const phrase = lang === 'en'
+      ? 'Hi Shin voice narration is ready!'
+      : lang === 'ja'
+        ? '飛信隊、音声案内をオンにしました！'
+        : lang === 'ko'
+          ? '비신대 음성 안내가 켜졌습니다!'
+          : '飛信隊語音播報已開啟！';
+    return speak(phrase, lang, {
+      fromUserGesture: true,
+      bypassPref: Boolean(opts.bypassPref)
+    });
+  }
+
+  function getDiagnostics(forceLang) {
+    const lang = MuseCopy.getLang(forceLang);
+    const synth = getSynth();
+    if (!synth) {
+      return {
+        supported: false,
+        sfxEnabled: RetroSFX.isEnabled(),
+        enabled: Boolean(v2Prefs.voiceAnnounce),
+        lang,
+        totalVoices: 0,
+        matchedVoice: null,
+        lastErrorCode,
+        lastVoiceName,
+        lastStartedOk,
+        spokenCount
+      };
+    }
+    const voices = refreshVoices(true);
+    const matched = pickBestVoice(lang);
+    return {
+      supported: true,
+      sfxEnabled: RetroSFX.isEnabled(),
+      enabled: Boolean(v2Prefs.voiceAnnounce),
+      lang,
+      totalVoices: voices.length,
+      matchedVoice: matched ? { name: matched.name, lang: matched.lang, localService: Boolean(matched.localService) } : null,
+      lastErrorCode,
+      lastVoiceName,
+      lastStartedOk,
+      spokenCount
+    };
+  }
+
   function speakBattleStart(title, bossName) {
     const lang = MuseCopy.getLang();
-    if (lang === 'en') return speak(bossName ? `Battle start! Facing ${bossName}.` : 'Battle start!');
-    if (lang === 'ja') return speak(bossName ? `開戦！${bossName}に挑む！` : '開戦！');
-    if (lang === 'ko') return speak(bossName ? `개전! ${bossName}과 맞선다!` : '개전!');
-    return speak(bossName ? `開戰！迎戰${bossName}！` : `飛信隊出陣！`);
+    const locBoss = locActor(bossName, lang);
+    if (lang === 'en') return speak(locBoss ? `Battle start! Facing ${locBoss}.` : 'Battle start!');
+    if (lang === 'ja') return speak(locBoss ? `開戦！${locBoss}に挑む！` : '開戦！');
+    if (lang === 'ko') return speak(locBoss ? `개전! ${locBoss}과 맞선다!` : '개전!');
+    return speak(locBoss ? `開戰！迎戰${locBoss}！` : `飛信隊出陣！`);
   }
 
   function speakAction(kind, actorName = '') {
     const lang = MuseCopy.getLang();
+    const locName = locActor(actorName, lang);
     if (kind === 'bond') {
-      if (lang === 'en') return speak(`Bond Dual Tech! ${actorName}!`);
-      if (lang === 'ja') return speak(`絆連撃！${actorName}！`);
-      if (lang === 'ko') return speak(`인연 합체기! ${actorName}!`);
-      return speak(`羈絆連攜必殺！${actorName}！`);
+      if (lang === 'en') return speak(`Bond Dual Tech! ${locName}!`);
+      if (lang === 'ja') return speak(`絆連撃！${locName}！`);
+      if (lang === 'ko') return speak(`인연 합체기! ${locName}!`);
+      return speak(`羈絆連攜必殺！${locName}！`);
     }
     if (kind === 'pincer') {
-      if (lang === 'en') return speak(`${actorName} pincer strike!`);
-      if (lang === 'ja') return speak(`${actorName}、挟撃突撃！`);
-      if (lang === 'ko') return speak(`${actorName} 협공 돌격!`);
-      return speak(`${actorName}發動夾擊突襲！`);
+      if (lang === 'en') return speak(`${locName} pincer strike!`);
+      if (lang === 'ja') return speak(`${locName}、挟撃突撃！`);
+      if (lang === 'ko') return speak(`${locName} 협공 돌격!`);
+      return speak(`${locName}發動夾擊突襲！`);
     }
     if (kind === 'charge') {
-      if (lang === 'en') return speak(`${actorName} charges!`);
-      if (lang === 'ja') return speak(`${actorName}、突撃！`);
-      if (lang === 'ko') return speak(`${actorName} 돌격!`);
-      return speak(`${actorName}高士氣突擊！`);
+      if (lang === 'en') return speak(`${locName} charges!`);
+      if (lang === 'ja') return speak(`${locName}、突撃！`);
+      if (lang === 'ko') return speak(`${locName} 돌격!`);
+      return speak(`${locName}高士氣突擊！`);
     }
     if (kind === 'fire') {
       if (lang === 'en') return speak('Fire tactic unleashed!');
@@ -11501,6 +11858,7 @@ const VoiceAnnouncer = (() => {
     const lang = MuseCopy.getLang();
     const v23T = getV23Text(lang);
     const mvName = (v23T.duelMoves && v23T.duelMoves[moveId] && v23T.duelMoves[moveId].name) || '';
+    const locWin = locActor(winnerName, lang);
     if (moveId === 'finish') {
       if (outcome === 'draw') {
         if (lang === 'en') return speak('Duel draw!');
@@ -11508,10 +11866,10 @@ const VoiceAnnouncer = (() => {
         if (lang === 'ko') return speak('무승부!');
         return speak('單挑平手！');
       }
-      if (lang === 'en') return speak(winnerName ? `${winnerName} wins the duel!` : 'Duel finished!');
-      if (lang === 'ja') return speak(winnerName ? `${winnerName}、一騎討ち勝利！` : '勝負あり！');
-      if (lang === 'ko') return speak(winnerName ? `${winnerName} 일기토 승리!` : '승부 결정!');
-      return speak(winnerName ? `${winnerName}一騎討勝出！` : '一騎討決勝！');
+      if (lang === 'en') return speak(locWin ? `${locWin} wins the duel!` : 'Duel finished!');
+      if (lang === 'ja') return speak(locWin ? `${locWin}、一騎討ち勝利！` : '勝負あり！');
+      if (lang === 'ko') return speak(locWin ? `${locWin} 일기토 승리!` : '승부 결정!');
+      return speak(locWin ? `${locWin}一騎討勝出！` : '一騎討決勝！');
     }
     if (outcome === 'draw') {
       if (lang === 'en') return speak(`${mvName || 'Steel'} clash!`);
@@ -11531,11 +11889,16 @@ const VoiceAnnouncer = (() => {
 
   return {
     speak,
+    speakTest,
     speakBattleStart,
     speakAction,
     speakWeather,
     speakVictory,
     speakDuel,
+    primeVoices,
+    pickBestVoice,
+    getDiagnostics,
+    setOnStateChange: (cb) => { onStateChangeCb = typeof cb === 'function' ? cb : null; },
     cancel,
     getStatus: () => ({
       enabled: Boolean(v2Prefs.voiceAnnounce),
@@ -11543,7 +11906,11 @@ const VoiceAnnouncer = (() => {
       spokenCount,
       mutedBlockedCount,
       lastSpokenText,
-      lastBlockedReason
+      lastBlockedReason,
+      lastErrorCode,
+      lastVoiceName,
+      lastStartedOk,
+      cachedVoiceCount: cachedVoices.length
     })
   };
 })();
@@ -12335,7 +12702,11 @@ if (DOM.popoverAudioEra) {
 if (DOM.btnAudioVoice) {
   DOM.btnAudioVoice.addEventListener('click', () => {
     v2Prefs.voiceAnnounce = !v2Prefs.voiceAnnounce;
-    if (!v2Prefs.voiceAnnounce) VoiceAnnouncer.cancel();
+    if (!v2Prefs.voiceAnnounce) {
+      VoiceAnnouncer.cancel();
+    } else if (RetroSFX.isEnabled() && typeof VoiceAnnouncer.speakTest === 'function') {
+      VoiceAnnouncer.speakTest();
+    }
     saveV2Prefs();
     syncSfxButtonUi();
     if (RetroSFX.isEnabled()) RetroSFX.click();
@@ -12347,7 +12718,12 @@ if (DOM.audioMixerPopover && mixerTriggers.length > 0) {
     DOM.audioMixerPopover.addEventListener('toggle', (e) => {
       const isOpen = e.newState === 'open';
       mixerTriggers.forEach((btn) => btn.setAttribute('aria-expanded', String(isOpen)));
-      if (isOpen) syncSfxButtonUi();
+      if (isOpen) {
+        syncSfxButtonUi();
+        if (typeof VoiceAnnouncer !== 'undefined' && typeof VoiceAnnouncer.primeVoices === 'function') {
+          VoiceAnnouncer.primeVoices();
+        }
+      }
     });
   } else {
     // 舊版瀏覽器無原生 Popover API 時的輕量降級開關
@@ -12356,7 +12732,12 @@ if (DOM.audioMixerPopover && mixerTriggers.length > 0) {
         e.stopPropagation();
         const isOpen = DOM.audioMixerPopover.classList.toggle('is-fallback-open');
         mixerTriggers.forEach((b) => b.setAttribute('aria-expanded', String(isOpen)));
-        if (isOpen) syncSfxButtonUi();
+        if (isOpen) {
+          syncSfxButtonUi();
+          if (typeof VoiceAnnouncer !== 'undefined' && typeof VoiceAnnouncer.primeVoices === 'function') {
+            VoiceAnnouncer.primeVoices();
+          }
+        }
       });
     });
     document.addEventListener('click', (e) => {
@@ -12629,7 +13010,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v55';
+  const APP_BUILD_VERSION = 'feixin-tactics-v56';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {

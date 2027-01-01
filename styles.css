@@ -7723,6 +7723,34 @@ progress.xp-progress-bar::-moz-progress-bar {
   }
 }
 
+/* v56：桌機語音播報試聽按鈕與即時語音引擎診斷提示 */
+.voice-ctl-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.seg-btn.is-voice-test {
+  border-color: rgba(124, 210, 255, 0.72);
+  color: #d6f1ff;
+  background: rgba(24, 58, 92, 0.78);
+}
+.seg-btn.is-voice-test:hover {
+  border-color: #9ce0ff;
+  background: rgba(34, 78, 122, 0.92);
+}
+.voice-diag-line {
+  margin-top: 3px;
+  color: #9fd8ff;
+  font-size: 11px;
+  line-height: 1.38;
+  word-break: break-word;
+}
+.voice-diag-line.is-warn {
+  color: #ffd37a;
+}
+
 /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
 @media (prefers-reduced-motion: reduce) {
   #app.is-screen-shake,
