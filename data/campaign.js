@@ -524,7 +524,7 @@ const MAP_CONFIG = {
       id: 'avoid', label: '避敵', icon: '🥷',
       rateMul: 0.25, pityMul: 2.2, minMul: 1.8, hillsZero: true,
       xpMul: 1.0, rationBonus: 0,
-      desc: '隱行趕路：大道免遇伏兵、高危伏兵帶大幅降低遇敵率'
+      desc: '隱行趕路：大道 0% 免遇伏兵；高危伏兵帶降至約 3.6%（保底 26 步）'
     }
   },
 

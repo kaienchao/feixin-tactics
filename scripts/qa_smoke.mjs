@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v48'/, 'v48 Service Worker cache version bumped to feixin-tactics-v48'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v49'/, 'v49 Service Worker cache version bumped to feixin-tactics-v49'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,9 +261,20 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v48<\/span>/, 'v48 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v48/, 'v48 Visible build version footer in Settings'],
-    ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present']
+    ['index.html', /id="title-ver-badge">v49<\/span>/, 'v49 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v49/, 'v49 Visible build version footer in Settings'],
+    ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
+    ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
+    ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
+    ['js/engine.js', /retargetReason[\s\S]*?原目標[\s\S]*?集火上限轉襲/, 'v49 Enemy intent retarget reasons explicitly logged in battle log'],
+    ['js/engine.js', /isFixedLvBattle[\s\S]*?roundSpan\.className\s*=\s*'intent-round-tag'/, 'v49 Real DOM .intent-round-tag and fixed Lv5 tag for Daily Trial / Boss Rush present'],
+    ['js/engine.js', /isDefeatCampCleanup[\s\S]*?hasActiveBattle:\s*savedPhase\s*===\s*'battle'\s*\?\s*state\.hasActiveBattle\s*:\s*false/, 'v49 Campaign defeat saves clean camp-rested map snapshot (no stale battle round)'],
+    ['js/engine.js', /totalDamageTaken[\s\S]*?totalTaken\s*===\s*0[\s\S]*?zeroKoWin/, 'v49 True zero-damage fullHpWin requires totalDamageTaken === 0'],
+    ['js/engine.js', /liveLocked\.hp\s*<=\s*0[\s\S]*?deferredPostLogs\.forEach\(\(ap\)\s*=>\s*flushEnemyDamagePostLogs\(ap\)\)/, 'v49 Bond Combo dead-target guard and chronological Phase-2 log ordering present'],
+    ['js/engine.js', /duelState\._unlockAtMs\s*&&\s*Date\.now\(\)\s*<\s*duelState\._unlockAtMs/, 'v49 Duel round-unlock 260ms double-click debounce present'],
+    ['index.html', /id="duel-dialog"[^>]*closedby="closerequest"[\s\S]*?id="new-campaign-dialog"/, 'v49 Duel dialog Esc closerequest and New Campaign confirmation dialog present'],
+    ['js/world.js', /strat-sp-preview[\s\S]*?squad-preview-tag[\s\S]*?id="squad-party-breakdown"[\s\S]*?set-inactive-tag/, 'v49 Squad tab 5-member breakdown, strategist SP preview, recruit preview, and inactive set tags present'],
+    ['data/i18n.js', /統一 Lv\.5 精銳武裝起跑[\s\S]*?Fair Lv\.5 Armed Squad Start[\s\S]*?約 3\.6%/, 'v49 Boss Rush Lv.5 armed copy and Avoid ~3.6% ambush odds localized']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);

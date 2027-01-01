@@ -1945,7 +1945,7 @@ const MapExplorer = (() => {
         const modeNote = v2Prefs.encounterMode === 'lure'
           ? '鳴鼓引敵中・伏兵將速現！'
           : v2Prefs.encounterMode === 'avoid'
-            ? '隱行避敵中・遇敵率大幅降低'
+            ? '隱行避敵中・伏兵率降至約 3.6%（保底 26 步）'
             : '高危伏兵帶・留心敵軍埋伏！';
         showBanner(`⚠ 進入【${azLabel}】（${modeNote}）`, 1650);
       } else if (!CampaignEngine.isNodeChapter() && nextZone === 'boss_gate') {
@@ -2842,7 +2842,7 @@ const MapExplorer = (() => {
         : (pT.mapEncRoadNorm || '遇敵：中(9%)');
     const roadEncCls = encModeCfg.id === 'avoid' ? 'is-safe' : encModeCfg.id === 'lure' ? 'is-alert' : '';
     const ambushEncText = encModeCfg.id === 'avoid'
-      ? (pT.mapEncAmbushAvoid || '伏兵帶・避敵')
+      ? (pT.mapEncAmbushAvoid || '伏兵帶・避敵(約3.6%)')
       : encModeCfg.id === 'lure'
         ? (pT.mapEncAmbushLure || '伏兵帶・速刷')
         : (pT.mapEncAmbushNorm || '遇敵：高');
@@ -3902,14 +3902,48 @@ const FCDialogue = (() => {
 /* =======================================================================
    十之四、懷舊密碼編解碼、秘技解鎖王騎、軍營圖鑑／貼紙／設定／說明書彈窗
    ======================================================================= */
-function encodeRetroPassword() {
-  const rank = getCurrentRank();
+const FX2_RECRUIT_IDS = ['sosui', 'gakurai', 'naki'];
+const FX2_ALLY_IDS = ['shin', 'kyokai', 'en', 'bihei', 'suugen', 'sosui', 'gakurai', 'naki'];
+const FX2_STRAT_IDS = ['karyoten', 'kyokai', 'sosui', 'ouki'];
+const FX2_SEAL_IDS = ['breaker', 'tactician', 'ironwall'];
+const FX2_PROMO_IDS = ['vanguard', 'iron_shield', 'tactician'];
+
+function fx2Checksum4(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return (h % 1679616).toString(36).padStart(4, '0').toUpperCase();
+}
+
+function fx2ToBase64Url(str) {
+  return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fx2FromBase64Url(b64u) {
+  const std = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = std.length % 4 === 0 ? '' : '='.repeat(4 - (std.length % 4));
+  return atob(std + pad);
+}
+
+function fx2ChapterMask(ids) {
+  const set = new Set(Array.isArray(ids) ? ids : []);
+  return CAMPAIGN_CHAPTERS.reduce((acc, ch, i) => (set.has(ch.id) ? acc | (1 << i) : acc), 0);
+}
+
+function fx2ChaptersFromMask(mask) {
+  const m = Number(mask) || 0;
+  return CAMPAIGN_CHAPTERS.filter((_, i) => Boolean(m & (1 << i))).map((ch) => ch.id);
+}
+
+function encodeRetroShortTag() {
   const mask = V2_CONFIG.stickers.reduce((acc, s, i) => (v2Progress.stickers.includes(s.id) ? acc | (1 << i) : acc), 0);
   const flags = (v2Progress.oukiUnlocked ? 1 : 0) | (v2Progress.speedBoots ? 2 : 0) | (mapState.bossCleared ? 4 : 0) | (v2Progress.eliteCleared ? 8 : 0);
   const raw = [
-    v2Progress.xp.toString(36),
-    v2Progress.totalWins.toString(36),
-    v2Progress.duelWinsTotal.toString(36),
+    (v2Progress.xp || 0).toString(36),
+    (v2Progress.totalWins || 0).toString(36),
+    (v2Progress.duelWinsTotal || 0).toString(36),
     mask.toString(36),
     flags.toString(36),
     (v2Progress.strBonusChest || 0).toString(36)
@@ -3919,9 +3953,160 @@ function encodeRetroPassword() {
   return `FX-${raw}-${sum.toString(36).padStart(2, '0')}`.toUpperCase();
 }
 
-function decodeRetroPassword(inputStr) {
-  const cleaned = String(inputStr || '').trim().toUpperCase();
-  if (!cleaned.startsWith('FX-')) return { ok: false, msg: '密碼格式需以 FX- 開頭。' };
+function encodeRetroPassword() {
+  reconcileLegacyRelicsAndUnlocks();
+  const std = v2Progress.standardStats || { wins: 0, duelWins: 0, chaptersCleared: [] };
+  const bon = v2Progress.bonusStats || { wins: 0, duelWins: 0, chaptersCleared: [] };
+  const stickerMask = V2_CONFIG.stickers.reduce((acc, s, i) => (v2Progress.stickers.includes(s.id) ? acc | (1 << i) : acc), 0);
+  const flags = (v2Progress.oukiUnlocked ? 1 : 0)
+    | (v2Progress.speedBoots ? 2 : 0)
+    | (mapState.bossCleared ? 4 : 0)
+    | (v2Progress.eliteCleared ? 8 : 0)
+    | (v2Progress.pvpPlayed ? 16 : 0)
+    | (v2Progress.usedEasterEgg ? 32 : 0);
+  const activeChIdx = Math.max(0, CAMPAIGN_CHAPTERS.findIndex((c) => c.id === campaignState.activeChapterId));
+  const chaptersPacked = CAMPAIGN_CHAPTERS.map((ch) => {
+    const p = CampaignEngine.getProgress(ch.id);
+    const d = normalizeClearsByDiff(p.clearsByDiff, p.cleared);
+    const diffMask = (d.kid ? 1 : 0) | (d.normal ? 2 : 0) | (d.hard ? 4 : 0) | (p.cleared ? 8 : 0);
+    const nodes = ch.nodes || [];
+    const nodeMask = nodes.reduce((acc, nd, i) => ((p.clearedNodes || []).includes(nd.id) ? acc | (1 << i) : acc), 0);
+    const puzNodes = nodes.filter((nd) => nd.type === 'puzzle');
+    const puzMask = puzNodes.reduce((acc, nd, i) => ((p.solvedPuzzles || []).includes(nd.id) ? acc | (1 << i) : acc), 0);
+    const items = ch.hiddenItems || [];
+    const itemMask = items.reduce((acc, it, i) => ((p.foundItems || []).includes(it.id) ? acc | (1 << i) : acc), 0);
+    return diffMask | (nodeMask << 4) | (puzMask << 9) | (itemMask << 11);
+  });
+  const recruitMask = FX2_RECRUIT_IDS.reduce((acc, id, i) => ((v2Progress.recruitedAllies || []).includes(id) ? acc | (1 << i) : acc), 0);
+  const squadIdxList = (v2Progress.activeSquadIds || ['shin', 'kyokai', 'en', 'bihei', 'suugen'])
+    .map((id) => FX2_ALLY_IDS.indexOf(id))
+    .filter((idx) => idx >= 0);
+  const stratIdx = Math.max(0, FX2_STRAT_IDS.indexOf(v2Progress.strategistId || 'karyoten'));
+  const sealIdx = Math.max(0, FX2_SEAL_IDS.indexOf(v2Progress.warSealId || 'breaker'));
+  const promoIdx = FX2_PROMO_IDS.indexOf(v2Progress.promotionBranch || '');
+  const bonds = normalizeBondRelations(v2Progress.bondRelations);
+  const hs = normalizeHardSeals(v2Progress.hardSeals);
+  const titleDefs = V2_CONFIG.titles || [];
+  const unlockedTitles = (v2Progress.titles && Array.isArray(v2Progress.titles.unlocked)) ? v2Progress.titles.unlocked : [];
+  const titleMask = titleDefs.reduce((acc, t, i) => (unlockedTitles.includes(t.id) ? acc | (1 << i) : acc), 0);
+  const eqTitleIdx = (v2Progress.titles && v2Progress.titles.equipped)
+    ? titleDefs.findIndex((t) => t.id === v2Progress.titles.equipped)
+    : -1;
+
+  const payload = [
+    2,
+    Math.max(0, Math.floor(Number(v2Progress.xp) || 0)),
+    Math.max(0, Math.floor(Number(v2Progress.totalWins) || 0)),
+    Math.max(0, Math.floor(Number(v2Progress.duelWinsTotal) || 0)),
+    Math.max(0, Math.floor(Number(v2Progress.winStreak) || 0)),
+    Math.max(0, Math.floor(Number(std.wins) || 0)),
+    Math.max(0, Math.floor(Number(std.duelWins) || 0)),
+    fx2ChapterMask(std.chaptersCleared),
+    Math.max(0, Math.floor(Number(bon.wins) || 0)),
+    Math.max(0, Math.floor(Number(bon.duelWins) || 0)),
+    fx2ChapterMask(bon.chaptersCleared),
+    stickerMask,
+    flags,
+    Math.max(0, Math.floor(Number(v2Progress.strBonusChest) || 0)),
+    activeChIdx,
+    chaptersPacked,
+    recruitMask,
+    squadIdxList,
+    stratIdx,
+    sealIdx,
+    promoIdx,
+    [bonds.shin_kyokai, bonds.shin_ten, bonds.en_suugen],
+    [fx2ChapterMask(hs.manual), fx2ChapterMask(hs.flawless)],
+    [titleMask, eqTitleIdx],
+    [
+      Math.max(0, Math.floor(Number(v2Progress.flawlessWins) || 0)),
+      Math.max(0, Math.floor(Number(v2Progress.bondComboUses) || 0)),
+      Math.max(0, Math.floor(Number(v2Progress.interruptCount) || 0)),
+      Math.max(0, Math.floor(Number(v2Progress.mvpCount) || 0))
+    ]
+  ];
+  const encoded = fx2ToBase64Url(JSON.stringify(payload));
+  const chk = fx2Checksum4(encoded);
+  return `FX2-${encoded}-${chk}`;
+}
+
+function fx2RankForXp(xpVal) {
+  const xpNum = Math.max(0, Math.floor(Number(xpVal) || 0));
+  let cur = (V2_CONFIG.ranks && V2_CONFIG.ranks[0]) || { lv: 1, title: '伍長' };
+  const ranks = V2_CONFIG.ranks || [];
+  for (let i = 0; i < ranks.length; i += 1) {
+    if (xpNum >= ranks[i].xp) cur = ranks[i];
+  }
+  return cur;
+}
+
+function previewRetroPassword(inputStr) {
+  const rawTrim = String(inputStr || '').trim();
+  if (!rawTrim) return { ok: false, msg: '請先貼上完整的 FX2- 或 FX- 軍令密碼。' };
+
+  if (/^FX2-/i.test(rawTrim)) {
+    const rest = rawTrim.slice(4);
+    const lastDash = rest.lastIndexOf('-');
+    if (lastDash <= 0) return { ok: false, msg: 'FX2 密碼格式不完整，請確認包含結尾校驗碼。' };
+    const encoded = rest.slice(0, lastDash);
+    const givenChk = rest.slice(lastDash + 1).toUpperCase();
+    if (!/^[A-Za-z0-9\-_]+$/.test(encoded) || givenChk.length !== 4) {
+      return { ok: false, msg: 'FX2 密碼字元或長度異常，請確認完整複製。' };
+    }
+    if (fx2Checksum4(encoded) !== givenChk) {
+      return { ok: false, msg: '校驗碼錯誤，請檢查是否漏字、斷行或被改動大小寫。' };
+    }
+    let arr = null;
+    try {
+      arr = JSON.parse(fx2FromBase64Url(encoded));
+    } catch (_) {
+      return { ok: false, msg: 'FX2 密文解碼失敗，請確認密碼未截斷。' };
+    }
+    if (!Array.isArray(arr) || arr[0] !== 2 || !Array.isArray(arr[15])) {
+      return { ok: false, msg: 'FX2 密文版本不符或資料損毀。' };
+    }
+    const xp = Math.max(0, Math.floor(Number(arr[1]) || 0));
+    const rankObj = fx2RankForXp(xp);
+    const chaptersPacked = arr[15];
+    let clearedCount = 0;
+    let relicsFound = 0;
+    CAMPAIGN_CHAPTERS.forEach((ch, idx) => {
+      const packed = Number(chaptersPacked[idx]) || 0;
+      const diffMask = packed & 15;
+      const itemMask = (packed >>> 11) & 31;
+      if (diffMask & 15) clearedCount += 1;
+      (ch.hiddenItems || []).forEach((_, i) => {
+        if (itemMask & (1 << i)) relicsFound += 1;
+      });
+    });
+    const stickerMask = Number(arr[11]) || 0;
+    const stickersCount = V2_CONFIG.stickers.filter((_, i) => Boolean(stickerMask & (1 << i))).length;
+    const stdWins = Math.max(0, Math.floor(Number(arr[5]) || 0));
+    const bonWins = Math.max(0, Math.floor(Number(arr[8]) || 0));
+    const activeCh = CAMPAIGN_CHAPTERS[clamp(Number(arr[14]) || 0, 0, CAMPAIGN_CHAPTERS.length - 1)] || CAMPAIGN_CHAPTERS[0];
+    return {
+      ok: true,
+      format: 'fx2',
+      payload: arr,
+      summary: {
+        lv: rankObj ? rankObj.lv : 1,
+        clearedChapters: clearedCount,
+        totalChapters: CAMPAIGN_CHAPTERS.length,
+        stdWins,
+        bonWins,
+        relicsFound,
+        relicsTotal: getRelicCatalog().length,
+        stickersCount,
+        stickersTotal: V2_CONFIG.stickers.length,
+        activeChapterId: activeCh.id,
+        activeChapterLabel: activeCh.shortTitle,
+        isLegacyPartial: false
+      }
+    };
+  }
+
+  const cleaned = rawTrim.toUpperCase();
+  if (!cleaned.startsWith('FX-')) return { ok: false, msg: '密碼格式需以 FX2-（完整存檔）或 FX- 開頭。' };
   const parts = cleaned.slice(3).split('-');
   if (parts.length !== 7) return { ok: false, msg: '密碼長度不符，請確認完整貼上。' };
   const body = parts.slice(0, 6).join('-').toLowerCase();
@@ -3937,26 +4122,206 @@ function decodeRetroPassword(inputStr) {
   const mask = parseInt(parts[3], 36) || 0;
   const flags = parseInt(parts[4], 36) || 0;
   const strBonus = clamp(parseInt(parts[5], 36) || 0, 0, 50);
+  const rankObj = fx2RankForXp(xp);
+  const stickersCount = V2_CONFIG.stickers.filter((_, i) => Boolean(mask & (1 << i))).length;
+  return {
+    ok: true,
+    format: 'fx1_legacy',
+    legacy: { xp, totalWins, duelWinsTotal, mask, flags, strBonus },
+    summary: {
+      lv: rankObj ? rankObj.lv : 1,
+      clearedChapters: (flags & 4) ? 1 : 0,
+      totalChapters: CAMPAIGN_CHAPTERS.length,
+      stdWins: totalWins,
+      bonWins: 0,
+      relicsFound: ((flags & 2) ? 1 : 0) + (strBonus >= 6 ? 1 : 0),
+      relicsTotal: getRelicCatalog().length,
+      stickersCount,
+      stickersTotal: V2_CONFIG.stickers.length,
+      activeChapterId: 'ch1',
+      activeChapterLabel: 'Ch.1 蛇甘平原',
+      isLegacyPartial: true
+    }
+  };
+}
 
+function decodeRetroPassword(inputStr) {
+  const preview = previewRetroPassword(inputStr);
+  if (!preview.ok) return { ok: false, msg: preview.msg };
+
+  if (preview.format === 'fx2') {
+    const arr = preview.payload;
+    const flags = Number(arr[12]) || 0;
+    const stickerMask = Number(arr[11]) || 0;
+    const chaptersPacked = arr[15];
+    const nextChapters = {};
+    CAMPAIGN_CHAPTERS.forEach((ch, idx) => {
+      const packed = Number(chaptersPacked[idx]) || 0;
+      const diffMask = packed & 15;
+      const nodeMask = (packed >>> 4) & 31;
+      const puzMask = (packed >>> 9) & 3;
+      const itemMask = (packed >>> 11) & 31;
+      const nodes = ch.nodes || [];
+      const puzNodes = nodes.filter((nd) => nd.type === 'puzzle');
+      const items = ch.hiddenItems || [];
+      const clearsByDiff = {
+        kid: Boolean(diffMask & 1),
+        normal: Boolean(diffMask & 2),
+        hard: Boolean(diffMask & 4)
+      };
+      const cleared = Boolean((diffMask & 8) || clearsByDiff.kid || clearsByDiff.normal || clearsByDiff.hard);
+      nextChapters[ch.id] = {
+        cleared,
+        clearsByDiff: normalizeClearsByDiff(clearsByDiff, cleared),
+        clearedNodes: nodes.filter((_, i) => Boolean(nodeMask & (1 << i))).map((nd) => nd.id),
+        solvedPuzzles: puzNodes.filter((_, i) => Boolean(puzMask & (1 << i))).map((nd) => nd.id),
+        foundItems: items.filter((_, i) => Boolean(itemMask & (1 << i))).map((it) => it.id)
+      };
+    });
+
+    const activeCh = CAMPAIGN_CHAPTERS[clamp(Number(arr[14]) || 0, 0, CAMPAIGN_CHAPTERS.length - 1)] || CAMPAIGN_CHAPTERS[0];
+    campaignState.chapters = nextChapters;
+    campaignState.unlockedChapters = computeSequentialUnlockedChapters(campaignState.chapters);
+    campaignState.activeChapterId = campaignState.unlockedChapters.includes(activeCh.id) ? activeCh.id : 'ch1';
+
+    v2Progress.xp = Math.max(0, Math.floor(Number(arr[1]) || 0));
+    v2Progress.totalWins = Math.max(0, Math.floor(Number(arr[2]) || 0));
+    v2Progress.duelWinsTotal = Math.max(0, Math.floor(Number(arr[3]) || 0));
+    v2Progress.winStreak = Math.max(0, Math.floor(Number(arr[4]) || 0));
+    v2Progress.standardStats = {
+      wins: Math.max(0, Math.floor(Number(arr[5]) || 0)),
+      duelWins: Math.max(0, Math.floor(Number(arr[6]) || 0)),
+      chaptersCleared: fx2ChaptersFromMask(arr[7])
+    };
+    v2Progress.bonusStats = {
+      wins: Math.max(0, Math.floor(Number(arr[8]) || 0)),
+      duelWins: Math.max(0, Math.floor(Number(arr[9]) || 0)),
+      chaptersCleared: fx2ChaptersFromMask(arr[10])
+    };
+    v2Progress.totalWins = Math.max(v2Progress.totalWins, v2Progress.standardStats.wins + v2Progress.bonusStats.wins);
+    v2Progress.duelWinsTotal = Math.max(v2Progress.duelWinsTotal, v2Progress.standardStats.duelWins + v2Progress.bonusStats.duelWins);
+    v2Progress.stickers = V2_CONFIG.stickers.filter((_, i) => Boolean(stickerMask & (1 << i))).map((s) => s.id);
+    v2Progress.oukiUnlocked = Boolean(flags & 1);
+    v2Progress.speedBoots = Boolean(flags & 2);
+    v2Progress.eliteCleared = Boolean(flags & 8);
+    v2Progress.pvpPlayed = Boolean(flags & 16);
+    v2Progress.usedEasterEgg = Boolean(flags & 32);
+    v2Progress.strBonusChest = clamp(Math.floor(Number(arr[13]) || 0), 0, 50);
+
+    const recruitMask = Number(arr[16]) || 0;
+    v2Progress.recruitedAllies = FX2_RECRUIT_IDS.filter((_, i) => Boolean(recruitMask & (1 << i)));
+    const sqRaw = Array.isArray(arr[17]) ? arr[17].map((idx) => FX2_ALLY_IDS[idx]).filter(Boolean) : [];
+    v2Progress.activeSquadIds = sqRaw.length > 0 ? [...new Set(['shin', ...sqRaw])].slice(0, 5) : ['shin', 'kyokai', 'en', 'bihei', 'suugen'];
+    v2Progress.strategistId = FX2_STRAT_IDS[Number(arr[18]) || 0] || 'karyoten';
+    v2Progress.warSealId = FX2_SEAL_IDS[Number(arr[19]) || 0] || 'breaker';
+    const promoIdx = Number(arr[20]);
+    v2Progress.promotionBranch = (Number.isInteger(promoIdx) && promoIdx >= 0 && FX2_PROMO_IDS[promoIdx]) ? FX2_PROMO_IDS[promoIdx] : null;
+
+    const bd = Array.isArray(arr[21]) ? arr[21] : [0, 0, 0];
+    v2Progress.bondRelations = normalizeBondRelations({ shin_kyokai: bd[0], shin_ten: bd[1], en_suugen: bd[2] });
+    const hs = Array.isArray(arr[22]) ? arr[22] : [0, 0];
+    v2Progress.hardSeals = normalizeHardSeals({ manual: fx2ChaptersFromMask(hs[0]), flawless: fx2ChaptersFromMask(hs[1]) });
+
+    const ti = Array.isArray(arr[23]) ? arr[23] : [0, -1];
+    const titleDefs = V2_CONFIG.titles || [];
+    const unlockedTitles = titleDefs.filter((_, i) => Boolean((Number(ti[0]) || 0) & (1 << i))).map((t) => t.id);
+    const eqIdx = Number(ti[1]);
+    v2Progress.titles = {
+      unlocked: unlockedTitles,
+      equipped: (Number.isInteger(eqIdx) && eqIdx >= 0 && titleDefs[eqIdx] && unlockedTitles.includes(titleDefs[eqIdx].id))
+        ? titleDefs[eqIdx].id
+        : (unlockedTitles[0] || null)
+    };
+    const ic = Array.isArray(arr[24]) ? arr[24] : [0, 0, 0, 0];
+    v2Progress.flawlessWins = Math.max(0, Math.floor(Number(ic[0]) || 0));
+    v2Progress.bondComboUses = Math.max(0, Math.floor(Number(ic[1]) || 0));
+    v2Progress.interruptCount = Math.max(0, Math.floor(Number(ic[2]) || 0));
+    v2Progress.mvpCount = Math.max(0, Math.floor(Number(ic[3]) || 0));
+
+    mapState.bossCleared = Boolean((flags & 4) || (campaignState.chapters.ch1 && campaignState.chapters.ch1.cleared));
+    syncRecruitedAlliesFromCampaign();
+    reconcileLegacyRelicsAndUnlocks();
+    getCurrentRank();
+
+    // 重建小隊數值與安全地圖存檔點，確保重整／繼續進度與還原狀態完全一致
+    state.allies = cloneRoster(getActiveSquadDefs(), 'ally');
+    if (v2Progress.oukiUnlocked && v2Prefs.oukiEnabled) ensureOukiInParty(true);
+    applyProgressionBonusesToRoster(state.allies);
+    state.allies.forEach((u) => { if (u) u.hp = u.maxHp; });
+    state.maxSp = getMaxSpLimit();
+    state.sp = state.maxSp;
+    state.hasActiveBattle = false;
+    state.activeNodeId = null;
+    state.dualWaveIndex = 0;
+    const defMap = createDefaultMapState();
+    defMap.bossCleared = mapState.bossCleared;
+    defMap.randomWins = Math.max(mapState.randomWins || 0, v2Progress.standardStats.wins || 0);
+    applyMapState(defMap);
+    saveV2Meta();
+    saveProgress(false, 'map');
+    if (state.gamePhase === 'battle') renderAll();
+    if (state.gamePhase === 'map') MapExplorer.syncMapUi(true);
+    refreshTitleSaveState();
+
+    const relAfter = getRelicBonuses();
+    const clearedNow = getClearedChapterIds().length;
+    const summary = {
+      lv: v2Progress.level,
+      clearedChapters: clearedNow,
+      totalChapters: CAMPAIGN_CHAPTERS.length,
+      stdWins: v2Progress.standardStats.wins,
+      bonWins: v2Progress.bonusStats.wins,
+      relicsFound: relAfter.foundCount,
+      relicsTotal: relAfter.totalCount,
+      stickersCount: v2Progress.stickers.length,
+      stickersTotal: V2_CONFIG.stickers.length,
+      activeChapterId: campaignState.activeChapterId,
+      isLegacyPartial: false
+    };
+    return {
+      ok: true,
+      format: 'fx2',
+      summary,
+      msg: `✅ 完整存檔已還原！Lv.${summary.lv}・制霸 ${summary.clearedChapters}/${summary.totalChapters} 章・標準勝 ${summary.stdWins}・暗寶 ${summary.relicsFound}/${summary.relicsTotal}・貼紙 ${summary.stickersCount}/${summary.stickersTotal}（重整自動保留）`
+    };
+  }
+
+  // 舊版 FX- 短密碼向下相容（明確提醒不含章節明細與暗寶清單）
+  const { xp, totalWins, duelWinsTotal, mask, flags, strBonus } = preview.legacy;
   v2Progress.xp = Math.max(v2Progress.xp, xp);
   v2Progress.totalWins = Math.max(v2Progress.totalWins, totalWins);
   v2Progress.duelWinsTotal = Math.max(v2Progress.duelWinsTotal, duelWinsTotal);
+  if (!v2Progress.standardStats) v2Progress.standardStats = { wins: 0, duelWins: 0, chaptersCleared: [] };
+  v2Progress.standardStats.wins = Math.max(v2Progress.standardStats.wins, totalWins);
+  v2Progress.standardStats.duelWins = Math.max(v2Progress.standardStats.duelWins, duelWinsTotal);
   V2_CONFIG.stickers.forEach((s, i) => {
     if ((mask & (1 << i)) && !v2Progress.stickers.includes(s.id)) v2Progress.stickers.push(s.id);
   });
   if (flags & 1) v2Progress.oukiUnlocked = true;
   if (flags & 2) v2Progress.speedBoots = true;
-  if (flags & 4) mapState.bossCleared = true;
+  if (flags & 4) {
+    mapState.bossCleared = true;
+    const ch1 = CampaignEngine.getProgress('ch1');
+    ch1.cleared = true;
+    ch1.clearsByDiff = normalizeClearsByDiff(ch1.clearsByDiff, true);
+  }
   if (flags & 8) v2Progress.eliteCleared = true;
   v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest, strBonus);
+  reconcileLegacyRelicsAndUnlocks();
   getCurrentRank();
   if (v2Progress.oukiUnlocked && state.allies.length > 0) ensureOukiInParty(true);
   applyProgressionBonusesToRoster(state.allies);
   saveV2Meta();
+  saveProgress(false, 'map');
   if (state.gamePhase === 'battle') renderAll();
   if (state.gamePhase === 'map') MapExplorer.syncMapUi(true);
   refreshTitleSaveState();
-  return { ok: true, msg: `軍令密文已還原！目前 Lv.${v2Progress.level}・貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}！` };
+  return {
+    ok: true,
+    format: 'fx1_legacy',
+    summary: preview.summary,
+    msg: `⚠ 舊版短密碼已部分還原（Lv.${v2Progress.level}・勝場 ${v2Progress.standardStats.wins}・貼紙 ${v2Progress.stickers.length}/${V2_CONFIG.stickers.length}；舊版 FX- 不含 Ch.2–8 章節與暗寶明細，請改複製新版 FX2- 完整備份）。`
+  };
 }
 
 function activateSecretCheat(source = 'konami') {
@@ -4005,6 +4370,7 @@ const CampHub = (() => {
   let relicFilter = 'all';
   let squadRelicFilter = 'all';
   let squadStatusMsg = '';
+  let pwLastFeedback = { text: '', isErr: false };
 
   function destroyCodexSprite() {
     if (codexSprite) { codexSprite.destroy(); codexSprite = null; }
@@ -4030,14 +4396,14 @@ const CampHub = (() => {
         </ul>`
     },
     {
-      title: '⚔ 貳、戰鬥公式、固守、護盾與等級上限說明',
+      title: '⚔ 貳、戰鬥公式、陣型倍率、護盾與等級曲線',
       html: `
         <ul style="margin:0;padding-left:18px;line-height:1.58;">
-          <li><strong>傷害與突擊公式</strong>：普攻依「武力 × 剩餘兵力比」計算；士氣 ≥ 80（士80★）觸發 <strong>1.4× 突擊</strong>（基礎機率 28%，濃霧 +12%）。前排輸出／受擊 +10%，後排受擊 -18%；前＋後排同回合合擊觸發<strong>側翼夾擊</strong>（+22% 傷・破盾 +1）！</li>
-          <li><strong>總攻擊與 🛡 固守</strong>：總攻擊全軍 <strong>80% 威力</strong>、全體士氣 -5、冷卻 1 回合、每人計 1 層破盾。固守受擊 <strong>減傷 55%</strong>、士氣 +10，並以 <strong>78% 機率攔截敵襲</strong>掩護隊友（戰報標示 <code>🛡固守掩護</code>）！</li>
-          <li><strong>BOSS 護盾與二階</strong>：守將鐵壁護盾<strong>減傷 60%</strong>（童子兵 3 擊／伍長與千人將 5 擊破盾；火計・水計・解策・突擊・夾擊一次削 2+ 層）。半血觸發二階狂怒再盾；一騎討三戰兩勝直接碎盾！</li>
-          <li><strong>🐎 陣型剋制</strong>：<strong>白馬陣</strong>對沖方陣必發二連擊破陣，<strong>火攻</strong>焚穿魚鱗陣，<strong>解策計</strong>立破敵陣並削弱護盾 2 層。</li>
-          <li><strong>建議 Lv.1–8 與上限 Lv.20</strong>：主線 8 章節奏以 <strong>Lv.1–8</strong> 為基準（每破一章約升 1 級，高打低野怪會自動衰減 EXP 防無雙秒殺）；<strong>Lv.9–20</strong> 專為「千人將動態精銳、名將連戰」與終盤光環（Lv.15 飛信軍神／Lv.20 天下無雙）設計！</li>
+          <li><strong>傷害與突擊公式</strong>：普攻依「武力 × 剩餘兵力比」計算；士氣 ≥ 80（士80★）觸發 <strong>1.4× 突擊</strong>（基礎率 28%，濃霧 +12%）。前排攻／受擊 +10%、後排受擊 -18%；前＋後排同回合合擊發動<strong>側翼夾擊</strong>（+22% 傷・破盾 +1）。</li>
+          <li><strong>總攻擊與 🛡 固守</strong>：總攻擊＝<strong>各存活武將普攻基傷 × 80%</strong>，全體士氣 -5、冷卻 1 回合、每人計 1 層破盾。固守受擊 <strong>減傷 55%</strong>、士氣 +10，並以 <strong>78% 機率攔截敵襲</strong>（戰報標示 <code>🛡固守掩護</code>）。</li>
+          <li><strong>BOSS 護盾破層表（減傷 60%）</strong>：童子兵 3 擊／伍長與千人將 5 擊破盾；二階半血再盾 4 擊（減傷 48%）。<strong>破層速查</strong>：普攻 <code>1</code>・突擊 <code>2</code>・側翼夾擊 <code>+1</code>・火計／水計／解策／破城火油 <code>2+</code>（王騎軍師再 +1）・總攻每人 <code>1</code>・一騎討三戰兩勝<strong>直接碎盾</strong>！</li>
+          <li><strong>🐎 我方四陣倍率＆剋制</strong>：<strong>散開陣</strong>（攻100%／受100%）・<strong>魚鱗陣</strong>（攻-10%／受-28%，怕火計）・<strong>鶴翼陣</strong>（攻+25%／受+15%）・<strong>白馬陣</strong>（攻+5%／受+8%，平時 22% 追擊、剋敵沖方陣必二連破陣）。</li>
+          <li><strong>EXP 曲線與越級／高打低衰減（上限 Lv.20）</strong>：門檻 <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>。野怪超過章節建議等級時自動衰減（<code>+1級=70% / +2級=45% / +3級+=25%</code>；越級 2 級以上 <code>115%</code>）；Lv.9–20 供千人將動態精銳、名將連戰與終盤光環使用！</li>
         </ul>`
     },
     {
@@ -4386,36 +4752,45 @@ const CampHub = (() => {
       <div class="setting-row" id="squad-strategist-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="setting-label" style="color:var(--accent-cyan);">${stratUi.head || '🪶 軍師任命（《吞食天地》核心軍制）'}</span>
-          <span class="hud-tag" style="color:#a4ffbb;">${activeStrat.icon || '🪶'} ${locActiveStrat.name} · INT ${activeStrat.int}</span>
+          <span class="hud-tag" style="color:#a4ffbb;">${activeStrat.icon || '🪶'} ${locActiveStrat.name} · INT ${activeStrat.int} · SP ${maxSpNow}</span>
         </div>
-        <div class="setting-sub">${stratUi.sub || '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、自動保存）。'}</div>
+        <div class="setting-sub">${stratUi.sub || '自由指派本陣軍師！即時切換戰場軍師頭像與專屬戰術光環（楚水另加 SP 上限 +16、王騎 +8；免費切換、自動保存）。'}</div>
         <div class="strategist-grid" id="squad-strategist-grid">
-          ${stratRoster.map((s) => {
-            const locS = getLocStrategist(s, curLang);
-            const isSel = activeStrat.id === s.id;
-            const isLocked = typeof isStrategistUnlocked === 'function'
-              ? !isStrategistUnlocked(s)
-              : Boolean(s.requiresOukiUnlock && !oukiStatus.unlocked);
-            const lockBtnLabel = s.requiresOukiUnlock
-              ? (stratUi.locked || '🔒 需王騎令旗')
-              : (stratUi.lockedRecruit || `🔒 ${s.unlockHint || '推章解鎖'}`);
-            const dualBadgeHtml = s.dualRoleFrontline
-              ? `<div class="strategist-dual-note">${stratUi.dualRoleBadge || '⚔ 副長兼任・僅套用軍師光環（不重複加武力）'}</div>`
-              : '';
-            return `
+          ${(() => {
+            const baseSpNoStrat = maxSpNow - (activeStrat.maxSpBonus || 0);
+            return stratRoster.map((s) => {
+              const locS = getLocStrategist(s, curLang);
+              const isSel = activeStrat.id === s.id;
+              const isLocked = typeof isStrategistUnlocked === 'function'
+                ? !isStrategistUnlocked(s)
+                : Boolean(s.requiresOukiUnlock && !oukiStatus.unlocked);
+              const lockBtnLabel = s.requiresOukiUnlock
+                ? (stratUi.locked || '🔒 需王騎令旗')
+                : (stratUi.lockedRecruit || `🔒 ${s.unlockHint || '推章解鎖'}`);
+              const spBonus = Number(s.maxSpBonus) || 0;
+              const targetSp = baseSpNoStrat + spBonus;
+              const spPreviewTxt = spBonus > 0
+                ? (curLang === 'en' ? `SP Cap: ${baseSpNoStrat} → ${targetSp} (+${spBonus})` : curLang === 'ja' ? `最大SP：${baseSpNoStrat} → ${targetSp}（+${spBonus}）` : curLang === 'ko' ? `최대 SP: ${baseSpNoStrat} → ${targetSp} (+${spBonus})` : `SP 上限：${baseSpNoStrat} → ${targetSp}（+${spBonus}）`)
+                : (curLang === 'en' ? `SP Cap: ${targetSp} (Base)` : curLang === 'ja' ? `最大SP：${targetSp}（基準維持）` : curLang === 'ko' ? `최대 SP: ${targetSp} (기본 유지)` : `SP 上限：${targetSp}（基準維持）`);
+              const dualBadgeHtml = s.dualRoleFrontline
+                ? `<div class="strategist-dual-note">${stratUi.dualRoleBadge || '⚔ 副長兼任・僅套用軍師光環（不重複加武力）'}</div>`
+                : '';
+              return `
               <div class="strategist-card ${isSel ? 'is-selected' : ''} ${isLocked ? 'is-locked' : ''}" data-strat-card="${s.id}">
                 <div class="strategist-card-head">
                   <span>${s.icon || '🪶'} ${locS.name}</span>
                   <span class="hud-tag">INT ${s.int}</span>
                 </div>
                 <div class="strategist-card-role">${locS.role}</div>
+                <div class="strat-sp-preview ${spBonus > 0 ? 'is-boosted' : ''}">${spPreviewTxt}</div>
                 <div class="strategist-card-desc">${locS.passive}</div>
                 ${dualBadgeHtml}
                 <div style="display:flex;justify-content:flex-end;margin-top:3px;">
                   <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-appoint-strat="${s.id}" ${isLocked ? 'disabled' : ''}>${isSel ? (stratUi.current || '✓ 現任軍師') : (isLocked ? lockBtnLabel : (stratUi.appoint || '▸ 任命軍師'))}</button>
                 </div>
               </div>`;
-          }).join('')}
+            }).join('');
+          })()}
         </div>
       </div>
       <div class="setting-row" id="squad-warseal-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -4558,6 +4933,7 @@ const CampHub = (() => {
             const unlockTxt = curLang === 'zh'
               ? (ally.unlockHint || pT.recruitFallback || '推章入隊')
               : (recruitChTagMap[ally.id] ? `${recruitChTagMap[ally.id]} ${pT.shortCleared || 'Clear'}` : (pT.recruitFallback || 'Recruit'));
+            const previewTag = curLang === 'en' ? 'Recruit Preview' : curLang === 'ja' ? '合流プレビュー' : curLang === 'ko' ? '합류 미리보기' : '入隊預覽';
             const actionBtn = isCaptain
               ? `<span class="hud-tag" style="color:var(--accent-gold);">${pT.captainFixed || '隊長固定'}</span>`
               : !isUnlocked
@@ -4567,9 +4943,9 @@ const CampHub = (() => {
               <div class="squad-card ${isActive ? 'is-active' : ''} ${!isUnlocked ? 'is-locked' : ''}" data-ally-id="${ally.id}">
                 <div class="squad-card-top">
                   <span class="squad-card-name">${isActive ? '★ ' : ''}${locA.name || ally.name}</span>
-                  <span class="squad-card-role">${locA.role || ally.roleTag || pT.squadName || '飛信隊'}</span>
+                  <span class="squad-card-role">${!isUnlocked ? `<span class="squad-preview-tag">${previewTag}</span>` : (locA.role || ally.roleTag || pT.squadName || '飛信隊')}</span>
                 </div>
-                <div class="squad-card-stats">${pT.statStr || '武'} ${ally.str}→${effStr}｜${pT.statHp || '兵'} ${ally.maxHp}→${effHp}｜${pT.statMorale || '士'} ${ally.morale}</div>
+                <div class="squad-card-stats">${!isUnlocked ? `${previewTag}：` : ''}${pT.statStr || '武'} ${ally.str}→${effStr}｜${pT.statHp || '兵'} ${ally.maxHp}→${effHp}｜${pT.statMorale || '士'} ${ally.morale}</div>
                 <div style="display:flex;justify-content:flex-end;margin-top:2px;">${actionBtn}</div>
               </div>`;
           }).join('')}
@@ -4584,22 +4960,38 @@ const CampHub = (() => {
             .replace('{st}', String(setInfo.totalCount))}</span>
           <button type="button" class="seg-btn" id="btn-squad-goto-relics">${pT.gearSettingsBtn || '📋 設定詳表'}</button>
         </div>
-        <div class="setting-sub">${pT.gearSub || '基礎值 → 暗寶＋章節套裝共鳴＋階級轉職加成後實值（永久生效、重載不疊加）：'}</div>
+        <div class="setting-sub">${pT.gearSub || '全軍加成拆解：基礎值 → 暗寶＋已啟動套裝＋階級轉職實值（永久生效、重載不疊加）：'}</div>
         <div class="gear-stat-grid" id="squad-gear-compare">
-          <div class="gear-stat-chip" title="${curLang === 'en' ? `Rank +${rank.strBonus} · Relics +${relics.str} · Promo +${promo.str || 0}` : `階級 +${rank.strBonus}・暗寶 +${relics.str}・轉職 +${promo.str || 0}`}"><span>${pT.gearShinStr || '信武力'} (+${rank.strBonus + relics.str + (promo.str || 0)})</span><strong>${shinBase.str}→${shinStrNow}</strong></div>
-          <div class="gear-stat-chip" title="${curLang === 'en' ? `Rank +${rank.hpBonus} · Relics +${relics.hp} · Promo +${promo.hp || 0}` : `階級 +${rank.hpBonus}・暗寶 +${relics.hp}・轉職 +${promo.hp || 0}`}"><span>${pT.gearShinHp || '信兵力'} (+${rank.hpBonus + relics.hp + (promo.hp || 0)})</span><strong>${shinBase.maxHp}→${shinHpNow}</strong></div>
+          <div class="gear-stat-chip" title="${curLang === 'en' ? `Rank +${rank.strBonus} · Relics +${relics.str} · Promo +${promo.str || 0}` : `階級 +${rank.strBonus}・暗寶 +${relics.str}・轉職 +${promo.str || 0}`}"><span>${curLang === 'en' ? 'Party STR Bonus' : curLang === 'ja' ? '全軍武力補正' : curLang === 'ko' ? '전군 무력 보정' : '全軍武力總加'}</span><strong>+${rank.strBonus + relics.str + (promo.str || 0)}</strong></div>
+          <div class="gear-stat-chip" title="${curLang === 'en' ? `Rank +${rank.hpBonus} · Relics +${relics.hp} · Promo +${promo.hp || 0}` : `階級 +${rank.hpBonus}・暗寶 +${relics.hp}・轉職 +${promo.hp || 0}`}"><span>${curLang === 'en' ? 'Party HP Bonus' : curLang === 'ja' ? '全軍兵力補正' : curLang === 'ko' ? '전군 병력 보정' : '全軍兵力總加'}</span><strong>+${rank.hpBonus + relics.hp + (promo.hp || 0)}</strong></div>
           <div class="gear-stat-chip"><span>${pT.gearMaxSp || 'SP 上限'} (+${maxSpNow - maxSpBase})</span><strong>${maxSpBase}→${maxSpNow}</strong></div>
           <div class="gear-stat-chip"><span>${pT.gearRations || '軍糧上限'} (+${rationsNow - rationsBase})</span><strong>${rationsBase}→${rationsNow}</strong></div>
           <div class="gear-stat-chip"><span>${pT.gearFire || '火計威力'}</span><strong>0→+${relics.fire}</strong></div>
           <div class="gear-stat-chip"><span>${pT.gearSpeed || '行軍移速'}</span><strong>100%→${speedNow}%</strong></div>
         </div>
+        <div class="gear-party-strip" id="squad-party-breakdown">
+          ${getActiveSquadDefs().map((ally) => {
+            const locA = getLocCodex(ally.id, curLang);
+            const effStr = ally.str + rank.strBonus + relics.str + (promo.str || 0);
+            const effHp = ally.maxHp + rank.hpBonus + relics.hp + (promo.hp || 0);
+            const tip = curLang === 'en'
+              ? `Rank +${rank.strBonus}/${rank.hpBonus} · Relics +${relics.str}/${relics.hp} · Promo +${promo.str || 0}/${promo.hp || 0}`
+              : `階級 +${rank.strBonus}/+${rank.hpBonus}・暗寶 +${relics.str}/+${relics.hp}・轉職 +${promo.str || 0}/+${promo.hp || 0}`;
+            return `<div class="gear-party-chip" title="${tip}"><strong>${locA.name || ally.name}</strong><span>${pT.statStr || '武'} ${ally.str}→${effStr} · ${pT.statHp || '兵'} ${ally.maxHp}→${effHp}</span></div>`;
+          }).join('')}
+        </div>
         <div class="set-resonance-grid" id="squad-set-bonuses">
           ${setInfo.sets.map((s) => {
             const locS = getLocSet(s, curLang);
+            const missingCnt = Math.max(0, s.total - s.found);
+            const statusTag = s.active
+              ? (curLang === 'en' ? '✦ Active' : curLang === 'ja' ? '✦ 発動中' : curLang === 'ko' ? '✦ 발동 중' : '✦ 生效中')
+              : (curLang === 'en' ? `Inactive · Need ${missingCnt}` : curLang === 'ja' ? `未発動・あと${missingCnt}` : curLang === 'ko' ? `미발동 · ${missingCnt}개 필요` : `未啟動・差${missingCnt}件`);
             return `
-            <div class="set-resonance-pill ${s.active ? 'is-active' : ''}" data-set-ch="${s.chapterId}">
+            <div class="set-resonance-pill ${s.active ? 'is-active' : 'is-inactive'}" data-set-ch="${s.chapterId}">
               <strong>${s.active ? '✦' : '◇'} ${locS.name} (${s.found}/${s.total})</strong>
               <span>${locS.effect}</span>
+              <em class="${s.active ? 'set-active-tag' : 'set-inactive-tag'}">${statusTag}</em>
             </div>`;
           }).join('')}
         </div>
@@ -5070,15 +5462,29 @@ const CampHub = (() => {
         </div>
       </div>
       <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="setting-label" style="color:var(--accent-gold);">${v34T.pwLabel}</span>
           <button type="button" class="seg-btn is-active" id="btn-copy-pw">${v34T.pwCopy}</button>
         </div>
+        <div class="setting-sub">${curLang === 'en'
+          ? 'FX2- full backup includes all 8 chapters, 25 relics, wins, squad, strategist, seals & stickers (backward-compatible with legacy FX-).'
+          : curLang === 'ja'
+            ? 'FX2- 完全バックアップは全8章制覇・25暗宝・勝数・編隊・軍師・戦印・シールを完全保存（旧 FX- 互換）。'
+            : curLang === 'ko'
+              ? 'FX2- 전체 백업은 8장 제패·25 암보·승수·편성·군사·전인·스티커를 완전 보존(구 FX- 호환).'
+              : 'FX2- 完整備份包含全 8 章制霸、25 暗寶、勝場、編隊、軍師、戰印與貼紙（相容舊版 FX-）。'}</div>
         <input type="text" class="pw-input" id="input-pw-code" value="${pwCode}" aria-label="Password or Cheat Code">
         <div style="display:flex;gap:6px;">
           <button type="button" class="seg-btn" id="btn-load-pw" style="flex:1;">${v34T.pwApply}</button>
         </div>
-        <div id="pw-status-msg" class="setting-sub" style="color:var(--accent-green);"></div>
+        <div class="reset-confirm-box hidden" id="pw-confirm-box">
+          <div id="pw-confirm-preview" style="font-size:11.5px;color:#ffe9a8;line-height:1.45;"></div>
+          <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:4px;">
+            <button type="button" class="seg-btn" id="btn-pw-confirm-cancel">${curLang === 'en' ? 'Cancel' : curLang === 'ja' ? 'キャンセル' : curLang === 'ko' ? '취소' : '取消'}</button>
+            <button type="button" class="seg-btn is-active" id="btn-pw-confirm-apply">${curLang === 'en' ? '✓ Overwrite & Restore' : curLang === 'ja' ? '✓ 上書きして復元' : curLang === 'ko' ? '✓ 덮어쓰고 복원' : '✓ 確認覆寫並還原'}</button>
+          </div>
+        </div>
+        <div id="pw-status-msg" class="setting-sub" role="status" aria-live="polite" style="color:${pwLastFeedback.isErr ? '#ff8f8f' : 'var(--accent-green)'};">${pwLastFeedback.text || ''}</div>
       </div>
       <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -5096,7 +5502,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v48</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v49</div>
     `;
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
@@ -5209,31 +5615,100 @@ const CampHub = (() => {
 
     const inputPw = document.getElementById('input-pw-code');
     const msgEl = document.getElementById('pw-status-msg');
+    const pwConfirmBox = document.getElementById('pw-confirm-box');
+    const pwConfirmPreview = document.getElementById('pw-confirm-preview');
+    const btnPwCancel = document.getElementById('btn-pw-confirm-cancel');
+    const btnPwConfirm = document.getElementById('btn-pw-confirm-apply');
+    let pendingPwRaw = '';
     const btnCopy = document.getElementById('btn-copy-pw');
     if (btnCopy && inputPw) {
       btnCopy.addEventListener('click', () => {
         RetroSFX.click();
         inputPw.select();
         try { navigator.clipboard && navigator.clipboard.writeText(inputPw.value); } catch (_) {}
-        if (msgEl) msgEl.textContent = v34T.pwCopied;
+        pwLastFeedback = { text: v34T.pwCopied, isErr: false };
+        if (msgEl) {
+          msgEl.style.color = 'var(--accent-green)';
+          msgEl.textContent = v34T.pwCopied;
+        }
       });
     }
     const btnLoad = document.getElementById('btn-load-pw');
     if (btnLoad && inputPw) {
       btnLoad.addEventListener('click', () => {
-        const val = inputPw.value.trim().toUpperCase();
-        if (val === 'OUKI' || val === 'FEIXIN' || val === 'KONAMI') {
+        const rawVal = inputPw.value.trim();
+        const upperVal = rawVal.toUpperCase();
+        if (upperVal === 'OUKI' || upperVal === 'FEIXIN' || upperVal === 'KONAMI') {
           DOM.hubDialog.close();
           activateSecretCheat('manual_code');
           return;
         }
-        const res = decodeRetroPassword(val);
+        const prev = previewRetroPassword(rawVal);
+        if (!prev.ok) {
+          RetroSFX.debuff();
+          pendingPwRaw = '';
+          if (pwConfirmBox) pwConfirmBox.classList.add('hidden');
+          const errTxt = `❌ ${typeof localizeGameLine === 'function' ? localizeGameLine(prev.msg, curLang) : prev.msg}`;
+          pwLastFeedback = { text: errTxt, isErr: true };
+          if (msgEl) {
+            msgEl.style.color = '#ff8f8f';
+            msgEl.textContent = errTxt;
+          }
+          return;
+        }
+        RetroSFX.click();
+        pendingPwRaw = rawVal;
+        const s = prev.summary;
+        const legacyWarn = s.isLegacyPartial
+          ? (curLang === 'en'
+              ? '<br><span style="color:#ff9b9b;">⚠ Legacy short FX- code only restores Lv & stickers (no Ch.2–8 chapters or full relics).</span>'
+              : curLang === 'ja'
+                ? '<br><span style="color:#ff9b9b;">⚠ 旧版 FX- 短縮コードは Lv・シールのみ復元（第2〜8章・暗宝明細は非対応）。</span>'
+                : curLang === 'ko'
+                  ? '<br><span style="color:#ff9b9b;">⚠ 구버전 FX- 단축 암호는 Lv·스티커만 복원(Ch.2~8·암보 상세 미포함).</span>'
+                  : '<br><span style="color:#ff9b9b;">⚠ 偵測為舊版 FX- 短密碼：僅含等級與貼紙，不含 Ch.2–8 章節與完整暗寶明細！</span>')
+          : '';
+        const previewHtml = curLang === 'en'
+          ? `<strong>Overwrite current save with this backup?</strong><br>Lv.${s.lv} · Cleared ${s.clearedChapters}/${s.totalChapters} Ch · Wins ${s.stdWins} · Relics ${s.relicsFound}/${s.relicsTotal} · Stickers ${s.stickersCount}/${s.stickersTotal}${legacyWarn}`
+          : curLang === 'ja'
+            ? `<strong>現在のセーブを上書きして復元しますか？</strong><br>Lv.${s.lv}・制覇 ${s.clearedChapters}/${s.totalChapters} 章・標準勝 ${s.stdWins}・暗宝 ${s.relicsFound}/${s.relicsTotal}・シール ${s.stickersCount}/${s.stickersTotal}${legacyWarn}`
+            : curLang === 'ko'
+              ? `<strong>현재 세이브를 덮어쓰고 복원할까요?</strong><br>Lv.${s.lv} · 제패 ${s.clearedChapters}/${s.totalChapters}장 · 표준 승 ${s.stdWins} · 암보 ${s.relicsFound}/${s.relicsTotal} · 스티커 ${s.stickersCount}/${s.stickersTotal}${legacyWarn}`
+              : `<strong>確定以這組密文覆寫目前存檔並還原嗎？</strong><br>預計還原：Lv.${s.lv}・制霸 ${s.clearedChapters}/${s.totalChapters} 章・標準勝 ${s.stdWins}・暗寶 ${s.relicsFound}/${s.relicsTotal}・貼紙 ${s.stickersCount}/${s.stickersTotal}（目前進度將被覆蓋）${legacyWarn}`;
+        if (pwConfirmPreview) pwConfirmPreview.innerHTML = previewHtml;
+        if (pwConfirmBox) {
+          pwConfirmBox.classList.remove('hidden');
+          pwConfirmBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        if (msgEl) {
+          msgEl.style.color = 'var(--accent-gold)';
+          msgEl.textContent = curLang === 'en' ? 'Please confirm restore above.' : curLang === 'ja' ? '上の内容を確認して「上書きして復元」を押してください。' : curLang === 'ko' ? '위 내용을 확인하고 복원 버튼을 눌러 주세요.' : '請核對上方預計還原明細，再按「✓ 確認覆寫並還原」。';
+        }
+      });
+    }
+    if (btnPwCancel && pwConfirmBox) {
+      btnPwCancel.addEventListener('click', () => {
+        RetroSFX.click();
+        pendingPwRaw = '';
+        pwConfirmBox.classList.add('hidden');
+        const cancelTxt = curLang === 'en' ? 'Import cancelled — current save untouched.' : curLang === 'ja' ? '復元をキャンセルしました（現在のセーブは維持）。' : curLang === 'ko' ? '복원을 취소했습니다 (현재 세이브 유지).' : '已取消匯入，目前存檔維持不變。';
+        pwLastFeedback = { text: cancelTxt, isErr: false };
+        if (msgEl) {
+          msgEl.style.color = 'var(--text-dim)';
+          msgEl.textContent = cancelTxt;
+        }
+      });
+    }
+    if (btnPwConfirm) {
+      btnPwConfirm.addEventListener('click', () => {
+        if (!pendingPwRaw) return;
+        const res = decodeRetroPassword(pendingPwRaw);
+        pendingPwRaw = '';
         if (res.ok) RetroSFX.levelUp();
         else RetroSFX.debuff();
-        if (msgEl) {
-          msgEl.style.color = res.ok ? 'var(--accent-green)' : '#ff8f8f';
-          msgEl.textContent = typeof localizeGameLine === 'function' ? localizeGameLine(res.msg, curLang) : res.msg;
-        }
+        const finalMsg = typeof localizeGameLine === 'function' ? localizeGameLine(res.msg, curLang) : res.msg;
+        pwLastFeedback = { text: finalMsg, isErr: !res.ok };
+        renderSettings();
       });
     }
 
@@ -7509,7 +7984,7 @@ const ShareCard = (() => {
     c.fillStyle = '#8b99b5';
     c.font = '12px Consolas, monospace';
     const pwPrefix = curLang === 'en' ? 'FC Code: ' : curLang === 'ja' ? 'FCパス：' : curLang === 'ko' ? 'FC 코드: ' : 'FC 密碼：';
-    c.fillText(`${pwPrefix}${encodeRetroPassword()}`, 36, 330);
+    c.fillText(`${pwPrefix}${encodeRetroShortTag()}`, 36, 330);
     c.fillStyle = 'rgba(77, 227, 255, 0.72)';
     c.font = '11px Consolas, monospace';
     c.fillText('kaienchao.github.io/feixin-tactics', 392, 330);
@@ -7642,11 +8117,11 @@ const ShareCard = (() => {
       : '';
     if (lang === 'en') {
       return `⚔ [${badge}] ${mainCopy}${resultLine}\n` +
-        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | Wins ${stdStats.wins}${eggPart} | Relics ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroPassword()}\n` +
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | Wins ${stdStats.wins}${eggPart} | Relics ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
         `👉 https://kaienchao.github.io/feixin-tactics/`;
     }
     return `⚔【${badge}】${mainCopy}${resultLine}\n` +
-      `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroPassword()}\n` +
+      `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
       `👉 https://kaienchao.github.io/feixin-tactics/`;
   }
 
@@ -8112,15 +8587,32 @@ const DailyTrialEngine = (() => {
     const enemyFormationId = FORM_KEYS[Math.floor(rng() * FORM_KEYS.length)];
     const enemyFormation = ENEMY_FORMATIONS[enemyFormationId] || null;
     const bossSig = BOSS_VISUAL_SIGNATURES[bossDef.bossKey] || BOSS_VISUAL_SIGNATURES.bakukoshin;
-    const hpJitter = Math.round((rng() - 0.5) * 60);
-    const tierHpMult = isShura ? 1.24 : 1.0;
-    const tierSubMult = isShura ? 1.20 : 1.0;
+    const hpJitter = Math.round((rng() - 0.5) * 50);
+    const tierHpMult = isShura ? 1.15 : 1.0;
+    const tierSubMult = isShura ? 1.16 : 1.0;
     const tierStrBonus = isShura ? 4 : 0;
     const modStrBonus = (modifier && modifier.enemyStrBonus) ? modifier.enemyStrBonus : 0;
-    const bossHp = Math.round(Math.max(1540, bossDef.hp + hpJitter) * tierHpMult);
-    const guardHp = Math.round((495 + rng() * 50) * tierSubMult);
-    const archHp = Math.round((410 + rng() * 45) * tierSubMult);
-    const ltHp = Math.round((675 + rng() * 60) * tierSubMult);
+    const bossHp = isShura
+      ? Math.round(Math.max(1540, bossDef.hp + hpJitter) * tierHpMult)
+      : Math.round(Math.max(1180, (bossDef.hp - 360) + hpJitter));
+    const guardHp = isShura
+      ? Math.round((495 + rng() * 50) * tierSubMult)
+      : Math.round(350 + rng() * 35);
+    const archHp = isShura
+      ? Math.round((410 + rng() * 45) * tierSubMult)
+      : Math.round(290 + rng() * 30);
+    const ltHp = isShura
+      ? Math.round((675 + rng() * 60) * tierSubMult)
+      : Math.round(455 + rng() * 45);
+    const bossStr = isShura
+      ? (bossDef.str + tierStrBonus + modStrBonus)
+      : (Math.max(88, bossDef.str - 10) + Math.round(modStrBonus * 0.6));
+    const ltStr = isShura
+      ? (Math.max(86, bossDef.str - 6) + tierStrBonus + Math.round(modStrBonus * 0.5))
+      : (Math.max(76, bossDef.str - 17) + Math.round(modStrBonus * 0.4));
+    const guardStr = isShura ? (84 + tierStrBonus) : 74;
+    const archAStr = isShura ? (80 + tierStrBonus) : 71;
+    const archBStr = isShura ? (79 + tierStrBonus) : 70;
 
     const enemies = [
       {
@@ -8133,8 +8625,8 @@ const DailyTrialEngine = (() => {
         isGeneral: true,
         hp: bossHp,
         maxHp: bossHp,
-        str: bossDef.str + tierStrBonus + modStrBonus,
-        morale: clamp(bossDef.morale + (isShura ? 6 : 0), 0, 100),
+        str: bossStr,
+        morale: clamp(bossDef.morale + (isShura ? 6 : -4), 0, 100),
         isRouting: false,
         isGuarding: false
       },
@@ -8149,8 +8641,8 @@ const DailyTrialEngine = (() => {
         lieutenantTag: bossDef.ltTag,
         hp: ltHp,
         maxHp: ltHp,
-        str: Math.max(86, bossDef.str - 6) + tierStrBonus + Math.round(modStrBonus * 0.5),
-        morale: isShura ? 86 : 80,
+        str: ltStr,
+        morale: isShura ? 86 : 76,
         isRouting: false,
         isGuarding: false
       },
@@ -8163,8 +8655,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_inf_a',
         hp: guardHp,
         maxHp: guardHp,
-        str: 84 + tierStrBonus,
-        morale: isShura ? 82 : 76,
+        str: guardStr,
+        morale: isShura ? 82 : 74,
         isRouting: false,
         isGuarding: false
       },
@@ -8177,8 +8669,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_arc_a',
         hp: archHp,
         maxHp: archHp,
-        str: 80 + tierStrBonus,
-        morale: isShura ? 80 : 74,
+        str: archAStr,
+        morale: isShura ? 80 : 72,
         isRouting: false,
         isGuarding: false
       },
@@ -8191,8 +8683,8 @@ const DailyTrialEngine = (() => {
         lieutenantPreset: 'wei_arc_b',
         hp: archHp,
         maxHp: archHp,
-        str: 79 + tierStrBonus,
-        morale: isShura ? 78 : 72,
+        str: archBStr,
+        morale: isShura ? 78 : 70,
         isRouting: false,
         isGuarding: false
       }
@@ -8219,11 +8711,11 @@ const DailyTrialEngine = (() => {
   function buildStandardSquad(modifier) {
     const moraleBonus = (modifier && modifier.startMorale) ? modifier.startMorale : 0;
     const specs = [
-      { id: 'shin',   hp: 500, str: 98,  morale: 76 },
-      { id: 'kyokai', hp: 460, str: 100, morale: 80 },
-      { id: 'en',     hp: 480, str: 84,  morale: 74 },
-      { id: 'bihei',  hp: 450, str: 80,  morale: 72 },
-      { id: 'suugen', hp: 460, str: 90,  morale: 76 }
+      { id: 'shin',   hp: 560, str: 104, morale: 80 },
+      { id: 'kyokai', hp: 520, str: 106, morale: 84 },
+      { id: 'en',     hp: 540, str: 90,  morale: 78 },
+      { id: 'bihei',  hp: 510, str: 86,  morale: 76 },
+      { id: 'suugen', hp: 520, str: 96,  morale: 80 }
     ];
     return specs.map((sp) => {
       const base = GAME_CONFIG.allies.find((a) => a.id === sp.id) || GAME_CONFIG.allies[0];
@@ -9679,7 +10171,7 @@ const BossRushEngine = (() => {
             縛虎申 → 趙莊 → 輪虎 → 汗明 → 堯雲 → 馬南慈 → 龐煖 → 李牧 → ∞
           </div>
           <div style="font-size:9.5px;color:#b8f0d8;">
-            ${rUi.lobbyRules || '⚖ 統一 Lv.5 起跑・週賽同種子祝福＆抉擇・雙祝福湊對即觸發「神裝共鳴」・主線存檔零污染！'}
+            ${rUi.lobbyRules || '⚖ 統一 Lv.5 精銳武裝起跑・週賽同種子祝福＆抉擇・雙祝福湊對即觸發「神裝共鳴」・主線存檔零污染！'}
           </div>
         </div>
       </div>
@@ -10800,6 +11292,8 @@ window[GAME_CONFIG.namespace].getUnitLinePos = getUnitLinePos;
 window[GAME_CONFIG.namespace].getUiText = getUiText;
 window[GAME_CONFIG.namespace].activateSecretCheat = activateSecretCheat;
 window[GAME_CONFIG.namespace].encodeRetroPassword = encodeRetroPassword;
+window[GAME_CONFIG.namespace].encodeRetroShortTag = encodeRetroShortTag;
+window[GAME_CONFIG.namespace].previewRetroPassword = previewRetroPassword;
 window[GAME_CONFIG.namespace].decodeRetroPassword = decodeRetroPassword;
 window[GAME_CONFIG.namespace].toggleSquadMember = toggleSquadMember;
 window[GAME_CONFIG.namespace].getActiveSquadDefs = getActiveSquadDefs;
@@ -11068,7 +11562,73 @@ if (DOM.btnDuelPassReady) {
 }
 
 if (DOM.btnStartMap) {
-  DOM.btnStartMap.addEventListener('click', () => { RetroSFX.click(); initNewMapAdventure(true); });
+  const launchFreshCh1 = () => {
+    if (typeof campaignState !== 'undefined') {
+      campaignState.activeChapterId = 'ch1';
+      saveV2Meta();
+    }
+    initNewMapAdventure(true);
+  };
+  if (DOM.newCampaignDialog) {
+    DOM.newCampaignDialog.addEventListener('close', () => {
+      const rv = DOM.newCampaignDialog.returnValue || '';
+      DOM.newCampaignDialog.returnValue = '';
+      if (rv === 'start_ch1') {
+        RetroSFX.click();
+        launchFreshCh1();
+      }
+    });
+  }
+  DOM.btnStartMap.addEventListener('click', () => {
+    RetroSFX.click();
+    const saveSummary = typeof getTitleSaveSummary === 'function' ? getTitleSaveSummary() : null;
+    if (saveSummary && saveSummary.canContinue && DOM.newCampaignDialog && !DOM.newCampaignDialog.open) {
+      const curLang = MuseCopy.getLang();
+      const saveChId = saveSummary.savedChapterId || saveSummary.activeChapterId || (campaignState && campaignState.activeChapterId) || 'ch1';
+      const locCh = getLocChapter(saveChId, curLang);
+      const copy = ({
+        zh: {
+          badge: `目前存檔：${locCh.shortTitle || locCh.title}`,
+          title: '⚔ 確定要新開戰役嗎？',
+          desc: `偵測到已有進行中的存檔（${locCh.title}）。確認後將從「第 1 章・蛇甘平原」全新出陣，並覆蓋目前地圖／戰局存檔（歷史等級、暗寶、貼紙與已解鎖章節均完整保留）。`,
+          cancel: '取消（保留進度）',
+          confirm: '⚔ 從 Ch.1 新開局'
+        },
+        ja: {
+          badge: `現在の記録：${locCh.shortTitle || locCh.title}`,
+          title: '⚔ 新規出陣しますか？',
+          desc: `進行中のセーブ（${locCh.title}）があります。確定すると「第1章・蛇甘平原」から新しく出陣し、現在のマップ／戦闘セーブを上書きします（Lv・暗宝・貼紙・解放章は保持）。`,
+          cancel: 'キャンセル',
+          confirm: '⚔ Ch.1から新規開始'
+        },
+        en: {
+          badge: `Current Save: ${locCh.shortTitle || locCh.title}`,
+          title: '⚔ Start a New Campaign?',
+          desc: `An active save was found (${locCh.title}). Starting fresh launches Ch.1 Dakan Plains and overwrites the current map/battle save (your Rank, Relics, Stickers & unlocked chapters stay intact).`,
+          cancel: 'Cancel (Keep Save)',
+          confirm: '⚔ Start Fresh (Ch.1)'
+        },
+        ko: {
+          badge: `현재 저장: ${locCh.shortTitle || locCh.title}`,
+          title: '⚔ 새 전역을 시작할까요?',
+          desc: `진행 중인 저장(${locCh.title})이 있습니다. 확인 시 「제1장 사감평원」부터 새로 출발하며 현재 맵/전투 저장을 덮어씁니다 (레벨·비보·스티커·해금 장은 유지).`,
+          cancel: '취소 (유지)',
+          confirm: '⚔ Ch.1부터 새로 시작'
+        }
+      })[curLang] || null;
+      if (copy) {
+        if (DOM.newCampaignBadges) DOM.newCampaignBadges.innerHTML = `<span class="boss-badge is-gold">${copy.badge}</span>`;
+        if (DOM.newCampaignTitle) DOM.newCampaignTitle.textContent = copy.title;
+        if (DOM.newCampaignDesc) DOM.newCampaignDesc.textContent = copy.desc;
+        if (DOM.btnNewCampaignCancel) DOM.btnNewCampaignCancel.textContent = copy.cancel;
+        if (DOM.btnNewCampaignConfirm) DOM.btnNewCampaignConfirm.textContent = copy.confirm;
+      }
+      DOM.newCampaignDialog.returnValue = '';
+      DOM.newCampaignDialog.showModal();
+      return;
+    }
+    launchFreshCh1();
+  });
 }
 DOM.btnStartNew.addEventListener('click', () => {
   RetroSFX.click();

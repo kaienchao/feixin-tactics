@@ -719,7 +719,7 @@ const V2_CONFIG = {
     ui: {
       zh: {
         lobbySub: '八大名將無盡車輪戰（Roguelite 週賽同種子）',
-        lobbyRules: '⚖ 統一 Lv.5 起跑・週賽同種子祝福＆抉擇・雙祝福湊對即覺醒「神裝共鳴」・主線存檔零污染！',
+        lobbyRules: '⚖ 統一 Lv.5 精銳武裝起跑・週賽同種子祝福＆抉擇・雙祝福湊對即覺醒「神裝共鳴」・主線存檔零污染！',
         seasonLabel: '賽季',
         weekBest: '本週最高',
         modLabel: '詞條',
@@ -754,7 +754,7 @@ const V2_CONFIG = {
       },
       ja: {
         lobbySub: '八大名将・無限連戦（週間同一シード）',
-        lobbyRules: '⚖ 公平 Lv.5 開始・週間同一シードの祝福＆二択イベント・2種揃えて「神装共鳴」発動・本編セーブ無傷！',
+        lobbyRules: '⚖ 公平 Lv.5 精鋭装備開始・週間同一シードの祝福＆二択イベント・2種揃えて「神装共鳴」発動・本編セーブ無傷！',
         seasonLabel: '週間',
         weekBest: '今週最高',
         modLabel: 'ルール',
@@ -789,7 +789,7 @@ const V2_CONFIG = {
       },
       en: {
         lobbySub: 'Endless Boss Rush 2.0 (Weekly Shared Seed)',
-        lobbyRules: '⚖ Fair Lv.5 Start · Same weekly draft & dilemmas globally · Pair blessings for Synergies · Main save safe!',
+        lobbyRules: '⚖ Fair Lv.5 Armed Squad Start · Same weekly draft & dilemmas globally · Pair blessings for Synergies · Main save safe!',
         seasonLabel: 'Week',
         weekBest: 'Week Best',
         modLabel: 'Mod',
@@ -824,7 +824,7 @@ const V2_CONFIG = {
       },
       ko: {
         lobbySub: '무한 명장 보스러시 2.0 (주간 동일 시드)',
-        lobbyRules: '⚖ 공정 Lv.5 출발 · 주간 동일 축복＆이택 이벤트 · 조합 시「신장 공명」발동 · 본편 세이브 무손실!',
+        lobbyRules: '⚖ 공정 Lv.5 정예 무장 출발 · 주간 동일 축복＆이택 이벤트 · 조합 시「신장 공명」발동 · 본편 세이브 무손실!',
         seasonLabel: '주간',
         weekBest: '주간 최고',
         modLabel: '규칙',
@@ -1843,7 +1843,7 @@ const V2_CONFIG = {
         mapEncRoadAvoid: '大道免遇',
         mapEncRoadLure: '大道・引敵中',
         mapEncRoadNorm: '遇敵：中(9%)',
-        mapEncAmbushAvoid: '伏兵帶・避敵',
+        mapEncAmbushAvoid: '伏兵帶・避敵(約3.6%)',
         mapEncAmbushLure: '伏兵帶・速刷',
         mapEncAmbushNorm: '遇敵：高',
         mapSafeBufFmt: '緩衝 {t}',
@@ -1998,7 +1998,7 @@ const V2_CONFIG = {
         mapEncRoadAvoid: '本道・回避',
         mapEncRoadLure: '本道・誘敵中',
         mapEncRoadNorm: '遭遇：中(9%)',
-        mapEncAmbushAvoid: '伏兵帯・回避',
+        mapEncAmbushAvoid: '伏兵帯・回避(約3.6%)',
         mapEncAmbushLure: '伏兵帯・連戦',
         mapEncAmbushNorm: '遭遇：高',
         mapSafeBufFmt: '保護 {t}',
@@ -2153,7 +2153,7 @@ const V2_CONFIG = {
         mapEncRoadAvoid: 'Road · Avoid',
         mapEncRoadLure: 'Road · Lure',
         mapEncRoadNorm: 'Enc: Med (9%)',
-        mapEncAmbushAvoid: 'Ambush · Avoid',
+        mapEncAmbushAvoid: 'Ambush · Avoid(~3.6%)',
         mapEncAmbushLure: 'Ambush · Grind',
         mapEncAmbushNorm: 'Enc: High',
         mapSafeBufFmt: 'Safe {t}',
@@ -2308,7 +2308,7 @@ const V2_CONFIG = {
         mapEncRoadAvoid: '대로 · 회피',
         mapEncRoadLure: '대로 · 유인',
         mapEncRoadNorm: '조우: 중(9%)',
-        mapEncAmbushAvoid: '복병대 · 회피',
+        mapEncAmbushAvoid: '복병대 · 회피(약3.6%)',
         mapEncAmbushLure: '복병대 · 연전',
         mapEncAmbushNorm: '조우: 높음',
         mapSafeBufFmt: '보호 {t}',
@@ -2781,7 +2781,7 @@ const V2_CONFIG = {
       },
       stratUi: {
         head: '🪶 軍師任命（《吞食天地》核心軍制）',
-        sub: '自由指派本陣軍師！即時切換戰場軍師頭像、SP 上限與專屬戰術光環（免費切換、自動保存）。',
+        sub: '自由指派本陣軍師！即時切換戰場頭像與專屬戰術光環（楚水另加 SP 上限 +16、王騎 +8；免費切換、自動保存）。',
         current: '✓ 現任軍師',
         appoint: '▸ 任命軍師',
         locked: '🔒 需王騎令旗',
@@ -2847,7 +2847,7 @@ const V2_CONFIG = {
       },
       stratUi: {
         head: '🪶 軍師任命（軍師光環切替）',
-        sub: '本陣軍師を自由に任命！戦場アイコン・最大SP・固有光環が即時切替（無料・自動保存）。',
+        sub: '本陣軍師を自由に任命！戦場アイコン・固有光環を即時切替（楚水は最大SP+16、王騎は+8；無料・自動保存）。',
         current: '✓ 現任軍師',
         appoint: '▸ 軍師任命',
         locked: '🔒 王騎令旗が必要',
@@ -2913,7 +2913,7 @@ const V2_CONFIG = {
       },
       stratUi: {
         head: '🪶 Appoint Strategist (Command Aura)',
-        sub: 'Appoint your HQ strategist! Swaps battle HUD portrait, max SP & passive aura instantly (free & auto-saved).',
+        sub: 'Appoint your HQ strategist! Swaps HUD portrait & aura instantly (Sosui adds +16 Max SP, Ouki +8; free & auto-saved).',
         current: '✓ Appointed',
         appoint: '▸ Appoint',
         locked: '🔒 Requires Ouki Banner',
@@ -2979,7 +2979,7 @@ const V2_CONFIG = {
       },
       stratUi: {
         head: '🪶 군사 임명 (지휘 오라 전환)',
-        sub: '본진 군사를 자유롭게 임명! 전장 초상화·최대 SP·전용 오라가 즉시 적용됩니다.',
+        sub: '본진 군사를 자유롭게 임명! 전장 초상화·전용 오라가 즉시 적용됩니다 (초수 최대 SP+16, 왕기 +8).',
         current: '✓ 현임 군사',
         appoint: '▸ 군사 임명',
         locked: '🔒 왕기 영기 필요',
@@ -3166,14 +3166,14 @@ const V34_I18N = {
             </ul>`
         },
         {
-          title: '⚔ 弐・戦闘公式・固守・護盾とレベル設計',
+          title: '⚔ 弐・戦闘公式・陣形倍率・護盾と経験値曲線',
           html: `
             <ul style="margin:0;padding-left:18px;line-height:1.58;">
               <li><strong>ダメージ＆突撃公式</strong>：通常攻撃は「武力 × 残兵力比」で算出。士気 80 以上で <strong>1.4倍突撃</strong>（基礎率 28%・濃霧 +12%）。前衛は攻/被 +10%、後衛は被ダメ -18%。前後挟撃で <strong>+22%＆破盾 +1</strong>！</li>
-              <li><strong>総攻撃＆🛡固守</strong>：総攻撃は全員 <strong>80%威力</strong>・士気 -5・冷却 1T・各1層削盾。固守は被ダメ <strong>-55%</strong>・士気 +10・<strong>78%</strong> で敵攻撃を引き受ける（戦報に <code>🛡固守掩護</code> 表示）。</li>
-              <li><strong>BOSS 護盾＆二段階</strong>：鉄壁護盾は被ダメ <strong>-60%</strong>（見習い 3撃／標準・千人将 5撃で破壊；火計・水計・解策・突撃・挟撃は 2層以上削盾）。HP 50% 以下で二段階狂怒。一騎討ち 2本先取で即破盾！</li>
-              <li><strong>🐎 陣形相性</strong>：<strong>白馬陣</strong>は沖方陣へ 2連撃破陣、<strong>火計</strong>は魚鱗陣特効、<strong>解策計</strong>は敵陣解除＋護盾 -2。</li>
-              <li><strong>推奨 Lv.1–8 と上限 Lv.20</strong>：本編 8 章は <strong>Lv.1–8</strong> 基準（1章ごとに約 +1Lv、格下野戦は EXP 減衰）。<strong>Lv.9–20</strong> は千人将の動的精鋭・名将連戦・終盤オーラ（Lv.15 軍神／Lv.20 天下無双）向け！</li>
+              <li><strong>総攻撃＆🛡固守</strong>：総攻撃＝<strong>生存各員の通常基礎ダメ × 80%</strong>・士気 -5・冷却 1T・各 1 層削盾。固守は被ダメ <strong>-55%</strong>・士気 +10・<strong>78%</strong> で敵攻撃を庇う（戦報に <code>🛡固守掩護</code> 表示）。</li>
+              <li><strong>BOSS 護盾破層表（被ダメ -60%）</strong>：見習い 3 撃／標準・千人将 5 撃で破壊；HP 50% 二段階は 4 撃（-48%）。<strong>削盾数</strong>：通常 <code>1</code>・突撃 <code>2</code>・挟撃 <code>+1</code>・火計/水計/解策/火油 <code>2+</code>（王騎軍師さらに +1）・総攻撃各 <code>1</code>・一騎討ち 2 本先取で<strong>即破盾</strong>！</li>
+              <li><strong>🐎 味方四陣倍率＆相性</strong>：<strong>散開陣</strong>（攻100%/被100%）・<strong>魚鱗陣</strong>（攻-10%/被-28%、火計弱点）・<strong>鶴翼陣</strong>（攻+25%/被+15%）・<strong>白馬陣</strong>（攻+5%/被+8%、通常22%追撃・敵沖方陣へ確定2連撃破陣）。</li>
+              <li><strong>EXP 曲線とレベル減衰（上限 Lv.20）</strong>：目安 <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>。格下野戦は自動減衰（<code>+1Lv=70% / +2Lv=45% / +3Lv+=25%</code>；格上 -2Lv は <code>115%</code>）；Lv.9–20 は千人将精鋭・名将連戦・終盤オーラ向け！</li>
             </ul>`
         },
         {
@@ -3209,14 +3209,14 @@ const V34_I18N = {
             </ul>`
         },
         {
-          title: '⚔ II. Combat Formulas, Shields & Level Cap',
+          title: '⚔ II. Combat Formulas, Formations & EXP Curve',
           html: `
             <ul style="margin:0;padding-left:18px;line-height:1.58;">
-              <li><strong>Damage &amp; Charge</strong>: Attacks scale with STR × remaining HP ratio. Morale 80+ unlocks <strong>1.4× Charge</strong> (28% base chance, +12% in Fog). Front line: +10% DMG dealt/taken; Back line: -18% taken. Front+Back <strong>Flank Pincer</strong> adds +22% DMG &amp; +1 shield break!</li>
-              <li><strong>All-Out &amp; 🛡 Guard</strong>: All-Out deals <strong>80% power</strong> (-5 Morale, 1T cooldown, 1 shield tick/ally). Guard cuts damage taken by <strong>55%</strong>, grants +10 Morale, and intercepts enemy attacks at <strong>78%</strong> chance (logged as <code>🛡 Guard Intercept</code>).</li>
-              <li><strong>Boss Shield &amp; Phase 2</strong>: Iron Shield reduces damage by <strong>60%</strong> (3 hits in Story / 5 hits in Standard &amp; Grand; Fire, Water, Dispel, Charge &amp; Pincer strip 2+ layers). Below 50% HP triggers Phase-2 Fury Shield. Winning a Best-of-3 Duel shatters shields instantly!</li>
-              <li><strong>🐎 Formation Counters</strong>: <strong>White Horse</strong> double-strikes enemy Wedge, <strong>Fire</strong> burns Fish-Scale, <strong>Dispel</strong> clears enemy formations &amp; strips 2 shield layers.</li>
-              <li><strong>Rec. Lv.1–8 vs Cap Lv.20</strong>: Main Ch.1–8 are tuned for <strong>Lv.1–8</strong> (~1 level/chapter; overleveled random fights decay EXP). <strong>Lv.9–20</strong> powers Grand General adaptive elites, Endless Boss Rush &amp; Endgame Auras (Lv.15 War God / Lv.20 Peerless)!</li>
+              <li><strong>Damage &amp; Charge</strong>: Attacks scale with STR × remaining HP ratio. Morale 80+ unlocks <strong>1.4× Charge</strong> (28% base, +12% in Fog). Front line: +10% DMG dealt/taken; Back line: -18% taken. Front+Back <strong>Flank Pincer</strong> adds +22% DMG &amp; +1 shield break!</li>
+              <li><strong>All-Out &amp; 🛡 Guard</strong>: All-Out deals <strong>each living ally's normal base DMG × 80%</strong> (-5 Morale, 1T cooldown, 1 shield tick/ally). Guard cuts damage taken by <strong>55%</strong>, grants +10 Morale, and intercepts enemy hits at <strong>78%</strong> chance (logged as <code>🛡 Guard Intercept</code>).</li>
+              <li><strong>Boss Shield Break Table (-60% DMG)</strong>: 3 hits in Story / 5 hits in Standard &amp; Grand; Phase-2 (&lt;50% HP) re-shields 4 hits (-48%). <strong>Break ticks</strong>: Normal <code>1</code> · Charge <code>2</code> · Pincer <code>+1</code> · Fire/Water/Dispel/Siege Oil <code>2+</code> (+1 w/ Ouki) · All-Out <code>1/ally</code> · Best-of-3 Duel Win <strong>instant shatter</strong>!</li>
+              <li><strong>🐎 4 Ally Formations</strong>: <strong>Dispersed</strong> (100% Atk / 100% Taken) · <strong>Fish-Scale</strong> (-10% Atk / -28% Taken, weak to Fire) · <strong>Crane Wing</strong> (+25% Atk / +15% Taken) · <strong>White Horse</strong> (+5% Atk / +8% Taken, 22% follow-up, guaranteed double-hit vs Enemy Wedge).</li>
+              <li><strong>EXP Curve &amp; Overlevel Decay (Cap Lv.20)</strong>: Milestones <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>. Overleveled random fights decay EXP (<code>+1Lv=70% / +2Lv=45% / +3Lv+=25%</code>; underleveled -2Lv grants <code>115%</code>); Lv.9–20 powers Grand adaptive elites, Boss Rush &amp; Endgame Auras!</li>
             </ul>`
         },
         {
@@ -3252,14 +3252,14 @@ const V34_I18N = {
             </ul>`
         },
         {
-          title: '⚔ 2. 전투 공식, 보호막 & 레벨 상한 안내',
+          title: '⚔ 2. 전투 공식, 진형 배율 & 경험치 곡선',
           html: `
             <ul style="margin:0;padding-left:18px;line-height:1.58;">
               <li><strong>피해 &amp; 돌격 공식</strong>: 일반 공격은 「무력 × 잔여 병력비」로 계산. 사기 80+ 시 <strong>1.4배 돌격</strong> (기본 확률 28%, 짙은 안개 +12%). 전열 공/피격 +10%, 후열 피격 -18%, 전후 <strong>협공</strong> 시 +22% &amp; 방패파괴 +1!</li>
-              <li><strong>총공격 &amp; 🛡 고수</strong>: 총공격은 전원 <strong>80% 위력</strong>·사기 -5·쿨타임 1턴·각 1타 차감. 고수는 피해 <strong>-55%</strong>·사기 +10·<strong>78%</strong> 확률로 적 공격 엄호!</li>
-              <li><strong>보스 보호막 &amp; 2단계</strong>: 철벽 보호막은 피해 <strong>-60%</strong> (견습 3타 / 오장·천인장 5타 파괴; 화공·수계·해책·돌격·협공은 2층+ 차감). HP 50% 이하 시 2단계 광노. 일기토 2선승 시 즉시 파괴!</li>
-              <li><strong>🐎 진형 상성</strong>: <strong>백마진</strong>은 충방진 2연격파, <strong>화공</strong>은 어린진 특효, <strong>해책계</strong>는 적 진형 붕괴 + 보호막 -2.</li>
-              <li><strong>권장 Lv.1–8 vs 상한 Lv.20</strong>: 본편 8장은 <strong>Lv.1–8</strong> 기준 (장당 약 +1Lv, 고레벨 야전은 EXP 감쇠). <strong>Lv.9–20</strong>은 천인장 동적 정예·명장연전·종반 오라 (Lv.15 군신 / Lv.20 천하무쌍) 전용입니다!</li>
+              <li><strong>총공격 &amp; 🛡 고수</strong>: 총공격＝<strong>생존 아군별 일반 기초피해 × 80%</strong>·사기 -5·쿨타임 1턴·각 1타 차감. 고수는 피해 <strong>-55%</strong>·사기 +10·<strong>78%</strong> 확률로 적 공격 엄호!</li>
+              <li><strong>보스 보호막 파괴표 (피해 -60%)</strong>: 견습 3타 / 오장·천인장 5타 파괴; HP 50% 2단계는 4타 (-48%). <strong>차감량</strong>: 일반 <code>1</code>·돌격 <code>2</code>·협공 <code>+1</code>·화공/수계/해책/화유 <code>2+</code>(왕기 군사 +1)·총공격 각 <code>1</code>·일기토 2선승 시 <strong>즉시 파괴</strong>!</li>
+              <li><strong>🐎 아군 4대 진형 배율</strong>: <strong>산개진</strong>(공100%/피100%)·<strong>어린진</strong>(공-10%/피-28%, 화공 약점)·<strong>학익진</strong>(공+25%/피+15%)·<strong>백마진</strong>(공+5%/피+8%, 평상시 22% 추격·적 충방진 확정 2연격파).</li>
+              <li><strong>EXP 곡선 &amp; 고레벨 감쇠 (상한 Lv.20)</strong>: 기준 <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>. 권장 레벨 초과 야전은 EXP 자동 감쇠(<code>+1Lv=70% / +2Lv=45% / +3Lv+=25%</code>; -2Lv 도전은 <code>115%</code>); Lv.9–20은 천인장 정예·명장연전·종반 오라 전용!</li>
             </ul>`
         },
         {
@@ -3287,7 +3287,7 @@ const V34_I18N = {
       encDescs: {
         normal: '標準行軍：大道 9%（保底 20 步）／伏兵帶 14.5%（保底 12 步）',
         lure: '鳴鼓刷等：遇敵顯著加快，伏兵戰勝軍功 +30% 並繳獲軍糧 +1',
-        avoid: '隱行趕路：大道免遇伏兵、高危伏兵帶大幅降低遇敵率'
+        avoid: '隱行趕路：大道 0% 免遇伏兵；高危伏兵帶降至約 3.6%（保底 26 步）'
       },
       oukiTitle: '👑 彩蛋模式：王騎參戰', oukiOn: '開（6人）', oukiOff: '關（5人）',
       oukiUnlockedFmt: '已解鎖｜標準勝 {sw}・彩蛋勝 {bw}',
@@ -3334,7 +3334,7 @@ const V34_I18N = {
       encDescs: {
         normal: '標準行軍：街道 9%（天井20歩）／伏兵帯 14.5%（天井12歩）',
         lure: '鳴鼓稼ぎ：遭遇率アップ、伏兵戦勝利でEXP+30%＆兵糧+1',
-        avoid: '隠密行軍：街道エンカウント無効、伏兵帯の遭遇率大幅低下'
+        avoid: '隠密行軍：街道 0% 回避、伏兵帯は約 3.6%（天井 26 歩）まで低下'
       },
       oukiTitle: '👑 隠し要素：王騎参戦', oukiOn: 'ON（6人）', oukiOff: 'OFF（5人）',
       oukiUnlockedFmt: '解放済｜標準勝 {sw}・特戦勝 {bw}',
@@ -3381,7 +3381,7 @@ const V34_I18N = {
       encDescs: {
         normal: 'Standard march: Road 9% (pity 20 steps) / Ambush 14.5% (pity 12 steps)',
         lure: 'War drums: Faster ambushes, +30% EXP & +1 Ration on ambush wins',
-        avoid: 'Stealth march: Zero road ambushes, heavily reduced tall-grass encounters'
+        avoid: 'Stealth march: 0% road ambushes; tall-grass zones drop to ~3.6% (pity 26 steps)'
       },
       oukiTitle: '👑 Bonus Mode: General Ouki', oukiOn: 'ON (6)', oukiOff: 'OFF (5)',
       oukiUnlockedFmt: 'Unlocked | Std Wins {sw} · Bonus Wins {bw}',
@@ -3428,7 +3428,7 @@ const V34_I18N = {
       encDescs: {
         normal: '표준 행군: 대로 9% (천장 20보) / 복병대 14.5% (천장 12보)',
         lure: '북소리 유인: 조우 속도 증가, 복병 승리 시 군공 +30% & 군량 +1',
-        avoid: '은밀 이동: 대로 조우 없음, 복병대 조우율 대폭 감소'
+        avoid: '은밀 이동: 대로 0% 조우 없음, 복병대는 약 3.6%(천장 26보)로 감소'
       },
       oukiTitle: '👑 특전 모드: 왕기 참전', oukiOn: 'ON(6인)', oukiOff: 'OFF(5인)',
       oukiUnlockedFmt: '해금됨 | 표준 승 {sw} · 특전 승 {bw}',

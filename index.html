@@ -137,7 +137,7 @@
 
         <div class="title-foot" id="title-foot">
           <span>▲ 點章節開天下輿圖 ｜ ▸ 支援鍵盤・觸控・手把與離線暢玩</span>
-          <span class="title-ver-badge" id="title-ver-badge">v48</span>
+          <span class="title-ver-badge" id="title-ver-badge">v49</span>
         </div>
       </div>
     </section>
@@ -446,7 +446,7 @@
     </dialog>
 
     <!-- 一騎討（單挑）覆蓋彈窗（移至 #app 根層，單人戰役與雙人熱座對戰皆可呼叫） -->
-    <dialog id="duel-dialog" class="duel-dialog retro-box" closedby="none" aria-labelledby="duel-title">
+    <dialog id="duel-dialog" class="duel-dialog retro-box" closedby="closerequest" aria-labelledby="duel-title">
       <div class="duel-shell" style="position:relative;">
         <header class="duel-header">
           <div class="duel-header-left">
@@ -614,6 +614,23 @@
           <button type="submit" value="secondary" class="confirm-btn" id="btn-portal-secondary">🗺 天下輿圖</button>
           <button type="submit" value="tertiary" class="confirm-btn hidden" id="btn-portal-tertiary">🏠 返回標題</button>
           <button type="submit" value="stay" class="confirm-btn" id="btn-portal-cancel">留在地圖</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- v49：已有存檔時點擊「新開戰役」防誤覆寫確認彈窗（原生 <dialog>，<=92dvh） -->
+    <dialog id="new-campaign-dialog" class="boss-dialog retro-box" closedby="any" aria-labelledby="new-campaign-title">
+      <div class="boss-dialog-shell">
+        <div class="map-portal-head">
+          <div class="boss-dialog-badges" id="new-campaign-badges"></div>
+          <h1 class="boss-dialog-title" id="new-campaign-title">⚔ 確定重新開局嗎？</h1>
+        </div>
+        <p class="boss-dialog-desc" id="new-campaign-desc">
+          偵測到目前已有進行中的戰役存檔。重新開局將從「第 1 章・蛇甘平原」出發並覆蓋目前地圖／戰局存檔（歷史等級、暗寶、貼紙與解鎖章節均完整保留）。
+        </p>
+        <form method="dialog" class="boss-dialog-actions">
+          <button type="submit" value="cancel" class="confirm-btn" id="btn-new-campaign-cancel" autofocus>取消（保留進度）</button>
+          <button type="submit" value="start_ch1" class="confirm-btn danger" id="btn-new-campaign-confirm">⚔ 從 Ch.1 新開局</button>
         </form>
       </div>
     </dialog>
