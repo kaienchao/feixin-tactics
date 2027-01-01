@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v54'/, 'v54 Service Worker cache version bumped to feixin-tactics-v54'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v55'/, 'v55 Service Worker cache version bumped to feixin-tactics-v55'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,8 +261,8 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v54<\/span>/, 'v54 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v54/, 'v54 Visible build version footer in Settings'],
+    ['index.html', /id="title-ver-badge">v55<\/span>/, 'v55 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v55/, 'v55 Visible build version footer in Settings'],
     ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
     ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
     ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
@@ -289,7 +289,7 @@ if (!exists('index.html')) {
     ['js/engine.js', /hideRestartBtn\s*=\s*Boolean\(isRandom/, 'v51 Misleading Boss-restart button hidden on wild, Ch.0, and won-node results'],
     ['js/world.js', /is-prologue-skip[\s\S]*?老手專用捷徑/, 'v51 Ch.0 skip button muted styling & accurate non-cleared tooltip present'],
     ['sw.js', /type\s*===\s*'GET_VERSION'[\s\S]*?CACHE_VERSION/, 'v51 Service Worker GET_VERSION message reply handler present'],
-    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v54'[\s\S]*?silentTakeover\s*=\s*true/, 'v54 SW same-version silent takeover synced to feixin-tactics-v54'],
+    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v55'[\s\S]*?silentTakeover\s*=\s*true/, 'v55 SW same-version silent takeover synced to feixin-tactics-v55'],
     ['styles.css', /\.map-next-ch-btn\.is-prologue-skip[\s\S]*?progress\.xp-progress-bar::-webkit-progress-value[\s\S]*?progress\.xp-progress-bar::-moz-progress-bar/, 'v51 Muted skip button & cross-browser native <progress> CSS present'],
     ['data/campaign.js', /recruitRelation:\s*'vanguard'[\s\S]*?recruitRelation:\s*'volunteer'[\s\S]*?recruitRelation:\s*'temporary'/, 'v52 Ch.0 companion lore (vanguard En, volunteer Suugen, temporary warfire companion Kyokai) present'],
     ['data/i18n.js', /非城戶村起點，於蛇甘前線循戰火暫列同伍[\s\S]*?Vanguard En[\s\S]*?임시 동행/, 'v52 4-lang road-muster and Kyokai temporary companion lore aligned'],
@@ -311,7 +311,15 @@ if (!exists('index.html')) {
     ['js/engine.js', /winCondition\s*===\s*'kill_key_target'[\s\S]*?solvedPuzzle:\s*Boolean\(chapterNode\.type\s*===\s*'puzzle'\)[\s\S]*?Instinct Sparks Ignited:/, 'v54 Key-target instant victory, solvedPuzzle parity, and result spark count wired'],
     ['js/world.js', /puzzleMode\s*===\s*'tactical_event'[\s\S]*?tacticalEvent:\s*isTacticalEvent\s*\?\s*node\.eventConfig\s*:\s*null/, 'v54 Map routing and node confirm launcher for Ch.4/5/6 tactical events wired'],
     ['data/i18n.js', /Burn Siege Tower[\s\S]*?Night Supply Raid[\s\S]*?Starvation Awakening[\s\S]*?정란 소각[\s\S]*?단량 각성전/, 'v54 4-lang Tactical Event names and entity translations present (0 CJK leak)'],
-    ['styles.css', /\.tactical-event-pill\.is-urgent[\s\S]*?\.instinct-spark-pill\.is-fortify[\s\S]*?\.instinct-spark-pill,\s*\n\s*\.tactical-event-pill\.is-urgent/, 'v54 GPU-only pill styles with prefers-reduced-motion guards present']
+    ['styles.css', /\.tactical-event-pill\.is-urgent[\s\S]*?\.instinct-spark-pill\.is-fortify[\s\S]*?\.instinct-spark-pill,\s*\n\s*\.tactical-event-pill\.is-urgent/, 'v54 GPU-only pill styles with prefers-reduced-motion guards present'],
+    ['js/engine.js', /blocked\.id\s*=\s*'rations-blocked-notice'[\s\S]*?eventRationsBanned[\s\S]*?will NOT restore next turn[\s\S]*?不會於下回合恢復/, 'v55 P1 Ch.6 & Daily full-battle rations ban drawer body explicitly distinguishes from 1-turn supply block'],
+    ['js/engine.js', /locMvpName[\s\S]*?locDiffLabel[\s\S]*?locSealRes[\s\S]*?sealNameLoc/, 'v55 P1 Result overlay localizes MVP name, War Seal name, difficulty badge, and standard titles across 4 languages'],
+    ['data/i18n.js', /Breaker War Seal[\s\S]*?Hangu Scorch Afterglow[\s\S]*?ch4_siege_tower:\s*\{[\s\S]*?ch5_supply_raid:\s*\{[\s\S]*?ch6_awakening:\s*\{/, 'v55 P1 BOSS_VISUAL_I18N, entity dictionary, and v54/v55 localizeGameLine rules complete for EN/KO zero CJK leak'],
+    ['index.html', /class="map-overlay-right"[\s\S]*?id="map-warmup-chip"/, 'v55 P2 Map warmup buff overlay chip placed in map-overlay-right (zero impact on <=56px top HUD)'],
+    ['js/engine.js', /drillWarmupBuff:\s*\(state\.drillWarmupBuff[\s\S]*?unit-key-target-pill[\s\S]*?瞄準關鍵：/, 'v55 P2 Enemy key-target badge pill, clear aim hint, and drillWarmupBuff Double-F5 persistence wired'],
+    ['js/engine.js', /function launchEventReplay\([\s\S]*?function exitEventReplay\([\s\S]*?id="result-event-replay-pill"/, 'v55 Isolated Campaign Event Replay engine (launch/exit/timeout/result/snapshot backup) wired'],
+    ['js/world.js', /function openEventReplayConfirm\([\s\S]*?DOM\.mapWarmupChip[\s\S]*?id="btn-campaign-event-replay"[\s\S]*?data-replay-ch=/, 'v55 Map warmup chip sync, cleared event node replay confirm, and CampHub Event Replay buttons wired'],
+    ['styles.css', /\.map-chip\.is-warmup[\s\S]*?\.unit-key-target-pill[\s\S]*?\.item-bag-tab\.is-banned[\s\S]*?\.seg-btn\.is-event-replay-btn/, 'v55 Styles for warmup chip, key-target badge, banned rations tab, and Event Replay buttons present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);

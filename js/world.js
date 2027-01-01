@@ -1424,6 +1424,55 @@ const MapExplorer = (() => {
     DOM.bossConfirmDialog.showModal();
   }
 
+  let eventReplayCooldownUntilMs = 0;
+
+  function setEventReplayCooldown(ms = 3500) {
+    eventReplayCooldownUntilMs = Date.now() + Math.max(0, Number(ms) || 0);
+  }
+
+  function openEventReplayConfirm(chapter, node) {
+    if (!chapter || !node || !node.eventConfig || !DOM.bossConfirmDialog || DOM.bossConfirmDialog.open) return;
+    const curLang = MuseCopy.getLang();
+    const locCh = getLocChapter(chapter.id, curLang);
+    const locNodeLabel = locCh.nodeLabel(node.id, node.label);
+    const evCopyLoc = (typeof TacticalEventSystem !== 'undefined')
+      ? TacticalEventSystem.getLocEvent(node.eventConfig.id, curLang)
+      : null;
+    const flagshipSig = resolveBossVisual(node, 0);
+    bossDialogMode = 'event_replay';
+    pendingChapterNode = node;
+    mapRuntime.moveTarget = null;
+    mapRuntime.keysDown.clear();
+    mapRuntime.dpadDirs.clear();
+    mapRuntime.isMoving = false;
+
+    DOM.bossConfirmTitle.textContent = curLang === 'en'
+      ? `🔁 Event Replay · ${locCh.shortTitle} · ${locNodeLabel}`
+      : curLang === 'ja'
+        ? `🔁 戦役イベント再演・${locCh.shortTitle}・${locNodeLabel}`
+        : curLang === 'ko'
+          ? `🔁 전역 이벤트 재연 · ${locCh.shortTitle} · ${locNodeLabel}`
+          : `🔁 戰役事件重演・${chapter.shortTitle}・${node.label}`;
+    DOM.bossConfirmQuote.textContent = evCopyLoc ? evCopyLoc.pill : (node.bossQuote || '');
+    DOM.bossConfirmDesc.textContent = curLang === 'en'
+      ? `${evCopyLoc ? evCopyLoc.ruleLog : ''} — Simulated Event Replay: 0 EXP, 0 farm, and your main party HP, items, warmup buff, and save remain 100% untouched!`
+      : curLang === 'ja'
+        ? `${evCopyLoc ? evCopyLoc.ruleLog : ''}｜演武模擬：経験値・報酬なし。本編の兵力・携行品・余威バフ・セーブは全て完全保護されます！`
+        : curLang === 'ko'
+          ? `${evCopyLoc ? evCopyLoc.ruleLog : ''} — 연무 시뮬레이션: 경험치/보상 미지급이며 메인 부대 병력·배낭·버프·세이브는 100% 보존됩니다!`
+          : `${evCopyLoc ? evCopyLoc.ruleLog : ''}｜演武模擬模式：0刷等、0獎勵灌水，主線隊伍兵力、行囊、餘威加持與存檔進度將完整無損還原！`;
+    const fightLbl = curLang === 'en'
+      ? '🔁 Start Event Replay!'
+      : curLang === 'ja'
+        ? '🔁 イベント再演を開始！'
+        : curLang === 'ko'
+          ? '🔁 이벤트 재연 시작!'
+          : '🔁 開始事件重演！';
+    applyBossConfirmVisual(flagshipSig, fightLbl, false);
+    DOM.bossConfirmDialog.returnValue = '';
+    DOM.bossConfirmDialog.showModal();
+  }
+
   function launchChapterNodeBattle(node, waveIdx = 0) {
     if (!node || mapRuntime.encounterLocked) return;
     const activeCh = CampaignEngine.getActiveChapter();
@@ -2089,15 +2138,19 @@ const MapExplorer = (() => {
         const nd = activeCh.nodes[i];
         const distToNode = Math.hypot(mapState.x - nd.x, mapState.y - nd.y);
         if (CampaignEngine.isNodeCleared(activeCh.id, nd.id)) {
-          if (nd.type === 'puzzle' && distToNode <= 30 && nowMs - (mapRuntime.lastPuzzleEchoMs || 0) > 3500) {
+          if (nd.type === 'puzzle' && nd.puzzleMode === 'tactical_event' && nd.eventConfig && distToNode <= 30) {
+            if (Date.now() >= eventReplayCooldownUntilMs && !(DOM.bossConfirmDialog && DOM.bossConfirmDialog.open)) {
+              RetroSFX.target();
+              openEventReplayConfirm(activeCh, nd);
+              return;
+            }
+          } else if (nd.type === 'puzzle' && distToNode <= 30 && nowMs - (mapRuntime.lastPuzzleEchoMs || 0) > 3500) {
             mapRuntime.lastPuzzleEchoMs = nowMs;
             const linkedC = (activeCh.mapChests || []).find((mc) => mc.id === nd.rewardItemId);
             const picked = Boolean(linkedC && CampaignEngine.getProgress(activeCh.id).foundItems.includes(linkedC.id));
             const echoMsg = linkedC && !picked
               ? `⚡ 【${nd.label}】已突破！破關信物點【${linkedC.name}】正在附近閃光待領取！`
-              : nd.puzzleMode === 'tactical_event'
-                ? `🔥 【${nd.label}】戰役事件關已制霸，前方通道暢通無阻！`
-                : `⚡ 【${nd.label}】石碑已啟動完畢，前方通道暢通無阻！`;
+              : `⚡ 【${nd.label}】石碑已啟動完畢，前方通道暢通無阻！`;
             showBanner(echoMsg, 2200);
           }
           continue;
@@ -3096,6 +3149,47 @@ const MapExplorer = (() => {
       }
     }
 
+    if (DOM.mapWarmupChip) {
+      const wBuff = state.drillWarmupBuff && state.drillWarmupBuff.active ? state.drillWarmupBuff : null;
+      if (wBuff) {
+        const isScorch = wBuff.source === 'hangu_scorch' || String(wBuff.label || '').includes('焚塔');
+        const mB = Number(wBuff.moraleBonus) || 0;
+        const bB = Number(wBuff.bondBonus) || 0;
+        const spB = Boolean(wBuff.spFull);
+        const chipTxt = isScorch
+          ? (curLang === 'en' ? `🔥 Scorch +${mB}M/+${bB}%G`
+              : curLang === 'ja' ? `🔥 焚塔余威 士+${mB}・気+${bB}%`
+                : curLang === 'ko' ? `🔥 분탑여위 사+${mB}·기+${bB}%`
+                  : `🔥 焚塔餘威｜士+${mB}・氣+${bB}%`)
+          : (curLang === 'en' ? `🔥 Warmup +${mB}M/+${bB}%G${spB ? '/SP' : ''}`
+              : curLang === 'ja' ? `🔥 演武加護 士+${mB}・気+${bB}%${spB ? '・SP満' : ''}`
+                : curLang === 'ko' ? `🔥 예열버프 사+${mB}·기+${bB}%${spB ? '·SP가득' : ''}`
+                  : `🔥 熱身加持｜士+${mB}・氣+${bB}%${spB ? '・SP滿' : ''}`);
+        const chipTip = isScorch
+          ? (curLang === 'en'
+              ? `Hangu Scorch Afterglow active: Your next main battle starts with +${mB} Morale & +${bB}% Bond Gauge (preserved across isolated Event Replays).`
+              : curLang === 'ja'
+                ? `函谷焚塔余威が有効：次の本編戦闘で開戦士気 +${mB}・軍気 +${bB}%（イベント再演では消費されません）。`
+                : curLang === 'ko'
+                  ? `함곡 분탑 여위 활성: 다음 본편 전투 개전 시 사기 +${mB} · 군기 +${bB}% (이벤트 재연 시 소모되지 않음).`
+                  : `函谷焚塔餘威生效中：下一場主線戰鬥開戰即享士氣 +${mB}・軍氣 +${bB}%（獨立演武／事件重演不會消耗）。`)
+          : (curLang === 'en'
+              ? `Next-battle Warmup Buff active: Starts with +${mB} Morale, +${bB}% Bond Gauge${spB ? ', Full SP' : ''}.`
+              : curLang === 'ja'
+                ? `次戦熱身加護が有効：開戦士気 +${mB}・軍気 +${bB}%${spB ? '・SP全快' : ''}。`
+                : curLang === 'ko'
+                  ? `다음 전투 예열 버프 활성: 개전 사기 +${mB} · 군기 +${bB}%${spB ? ' · SP 최대' : ''}.`
+                  : `下戰熱身加持生效中：下場主線戰鬥開戰享士氣 +${mB}・軍氣 +${bB}%${spB ? '・SP全滿' : ''}！`);
+        DOM.mapWarmupChip.textContent = chipTxt;
+        DOM.mapWarmupChip.title = chipTip;
+        DOM.mapWarmupChip.classList.remove('hidden');
+      } else {
+        DOM.mapWarmupChip.textContent = '';
+        DOM.mapWarmupChip.title = '';
+        DOM.mapWarmupChip.classList.add('hidden');
+      }
+    }
+
     if (DOM.mapEncounterChip) {
       const isImminent = Boolean(
         !(safeSec > 0 || mapState.safeSteps > 0) &&
@@ -3509,11 +3603,31 @@ const MapExplorer = (() => {
         destroyBossDialogSprite();
         if (choice === 'fight') {
           RetroSFX.click();
-          if (bossDialogMode === 'chapter_node') {
+          if (bossDialogMode === 'event_replay') {
+            const activeChNow = CampaignEngine.getActiveChapter();
+            if (nodeTarget && activeChNow && typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.launchEventReplay === 'function') {
+              TacticalEventSystem.launchEventReplay(activeChNow.id, nodeTarget.id, 'map', 'map');
+            }
+          } else if (bossDialogMode === 'chapter_node') {
             if (nodeTarget) launchChapterNodeBattle(nodeTarget, 0);
           } else {
             launchBossGateBattle(bossDialogMode === 'elite');
           }
+        } else if (state.gamePhase === 'map' && bossDialogMode === 'event_replay' && nodeTarget) {
+          RetroSFX.click();
+          eventReplayCooldownUntilMs = Date.now() + 3500;
+          if (Math.hypot(mapState.x - nodeTarget.x, mapState.y - nodeTarget.y) <= 56) {
+            stepBackFromNode(nodeTarget);
+          }
+          syncMapUi(true);
+          const lCancel = MuseCopy.getLang();
+          showBanner(
+            lCancel === 'en' ? 'Event Replay postponed — revisit this monument or Camp -> Campaign anytime!'
+              : lCancel === 'ja' ? 'イベント再演を見合わせました。いつでもこの拠点または陣営から再演できます！'
+                : lCancel === 'ko' ? '이벤트 재연을 보류했습니다. 언제든 이 거점이나 진영에서 재연할 수 있습니다!'
+                  : '暫緩事件重演，隨時可重踏此處或至軍營「🗺 戰役」再次演練！',
+            1900
+          );
         } else if (state.gamePhase === 'map' && bossDialogMode === 'chapter_node' && nodeTarget) {
           RetroSFX.click();
           if (Math.hypot(mapState.x - nodeTarget.x, mapState.y - nodeTarget.y) <= 56) {
@@ -3678,6 +3792,8 @@ const MapExplorer = (() => {
     openBossConfirm,
     openEliteConfirm,
     openChapterNodeConfirm,
+    openEventReplayConfirm,
+    setEventReplayCooldown,
     launchChapterNodeBattle,
     openCh8NodeConfirm: openChapterNodeConfirm,
     launchCh8NodeBattle: launchChapterNodeBattle,
@@ -5837,7 +5953,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v54</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v55</div>
     `;
 
     const gotoSquadBtn = document.getElementById('btn-settings-goto-squad');
@@ -6418,9 +6534,24 @@ const CampHub = (() => {
                   ${ch.nodes.map((nd) => {
                     const ndCleared = prog.clearedNodes.includes(nd.id);
                     const ndUnlocked = CampaignEngine.isNodeUnlocked(ch.id, nd.id);
-                    const cls = ndCleared ? 'is-done' : ndUnlocked ? 'is-next' : '';
+                    const isEvReplayable = Boolean(
+                      nd.puzzleMode === 'tactical_event' &&
+                      nd.eventConfig &&
+                      (ndCleared || prog.cleared || prog.solvedPuzzles.includes(nd.id))
+                    );
+                    const cls = ndCleared || isEvReplayable ? 'is-done' : ndUnlocked ? 'is-next' : '';
                     const prefix = ndCleared ? '✓' : ndUnlocked ? (nd.puzzleMode === 'tactical_event' ? '🔥' : nd.type === 'puzzle' ? '⚡' : '⚔') : '🔒';
                     const ndLabel = locCh.nodeLabel(nd.id, nd.label);
+                    if (isEvReplayable) {
+                      const repTip = curLang === 'en'
+                        ? `Replay Campaign Event [${ndLabel}] (Simulated · Main save untouched)`
+                        : curLang === 'ja'
+                          ? `戦役イベント【${ndLabel}】を再演（演武模擬・本編無傷）`
+                          : curLang === 'ko'
+                            ? `전역 이벤트 【${ndLabel}】 재연 (연무 시뮬레이션 · 본편 무손실)`
+                            : `點擊重演戰役事件關【${ndLabel}】（演武模擬・0刷等・主線無損）`;
+                      return `<button type="button" class="campaign-node-pill is-done is-event-replay-pill" data-replay-ch="${ch.id}" data-replay-node="${nd.id}" title="${repTip}">🔁 ${ndLabel}</button>`;
+                    }
                     return `<span class="campaign-node-pill ${cls}">${prefix} ${ndLabel}</span>`;
                   }).join('')}
                 </div>` : ''}
@@ -6508,7 +6639,7 @@ const CampHub = (() => {
           ? TacticalEventSystem.getLocEvent(puzzleNode.eventConfig.id, curLang)
           : null;
         const puzzleLabel = puzzleNode ? locCh.nodeLabel(puzzleNode.id, puzzleNode.label) : '';
-        const puzzleSolved = Boolean(puzzleNode && (prog.solvedPuzzles.includes(puzzleNode.id) || prog.clearedNodes.includes(puzzleNode.id)));
+        const puzzleSolved = Boolean(puzzleNode && (prog.solvedPuzzles.includes(puzzleNode.id) || prog.clearedNodes.includes(puzzleNode.id) || (isEventPuzzle && prog.cleared)));
         const rawHint = isEventPuzzle && evHintLoc
           ? (puzzleSolved ? `✓ ${evHintLoc.pill}` : evHintLoc.ruleLog)
           : puzzleNode
@@ -6536,6 +6667,21 @@ const CampHub = (() => {
         const relicHead = (pT.chapterRelicsFmt || '本章暗寶 {f}/{t}：')
           .replace('{f}', String(prog.foundItems.length))
           .replace('{t}', String((ch.hiddenItems || []).length));
+        const showReplayRow = Boolean(isEventPuzzle && meta.unlocked && puzzleSolved);
+        const replayBtnLbl = curLang === 'en'
+          ? '🔁 Replay Event (Sim · Safe)'
+          : curLang === 'ja'
+            ? '🔁 イベント再演（演武・無傷）'
+            : curLang === 'ko'
+              ? '🔁 이벤트 재연 (연무 · 무손실)'
+              : '🔁 事件重演（演武模擬・無損）';
+        const replayNoteLbl = curLang === 'en'
+          ? '0 EXP · 0 farm · Main HP & save untouched'
+          : curLang === 'ja'
+            ? '0稼ぎ・本編の兵力とセーブは完全無傷'
+            : curLang === 'ko'
+              ? '경험치/보상 없음 · 메인 세이브 완전 보존'
+              : '0刷等・0溢位・主線兵力與存檔完全無損';
         hintCardEl.innerHTML = `
           <div class="campaign-hint-head">
             <span>📜 ${locCh.puzzleTitle} (${locCh.shortTitle})</span>
@@ -6544,7 +6690,25 @@ const CampHub = (() => {
           <div class="campaign-hint-line">${hintLine}</div>
           <div class="campaign-hint-line" style="color:var(--text-dim);">${relicHead}${MuseCopy.truncate(hiddenSummary, curLang === 'en' ? 84 : 52, 'truncate_ellipsis')}</div>
           ${outcomeLine ? `<div class="campaign-hint-line" style="color:var(--accent-gold);">★ ${outcomeLine}</div>` : ''}
+          ${showReplayRow ? `
+            <div class="campaign-event-replay-row" id="campaign-event-replay-row">
+              <span class="campaign-event-replay-note">🎭 ${replayNoteLbl}</span>
+              <button type="button" class="seg-btn is-event-replay-btn" id="btn-campaign-event-replay" data-replay-ch="${ch.id}" data-replay-node="${puzzleNode.id}">${replayBtnLbl}</button>
+            </div>` : ''}
         `;
+        const hintReplayBtn = document.getElementById('btn-campaign-event-replay');
+        if (hintReplayBtn) {
+          hintReplayBtn.addEventListener('click', () => {
+            RetroSFX.click();
+            const rChId = hintReplayBtn.dataset.replayCh;
+            const rNdId = hintReplayBtn.dataset.replayNode;
+            const retScr = state.screen === 'title' ? 'title' : 'map';
+            DOM.hubDialog.close();
+            if (typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.launchEventReplay === 'function') {
+              TacticalEventSystem.launchEventReplay(rChId, rNdId, 'camp', retScr);
+            }
+          });
+        }
       }
       renderWorldAtlasCanvas(atlasCanvas, selectedAtlasChId);
     }
@@ -6592,6 +6756,18 @@ const CampHub = (() => {
     const listEl = document.getElementById('campaign-list');
     if (listEl) {
       listEl.addEventListener('click', (e) => {
+        const replayBtn = e.target.closest('button[data-replay-ch]');
+        if (replayBtn) {
+          RetroSFX.click();
+          const rChId = replayBtn.dataset.replayCh;
+          const rNdId = replayBtn.dataset.replayNode;
+          const retScr = state.screen === 'title' ? 'title' : 'map';
+          DOM.hubDialog.close();
+          if (typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.launchEventReplay === 'function') {
+            TacticalEventSystem.launchEventReplay(rChId, rNdId, 'camp', retScr);
+          }
+          return;
+        }
         const btn = e.target.closest('button[data-switch-ch]');
         if (!btn || btn.disabled) return;
         const chId = btn.dataset.switchCh;
@@ -12022,6 +12198,14 @@ if (DOM.btnToMap) {
       returnToTitle();
       return;
     }
+    if (state.battleContext === 'event_replay') {
+      if (typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.exitEventReplay === 'function') {
+        TacticalEventSystem.exitEventReplay();
+      } else {
+        enterMapPhase({ grantSafe: true, saveNow: false });
+      }
+      return;
+    }
     if (state.battleContext === 'traveler_spar') {
       const trav = (typeof TravelerSparBackup !== 'undefined') ? TravelerSparBackup.getActiveTraveler() : null;
       if (trav && typeof MapExplorer !== 'undefined' && typeof MapExplorer.stepBackFromNode === 'function') {
@@ -12300,6 +12484,14 @@ if (DOM.btnResultMap) {
       returnToTitle();
       return;
     }
+    if (state.battleContext === 'event_replay') {
+      if (typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.exitEventReplay === 'function') {
+        TacticalEventSystem.exitEventReplay();
+      } else {
+        enterMapPhase({ grantSafe: true, saveNow: false });
+      }
+      return;
+    }
     if (state.battleContext === 'traveler_spar') {
       const trav = TravelerSparBackup.getActiveTraveler();
       enterMapPhase({
@@ -12365,6 +12557,16 @@ DOM.btnResultRestart.addEventListener('click', () => {
   if (state.battleContext === 'quick_skirmish') {
     if (typeof initQuickSkirmish === 'function') initQuickSkirmish();
     else returnToTitle();
+  } else if (state.battleContext === 'event_replay') {
+    const rep = (typeof TravelerSparBackup !== 'undefined' && TravelerSparBackup.getActiveEventReplay)
+      ? TravelerSparBackup.getActiveEventReplay()
+      : null;
+    if (rep && typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.launchEventReplay === 'function') {
+      DOM.resultOverlay.classList.add('hidden');
+      TacticalEventSystem.launchEventReplay(rep.chId, rep.nodeId, rep.source || 'camp', rep.returnScreen || 'map');
+    } else if (typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.exitEventReplay === 'function') {
+      TacticalEventSystem.exitEventReplay();
+    }
   } else if (state.battleContext === 'traveler_spar') {
     const trav = TravelerSparBackup.getActiveTraveler();
     if (trav && typeof MapExplorer !== 'undefined' && MapExplorer.launchTravelerSpar) {
@@ -12427,7 +12629,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v54';
+  const APP_BUILD_VERSION = 'feixin-tactics-v55';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {
@@ -12488,8 +12690,8 @@ const SwUpdater = (() => {
     if (!updateReady) return;
     silentTakeover = false;
     if (RetroSFX.isEnabled()) RetroSFX.click();
-    // 更新重載前強制落盤，避免地圖或戰局進度遺失（每日試煉／名將連戰／軍團約戰不覆寫主線存檔）
-    const isIsolated = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs';
+    // 更新重載前強制落盤，避免地圖或戰局進度遺失（獨立模式／事件重演不覆寫主線存檔）
+    const isIsolated = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay';
     if (!isIsolated && (state.gamePhase === 'map' || (state.gamePhase === 'battle' && state.phase !== 'defeat'))) {
       saveProgress(false, state.phase === 'victory' ? 'map' : state.gamePhase);
     } else {

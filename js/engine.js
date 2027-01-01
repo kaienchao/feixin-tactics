@@ -2160,6 +2160,7 @@ const DOM = {
   btnMapSfx: document.getElementById('btn-map-sfx'),
   btnMapTitle: document.getElementById('btn-map-title'),
   mapObjectiveChip: document.getElementById('map-objective-chip'),
+  mapWarmupChip: document.getElementById('map-warmup-chip'),
   mapEncounterChip: document.getElementById('map-encounter-chip'),
   btnMapEncMode: document.getElementById('btn-map-enc-mode'),
   mapEncounterFlash: document.getElementById('map-encounter-flash'),
@@ -3513,7 +3514,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v54</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v55</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -4526,7 +4527,7 @@ let pendingSaveArgs = null;
 
 function saveProgress(showToast = true, phaseOverride = null) {
   if (isHardResetting) return;
-  if ((state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish') && !phaseOverride) return;
+  if ((state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay') && !phaseOverride) return;
   if (pendingSaveTimer !== null) {
     clearTimeout(pendingSaveTimer);
     pendingSaveTimer = null;
@@ -4571,6 +4572,7 @@ function saveProgress(showToast = true, phaseOverride = null) {
       hasActiveBattle: savedPhase === 'battle' ? state.hasActiveBattle : false,
       currentBattleTitle: state.currentBattleTitle,
       currentBattleTerrain: state.currentBattleTerrain,
+      drillWarmupBuff: (state.drillWarmupBuff && state.drillWarmupBuff.active) ? { ...state.drillWarmupBuff } : null,
       mapState: serializeMapState(),
       difficulty: v2Prefs.difficulty,
       progression: v2Progress,
@@ -4597,6 +4599,16 @@ function scheduleSaveProgress(showToast = false, phaseOverride = null, delayMs =
 
 function flushPendingSave() {
   if (isHardResetting) return;
+  const isIsolatedFlush = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay';
+  if (isIsolatedFlush) {
+    if (pendingSaveTimer !== null) {
+      clearTimeout(pendingSaveTimer);
+      pendingSaveTimer = null;
+      pendingSaveArgs = null;
+    }
+    saveV2Meta();
+    return;
+  }
   if (pendingSaveTimer !== null && pendingSaveArgs) {
     const args = pendingSaveArgs;
     clearTimeout(pendingSaveTimer);
@@ -5123,9 +5135,11 @@ window[GAME_CONFIG.namespace].MapTutorial = MapTutorial;
 const TravelerSparBackup = (() => {
   let backup = null;
   let activeTraveler = null;
+  let activeEventReplay = null;
 
-  function snapshot(travRef = null) {
-    activeTraveler = travRef || activeTraveler;
+  function snapshot(travRef = null, eventReplayRef = null) {
+    if (travRef) activeTraveler = travRef;
+    if (eventReplayRef) activeEventReplay = eventReplayRef;
     if (backup) return;
     if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.restoreCampaignIfNeeded();
     if (typeof BossRushEngine !== 'undefined') BossRushEngine.restoreCampaignIfNeeded();
@@ -5144,24 +5158,27 @@ const TravelerSparBackup = (() => {
       dualWaveIndex: state.dualWaveIndex,
       currentBattleTitle: state.currentBattleTitle,
       currentBattleTerrain: state.currentBattleTerrain,
-      enemyFormationId: state.enemyFormationId
+      enemyFormationId: state.enemyFormationId,
+      drillWarmupBuff: state.drillWarmupBuff ? { ...state.drillWarmupBuff } : null
     };
   }
 
   function restoreIfNeeded() {
     if (!backup) {
       state.isTravelerSpar = false;
+      activeEventReplay = null;
       return;
     }
     const b = backup;
     backup = null;
+    activeEventReplay = null;
     state.allies = b.allies;
     state.enemies = b.enemies;
     state.items = b.items;
     state.sp = b.sp;
     state.maxSp = b.maxSp;
     state.formationId = b.formationId;
-    state.battleContext = (b.battleContext === 'traveler_spar' || b.battleContext === 'quick_skirmish' || b.battleContext === 'daily' || b.battleContext === 'boss_rush' || b.battleContext === 'squad_vs') ? 'direct' : b.battleContext;
+    state.battleContext = (b.battleContext === 'traveler_spar' || b.battleContext === 'quick_skirmish' || b.battleContext === 'event_replay' || b.battleContext === 'daily' || b.battleContext === 'boss_rush' || b.battleContext === 'squad_vs') ? 'direct' : b.battleContext;
     state.hasActiveBattle = b.hasActiveBattle;
     state.round = b.round;
     state.activeNodeId = b.activeNodeId;
@@ -5169,12 +5186,15 @@ const TravelerSparBackup = (() => {
     state.currentBattleTitle = b.currentBattleTitle;
     state.currentBattleTerrain = b.currentBattleTerrain;
     state.enemyFormationId = b.enemyFormationId;
+    state.drillWarmupBuff = b.drillWarmupBuff ? { ...b.drillWarmupBuff } : null;
+    state.tacticalEvent = null;
     state.isTravelerSpar = false;
   }
 
   function discard() {
     backup = null;
     activeTraveler = null;
+    activeEventReplay = null;
     state.isTravelerSpar = false;
   }
 
@@ -5182,7 +5202,8 @@ const TravelerSparBackup = (() => {
     snapshot,
     restoreIfNeeded,
     discard,
-    getActiveTraveler: () => activeTraveler
+    getActiveTraveler: () => activeTraveler,
+    getActiveEventReplay: () => activeEventReplay
   };
 })();
 window[GAME_CONFIG.namespace].TravelerSparBackup = TravelerSparBackup;
@@ -5453,16 +5474,29 @@ const InstinctSparkSystem = (() => {
     triggerHaptic([24, 18, 36]);
     triggerCenterFx(tCopy.fx, expectedType === 'fortify' ? 'form' : (expectedType === 'tactic' ? 'tactic' : 'fire'));
     if (typeof BattleCutin !== 'undefined') {
+      const locActorCut = actor
+        ? (lang === 'zh' ? actor.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(actor.name, lang) : actor.name))
+        : (lang === 'en' ? 'Hi Shin Unit' : lang === 'ko' ? '비신대' : '飛信隊');
       BattleCutin.show({
         charId: (ctx.strat && ctx.strat.id) || (actor && actor.id) || 'shin',
         shout: tCopy.shout,
-        sub: `${cfg.icon} ${cp.badgePrefix}・${tCopy.title}（${actor ? actor.name : '飛信隊'}）`,
+        sub: `${cfg.icon} ${cp.badgePrefix} · ${tCopy.title} (${locActorCut})`,
         theme: expectedType === 'tactic' ? 'tactic' : 'fire',
         force: true
       });
     }
     if (typeof BattleMvpAndTitles !== 'undefined') {
-      BattleMvpAndTitles.recordHighlight(cfg.icon, `${actor ? actor.name : '飛信隊'} 點燃【${tCopy.title}】`);
+      const locActorHl = actor
+        ? (lang === 'zh' ? actor.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(actor.name, lang) : actor.name))
+        : (lang === 'en' ? 'Hi Shin Unit' : lang === 'ko' ? '비신대' : '飛信隊');
+      const hlTxt = lang === 'en'
+        ? `${locActorHl} ignited [${tCopy.title}]`
+        : lang === 'ja'
+          ? `${locActorHl}が【${tCopy.title}】を点火`
+          : lang === 'ko'
+            ? `${locActorHl} 【${tCopy.title}】 점화`
+            : `${actor ? actor.name : '飛信隊'} 點燃【${tCopy.title}】`;
+      BattleMvpAndTitles.recordHighlight(cfg.icon, hlTxt);
     }
     syncUi();
     return { ignited: true, cfg, copy: tCopy };
@@ -5482,7 +5516,9 @@ const InstinctSparkSystem = (() => {
       if (typeof BattleMvpAndTitles !== 'undefined' && actor) {
         BattleMvpAndTitles.recordDamage(actor, shockRes.damage, { shieldBroken: shockRes.shieldBrokenNow, killed: target.hp === 0 });
       }
-      spawnFloatingText(target.id, `🛡逆撲 -${shockRes.damage}`, 'crit');
+      const cLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+      const cTag = cLang === 'en' ? '🛡Counter' : cLang === 'ko' ? '🛡반격' : '🛡逆撲';
+      spawnFloatingText(target.id, `${cTag} -${shockRes.damage}`, 'crit');
       updateUnitRowDom(target);
       if (target.hp === 0) {
         handleBossFallCollapse(target);
@@ -5561,7 +5597,7 @@ const TacticalEventSystem = (() => {
         },
         ye_supply_raid: {
           pill: '🥷 斬殺後排輜重隊長',
-          ruleLog: '🥷【鄴城事件關】限 4 回合內斬殺後排【趙輜重隊長】即刻奪糧獲勝！善用楚水穿後、火計與本能點火！',
+          ruleLog: '🥷【鄴城事件關】限 4 回合內斬殺後排【趙輜重隊長】即刻奪糧獲勝（開場已自動瞄準，可隨時點敵切換）！善用楚水穿後、火計與本能點火！',
           timeoutTitle: '🥷 輜重逃脫・夜襲未成',
           timeoutDesc: '超過 4 回合，趙軍輜重隊長已率糧車脫逃！返回密林重整陣勢後隨時可再度夜襲！'
         },
@@ -5587,7 +5623,7 @@ const TacticalEventSystem = (() => {
         },
         ye_supply_raid: {
           pill: '🥷 後衛輜重隊長を討て',
-          ruleLog: '🥷【鄴城イベント戦】4ターン以内に後衛の【趙輜重隊長】を斬首すれば即時勝利！楚水や火計・本能点火を活用せよ！',
+          ruleLog: '🥷【鄴城イベント戦】4ターン以内に後衛の【趙輜重隊長】を斬首すれば即時勝利（開戦時自動照準・自由に切替可）！楚水や火計・本能点火を活用せよ！',
           timeoutTitle: '🥷 輜重逃亡・夜襲失敗',
           timeoutDesc: '4ターンを超過し輜重隊長が逃亡しました。陣容を整えて再度夜襲を仕掛けよう！'
         },
@@ -5613,7 +5649,7 @@ const TacticalEventSystem = (() => {
         },
         ye_supply_raid: {
           pill: '🥷 Slay Backline Supply Capt.',
-          ruleLog: '🥷 [Ye Night Raid] Slay the backline Supply Captain within 4 rounds for instant victory! Use Sosui pierce, Fire & Sparks!',
+          ruleLog: '🥷 [Ye Night Raid] Slay the backline Supply Captain within 4 rounds for instant victory (auto-aimed; click any foe to switch)! Use Sosui pierce, Fire & Sparks!',
           timeoutTitle: '🥷 Convoy Escaped — Retreat',
           timeoutDesc: 'After 4 rounds the Supply Captain escaped with the convoy. Regroup and strike the backline faster!'
         },
@@ -5639,7 +5675,7 @@ const TacticalEventSystem = (() => {
         },
         ye_supply_raid: {
           pill: '🥷 후열 치중대장 참수',
-          ruleLog: '🥷 [업성 이벤트전] 4턴 내 후열 치중대장을 처치하면 즉시 승리! 초수 후열 관통·화계·본능 점화를 활용하세요!',
+          ruleLog: '🥷 [업성 이벤트전] 4턴 내 후열 치중대장을 처치하면 즉시 승리(개전 자동 조준 · 다른 적 클릭으로 전환 가능)! 초수 후열 관통·화계·본능 점화를 활용하세요!',
           timeoutTitle: '🥷 보급대 도주・야습 실패',
           timeoutDesc: '4턴이 지나 치중대장이 도주했습니다. 진형을 정비하고 후열을 집중 타격해 재도전하세요!'
         },
@@ -5711,6 +5747,7 @@ const TacticalEventSystem = (() => {
   function triggerTimeoutDefeat() {
     const ev = getEvent();
     if (!ev) return;
+    const isReplay = state.battleContext === 'event_replay';
     ev.timedOut = true;
     state.phase = 'defeat';
     state.isResolving = false;
@@ -5722,25 +5759,103 @@ const TacticalEventSystem = (() => {
     lastClearedChapterNode = null;
     lastNewlyRecruitedAllies = [];
     lastBattleHardSeals = null;
-    // 限回合事件關撤退保留半血底線，返回地圖即可重整再戰
-    state.allies.forEach((u) => {
-      if (u) {
-        u.isGuarding = false;
-        u.hp = Math.max(u.hp, Math.round(u.maxHp * 0.5));
-      }
-    });
-    BattleTutorial.onBattleEnded();
-    v2Progress.winStreak = 0;
-    v2Progress.lastBattleOutcome = 'defeat_retry';
-    saveV2Meta();
-    grantMapSafeBuffer();
-    saveProgress(false, 'map');
-    refreshTitleSaveState();
+    if (!isReplay) {
+      // 限回合事件關撤退保留半血底線，返回地圖即可重整再戰
+      state.allies.forEach((u) => {
+        if (u) {
+          u.isGuarding = false;
+          u.hp = Math.max(u.hp, Math.round(u.maxHp * 0.5));
+        }
+      });
+      BattleTutorial.onBattleEnded();
+      v2Progress.winStreak = 0;
+      v2Progress.lastBattleOutcome = 'defeat_retry';
+      saveV2Meta();
+      grantMapSafeBuffer();
+      saveProgress(false, 'map');
+      refreshTitleSaveState();
+    } else {
+      BattleTutorial.onBattleEnded();
+    }
     RetroSFX.setBgmMode('none');
     RetroSFX.defeat();
     const evCopyZh = getLocEvent(ev.id, 'zh');
     addLog(evCopyZh ? `⏳ ${evCopyZh.timeoutDesc}` : '⏳ 超過事件關回合限制，飛信隊暫退重整…', 'enemy');
     showResultOverlay(false);
+  }
+
+  function launchEventReplay(chId, nodeId, source = 'camp', returnScreenOverride = null) {
+    if (typeof CampaignEngine === 'undefined') return false;
+    const ch = CampaignEngine.getChapter(chId);
+    const nd = ch ? CampaignEngine.getNode(ch.id, nodeId) : null;
+    if (!ch || !nd || nd.puzzleMode !== 'tactical_event' || !nd.eventConfig) return false;
+    if (!CampaignEngine.isChapterUnlocked(ch.id)) return false;
+    const existingRep = (typeof TravelerSparBackup !== 'undefined' && TravelerSparBackup.getActiveEventReplay)
+      ? TravelerSparBackup.getActiveEventReplay()
+      : null;
+    const resolvedReturnScreen = returnScreenOverride
+      || (existingRep && existingRep.returnScreen)
+      || (state.screen === 'title' ? 'title' : 'map');
+    const enemies = CampaignEngine.buildChapterEnemies(nd, 0);
+    startEncounterBattle({
+      context: 'event_replay',
+      activeNodeId: nd.id,
+      title: `${ch.shortTitle}・${nd.label}`,
+      terrain: nd.terrain || ch.terrain || '城關',
+      enemies,
+      tacticalEvent: nd.eventConfig,
+      eventReplayRef: {
+        chId: ch.id,
+        nodeId: nd.id,
+        source: source || (existingRep && existingRep.source) || 'camp',
+        returnScreen: resolvedReturnScreen
+      },
+      introLog: `🔁 戰役事件重演【${ch.shortTitle}・${nd.label}】開打！演武模擬不影響主線兵力、行囊與存檔進度！`
+    });
+    return true;
+  }
+
+  function exitEventReplay() {
+    const repRef = (typeof TravelerSparBackup !== 'undefined' && TravelerSparBackup.getActiveEventReplay)
+      ? TravelerSparBackup.getActiveEventReplay()
+      : null;
+    const src = (repRef && repRef.source) || 'map';
+    const retScreen = (repRef && repRef.returnScreen) || 'map';
+    const repNode = (repRef && typeof CampaignEngine !== 'undefined')
+      ? CampaignEngine.getNode(repRef.chId, repRef.nodeId)
+      : null;
+    const curL = (typeof MuseCopy !== 'undefined' && MuseCopy.getLang) ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+    const doneBanner = curL === 'en'
+      ? '🔁 Event Replay ended — main party HP, items & save fully restored!'
+      : curL === 'ja'
+        ? '🔁 戦役イベント再演を終了！本編の兵力・携行品・セーブは完全無傷です。'
+        : curL === 'ko'
+          ? '🔁 전역 이벤트 재연 종료 — 메인 부대 병력·배낭·세이브 완전 복원!'
+          : '🔁 已結束戰役事件重演！主線兵力、行囊與餘威加持已完整還原。';
+    if (DOM.resultOverlay) DOM.resultOverlay.classList.add('hidden');
+    if (retScreen === 'title') {
+      if (typeof returnToTitle === 'function') returnToTitle();
+      if (src === 'camp' && typeof CampHub !== 'undefined' && typeof CampHub.open === 'function') {
+        CampHub.open('campaign');
+      }
+      return;
+    }
+    if (src === 'map' && repNode && typeof MapExplorer !== 'undefined' && typeof MapExplorer.stepBackFromNode === 'function') {
+      if (Math.hypot(mapState.x - repNode.x, mapState.y - repNode.y) <= 44) {
+        MapExplorer.stepBackFromNode(repNode);
+      }
+      if (typeof MapExplorer.setEventReplayCooldown === 'function') {
+        MapExplorer.setEventReplayCooldown(3500);
+      }
+    }
+    enterMapPhase({
+      grantSafe: true,
+      saveNow: false,
+      announce: doneBanner
+    });
+    if (src === 'camp' && typeof CampHub !== 'undefined' && typeof CampHub.open === 'function') {
+      CampHub.open('campaign');
+    }
   }
 
   return {
@@ -5751,7 +5866,9 @@ const TacticalEventSystem = (() => {
     isRationsBanned,
     getAwakeningBonus,
     syncUi,
-    triggerTimeoutDefeat
+    triggerTimeoutDefeat,
+    launchEventReplay,
+    exitEventReplay
   };
 })();
 window[GAME_CONFIG.namespace].TacticalEventSystem = TacticalEventSystem;
@@ -5777,7 +5894,8 @@ function startEncounterBattle(options = {}) {
     squadChallengeCode = null,
     weatherId = null,
     travelerRef = null,
-    tacticalEvent = null
+    tacticalEvent = null,
+    eventReplayRef = null
   } = options;
 
   if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
@@ -5791,13 +5909,14 @@ function startEncounterBattle(options = {}) {
   const isSquadVs = context === 'squad_vs';
   const isTravelerSpar = context === 'traveler_spar';
   const isQuickSkirmish = context === 'quick_skirmish';
-  const isIsolated = isDaily || isBossRush || isSquadVs || isTravelerSpar || isQuickSkirmish;
-  if (isTravelerSpar || isQuickSkirmish) {
-    TravelerSparBackup.snapshot(isTravelerSpar ? travelerRef : null);
+  const isEventReplay = context === 'event_replay';
+  const isIsolated = isDaily || isBossRush || isSquadVs || isTravelerSpar || isQuickSkirmish || isEventReplay;
+  if (isTravelerSpar || isQuickSkirmish || isEventReplay) {
+    TravelerSparBackup.snapshot(isTravelerSpar ? travelerRef : null, isEventReplay ? eventReplayRef : null);
     state.allies = Array.isArray(customAllies) && customAllies.length > 0
       ? customAllies
       : cloneRoster(getActiveSquadDefs(), 'ally');
-    if (isTravelerSpar) {
+    if (isTravelerSpar || isEventReplay) {
       if (v2Progress.oukiUnlocked) ensureOukiInParty(true);
       applyProgressionBonusesToRoster(state.allies);
     }
@@ -5846,7 +5965,7 @@ function startEncounterBattle(options = {}) {
   state.round = 1;
   state.formationChangedThisRound = false;
   state.tacticalEvent = (tacticalEvent && typeof tacticalEvent === 'object')
-    ? { ...tacticalEvent, activeNodeId, timedOut: false }
+    ? { ...tacticalEvent, activeNodeId, timedOut: false, isReplay: isEventReplay }
     : null;
   const activeChForForm = CampaignEngine.getActiveChapter();
   const resolvedEnemyForm = state.tacticalEvent
@@ -5863,7 +5982,7 @@ function startEncounterBattle(options = {}) {
   state.awakenCooldown = 0;
   state.roundHitsByEnemy = {};
   state.maxSp = isIsolated && Number.isFinite(customMaxSp) ? customMaxSp : getMaxSpLimit();
-  state.sp = (isTravelerSpar || isQuickSkirmish)
+  state.sp = (isTravelerSpar || isQuickSkirmish || isEventReplay)
     ? state.maxSp
     : (isIsolated && Number.isFinite(customSp) ? clamp(customSp, 0, state.maxSp) : clamp(state.sp, 0, state.maxSp));
   state.allies.forEach((u) => { if (u) u.isGuarding = false; });
@@ -5873,7 +5992,7 @@ function startEncounterBattle(options = {}) {
     context === 'chapter_node' &&
     ((activeChForForm && activeChForForm.id === 'ch0') || Boolean(activeNodeId && CampaignEngine.getNode('ch0', activeNodeId)))
   );
-  if ((!isIsolated || isQuickSkirmish) && !isPrologueCh0) applyCampaignDiffScaleToEnemies(state.enemies, { isIsolated: false });
+  if ((!isIsolated || isQuickSkirmish || isEventReplay) && !isPrologueCh0) applyCampaignDiffScaleToEnemies(state.enemies, { isIsolated: false });
   const hardAdaptive = (!isIsolated && !isPrologueCh0 && !state.tacticalEvent)
     ? applyHardAdaptiveScaleToEnemies(state.enemies, activeChForForm ? activeChForForm.order : 1)
     : { active: false };
@@ -5915,10 +6034,10 @@ function startEncounterBattle(options = {}) {
   state.phase = 'player';
   state.isResolving = false;
   state.openDrawer = null;
-  resetDuelState(isIsolated); // 每日試煉／名將連戰／軍團約戰／旅將切磋／首戰試玩重置單挑次數
+  resetDuelState(isIsolated); // 每日試煉／名將連戰／軍團約戰／旅將切磋／首戰試玩／事件重演重置單挑次數
   InstinctSparkSystem.reset();
 
-  const appliedWarmup = (!isTravelerSpar && !isQuickSkirmish) ? consumeDrillWarmupBuffIfActive() : null;
+  const appliedWarmup = (!isTravelerSpar && !isQuickSkirmish && !isEventReplay) ? consumeDrillWarmupBuffIfActive() : null;
   const endgameAura = !isIsolated ? getEndgameHiShinAura() : null;
   const activeStratStart = (!isDaily && !isQuickSkirmish) ? getActiveStrategist() : GAME_CONFIG.strategist;
   const masterBuildStart = getMasterRelicBuild();
@@ -6429,6 +6548,16 @@ function loadSavedBattle() {
   state.battleEventTriggered = false;
   state.rationsBlockedRound = 0;
   state.autoRationUsedRound = 0;
+  state.drillWarmupBuff = (saved.drillWarmupBuff && saved.drillWarmupBuff.active)
+    ? {
+        active: true,
+        source: typeof saved.drillWarmupBuff.source === 'string' ? saved.drillWarmupBuff.source : '',
+        moraleBonus: Number(saved.drillWarmupBuff.moraleBonus) || 0,
+        bondBonus: Number(saved.drillWarmupBuff.bondBonus) || 0,
+        spFull: Boolean(saved.drillWarmupBuff.spFull),
+        label: typeof saved.drillWarmupBuff.label === 'string' ? saved.drillWarmupBuff.label : '演武熱身'
+      }
+    : null;
   if (typeof DailyTrialEngine !== 'undefined') DailyTrialEngine.discardCampaignBackup();
   if (typeof BossRushEngine !== 'undefined') BossRushEngine.discardCampaignBackup();
   if (typeof SquadChallengeArena !== 'undefined') SquadChallengeArena.discardCampaignBackup();
@@ -8706,7 +8835,7 @@ const BattleMvpAndTitles = (() => {
     state.lastBattleMvp = mvp;
     const koCount = state.allies.filter((a) => a.hp <= 0).length;
     const survivors = getLiving(state.allies).length;
-    const isIsolated = state.battleContext === 'squad_vs' || state.isTravelerSpar || state.battleContext === 'quick_skirmish';
+    const isIsolated = state.battleContext === 'squad_vs' || state.isTravelerSpar || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay';
     const zeroKoWin = Boolean(isWin && koCount === 0);
     const flawlessNow = Boolean(zeroKoWin && !isIsolated);
     const totalTaken = state.battleStats ? (state.battleStats.totalDamageTaken || 0) : 0;
@@ -10186,6 +10315,22 @@ function checkBattleOutcome() {
       return true;
     }
 
+    if (state.battleContext === 'event_replay') {
+      getLiving(state.allies).forEach((u) => {
+        triggerUnitAnimation(u.id, 'is-celebrating', 1000);
+        const sp = allyRowSprites.get(u.id);
+        if (sp && !sp.destroyed) sp.setAnimState('attack');
+      });
+      lastBattleWildDrop = null;
+      lastBattleXpResult = { leveledUp: false, rank: getCurrentRank(), gained: 0 };
+      RetroSFX.setBgmMode('none');
+      RetroSFX.victory();
+      if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakVictory();
+      addLog(`🔁 事件重演大勝！以 ${state.round} 回合重破【${state.currentBattleTitle || '戰役事件關'}】（演武模擬・不影響主線存檔）！`, 'crit');
+      showResultOverlay(true);
+      return true;
+    }
+
     if (chapterNode && ownerChapter && ownerChapter.id === 'ch0') {
       lastBattleWildDrop = null;
       const alreadyCleared = CampaignEngine.isNodeCleared('ch0', chapterNode.id);
@@ -10288,6 +10433,7 @@ function checkBattleOutcome() {
         if (state.tacticalEvent.bonusRewardType === 'scorch_warmup') {
           state.drillWarmupBuff = {
             active: true,
+            source: 'hangu_scorch',
             moraleBonus: state.tacticalEvent.moraleBonus || 10,
             bondBonus: state.tacticalEvent.bondBonus || 15,
             spFull: false,
@@ -10530,7 +10676,7 @@ function checkBattleOutcome() {
     BattleTutorial.onBattleEnded();
     if (state.battleContext === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
       BossRushEngine.onRunEnded('defeat');
-    } else if (state.battleContext !== 'daily' && state.battleContext !== 'squad_vs' && state.battleContext !== 'traveler_spar' && state.battleContext !== 'quick_skirmish') {
+    } else if (state.battleContext !== 'daily' && state.battleContext !== 'squad_vs' && state.battleContext !== 'traveler_spar' && state.battleContext !== 'quick_skirmish' && state.battleContext !== 'event_replay') {
       v2Progress.winStreak = 0;
       v2Progress.lastBattleOutcome = 'defeat_retry';
       saveV2Meta();
@@ -10543,15 +10689,17 @@ function checkBattleOutcome() {
     addLog(
       state.battleContext === 'quick_skirmish'
         ? '⚡ 首戰試玩結束！主線存檔完整保留，隨時可再玩一次或返回標題！'
-        : state.battleContext === 'traveler_spar'
-          ? '⚔ 旅將切磋點到為止！返回地圖主線兵力毫髮無傷，調整陣型後可隨時再切磋！'
-          : state.battleContext === 'squad_vs'
-            ? '🤝 好友軍團切磋惜敗！主線存檔零影響，調整陣型後再戰一回合！'
-            : state.battleContext === 'boss_rush'
-              ? '🔥 名將連戰落敗！本輪連破紀錄已結算，主線存檔完全不受影響。'
-              : state.battleContext === 'daily'
-                ? '每日試煉落敗！不影響主線存檔，可立即重挑戰今日題目！'
-                : '飛信隊力戰不敵，暫時撤回起點營地重整…',
+        : state.battleContext === 'event_replay'
+          ? '🔁 事件重演結束！主線存檔與兵力完整還原，隨時可再演武挑戰！'
+          : state.battleContext === 'traveler_spar'
+            ? '⚔ 旅將切磋點到為止！返回地圖主線兵力毫髮無傷，調整陣型後可隨時再切磋！'
+            : state.battleContext === 'squad_vs'
+              ? '🤝 好友軍團切磋惜敗！主線存檔零影響，調整陣型後再戰一回合！'
+              : state.battleContext === 'boss_rush'
+                ? '🔥 名將連戰落敗！本輪連破紀錄已結算，主線存檔完全不受影響。'
+                : state.battleContext === 'daily'
+                  ? '每日試煉落敗！不影響主線存檔，可立即重挑戰今日題目！'
+                  : '飛信隊力戰不敵，暫時撤回起點營地重整…',
       'enemy'
     );
     showResultOverlay(false);
@@ -10563,9 +10711,11 @@ function checkBattleOutcome() {
 
 function showResultOverlay(isWin) {
   const v23T = getV23Text();
+  const curLangTop = MuseCopy.getLang();
   const isQuickSkirmish = state.battleContext === 'quick_skirmish';
+  const isEventReplay = state.battleContext === 'event_replay';
   const mvpOutcome = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.finalizeBattleOutcome(isWin) : null;
-  const bondOutcome = (isWin && !isQuickSkirmish && typeof AllyBondRelations !== 'undefined')
+  const bondOutcome = (isWin && !isQuickSkirmish && !isEventReplay && typeof AllyBondRelations !== 'undefined')
     ? AllyBondRelations.recordBattleVictory(state.allies)
     : null;
   const bondStripHtml = (bondOutcome && typeof AllyBondRelations !== 'undefined')
@@ -10574,14 +10724,20 @@ function showResultOverlay(isWin) {
   const mvpStripHtml = (() => {
     if (!mvpOutcome || !mvpOutcome.mvp) return bondStripHtml;
     const mvp = mvpOutcome.mvp;
+    const locMvpName = curLangTop === 'zh'
+      ? mvp.name
+      : (typeof replaceV34Entities === 'function' ? replaceV34Entities(mvp.name, curLangTop) : mvp.name);
     const newly = Array.isArray(mvpOutcome.newlyUnlocked) ? mvpOutcome.newlyUnlocked : [];
     const unlockBadge = newly.length > 0
       ? `<span class="mvp-sub">${v23T.mvpUnlockedPrefix}${newly.map((t) => `${t.icon}${t.name}`).join('・')}${v23T.mvpUnlockedSuffix}</span>`
       : (mvpOutcome.fullHpWin
           ? `<span class="mvp-sub">${v23T.mvpFlawless}</span>`
           : (mvpOutcome.flawless ? `<span class="mvp-sub">${v23T.mvpZeroKo || v23T.mvpFlawless}</span>` : ''));
+    const parenSummary = (curLangTop === 'en' || curLangTop === 'ko')
+      ? ` (${mvp.summaryLine})`
+      : `（${mvp.summaryLine}）`;
     return `<div class="result-mvp-strip" id="result-mvp-strip" style="grid-column:1 / -1;">
-      <span>🏆 <strong>${v23T.mvpLabel}${mvp.name}</strong>（${mvp.summaryLine}）</span>
+      <span>🏆 <strong>${v23T.mvpLabel}${locMvpName}</strong>${parenSummary}</span>
       ${unlockBadge}
     </div>${bondStripHtml}`;
   })();
@@ -10605,14 +10761,30 @@ function showResultOverlay(isWin) {
   const outcomeKey = isWin ? (v2Progress.lastBattleOutcome || 'first_win') : 'defeat_retry';
   const stdWins = v2Progress.standardStats ? v2Progress.standardStats.wins : v2Progress.totalWins;
   const eggWins = v2Progress.bonusStats ? v2Progress.bonusStats.wins : 0;
-  const recruitNote = isWin && !isDaily && !isBossRush && !isSquadVs && !isTravelerSpar && !isQuickSkirmish && lastNewlyRecruitedAllies.length > 0
-    ? ` 🎖 新戰友【${lastNewlyRecruitedAllies.map((a) => a.name).join('、')}】入隊，可至軍營「⚔ 編隊」調度！`
+  const recruitNote = isWin && !isDaily && !isBossRush && !isSquadVs && !isTravelerSpar && !isQuickSkirmish && !isEventReplay && lastNewlyRecruitedAllies.length > 0
+    ? (() => {
+        const names = lastNewlyRecruitedAllies.map((a) => (curLangTop === 'zh' ? a.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(a.name, curLangTop) : a.name))).join(curLangTop === 'en' ? ', ' : '、');
+        return curLangTop === 'en'
+          ? ` 🎖 New ally [${names}] recruited! Assign in Camp -> Squad.`
+          : curLangTop === 'ja'
+            ? ` 🎖 新仲間【${names}】が加入！陣営「⚔ 編成」で配置可能！`
+            : curLangTop === 'ko'
+              ? ` 🎖 새 동료 【${names}】 합류! 진영「⚔ 편성」에서 배치하세요!`
+              : ` 🎖 新戰友【${names}】入隊，可至軍營「⚔ 編隊」調度！`;
+      })()
     : '';
 
   const dUi = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
   if (DOM.btnResultNextCh) {
     DOM.btnResultNextCh.classList.add('hidden');
     delete DOM.btnResultNextCh.dataset.nextChId;
+    DOM.btnResultNextCh.textContent = curLangTop === 'en'
+      ? '🚀 Next Chapter'
+      : curLangTop === 'ja'
+        ? '🚀 次の章へ'
+        : curLangTop === 'ko'
+          ? '🚀 다음 장으로'
+          : '🚀 前進下一章';
   }
   if (DOM.btnResultTitle && dUi && dUi.resBtnTitle) {
     DOM.btnResultTitle.textContent = dUi.resBtnTitle;
@@ -10620,58 +10792,181 @@ function showResultOverlay(isWin) {
   if (DOM.btnResultDailyCopy) {
     DOM.btnResultDailyCopy.classList.toggle('hidden', !((isDaily && isWin) || isBossRush || isSquadVs));
     DOM.btnResultDailyCopy.textContent = isSquadVs
-      ? '📋 複製我的約戰碼'
-      : (isBossRush ? '📋 複製連戰戰報' : ((dUi && dUi.resBtnCopy) || '📋 複製試煉戰報'));
+      ? (curLangTop === 'en' ? '📋 Copy Challenge Code' : curLangTop === 'ja' ? '📋 対戦コードをコピー' : curLangTop === 'ko' ? '📋 대전 코드 복사' : '📋 複製我的約戰碼')
+      : (isBossRush
+          ? (curLangTop === 'en' ? '📋 Copy Rush Report' : curLangTop === 'ja' ? '📋 連戦戦報をコピー' : curLangTop === 'ko' ? '📋 연전 전보 복사' : '📋 複製連戰戰報')
+          : ((dUi && dUi.resBtnCopy) || '📋 複製試煉戰報'));
   }
   if (DOM.btnResultRestart) {
     const isChapterNodeCtx = state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node';
     const hideRestartBtn = Boolean(isRandom || (clearedInfo && clearedInfo.isPrologue) || (isWin && isChapterNodeCtx));
     DOM.btnResultRestart.classList.toggle('hidden', hideRestartBtn);
-    const curLangR = MuseCopy.getLang();
+    const curLangR = curLangTop;
     DOM.btnResultRestart.textContent = isQuickSkirmish
       ? (curLangR === 'en' ? '⚡ Play Again' : curLangR === 'ja' ? '⚡ もう一度' : curLangR === 'ko' ? '⚡ 다시 체험' : '⚡ 再玩一次')
-      : isTravelerSpar
-        ? (curLangR === 'en' ? '⚔ Spar Again' : curLangR === 'ja' ? '⚔ もう一度手合わせ' : curLangR === 'ko' ? '⚔ 다시 대련' : '⚔ 再次切磋')
-        : (isSquadVs
-            ? (curLangR === 'en' ? '⚔ Rematch Squad' : curLangR === 'ja' ? '⚔ 再戦' : curLangR === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
-            : (isBossRush
-                ? (curLangR === 'en' ? '🔥 New Run (W.1)' : curLangR === 'ja' ? '🔥 新規挑戦 (W.1)' : curLangR === 'ko' ? '🔥 새로 도전 (W.1)' : '🔥 再開新輪 (W.1)')
-                : (isDaily
-                    ? ((dUi && dUi.resBtnRetry) || '↻ 再戰今日試煉')
-                    : (curLangR === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLangR === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLangR === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'))));
+      : isEventReplay
+        ? (curLangR === 'en' ? '🔁 Replay Event' : curLangR === 'ja' ? '🔁 もう一度再演' : curLangR === 'ko' ? '🔁 다시 재연' : '🔁 再演一次')
+        : isTravelerSpar
+          ? (curLangR === 'en' ? '⚔ Spar Again' : curLangR === 'ja' ? '⚔ もう一度手合わせ' : curLangR === 'ko' ? '⚔ 다시 대련' : '⚔ 再次切磋')
+          : (isSquadVs
+              ? (curLangR === 'en' ? '⚔ Rematch Squad' : curLangR === 'ja' ? '⚔ 再戦' : curLangR === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
+              : (isBossRush
+                  ? (curLangR === 'en' ? '🔥 New Run (W.1)' : curLangR === 'ja' ? '🔥 新規挑戦 (W.1)' : curLangR === 'ko' ? '🔥 새 도전 (W.1)' : '🔥 再開新輪 (W.1)')
+                  : (isDaily
+                      ? ((dUi && dUi.resBtnRetry) || '↻ 再戰今日試煉')
+                      : (curLangR === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLangR === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLangR === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'))));
   }
 
-  if (isQuickSkirmish) {
+  if (isEventReplay) {
+    const repLang = curLangTop;
+    const repRef = (typeof TravelerSparBackup !== 'undefined' && TravelerSparBackup.getActiveEventReplay)
+      ? TravelerSparBackup.getActiveEventReplay()
+      : null;
+    const repCh = repRef ? CampaignEngine.getChapter(repRef.chId) : null;
+    const repNode = (repCh && repRef) ? CampaignEngine.getNode(repCh.id, repRef.nodeId) : null;
+    const locRepCh = repCh ? getLocChapter(repCh.id, repLang) : null;
+    const locRepNode = (locRepCh && repNode) ? locRepCh.nodeLabel(repNode.id, repNode.label) : (state.currentBattleTitle || '');
+    const evTimedOut = Boolean(!isWin && state.tacticalEvent && state.tacticalEvent.timedOut);
+    const evLoc = (state.tacticalEvent && typeof TacticalEventSystem !== 'undefined')
+      ? TacticalEventSystem.getLocEvent(state.tacticalEvent.id, repLang)
+      : null;
     if (DOM.resultRankBadge) {
       DOM.resultRankBadge.textContent = isWin
-        ? '⚡ 首戰試玩通關｜獨立演練（不影響主線存檔）'
-        : '⚡ 首戰試玩結束｜獨立演練（不影響主線存檔）';
+        ? (repLang === 'en'
+            ? `🔁 Event Replay Victory · ${locRepCh ? locRepCh.shortTitle : ''} ${locRepNode} (0 Farm · Main Save Safe)`
+            : repLang === 'ja'
+              ? `🔁 戦役イベント再演・制覇｜${locRepCh ? locRepCh.shortTitle : ''}・${locRepNode}（本編無影響）`
+              : repLang === 'ko'
+                ? `🔁 전역 이벤트 재연 승리 · ${locRepCh ? locRepCh.shortTitle : ''} ${locRepNode} (본편 무영향)`
+                : `🔁 戰役事件重演・破關！｜${repCh ? repCh.shortTitle : ''}・${locRepNode}（0刷等・主線無損）`)
+        : evTimedOut
+          ? (repLang === 'en'
+              ? `⏳ Event Replay Timeout · ${locRepNode} (Main Save Safe)`
+              : repLang === 'ja'
+                ? `⏳ 戦役イベント再演・制限超過｜${locRepNode}（本編無影響）`
+                : repLang === 'ko'
+                  ? `⏳ 전역 이벤트 재연 시간 초과 · ${locRepNode} (본편 무영향)`
+                  : `⏳ 戰役事件重演・回合超時｜${locRepNode}（主線無損）`)
+          : (repLang === 'en'
+              ? `🔁 Event Replay Ended · ${locRepNode} (Main Save Safe)`
+              : repLang === 'ja'
+                ? `🔁 戦役イベント再演・終了｜${locRepNode}（本編無影響）`
+                : repLang === 'ko'
+                  ? `🔁 전역 이벤트 재연 종료 · ${locRepNode} (본편 무영향)`
+                  : `🔁 戰役事件重演結束｜${locRepNode}（主線無損）`);
     }
     if (DOM.resultMuseTagline) {
       DOM.resultMuseTagline.textContent = isWin
-        ? '熱身完畢！回標題點「開始戰役」或「繼續進度」就能正式踏上八章征途！'
-        : '試玩不扣主線進度！可善用前／後排夾擊與軍師策略再玩一場！';
+        ? (repLang === 'en'
+            ? 'Simulated drill complete! Main party HP, items, warmup buff, EXP, and wins remain 100% intact.'
+            : repLang === 'ja'
+              ? '演武再演完了！本編の兵力・携行品・余威バフ・経験値・勝数は一切変動しません。'
+              : repLang === 'ko'
+                ? '연무 재연 완료! 본편 부대 병력·배낭·여위 버프·경험치·승수는 100% 보존됩니다.'
+                : '名戰役演武重演完成！主線兵力、行囊、餘威加持、軍功與勝場帳目完整無變動！')
+        : (repLang === 'en'
+            ? 'Zero penalty on main campaign! Adjust formation or tactics and replay anytime.'
+            : repLang === 'ja'
+              ? '本編へのペナルティは一切なし！陣形や計策を変えて何度でも再演できます。'
+              : repLang === 'ko'
+                ? '본편 페널티가 전혀 없습니다! 진형과 계책을 바꿔 언제든 다시 재연하세요.'
+                : '演武重演不影響主線連勝與兵力，隨時可調整陣型或戰術再演一次！');
     }
     if (isWin) spawnVictoryConfetti();
     else if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';
-    DOM.resultTitle.textContent = isWin ? '首戰試玩・破陣大勝！' : '首戰試玩・暫且收兵…';
+    DOM.resultTitle.textContent = isWin
+      ? (repLang === 'en' ? `🔁 ${locRepNode} · Cleared!` : repLang === 'ja' ? `🔁 ${locRepNode}・再演制覇！` : repLang === 'ko' ? `🔁 ${locRepNode} · 재연 제패!` : `🔁 ${locRepNode}・重演大勝！`)
+      : (evTimedOut && evLoc
+          ? evLoc.timeoutTitle
+          : (repLang === 'en' ? `🔁 ${locRepNode} · Ended` : repLang === 'ja' ? `🔁 ${locRepNode}・再演終了` : repLang === 'ko' ? `🔁 ${locRepNode} · 재연 종료` : `🔁 ${locRepNode}・暫退重整`));
     DOM.resultTitle.className = isWin ? 'result-title win' : 'result-title lose';
     DOM.resultDesc.textContent = isWin
-      ? `你以 R.${state.round}（存活 ${survivors}/${state.allies.length}）拿下蛇甘先鋒首戰演練！既有主線存檔完整無損。`
-      : '試玩演練不影響主線存檔與兵力，隨時可再練手感或返回標題！';
-    if (DOM.btnResultMap) DOM.btnResultMap.textContent = '返回標題畫面';
+      ? (repLang === 'en'
+          ? `Cleared [${locRepNode}] in R.${state.round} (${survivors}/${state.allies.length} alive)! Your main campaign save and warmup buffs are fully preserved.`
+          : repLang === 'ja'
+            ? `R.${state.round}（生存 ${survivors}/${state.allies.length}）で【${locRepNode}】を再演突破！本編セーブと兵力は完全無傷です。`
+            : repLang === 'ko'
+              ? `R.${state.round} (생존 ${survivors}/${state.allies.length}) 만에 【${locRepNode}】 재연 성공! 메인 세이브와 병력은 완전 보존됩니다.`
+              : `你以 R.${state.round}（存活 ${survivors}/${state.allies.length}）重破【${locRepNode}】！主線兵力、行囊、餘威與存檔進度完全無損。`)
+      : (evTimedOut && evLoc
+          ? evLoc.timeoutDesc
+          : (repLang === 'en'
+              ? 'Simulated replay ended with zero impact on your main save. Tap Replay Event to try another strategy!'
+              : repLang === 'ja'
+                ? '演武再演は本編セーブ無影響で終了しました。作戦を変えて再演できます！'
+                : repLang === 'ko'
+                  ? '연무 재연이 메인 세이브 무영향으로 종료되었습니다. 전략을 바꿔 다시 도전하세요!'
+                  : '演武重演不影響主線存檔與兵力，隨時可再演一次或返回原畫面！'));
+    if (DOM.btnResultMap) {
+      const fromCamp = Boolean(repRef && repRef.source === 'camp');
+      DOM.btnResultMap.textContent = fromCamp
+        ? (repLang === 'en' ? '⛺ Return to Camp (Safe)' : repLang === 'ja' ? '⛺ 陣営戦役へ戻る（無傷）' : repLang === 'ko' ? '⛺ 진영 전역으로 복귀 (무손실)' : '⛺ 返回軍營戰役（主線無損）')
+        : (repLang === 'en' ? '🗺 Return to Map (Safe)' : repLang === 'ja' ? '🗺 マップへ戻る（無傷）' : repLang === 'ko' ? '🗺 맵으로 복귀 (무손실)' : '🗺 返回地圖（主線無損）');
+    }
+    const rSparkCnt = (typeof InstinctSparkSystem !== 'undefined') ? InstinctSparkSystem.getTriggerCount() : 0;
+    const rSparkPill = rSparkCnt > 0
+      ? `<div class="result-build-strip" style="grid-column:1 / -1;"><span>🔥 ${repLang === 'en' ? `Instinct Sparks Ignited: ${rSparkCnt}` : repLang === 'ja' ? `本能点火：${rSparkCnt}回` : repLang === 'ko' ? `본능 점화: ${rSparkCnt}회` : `本能點火：${rSparkCnt} 次`}</span></div>`
+      : '';
+    const repModePillTxt = repLang === 'en'
+      ? `🔁 Campaign Event Replay · ${evLoc ? evLoc.pill : locRepNode} · 0 EXP / 0 Farm / Main Save Intact`
+      : repLang === 'ja'
+        ? `🔁 戦役イベント再演｜${evLoc ? evLoc.pill : locRepNode}｜0稼ぎ・本編セーブ完全保護`
+        : repLang === 'ko'
+          ? `🔁 전역 이벤트 재연 · ${evLoc ? evLoc.pill : locRepNode} · 경험치/보상 미지급 · 메인 무영향`
+          : `🔁 戰役事件重演模式｜${evLoc ? evLoc.pill : locRepNode}｜0刷等・0溢位・主線完整保留`;
+    const rLblRound = repLang === 'en' ? 'Rounds' : repLang === 'ja' ? '総ターン' : repLang === 'ko' ? '총 턴' : '總回合';
+    const rLblSurv = repLang === 'en' ? 'Survivors' : repLang === 'ja' ? '生存将士' : repLang === 'ko' ? '생존 장수' : '存活將士';
+    const rLblHp = repLang === 'en' ? 'Remaining HP' : repLang === 'ja' ? '残存兵力' : repLang === 'ko' ? '잔여 병력' : '殘餘兵力';
+    DOM.resultStats.innerHTML = `
+      <div class="result-mode-pill" id="result-event-replay-pill" style="grid-column:1 / -1;">${repModePillTxt}</div>
+      ${mvpStripHtml}
+      ${rSparkPill}
+      <div><span class="result-stat-label">${rLblRound}</span>R.${state.round}</div>
+      <div><span class="result-stat-label">${rLblSurv}</span>${survivors}/${state.allies.length}</div>
+      <div><span class="result-stat-label">${rLblHp}</span>${remainingHp}/${totalMaxHp}</div>
+    `;
+    DOM.resultOverlay.classList.remove('hidden');
+    renderAll();
+    return;
+  }
+
+  if (isQuickSkirmish) {
+    const qLang = curLangTop;
+    if (DOM.resultRankBadge) {
+      DOM.resultRankBadge.textContent = isWin
+        ? (qLang === 'en' ? '⚡ First Clash Trial Clear · Standalone (Main Save Untouched)' : qLang === 'ja' ? '⚡ 初戦試遊クリア｜独立演練（本編セーブ無影響）' : qLang === 'ko' ? '⚡ 첫전투 체험 승리 · 독립 연습 (메인 세이브 무영향)' : '⚡ 首戰試玩通關｜獨立演練（不影響主線存檔）')
+        : (qLang === 'en' ? '⚡ First Clash Trial Ended · Standalone (Main Save Untouched)' : qLang === 'ja' ? '⚡ 初戦試遊終了｜独立演練（本編セーブ無影響）' : qLang === 'ko' ? '⚡ 첫전투 체험 종료 · 독립 연습 (메인 세이브 무영향)' : '⚡ 首戰試玩結束｜獨立演練（不影響主線存檔）');
+    }
+    if (DOM.resultMuseTagline) {
+      DOM.resultMuseTagline.textContent = isWin
+        ? (qLang === 'en' ? 'Warmup complete! Return to Title and tap Start or Continue Campaign to launch the 8-chapter saga!' : qLang === 'ja' ? 'ウォーミングアップ完了！タイトルから戦役を開始しよう！' : qLang === 'ko' ? '워밍업 완료! 타이틀에서 전역 시작 또는 이어하기로 8장 대장정에 나서세요!' : '熱身完畢！回標題點「開始戰役」或「繼續進度」就能正式踏上八章征途！')
+        : (qLang === 'en' ? 'Trial mode never affects your main save! Combine Front/Back flanks & tactics and try again!' : qLang === 'ja' ? '試遊は本編に影響しません！前後挟撃や計策で再挑戦しよう！' : qLang === 'ko' ? '체험 모드는 메인 세이브에 영향이 없습니다! 전후 협공과 계책으로 다시 도전하세요!' : '試玩不扣主線進度！可善用前／後排夾擊與軍師策略再玩一場！');
+    }
+    if (isWin) spawnVictoryConfetti();
+    else if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';
+    DOM.resultTitle.textContent = isWin
+      ? (qLang === 'en' ? 'First Clash · Victory!' : qLang === 'ja' ? '初戦試遊・破陣大勝！' : qLang === 'ko' ? '첫전투 체험 · 대승!' : '首戰試玩・破陣大勝！')
+      : (qLang === 'en' ? 'First Clash · Regroup…' : qLang === 'ja' ? '初戦試遊・一時収兵…' : qLang === 'ko' ? '첫전투 체험 · 철수…' : '首戰試玩・暫且收兵…');
+    DOM.resultTitle.className = isWin ? 'result-title win' : 'result-title lose';
+    DOM.resultDesc.textContent = isWin
+      ? (qLang === 'en' ? `Cleared the Dakan Vanguard trial in R.${state.round} (${survivors}/${state.allies.length} alive)! Your main save is untouched.` : qLang === 'ja' ? `R.${state.round}（生存 ${survivors}/${state.allies.length}）で蛇甘先鋒試遊を突破！既存セーブは完全無傷です。` : qLang === 'ko' ? `R.${state.round} (생존 ${survivors}/${state.allies.length}) 만에 사감 선봉 체험을 돌파! 기존 세이브는 안전합니다.` : `你以 R.${state.round}（存活 ${survivors}/${state.allies.length}）拿下蛇甘先鋒首戰演練！既有主線存檔完整無損。`)
+      : (qLang === 'en' ? 'Trial mode leaves your main save and party intact. Play again or return to Title anytime!' : qLang === 'ja' ? '試遊演練は本編セーブと兵力に無影響です。再挑戦またはタイトルへ戻れます！' : qLang === 'ko' ? '체험 연습은 메인 세이브와 병력에 영향이 없습니다. 언제든 다시 플레이하세요!' : '試玩演練不影響主線存檔與兵力，隨時可再練手感或返回標題！');
+    if (DOM.btnResultMap) DOM.btnResultMap.textContent = qLang === 'en' ? 'Back to Title' : qLang === 'ja' ? 'タイトルへ戻る' : qLang === 'ko' ? '타이틀로 복귀' : '返回標題畫面';
     const qSparkCnt = (typeof InstinctSparkSystem !== 'undefined') ? InstinctSparkSystem.getTriggerCount() : 0;
-    const qLang = MuseCopy.getLang();
     const qSparkPill = qSparkCnt > 0
       ? `<div class="result-build-strip" style="grid-column:1 / -1;"><span>🔥 ${qLang === 'en' ? `Instinct Sparks Ignited: ${qSparkCnt}` : qLang === 'ja' ? `本能点火：${qSparkCnt}回` : qLang === 'ko' ? `본능 점화: ${qSparkCnt}회` : `本能點火：${qSparkCnt} 次`}</span></div>`
       : '';
+    const qModePill = qLang === 'en' ? '⚡ First Clash Trial · Main save untouched · Instant battle demo' : qLang === 'ja' ? '⚡ 初戦試遊モード｜本編セーブ無上書き・即時戦闘体験' : qLang === 'ko' ? '⚡ 첫전투 체험 모드 · 메인 세이브 무영향 · 핵심 전투 즉시 체험' : '⚡ 首戰試玩模式｜主線存檔零覆寫・隨時體驗核心戰鬥';
+    const qLblRound = qLang === 'en' ? 'Rounds' : qLang === 'ja' ? '総ターン' : qLang === 'ko' ? '총 턴' : '總回合';
+    const qLblSurv = qLang === 'en' ? 'Survivors' : qLang === 'ja' ? '生存将士' : qLang === 'ko' ? '생존 장수' : '存活將士';
+    const qLblHp = qLang === 'en' ? 'Remaining HP' : qLang === 'ja' ? '残存兵力' : qLang === 'ko' ? '잔여 병력' : '殘餘兵力';
     DOM.resultStats.innerHTML = `
-      <div class="result-mode-pill" style="grid-column:1 / -1;">⚡ 首戰試玩模式｜主線存檔零覆寫・隨時體驗核心戰鬥</div>
+      <div class="result-mode-pill" style="grid-column:1 / -1;">${qModePill}</div>
       ${mvpStripHtml}
       ${qSparkPill}
-      <div><span class="result-stat-label">總回合</span>R.${state.round}</div>
-      <div><span class="result-stat-label">存活將士</span>${survivors}/${state.allies.length}</div>
-      <div><span class="result-stat-label">殘餘兵力</span>${remainingHp}/${totalMaxHp}</div>
+      <div><span class="result-stat-label">${qLblRound}</span>R.${state.round}</div>
+      <div><span class="result-stat-label">${qLblSurv}</span>${survivors}/${state.allies.length}</div>
+      <div><span class="result-stat-label">${qLblHp}</span>${remainingHp}/${totalMaxHp}</div>
     `;
     DOM.resultOverlay.classList.remove('hidden');
     renderAll();
@@ -10864,6 +11159,8 @@ function showResultOverlay(isWin) {
     const curLangXp = MuseCopy.getLang();
     const xpProg = getRankXpProgress();
     const locRankTitleRes = getLocRankTitle(rank.lv, rank.title, curLangXp);
+    const uiTXp = getUiText(curLangXp);
+    const locDiffLabel = (uiTXp && uiTXp.diffNames && uiTXp.diffNames[v2Prefs.difficulty]) || diff.label;
     const rankHead = lastBattleXpResult.leveledUp && isWin
       ? (curLangXp === 'en'
           ? `⭐ Rank Up! Lv.${rank.lv} ${locRankTitleRes} (+${lastBattleXpResult.gained} EXP)`
@@ -10873,23 +11170,27 @@ function showResultOverlay(isWin) {
               ? `⭐ 승급! Lv.${rank.lv} ${locRankTitleRes} (+${lastBattleXpResult.gained} EXP)`
               : `⭐ 晉升！Lv.${rank.lv} ${locRankTitleRes}（+${lastBattleXpResult.gained} EXP）`)
       : (curLangXp === 'en'
-          ? `Lv.${rank.lv} ${locRankTitleRes} · ${diff.label}${isWin ? ` (+${lastBattleXpResult.gained} EXP)` : ''}`
+          ? `Lv.${rank.lv} ${locRankTitleRes} · ${locDiffLabel}${isWin ? ` (+${lastBattleXpResult.gained} EXP)` : ''}`
           : curLangXp === 'ja'
-            ? `Lv.${rank.lv} ${locRankTitleRes}・${diff.label}${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`
+            ? `Lv.${rank.lv} ${locRankTitleRes}・${locDiffLabel}${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`
             : curLangXp === 'ko'
-              ? `Lv.${rank.lv} ${locRankTitleRes} · ${diff.label}${isWin ? ` (+${lastBattleXpResult.gained} EXP)` : ''}`
-              : `Lv.${rank.lv} ${locRankTitleRes}・${diff.label}難度${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`);
+              ? `Lv.${rank.lv} ${locRankTitleRes} · ${locDiffLabel}${isWin ? ` (+${lastBattleXpResult.gained} EXP)` : ''}`
+              : `Lv.${rank.lv} ${locRankTitleRes}・${locDiffLabel}難度${isWin ? `（+${lastBattleXpResult.gained} EXP）` : ''}`);
     DOM.resultRankBadge.innerHTML = `<div>${rankHead}</div>${renderXpProgressBarHtml(xpProg, curLangXp, 'result-xp-progress')}`;
   }
   if (DOM.resultMuseTagline) {
     DOM.resultMuseTagline.textContent = MuseCopy.getBattleResult(outcomeKey);
   }
 
+  const curLangMain = MuseCopy.getLang();
+  const locLineMain = (txt) => (curLangMain === 'zh' || !txt ? (txt || '') : (typeof localizeGameLine === 'function' ? localizeGameLine(txt, curLangMain) : txt));
   if (isWin) {
     spawnVictoryConfetti();
     if (clearedInfo && clearedInfo.isPrologue) {
       const { chapter: ch, node: nd, recruitAlly, recruitRelation, unlockedCount, rewardNote } = clearedInfo;
-      const curL = MuseCopy.getLang();
+      const curL = curLangMain;
+      const locChP = getLocChapter(ch.id, curL);
+      const locNdP = locChP.nodeLabel(nd.id, nd.label);
       const locRecName = recruitAlly ? ((typeof getLocCodex === 'function' && getLocCodex(recruitAlly.id, curL).name) || recruitAlly.name) : '';
       const isTemp = recruitRelation === 'temporary';
       DOM.resultTitle.textContent = recruitAlly
@@ -10900,36 +11201,111 @@ function showResultOverlay(isWin) {
               : curL === 'ko'
                 ? (isTemp ? `🎖 ${locRecName} 임시 동행! (${unlockedCount}/5)` : `🎖 ${locRecName} 관도 합류! (${unlockedCount}/5)`)
                 : (isTemp ? `🎖 ${recruitAlly.name} 暫列同行！（${unlockedCount}/5）` : `🎖 ${recruitAlly.name} 結伴同行！（${unlockedCount}/5）`))
-        : `${nd.label}・突破！`;
+        : (curL === 'en' ? `${locNdP} · Cleared!` : curL === 'ko' ? `${locNdP} · 돌파!` : `${locNdP}・突破！`);
       DOM.resultTitle.className = 'result-title win';
-      DOM.resultDesc.textContent = `${rewardNote || ''}${unlockedCount >= 5 ? ' 五人同伍集結完畢！前往前方「前線誓師碑」即可滿狀態直赴 Ch.1 蛇甘平原！' : ' 繼續沿蛇甘官道前進，會合同行夥伴湊齊 5 人同伍！'}`;
-      if (DOM.btnResultMap) DOM.btnResultMap.textContent = `返回${ch.mapTitle}繼續行軍`;
+      DOM.resultDesc.textContent = curL === 'en'
+        ? `${locRecName ? `${locRecName} joined the road squad (${unlockedCount}/5)! ` : ''}${unlockedCount >= 5 ? 'Your 5-member squad is assembled — head to the Frontier Oath Monument to depart for Ch.1 Dakan Plains!' : 'Keep marching down the Dakan Road to muster your 5-member squad!'}`
+        : curL === 'ja'
+          ? `${locRecName ? `${locRecName}が合流（${unlockedCount}/5人）！` : ''}${unlockedCount >= 5 ? '五人伍が集結完了！前線の「出陣誓師碑」から Ch.1 蛇甘平原へ出陣しよう！' : '蛇甘官道を進み、五人伍の仲間を集結させよう！'}`
+          : curL === 'ko'
+            ? `${locRecName ? `${locRecName} 합류 (${unlockedCount}/5명)! ` : ''}${unlockedCount >= 5 ? '5인 부대 집결 완료! 전선 출진 서사비로 이동해 Ch.1 사감평원으로 출격하세요!' : '사감 관도를 따라 전진해 5인 부대를 모으세요!'}`
+            : `${rewardNote || ''}${unlockedCount >= 5 ? ' 五人同伍集結完畢！前往前方「前線誓師碑」即可滿狀態直赴 Ch.1 蛇甘平原！' : ' 繼續沿蛇甘官道前進，會合同行夥伴湊齊 5 人同伍！'}`;
+      if (DOM.btnResultMap) {
+        DOM.btnResultMap.textContent = curL === 'en'
+          ? `Return to ${locChP.mapTitle}`
+          : curL === 'ja'
+            ? `${locChP.mapTitle}へ戻る`
+            : curL === 'ko'
+              ? `${locChP.mapTitle}로 복귀`
+              : `返回${ch.mapTitle}繼續行軍`;
+      }
     } else if (clearedInfo) {
       const { chapter: ch, node: nd, isFinal, rewardNote } = clearedInfo;
       const theme = CampaignEngine.getMapTheme(ch.id);
+      const locChC = getLocChapter(ch.id, curLangMain);
+      const locNdC = locChC.nodeLabel(nd.id, nd.label);
+      const locRewardNote = rewardNote ? locLineMain(rewardNote) : '';
+      const locRewardDesc = nd.rewardDesc ? locLineMain(nd.rewardDesc) : '';
       DOM.resultTitle.textContent = isFinal
-        ? (nd.id === 'luoyang_dual' ? '洛陽雙戰・天下一統！' : `${ch.shortTitle}・${theme.clearTag}！`)
-        : `${nd.label}・突破！`;
-      DOM.resultTitle.className = 'result-title win';
-      const baseDesc = isFinal
         ? (nd.id === 'luoyang_dual'
-            ? '連續擊潰前陣雙戟副帥與天下總帥李牧！第八章「決戰洛陽」全破，飛信隊名留青史！'
-            : `成功攻克【${nd.label}】！${ch.title}正式制霸，${rewardNote ? `${rewardNote} ` : ''}可至軍營「🗺 戰役」切換下一章！`)
-        : `成功突破【${nd.label}】！${rewardNote ? `${rewardNote} ` : (nd.rewardDesc ? `${nd.rewardDesc} ` : '')}返回${ch.mapTitle}繼續推進下一節點！`;
-      DOM.resultDesc.textContent = `${baseDesc}${recruitNote}`;
-      if (DOM.btnResultMap) DOM.btnResultMap.textContent = `返回${ch.mapTitle}`;
-    } else {
-      DOM.resultTitle.textContent = isElite
-        ? '魏軍精銳・大破！'
-        : isRandom ? '伏兵擊退・小勝！' : '蛇甘平原・大勝！';
+            ? (curLangMain === 'en' ? 'Luoyang Finale · Unification!' : curLangMain === 'ja' ? '洛陽決戦・天下一統！' : curLangMain === 'ko' ? '낙양 결전 · 천하통일!' : '洛陽雙戰・天下一統！')
+            : (curLangMain === 'en' ? `${locChC.shortTitle} · Cleared!` : curLangMain === 'ja' ? `${locChC.shortTitle}・制覇！` : curLangMain === 'ko' ? `${locChC.shortTitle} · 제패!` : `${ch.shortTitle}・${theme.clearTag}！`))
+        : (curLangMain === 'en' ? `${locNdC} · Cleared!` : curLangMain === 'ja' ? `${locNdC}・突破！` : curLangMain === 'ko' ? `${locNdC} · 돌파!` : `${nd.label}・突破！`);
       DOM.resultTitle.className = 'result-title win';
-      const baseDesc = isElite
-        ? '飛信隊以雷霆之勢擊潰魏軍增援本陣！天下大將軍的傳說正式揭開序幕！'
-        : isRandom
-          ? `擊退【${state.currentBattleTitle}】！已回寫兵力、軍功並自動存檔，返回地圖享 1.8 秒／6 步安全緩衝。`
-          : '縛虎申與魏軍主力已被擊潰！東北隘口已正式打通，快去開啟隘口後方的「王騎令旗金箱」！';
+      const baseDesc = curLangMain === 'en'
+        ? (isFinal
+            ? (nd.id === 'luoyang_dual'
+                ? 'Defeated both the Twin-Halberd Guard and Grand Marshal Riboku! Chapter 8 Luoyang is conquered!'
+                : `Conquered [${locNdC}]! ${locChC.title} cleared.${locRewardNote ? ` ${locRewardNote}` : ''} Open Camp -> Campaign to advance!`)
+            : `Cleared [${locNdC}]!${locRewardNote ? ` ${locRewardNote}` : (locRewardDesc ? ` ${locRewardDesc}` : '')} Return to ${locChC.mapTitle} to press onward!`)
+        : curLangMain === 'ja'
+          ? (isFinal
+              ? (nd.id === 'luoyang_dual'
+                  ? '前衛の双戟副帥と天下総帥・李牧を連続撃破！第八章「決戦洛陽」完全制覇！'
+                  : `【${locNdC}】を攻略！${locChC.title}を制覇しました。${locRewardNote ? `${locRewardNote} ` : ''}陣営「🗺 戦役」から次章へ進めます！`)
+              : `【${locNdC}】を突破！${locRewardNote ? `${locRewardNote} ` : (locRewardDesc ? `${locRewardDesc} ` : '')}${locChC.mapTitle}へ戻り次の拠点へ進軍しよう！`)
+          : curLangMain === 'ko'
+            ? (isFinal
+                ? (nd.id === 'luoyang_dual'
+                    ? '쌍극 부수와 천하 총수 이목을 연파! 제8장 낙양 결전 완전 제패!'
+                    : `【${locNdC}】 공략 완료! ${locChC.title} 제패! ${locRewardNote ? `${locRewardNote} ` : ''}진영「🗺 전역」에서 다음 장으로 진군하세요!`)
+                : `【${locNdC}】 돌파! ${locRewardNote ? `${locRewardNote} ` : (locRewardDesc ? `${locRewardDesc} ` : '')}${locChC.mapTitle}로 돌아가 다음 거점으로 진군하세요!`)
+            : (isFinal
+                ? (nd.id === 'luoyang_dual'
+                    ? '連續擊潰前陣雙戟副帥與天下總帥李牧！第八章「決戰洛陽」全破，飛信隊名留青史！'
+                    : `成功攻克【${nd.label}】！${ch.title}正式制霸，${rewardNote ? `${rewardNote} ` : ''}可至軍營「🗺 戰役」切換下一章！`)
+                : `成功突破【${nd.label}】！${rewardNote ? `${rewardNote} ` : (nd.rewardDesc ? `${nd.rewardDesc} ` : '')}返回${ch.mapTitle}繼續推進下一節點！`);
       DOM.resultDesc.textContent = `${baseDesc}${recruitNote}`;
-      if (DOM.btnResultMap) DOM.btnResultMap.textContent = isRandom ? '返回地圖' : '凱旋返回地圖';
+      if (DOM.btnResultMap) {
+        DOM.btnResultMap.textContent = curLangMain === 'en'
+          ? `Return to ${locChC.mapTitle}`
+          : curLangMain === 'ja'
+            ? `${locChC.mapTitle}へ戻る`
+            : curLangMain === 'ko'
+              ? `${locChC.mapTitle}로 복귀`
+              : `返回${ch.mapTitle}`;
+      }
+    } else {
+      const locTitleCur = curLangMain === 'zh' ? state.currentBattleTitle : (typeof replaceV34Entities === 'function' ? replaceV34Entities(state.currentBattleTitle, curLangMain) : state.currentBattleTitle);
+      DOM.resultTitle.textContent = isElite
+        ? (curLangMain === 'en' ? 'Wei Elite HQ · Routed!' : curLangMain === 'ja' ? '魏軍精鋭・大破！' : curLangMain === 'ko' ? '위군 정예 · 대파!' : '魏軍精銳・大破！')
+        : isRandom
+          ? (curLangMain === 'en' ? 'Ambush Repelled!' : curLangMain === 'ja' ? '伏兵撃退・勝利！' : curLangMain === 'ko' ? '복병 격퇴 · 승리!' : '伏兵擊退・小勝！')
+          : (curLangMain === 'en' ? 'Dakan Plains · Victory!' : curLangMain === 'ja' ? '蛇甘平原・大勝！' : curLangMain === 'ko' ? '사감평원 · 대승!' : '蛇甘平原・大勝！');
+      DOM.resultTitle.className = 'result-title win';
+      const baseDesc = curLangMain === 'en'
+        ? (isElite
+            ? 'The Hi Shin Unit crushed the Wei Elite HQ! Your legend as a Great General begins!'
+            : isRandom
+              ? `Repelled [${locTitleCur}]! Progress auto-saved with a 1.8s / 6-step grace buffer on the map.`
+              : 'Bakukoshin and the Wei main line are defeated! Claim the Ouki Banner Chest beyond the NE Pass!')
+        : curLangMain === 'ja'
+          ? (isElite
+              ? '飛信隊が魏軍増援精鋭本陣を粉砕！天下の大将軍の伝説が幕を開ける！'
+              : isRandom
+                ? `【${locTitleCur}】を撃退！兵力・軍功を自動保存済、マップ復帰後 1.8秒／6歩の安全保護付き。`
+                : '縛虎申と魏軍主力を撃破！東北関所奥の「王騎令旗宝箱」を開けよう！')
+          : curLangMain === 'ko'
+            ? (isElite
+                ? '비신대가 위군 정예 본진을 격파했습니다! 천하 대장군의 전설이 시작됩니다!'
+                : isRandom
+                  ? `【${locTitleCur}】 격퇴 완료! 진행이 자동 저장되었으며 맵 복귀 시 1.8초/6보 안전 보호가 적용됩니다.`
+                  : '박호신과 위군 주력을 격파했습니다! 동북 관문 너머의 왕기 영기 보물상자를 열어보세요!')
+            : (isElite
+                ? '飛信隊以雷霆之勢擊潰魏軍增援本陣！天下大將軍的傳說正式揭開序幕！'
+                : isRandom
+                  ? `擊退【${state.currentBattleTitle}】！已回寫兵力、軍功並自動存檔，返回地圖享 1.8 秒／6 步安全緩衝。`
+                  : '縛虎申與魏軍主力已被擊潰！東北隘口已正式打通，快去開啟隘口後方的「王騎令旗金箱」！');
+      DOM.resultDesc.textContent = `${baseDesc}${recruitNote}`;
+      if (DOM.btnResultMap) {
+        DOM.btnResultMap.textContent = curLangMain === 'en'
+          ? 'Return to Map'
+          : curLangMain === 'ja'
+            ? 'マップへ戻る'
+            : curLangMain === 'ko'
+              ? '맵으로 복귀'
+              : (isRandom ? '返回地圖' : '凱旋返回地圖');
+      }
     }
     // v46：章節主將擊破後，結算框直接提供一鍵「🚀 前進下一章」直跳（若有漏箱同步提示餘箱數）
     if (DOM.btnResultNextCh) {
@@ -10955,7 +11331,7 @@ function showResultOverlay(isWin) {
     }
   } else {
     if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';
-    const langLose = MuseCopy.getLang();
+    const langLose = curLangMain;
     const timedEv = (state.tacticalEvent && state.tacticalEvent.timedOut && typeof TacticalEventSystem !== 'undefined')
       ? TacticalEventSystem.getLocEvent(state.tacticalEvent.id, langLose)
       : null;
@@ -10964,11 +11340,19 @@ function showResultOverlay(isWin) {
       DOM.resultTitle.className = 'result-title lose';
       DOM.resultDesc.textContent = timedEv.timeoutDesc;
     } else {
-      DOM.resultTitle.textContent = '飛信隊・敗走…';
+      DOM.resultTitle.textContent = langLose === 'en' ? 'Hi Shin Unit · Retreat…' : langLose === 'ja' ? '飛信隊・一時撤退…' : langLose === 'ko' ? '비신대 · 철수…' : '飛信隊・敗走…';
       DOM.resultTitle.className = 'result-title lose';
-      DOM.resultDesc.textContent = '敵軍攻勢猛烈，飛信隊暫時撤退。可返回起點營地休整重振旗鼓（也可切換「童子兵」輕鬆模式）！';
+      DOM.resultDesc.textContent = langLose === 'en'
+        ? 'The enemy onslaught forced a tactical retreat. Regroup at Forward Camp to recover full HP (or switch to Story difficulty anytime)!'
+        : langLose === 'ja'
+          ? '敵の猛攻により一時撤退しました。前進陣営で休養し兵力を全回復して再挑戦しよう（見習い難易度も切替可）！'
+          : langLose === 'ko'
+            ? '적의 맹공으로 잠시 후퇴했습니다. 전진 진영에서 휴식해 병력을 회복한 뒤 재도전하세요 (견습 난이도 전환 가능)!'
+            : '敵軍攻勢猛烈，飛信隊暫時撤退。可返回起點營地休整重振旗鼓（也可切換「童子兵」輕鬆模式）！';
     }
-    if (DOM.btnResultMap) DOM.btnResultMap.textContent = '回營地重整';
+    if (DOM.btnResultMap) {
+      DOM.btnResultMap.textContent = langLose === 'en' ? 'Regroup at Camp' : langLose === 'ja' ? '陣営へ撤収' : langLose === 'ko' ? '진영으로 복귀' : '回營地重整';
+    }
   }
 
   const curLangRes = MuseCopy.getLang();
@@ -11050,7 +11434,13 @@ function showResultOverlay(isWin) {
   const mBuildRes = getMasterRelicBuild();
   const buildParts = [];
   const activeSealRes = (state.battleContext === 'daily') ? null : getActiveWarSeal();
-  if (activeSealRes) buildParts.push(`${activeSealRes.icon} ${activeSealRes.name} T.${activeSealRes.tierRoman}`);
+  if (activeSealRes) {
+    const deepTRes = getDeepText(curLangRes);
+    const locSealRes = (deepTRes && deepTRes.warSealUi && deepTRes.warSealUi.seals && deepTRes.warSealUi.seals[activeSealRes.id]) || null;
+    const sealNameLoc = (locSealRes && locSealRes.name)
+      || (curLangRes === 'zh' ? activeSealRes.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(activeSealRes.name, curLangRes) : activeSealRes.name));
+    buildParts.push(`${activeSealRes.icon} ${sealNameLoc} T.${activeSealRes.tierRoman}`);
+  }
   if (mBuildRes && mBuildRes.slots.length > 0) {
     buildParts.push(mBuildRes.slots.map((s) => `${s.archetype.icon}${getLocRelic(s.relic, curLangRes).name}`).join('＋'));
   }
@@ -11168,10 +11558,12 @@ function scheduleAutoTurn() {
     // v51：AUTO 軍糧節流（每回合至多 1 顆；野戰僅於單人危急 <=25% 且敵軍尚餘戰力、或全隊總血 <=55% 才補糧）
     const lowestAlly = wounded[0] || null;
     const lowestRatio = lowestAlly ? (lowestAlly.hp / lowestAlly.maxHp) : 1;
+    const dailyModAuto = (typeof getActiveDailyModifier === 'function') ? getActiveDailyModifier() : null;
     const canUseAutoRation = Boolean(
       lowestAlly &&
       (state.items.rations || 0) > 0 &&
       state.rationsBlockedRound !== state.round &&
+      !(dailyModAuto && dailyModAuto.banRations) &&
       !(typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned()) &&
       state.autoRationUsedRound !== state.round &&
       (isWildCtx
@@ -11405,7 +11797,9 @@ async function executeTactic(tacticId) {
         if (typeof BattleMvpAndTitles !== 'undefined') {
           BattleMvpAndTitles.recordDamage(strat, sRes.damage, { shieldBroken: sRes.shieldBrokenNow, killed: e.hp === 0 });
         }
-        spawnFloatingText(e.id, `🌪波及 -${sRes.damage}`, 'fire');
+        const spFloatLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+        const spFloatTag = spFloatLang === 'en' ? '🌪Splash' : spFloatLang === 'ko' ? '🌪여파' : '🌪波及';
+        spawnFloatingText(e.id, `${spFloatTag} -${sRes.damage}`, 'fire');
         if (e.hp === 0) {
           handleBossFallCollapse(e);
           ensureValidLockedTarget();
@@ -12615,15 +13009,20 @@ function openDrawer(kind) {
   } else if (kind === 'items') {
     const stratUi = (deepT && deepT.stratUi) || {};
     const eventRationsBanned = Boolean(typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned());
-    const rationsBlocked = state.rationsBlockedRound === state.round || eventRationsBanned;
+    const dailyModBag = (typeof getActiveDailyModifier === 'function') ? getActiveDailyModifier() : null;
+    const dailyRationsBanned = Boolean(dailyModBag && dailyModBag.banRations);
+    const fullBattleRationsBanned = eventRationsBanned || dailyRationsBanned;
+    const rationsBlocked = state.rationsBlockedRound === state.round || fullBattleRationsBanned;
     const locUnitName = (u) => (!u ? '' : (langNow === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, langNow) : u.name)));
     const moraleShort = langNow === 'en' ? 'Mor' : langNow === 'ko' ? '사' : '士';
     const fallenAllies = state.allies.filter((a) => a && a.hp <= 0);
     const defaultTabId = (fallenAllies.length > 0 && (state.items.revive_pill || 0) > 0)
       ? 'revive_pill'
-      : ((state.sp < 18 || eventRationsBanned) && (state.items.sp_tonic || 0) > 0)
+      : ((state.sp < 18 || fullBattleRationsBanned) && (state.items.sp_tonic || 0) > 0)
         ? 'sp_tonic'
-        : 'rations';
+        : (fullBattleRationsBanned && (state.items.siege_oil || 0) > 0)
+          ? 'siege_oil'
+          : 'rations';
     let selectedItemId = defaultTabId;
 
     const renderItemTabBody = (itemId) => {
@@ -12639,14 +13038,19 @@ function openDrawer(kind) {
       DOM.drawerTitle.textContent = `${deepT.itemTitle}：${activeItem.icon || ''} ${locIt.name}`;
       DOM.drawerSub.textContent = (activeItem.id === 'rations' && rationsBlocked)
         ? (eventRationsBanned
-            ? (langNow === 'en' ? '🩸 Shukai Starvation Event: Rations banned this battle (SP Tonic, Revive & Oil work!)'
-                : langNow === 'ja' ? '🩸 朱海断糧イベント：本戦は兵糧禁止（智復丹・招魂丹・火油は使用可！）'
-                  : langNow === 'ko' ? '🩸 주해 단량 이벤트: 이번 전투는 군량 금지 (지복단·초혼단·화유는 사용 가능!)'
+            ? (langNow === 'en' ? '🩸 Shukai Starvation Event: Rations banned ALL battle (SP Tonic, Revive & Oil work!)'
+                : langNow === 'ja' ? '🩸 朱海断糧イベント：本戦は全ターン兵糧禁止（智復丹・招魂丹・火油は使用可！）'
+                  : langNow === 'ko' ? '🩸 주해 단량 이벤트: 이번 전투 전체 턴 군량 금지 (지복단·초혼단·화유 사용 가능!)'
                     : '🩸 朱海【斷糧背水】事件：本戰全場禁用軍糧（智復丹／招魂丹／火油仍可使用！）')
-            : (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)'
-                : langNow === 'ja' ? '⚠ 本ターン【兵糧寸断】兵糧停止中（智復丹・招魂丹・火油は使用可！）'
-                  : langNow === 'ko' ? '⚠ 이번 턴 【보급 차단】 군량 일시 중단 (지복단·초혼단·화유는 사용 가능!)'
-                    : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）'))
+            : dailyRationsBanned
+              ? (langNow === 'en' ? '⏳ Daily [Starvation Stand]: Rations banned ALL battle (other items & Rally work!)'
+                  : langNow === 'ja' ? '⏳ 日替試練【絶糧背水】：本戦は全ターン兵糧禁止（他道具・激励は使用可！）'
+                    : langNow === 'ko' ? '⏳ 일일 시련 【절량 배수】: 이번 전투 전체 턴 군량 금지 (다른 도구·격려 사용 가능!)'
+                      : '⏳ 今日試煉【絕糧背水】：本戰全場禁用軍糧（其他道具與激勵仍可使用！）')
+              : (langNow === 'en' ? '⚠ Supply line blocked this round (Rations paused; SP Tonic & Oil still work!)'
+                  : langNow === 'ja' ? '⚠ 本ターン【兵糧寸断】兵糧停止中（智復丹・招魂丹・火油は使用可！）'
+                    : langNow === 'ko' ? '⚠ 이번 턴 【보급 차단】 군량 일시 중단 (지복단·초혼단·화유는 사용 가능!)'
+                      : '⚠ 本回合【糧道受阻】軍糧暫停（智復丹／招魂丹／火油仍可使用！）'))
         : `×${cnt}/${cap}${fullTag} ｜ ${locIt.desc}`;
 
       // 4-item tab strip
@@ -12657,13 +13061,16 @@ function openDrawer(kind) {
         const li = getLocItem(it, langNow);
         const c = state.items[it.id] || 0;
         const cCap = typeof getItemWildDropCap === 'function' ? getItemWildDropCap(it.id) : c;
+        const isTabBanned = it.id === 'rations' && fullBattleRationsBanned;
         const tabBtn = document.createElement('button');
         tabBtn.type = 'button';
-        tabBtn.className = `item-bag-tab ${it.id === selectedItemId ? 'is-active' : ''} ${c <= 0 ? 'is-empty' : ''}`;
+        tabBtn.className = `item-bag-tab ${it.id === selectedItemId ? 'is-active' : ''} ${c <= 0 ? 'is-empty' : ''} ${isTabBanned ? 'is-banned' : ''}`;
         tabBtn.dataset.itemTab = it.id;
         tabBtn.setAttribute('role', 'tab');
         tabBtn.setAttribute('aria-selected', String(it.id === selectedItemId));
-        tabBtn.textContent = `${it.icon || ''} ${li.name} ×${c}/${cCap}`;
+        tabBtn.textContent = isTabBanned
+          ? `🚫 ${li.name} (${langNow === 'en' ? 'Banned' : langNow === 'ja' ? '禁止' : langNow === 'ko' ? '금지' : '禁用'})`
+          : `${it.icon || ''} ${li.name} ×${c}/${cCap}`;
         tabBtn.addEventListener('click', () => {
           RetroSFX.click();
           renderItemTabBody(it.id);
@@ -12675,13 +13082,30 @@ function openDrawer(kind) {
       if (activeItem.id === 'rations' && rationsBlocked) {
         const blocked = document.createElement('div');
         blocked.className = 'drawer-confirm-text';
-        blocked.textContent = langNow === 'en'
-          ? 'Supply line disrupted this round! Rations are paused until next turn — switch to SP Tonic / Siege Oil or use Rally!'
-          : langNow === 'ja'
-            ? '⚠ 突発軍情【兵糧寸断】：本ターン兵糧は停止中（次ターン復旧）。智復丹・破城火油や「激励」をご活用ください！'
-            : langNow === 'ko'
-              ? '⚠ 돌발 군정 【보급 차단】: 이번 턴 군량 배급 중단(다음 턴 복구). 지복단·파성 화유 또는 「격려」를 사용하세요!'
-              : '⚠ 突發軍情【糧道受阻】：本回合暫停配發軍糧（下回合恢復），可改用智復丹／破城火油或發動「激勵」！';
+        blocked.id = 'rations-blocked-notice';
+        blocked.textContent = eventRationsBanned
+          ? (langNow === 'en'
+              ? '🩸 Shukai [Starvation Awakening]: Rations are banned for the ENTIRE battle (will NOT restore next turn). Switch to SP Tonic / Revive Pill / Siege Oil, or use Guard, Rally & Awakening stacks!'
+              : langNow === 'ja'
+                ? '🩸 朱海イベント【断糧背水】：本戦は全ターン兵糧禁止です（次ターンも復旧しません）。智復丹・招魂丹・破城火油や「激励」「固守」と背水覚醒で突破してください！'
+                : langNow === 'ko'
+                  ? '🩸 주해 이벤트 【단량 배수】: 이번 전투 전체 턴에서 군량 사용이 금지됩니다 (다음 턴에도 복구되지 않음). 지복단·초혼단·파성 화유 또는 「격려」「고수」와 배수 각성으로 돌파하세요!'
+                  : '🩸 朱海戰役事件【斷糧背水】：本戰全場禁用軍糧（不會於下回合恢復）！請改用智復丹／招魂丹／破城火油，並善用「激勵」「固守」與背水覺醒增傷破局！')
+          : dailyRationsBanned
+            ? (langNow === 'en'
+                ? '⏳ Daily Trial [Starvation Stand]: Rations are banned for the ENTIRE battle (will NOT restore next turn). Rely on SP Tonic / Siege Oil, Guard & Rally!'
+                : langNow === 'ja'
+                  ? '⏳ 日替試練【絶糧背水】：本戦は全ターン兵糧禁止です（次ターンも復旧しません）。智復丹・破城火油や「激励」「固守」をご活用ください！'
+                  : langNow === 'ko'
+                    ? '⏳ 일일 시련 【절량 배수】: 이번 전투 전체 턴에서 군량이 금지됩니다 (다음 턴에도 복구되지 않음). 지복단·파성 화유와 「격려」「고수」를 활용하세요!'
+                    : '⏳ 今日試煉詞條【絕糧背水】：本戰全場禁用軍糧（不會於下回合恢復）！請改用智復丹／破城火油或「激勵」「固守」迎戰！')
+            : (langNow === 'en'
+                ? '⚠ Supply line disrupted this round! Rations are paused until next turn — switch to SP Tonic / Siege Oil or use Rally!'
+                : langNow === 'ja'
+                  ? '⚠ 突発軍情【兵糧寸断】：本ターン兵糧は停止中（次ターン復旧）。智復丹・破城火油や「激励」をご活用ください！'
+                  : langNow === 'ko'
+                    ? '⚠ 돌발 군정 【보급 차단】: 이번 턴 군량 배급 중단(다음 턴 복구). 지복단·파성 화유 또는 「격려」를 사용하세요!'
+                    : '⚠ 突發軍情【糧道受阻】：本回合暫停配發軍糧（下回合恢復），可改用智復丹／破城火油或發動「激勵」！');
         DOM.drawerBody.appendChild(blocked);
         return;
       }
@@ -12824,28 +13248,41 @@ function openDrawer(kind) {
     const isSquadVs = state.battleContext === 'squad_vs';
     const isTravelerSpar = state.battleContext === 'traveler_spar';
     const isQuickSkirmish = state.battleContext === 'quick_skirmish';
+    const isEventReplay = state.battleContext === 'event_replay';
     const activeCh = CampaignEngine.getActiveChapter();
     const mapLabel = activeCh ? activeCh.mapTitle : GAME_CONFIG.stage.stageName;
     DOM.drawerTitle.textContent = isQuickSkirmish
-      ? (isRetreat ? '退出首戰試玩' : '重玩首戰試玩')
-      : isTravelerSpar
-        ? (isRetreat ? '結束旅將切磋回地圖' : '重新切磋旅將')
-        : isSquadVs
-          ? (isRetreat ? '退出好友軍團切磋' : '重戰好友軍團')
-          : isBossRush
-            ? (isRetreat ? '結算撤離名將連戰' : '重啟名將連戰 (W.1)')
-            : isDaily
-              ? (isRetreat ? '退出每日試煉' : '重戰今日試煉')
-              : (isRetreat ? `撤退回${mapLabel}` : '重新開局');
+      ? (isRetreat ? (langNow === 'en' ? 'Exit Skirmish Trial' : langNow === 'ja' ? '初戦試遊を終了' : langNow === 'ko' ? '첫전투 체험 종료' : '退出首戰試玩') : (langNow === 'en' ? 'Restart Skirmish' : langNow === 'ja' ? '初戦試遊をやり直す' : langNow === 'ko' ? '첫전투 다시 체험' : '重玩首戰試玩'))
+      : isEventReplay
+        ? (isRetreat
+            ? (langNow === 'en' ? 'Exit Event Replay' : langNow === 'ja' ? 'イベント再演を終了' : langNow === 'ko' ? '이벤트 재연 종료' : '結束戰役事件重演')
+            : (langNow === 'en' ? 'Restart Event Replay' : langNow === 'ja' ? 'イベント再演をやり直す' : langNow === 'ko' ? '이벤트 재연 다시 시작' : '重開事件重演'))
+        : isTravelerSpar
+          ? (isRetreat ? '結束旅將切磋回地圖' : '重新切磋旅將')
+          : isSquadVs
+            ? (isRetreat ? '退出好友軍團切磋' : '重戰好友軍團')
+            : isBossRush
+              ? (isRetreat ? '結算撤離名將連戰' : '重啟名將連戰 (W.1)')
+              : isDaily
+                ? (isRetreat ? '退出每日試煉' : '重戰今日試煉')
+                : (isRetreat ? `撤退回${mapLabel}` : '重新開局');
     DOM.drawerSub.textContent = isQuickSkirmish
       ? `目前進度：R.${state.round}・演練模式・不影響主線存檔`
-      : isTravelerSpar
-        ? `友軍切磋・返回地圖主線兵力完全無損`
-        : isSquadVs
-          ? `對手碼 ${state.squadChallengeCode || '------'}・不影響主線存檔`
-          : isBossRush && typeof BossRushEngine !== 'undefined'
-            ? `第 ${BossRushEngine.getRunState().wave} 波・已破 ${BossRushEngine.getRunState().clearedWaves} 波・不影響主線存檔`
-            : `目前進度：R.${state.round}${isDaily ? '・不影響主線存檔' : ''}`;
+      : isEventReplay
+        ? (langNow === 'en'
+            ? `R.${state.round} · Simulated Replay · Main save & party untouched`
+            : langNow === 'ja'
+              ? `R.${state.round}・演武模擬・本編セーブと兵力は完全無傷`
+              : langNow === 'ko'
+                ? `R.${state.round} · 연무 시뮬레이션 · 메인 세이브·병력 무손실`
+                : `目前進度：R.${state.round}・演武模擬・主線存檔與兵力完全無損`)
+        : isTravelerSpar
+          ? `友軍切磋・返回地圖主線兵力完全無損`
+          : isSquadVs
+            ? `對手碼 ${state.squadChallengeCode || '------'}・不影響主線存檔`
+            : isBossRush && typeof BossRushEngine !== 'undefined'
+              ? `第 ${BossRushEngine.getRunState().wave} 波・已破 ${BossRushEngine.getRunState().clearedWaves} 波・不影響主線存檔`
+              : `目前進度：R.${state.round}${isDaily ? '・不影響主線存檔' : ''}`;
 
     const msg = document.createElement('div');
     msg.className = 'drawer-confirm-text';
@@ -12853,25 +13290,41 @@ function openDrawer(kind) {
       ? (isRetreat
           ? '確定結束這場首戰試玩並回到標題畫面嗎？你的既有主線存檔完全不受影響。'
           : '要以滿狀態重新進行蛇甘先鋒首戰試玩，還是返回標題畫面？')
-      : isTravelerSpar
+      : isEventReplay
         ? (isRetreat
-            ? `確定結束這場旅將切磋並返回【${mapLabel}】嗎？你的主線隊伍兵力、士氣與進度將完整還原。`
-            : `要以滿狀態重新與神祕旅將切磋，還是返回標題畫面？`)
-        : isSquadVs
+            ? (langNow === 'en'
+                ? 'Exit this Campaign Event Replay now? Your main party HP, items, warmup buff, and save progress will be fully restored.'
+                : langNow === 'ja'
+                  ? 'この戦役イベント再演を終了しますか？本編の兵力・携行品・余威バフ・セーブは全て完全復元されます。'
+                  : langNow === 'ko'
+                    ? '이 전역 이벤트 재연을 종료할까요? 메인 부대의 병력·배낭·버프·저장 진행이 모두 완전 복원됩니다.'
+                    : '確定結束這場戰役事件重演嗎？主線隊伍的兵力、行囊、餘威加持與存檔進度將完整無損還原。')
+            : (langNow === 'en'
+                ? 'Restart this Campaign Event Replay from Round 1 with full HP & fresh supplies?'
+                : langNow === 'ja'
+                  ? 'この戦役イベント再演を第 1 ターンから満状態でやり直しますか？'
+                  : langNow === 'ko'
+                    ? '이 전역 이벤트 재연을 1턴 완전 회복 상태로 다시 시작할까요?'
+                    : '要以滿狀態從第 1 回合重新演練這場戰役事件關嗎？'))
+        : isTravelerSpar
           ? (isRetreat
-              ? `確定結束對好友軍團碼【${state.squadChallengeCode || '------'}】的切磋並回到約戰大廳嗎？主線存檔完全不受影響。`
-              : `要以滿狀態重新挑戰好友軍團碼【${state.squadChallengeCode || '------'}】，還是回到標題畫面？`)
-          : isBossRush
+              ? `確定結束這場旅將切磋並返回【${mapLabel}】嗎？你的主線隊伍兵力、士氣與進度將完整還原。`
+              : `要以滿狀態重新與神祕旅將切磋，還是返回標題畫面？`)
+          : isSquadVs
             ? (isRetreat
-                ? '確定結算本次無盡名將車輪戰並撤離嗎？目前連破波數與祝福紀錄將寫入歷史最佳，主線存檔完全不受影響。'
-                : '要以滿狀態從第 1 波（縛虎申）重新開啟一輪無盡名將車輪戰，還是回到標題畫面？')
-            : isDaily
+                ? `確定結束對好友軍團碼【${state.squadChallengeCode || '------'}】的切磋並回到約戰大廳嗎？主線存檔完全不受影響。`
+                : `要以滿狀態重新挑戰好友軍團碼【${state.squadChallengeCode || '------'}】，還是回到標題畫面？`)
+            : isBossRush
               ? (isRetreat
-                  ? '確定退出本次每日試煉並回到標題大廳嗎？主線戰役存檔完全不受影響。'
-                  : '要以滿狀態重新挑戰今日試煉（R.1），還是返回標題畫面？')
-              : (isRetreat
-                  ? `確定要撤離這場戰鬥並返回【${mapLabel}】地圖嗎？將保留目前兵力、士氣與進度，並提供 1.8 秒／6 步安全緩衝。`
-                  : `要重新開始「${activeCh ? activeCh.title : GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`);
+                  ? '確定結算本次無盡名將車輪戰並撤離嗎？目前連破波數與祝福紀錄將寫入歷史最佳，主線存檔完全不受影響。'
+                  : '要以滿狀態從第 1 波（縛虎申）重新開啟一輪無盡名將車輪戰，還是回到標題畫面？')
+              : isDaily
+                ? (isRetreat
+                    ? '確定退出本次每日試煉並回到標題大廳嗎？主線戰役存檔完全不受影響。'
+                    : '要以滿狀態重新挑戰今日試煉（R.1），還是返回標題畫面？')
+                : (isRetreat
+                    ? `確定要撤離這場戰鬥並返回【${mapLabel}】地圖嗎？將保留目前兵力、士氣與進度，並提供 1.8 秒／6 步安全緩衝。`
+                    : `要重新開始「${activeCh ? activeCh.title : GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`);
 
     const actions = document.createElement('div');
     actions.className = 'drawer-confirm-actions';
@@ -12881,21 +13334,41 @@ function openDrawer(kind) {
     btnOk.className = 'confirm-btn danger';
     btnOk.textContent = isQuickSkirmish
       ? (isRetreat ? '返回標題畫面' : '重玩首戰試玩 (R.1)')
-      : isTravelerSpar
-        ? (isRetreat ? '無損返回地圖' : '重新切磋 (R.1)')
-        : isSquadVs
-          ? (isRetreat ? '退出回約戰大廳' : '重戰好友軍團 (R.1)')
-          : isBossRush
-            ? (isRetreat ? '結算撤離回連戰大廳' : '重啟第 1 波 (W.1)')
-            : isDaily
-              ? (isRetreat ? '退出回試煉大廳' : '重戰今日試煉 (R.1)')
-              : (isRetreat ? '撤退回地圖 (1.8s緩衝)' : '重新開局 (R.1)');
+      : isEventReplay
+        ? (isRetreat
+            ? (langNow === 'en' ? 'Exit Replay (Restore Main)' : langNow === 'ja' ? '無傷で終了' : langNow === 'ko' ? '무손실 종료' : '無損結束重演')
+            : (langNow === 'en' ? 'Replay Event (R.1)' : langNow === 'ja' ? 'イベント再演 (R.1)' : langNow === 'ko' ? '다시 재연 (R.1)' : '重開事件重演 (R.1)'))
+        : isTravelerSpar
+          ? (isRetreat ? '無損返回地圖' : '重新切磋 (R.1)')
+          : isSquadVs
+            ? (isRetreat ? '退出回約戰大廳' : '重戰好友軍團 (R.1)')
+            : isBossRush
+              ? (isRetreat ? '結算撤離回連戰大廳' : '重啟第 1 波 (W.1)')
+              : isDaily
+                ? (isRetreat ? '退出回試煉大廳' : '重戰今日試煉 (R.1)')
+                : (isRetreat ? '撤退回地圖 (1.8s緩衝)' : '重新開局 (R.1)');
     btnOk.addEventListener('click', () => {
       RetroSFX.click();
       if (isQuickSkirmish) {
         closeDrawer(false);
         if (isRetreat) returnToTitle();
         else initQuickSkirmish();
+        return;
+      }
+      if (isEventReplay) {
+        closeDrawer(false);
+        if (isRetreat) {
+          if (typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.exitEventReplay === 'function') {
+            TacticalEventSystem.exitEventReplay();
+          } else {
+            enterMapPhase({ grantSafe: true, saveNow: false });
+          }
+        } else {
+          const rep = TravelerSparBackup.getActiveEventReplay ? TravelerSparBackup.getActiveEventReplay() : null;
+          if (rep && typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.launchEventReplay === 'function') {
+            TacticalEventSystem.launchEventReplay(rep.chId, rep.nodeId, rep.source || 'camp', rep.returnScreen || 'map');
+          }
+        }
         return;
       }
       if (isTravelerSpar) {
@@ -14416,6 +14889,9 @@ function createUnitRowElement(unit) {
   const flankPillMarkup = unit.side === 'enemy'
     ? `<span class="unit-flank-pill hidden" title="本回合已遭另一陣位擊中，立即派對側陣位攻擊發動側翼夾擊！">${uiT.flankPrimed}</span>`
     : '';
+  const keyTargetMarkup = unit.side === 'enemy'
+    ? '<span class="unit-key-target-pill hidden" title=""></span>'
+    : '';
   const intentPillMarkup = unit.side === 'enemy'
     ? '<span class="unit-intent-pill hidden" title=""></span>'
     : '';
@@ -14437,6 +14913,7 @@ function createUnitRowElement(unit) {
       ${linePillMarkup}
       <span class="unit-name">${unit.name}</span>
       ${lvMarkup}
+      ${keyTargetMarkup}
       ${allyTraitMarkup}
       ${flankPillMarkup}
       ${intentPillMarkup}
@@ -14516,6 +14993,38 @@ function updateUnitRowDom(unit) {
     flankEl.classList.toggle('hidden', !flankReady);
   }
 
+  const keyTargetEl = row.querySelector('.unit-key-target-pill');
+  if (keyTargetEl && unit.side === 'enemy') {
+    const showKey = !isDead && Boolean(unit.isKeyTarget);
+    keyTargetEl.classList.toggle('hidden', !showKey);
+    if (showKey) {
+      const curKLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
+      const isFlam = Boolean(unit.isFlammableTarget);
+      keyTargetEl.classList.toggle('is-flammable', isFlam);
+      keyTargetEl.textContent = isFlam
+        ? (curKLang === 'en' ? '🔥BURN×1.8' : curKLang === 'ja' ? '🔥焼却×1.8' : curKLang === 'ko' ? '🔥소각×1.8' : '🔥焚塔×1.8')
+        : (curKLang === 'en' ? '🎯KEY TARGET' : curKLang === 'ja' ? '🎯斬首目標' : curKLang === 'ko' ? '🎯참수목표' : '🎯斬首目標');
+      keyTargetEl.title = isFlam
+        ? (curKLang === 'en'
+            ? 'Key Objective: Destroy this Siege Tower to win immediately (Fire, Siege Oil & Sparks deal 1.8× DMG). Click any enemy to switch aim.'
+            : curKLang === 'ja'
+              ? '勝利目標：攻城井闌を焼却すれば即時勝利（火計・火油・本能点火は 1.8×）。他の敵も自由に照準切替可！'
+              : curKLang === 'ko'
+                ? '승리 목표: 공성 정란 파괴 시 즉시 승리 (화계·화유·본능 점화 1.8×). 다른 적 클릭으로 조준 전환 가능!'
+                : '本戰關鍵目標：焚毀此塔即刻獲勝（火攻／火油／本能點火享 1.8× 傷）；點擊其他敵軍仍可自由切換目標！')
+        : (curKLang === 'en'
+            ? 'Key Objective: Defeat this backline Supply Captain to win immediately! Auto-aimed at battle start (click any enemy to switch).'
+            : curKLang === 'ja'
+              ? '勝利目標：後衛の輜重隊長を討てば即時勝利！開戦時に自動照準されます（他の敵クリックで切替可）。'
+              : curKLang === 'ko'
+                ? '승리 목표: 후열 치중대장 처치 시 즉시 승리! 개전 시 자동 조준됩니다 (다른 적 클릭으로 전환 가능).'
+                : '本戰關鍵目標：斬殺後排輜重隊長即刻獲勝！開場自動瞄準此人（點擊任一敵軍仍可自由切換目標）。');
+    } else {
+      keyTargetEl.textContent = '';
+      keyTargetEl.title = '';
+    }
+  }
+
   const intentEl = row.querySelector('.unit-intent-pill');
   if (intentEl && unit.side === 'enemy') {
     const intent = (!isDead && typeof EnemyIntentSystem !== 'undefined') ? EnemyIntentSystem.getIntent(unit.id) : null;
@@ -14548,6 +15057,11 @@ function updateUnitRowDom(unit) {
   }
   const bossPill = row.querySelector('.boss-corner-pill');
   if (bossPill && unit.side === 'enemy') {
+    if (!isDead && unit.isKeyTarget) {
+      bossPill.classList.add('hidden');
+    } else {
+      bossPill.classList.remove('hidden');
+    }
     const bossSig = resolveBossVisual(unit);
     const rawTag = bossSig ? bossSig.cornerTag : '守將';
     const baseTag = curLang === 'zh'
@@ -14628,6 +15142,7 @@ function updateHeaderAndHints() {
   const isSquadVs = state.battleContext === 'squad_vs';
   const isTravelerSpar = state.battleContext === 'traveler_spar';
   const isQuickSkirmish = state.battleContext === 'quick_skirmish';
+  const isEventReplay = state.battleContext === 'event_replay';
   const uiT = getUiText();
   const deepT = getDeepText();
   const v23T = getV23Text();
@@ -14643,21 +15158,28 @@ function updateHeaderAndHints() {
     ? (v23T.factionSpar || '神祕旅將')
     : isQuickSkirmish
       ? (v23T.factionWei || '魏軍')
-      : isSquadVs
-        ? `${state.squadChallengeCode || 'VS'}`.trim()
-        : isBossRush
-          ? (v23T.factionRush || '連戰名將軍')
-          : isDaily
-            ? (v23T.factionDaily || '試煉敵軍')
-            : (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node' || (state.battleContext === 'random' && CampaignEngine.isNodeChapter()))
-              ? CampaignEngine.getEnemyFactionLabel()
-              : (v23T.factionWei || '魏軍');
+      : isEventReplay
+        ? (() => {
+            const repRef = (typeof TravelerSparBackup !== 'undefined' && TravelerSparBackup.getActiveEventReplay) ? TravelerSparBackup.getActiveEventReplay() : null;
+            const repCh = repRef ? CampaignEngine.getChapter(repRef.chId) : null;
+            return (repCh && getLocChapter(repCh.id, langNow).faction) || CampaignEngine.getEnemyFactionLabel();
+          })()
+        : isSquadVs
+          ? `${state.squadChallengeCode || 'VS'}`.trim()
+          : isBossRush
+            ? (v23T.factionRush || '連戰名將軍')
+            : isDaily
+              ? (v23T.factionDaily || '試煉敵軍')
+              : (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node' || (state.battleContext === 'random' && CampaignEngine.isNodeChapter()))
+                ? CampaignEngine.getEnemyFactionLabel()
+                : (v23T.factionWei || '魏軍');
 
   const curLang = MuseCopy.getLang();
   const locUnit = (u) => (!u ? '' : (curLang === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, curLang) : u.name)));
   DOM.hudGameTitle.textContent = curLang === 'en' ? 'Feixin Tactics' : curLang === 'ja' ? '吞食戦国：飛信伝' : curLang === 'ko' ? '천하통일: 비신전' : GAME_CONFIG.stage.gameTitle;
   DOM.hudStage.textContent =
     isQuickSkirmish ? (curLang === 'en' ? 'Skirmish' : curLang === 'ja' ? '初戦試遊' : curLang === 'ko' ? '첫전투 체험' : '首戰試玩') :
+    isEventReplay ? (curLang === 'en' ? '🔁 Replay' : curLang === 'ja' ? '🔁 再演' : curLang === 'ko' ? '🔁 재연' : '🔁 事件重演') :
     isTravelerSpar ? (v23T.stageSpar || '旅將切磋') :
     isSquadVs ? `VS ${state.squadChallengeCode || ''}`.trim() :
     isBossRush ? `${deepT.rushHudTag} W.${rushWave}` :
@@ -14750,31 +15272,35 @@ function updateHeaderAndHints() {
     }
   }
   if (DOM.btnToMap) {
-    DOM.btnToMap.textContent = (isDaily || isBossRush || isSquadVs || isQuickSkirmish) ? uiT.hudExit : uiT.hudMap;
+    DOM.btnToMap.textContent = (isDaily || isBossRush || isSquadVs || isQuickSkirmish || isEventReplay) ? uiT.hudExit : uiT.hudMap;
     DOM.btnToMap.title = isQuickSkirmish
-      ? '結束首戰試玩並返回標題（不影響主線存檔）'
-      : isTravelerSpar
-        ? '結束旅將切磋並返回地圖（主線兵力完全無損）'
-        : isSquadVs
-          ? '退出好友軍團切磋並回到約戰大廳（不影響主線存檔）'
-          : isBossRush
-            ? '結算撤離名將連戰並回到大廳（保留歷史最佳，不影響主線存檔）'
-            : isDaily
-              ? '退出每日試煉並回到試煉大廳（不影響主線存檔）'
-              : (activeCh ? `返回${activeCh.mapTitle}地圖` : '返回地圖');
+      ? (curLang === 'en' ? 'Exit Skirmish Trial to Title (main save untouched)' : curLang === 'ja' ? '初戦試遊を終了しタイトルへ戻る（本編セーブ無影響）' : curLang === 'ko' ? '첫전투 체험 종료 후 타이틀로 복귀 (메인 세이브 무영향)' : '結束首戰試玩並返回標題（不影響主線存檔）')
+      : isEventReplay
+        ? (curLang === 'en' ? 'Exit Event Replay (main save & party untouched)' : curLang === 'ja' ? 'イベント再演を終了（本編セーブ・兵力無傷）' : curLang === 'ko' ? '이벤트 재연 종료 (메인 세이브·병력 무손실)' : '結束戰役事件重演並返回（主線存檔與兵力完全無損）')
+        : isTravelerSpar
+          ? '結束旅將切磋並返回地圖（主線兵力完全無損）'
+          : isSquadVs
+            ? '退出好友軍團切磋並回到約戰大廳（不影響主線存檔）'
+            : isBossRush
+              ? '結算撤離名將連戰並回到大廳（保留歷史最佳，不影響主線存檔）'
+              : isDaily
+                ? '退出每日試煉並回到試煉大廳（不影響主線存檔）'
+                : (activeCh ? `返回${activeCh.mapTitle}地圖` : '返回地圖');
   }
   if (DOM.btnResultRestart) {
     setTextWithSword(DOM.btnResultRestart, isQuickSkirmish
       ? (curLang === 'en' ? '⚡ Play Again' : curLang === 'ja' ? '⚡ もう一度試遊' : curLang === 'ko' ? '⚡ 다시 체험' : '⚡ 再玩一次')
-      : isTravelerSpar
-        ? (v23T.resultRetrySpar || '⚔ 再次切磋')
-        : isSquadVs
-          ? (curLang === 'en' ? '⚔ Rematch Squad' : curLang === 'ja' ? '⚔ 再戦' : curLang === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
-          : isBossRush
-            ? (curLang === 'en' ? '🔥 New Run (W.1)' : curLang === 'ja' ? '🔥 新規挑戦 (W.1)' : curLang === 'ko' ? '🔥 새 도전 (W.1)' : '🔥 再開新輪 (W.1)')
-            : isDaily
-              ? (curLang === 'en' ? 'Retry Daily' : curLang === 'ja' ? '試練再挑戦' : curLang === 'ko' ? '시련 재도전' : '再戰今日試煉')
-              : (curLang === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLang === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLang === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'));
+      : isEventReplay
+        ? (curLang === 'en' ? '🔁 Replay Again' : curLang === 'ja' ? '🔁 もう一度再演' : curLang === 'ko' ? '🔁 다시 재연' : '🔁 再演一次')
+        : isTravelerSpar
+          ? (v23T.resultRetrySpar || '⚔ 再次切磋')
+          : isSquadVs
+            ? (curLang === 'en' ? '⚔ Rematch Squad' : curLang === 'ja' ? '⚔ 再戦' : curLang === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
+            : isBossRush
+              ? (curLang === 'en' ? '🔥 New Run (W.1)' : curLang === 'ja' ? '🔥 新規挑戦 (W.1)' : curLang === 'ko' ? '🔥 새 도전 (W.1)' : '🔥 再開新輪 (W.1)')
+              : isDaily
+                ? (curLang === 'en' ? 'Retry Daily' : curLang === 'ja' ? '試練再挑戦' : curLang === 'ko' ? '시련 재도전' : '再戰今日試煉')
+                : (curLang === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLang === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLang === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'));
   }
 
   DOM.enemyCountTag.textContent = `${getLiving(state.enemies).length}/${state.enemies.length}`;
@@ -14797,9 +15323,27 @@ function updateHeaderAndHints() {
   if (logHeadTitle) {
     logHeadTitle.textContent = curLang === 'en' ? 'Battle Log' : curLang === 'ja' ? '戦報ログ' : curLang === 'ko' ? '전투 기록' : '戰報紀錄';
   }
+  const lockedIsKey = Boolean(locked && locked.isKeyTarget);
   DOM.logTargetHint.textContent = locked
-    ? (curLang === 'en' ? `Target: ${locLockedEnemy}` : curLang === 'ja' ? `標的：${locLockedEnemy}` : curLang === 'ko' ? `조준: ${locLockedEnemy}` : `鎖定：${locked.name}`)
-    : (curLang === 'en' ? 'Target: None' : curLang === 'ja' ? '標的：なし' : curLang === 'ko' ? '조준: 없음' : '鎖定：無');
+    ? (lockedIsKey
+        ? (curLang === 'en' ? `🎯 Aim: ${locLockedEnemy} (Key)` : curLang === 'ja' ? `🎯 照準：${locLockedEnemy}（目標）` : curLang === 'ko' ? `🎯 조준: ${locLockedEnemy} (핵심)` : `🎯 瞄準關鍵：${locked.name}`)
+        : (curLang === 'en' ? `Aim: ${locLockedEnemy}` : curLang === 'ja' ? `照準：${locLockedEnemy}` : curLang === 'ko' ? `조준: ${locLockedEnemy}` : `瞄準：${locked.name}`))
+    : (curLang === 'en' ? 'Aim: None' : curLang === 'ja' ? '照準：なし' : curLang === 'ko' ? '조준: 없음' : '瞄準：無');
+  DOM.logTargetHint.title = lockedIsKey
+    ? (curLang === 'en'
+        ? 'Auto-aimed at the event Key Target (defeat to win immediately). Click any enemy row to switch target freely!'
+        : curLang === 'ja'
+          ? 'イベント重要目標を自動照準中（撃破で即時勝利）。他の敵をクリックして自由に切替可能です！'
+          : curLang === 'ko'
+            ? '이벤트 핵심 목표 자동 조준 중 (처치 시 즉시 승리). 다른 적을 클릭해 자유롭게 전환할 수 있습니다!'
+            : '已自動瞄準本戰關鍵目標（擊破即刻獲勝）；點擊任一敵軍列仍可自由切換集火目標！')
+    : (curLang === 'en'
+        ? 'Current focus target (click any enemy row to switch).'
+        : curLang === 'ja'
+          ? '現在の集中攻撃対象（敵行クリックで切替可能）。'
+          : curLang === 'ko'
+            ? '현재 집중 공격 대상 (적 행 클릭으로 전환 가능).'
+            : '目前集火瞄準目標（點擊任一敵軍列可隨時切換）。');
   DOM.cmdAttackTarget.textContent = locked
     ? (curLang === 'en' ? `Hit ${locLockedEnemy}` : curLang === 'ja' ? `${locLockedEnemy}へ` : curLang === 'ko' ? `${locLockedEnemy}` : `打 ${locked.name}`)
     : (curLang === 'en' ? 'No Target' : curLang === 'ja' ? '標的なし' : curLang === 'ko' ? '대상 없음' : '無目標');
@@ -14809,20 +15353,26 @@ function updateHeaderAndHints() {
   const rationsCnt = state.items.rations ?? 0;
   const totalBag = GAME_CONFIG.items.reduce((acc, it) => acc + (state.items[it.id] || 0), 0);
   const bagLabel = (deepT.stratUi && deepT.stratUi.bagHint) || '行囊';
-  const rationsBanNow = Boolean(typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned());
+  const dailyModHud = (typeof getActiveDailyModifier === 'function') ? getActiveDailyModifier() : null;
+  const rationsBanNow = Boolean(
+    (typeof TacticalEventSystem !== 'undefined' && TacticalEventSystem.isRationsBanned()) ||
+    (dailyModHud && dailyModHud.banRations)
+  );
   DOM.cmdItemHint.textContent = rationsBanNow
     ? (curLang === 'en' ? `🩸 No Rations (${totalBag - rationsCnt})` : curLang === 'ja' ? `🩸 兵糧禁止·残${totalBag - rationsCnt}` : curLang === 'ko' ? `🩸 군량금지 (${totalBag - rationsCnt})` : `🩸 禁軍糧·餘${totalBag - rationsCnt}`)
     : state.rationsBlockedRound === state.round
-      ? (curLang === 'en' ? `⚠ Oil/SP (${totalBag - rationsCnt})` : `⚠ 糧阻·餘${totalBag - rationsCnt}`)
+      ? (curLang === 'en' ? `⚠ Oil/SP (${totalBag - rationsCnt})` : curLang === 'ja' ? `⚠ 兵糧止·残${totalBag - rationsCnt}` : curLang === 'ko' ? `⚠ 보급차단 (${totalBag - rationsCnt})` : `⚠ 糧阻·餘${totalBag - rationsCnt}`)
       : `${bagLabel} ×${totalBag} (🍙${rationsCnt})`;
   if (DOM.cmdRetreatSub) {
     DOM.cmdRetreatSub.textContent = isQuickSkirmish
       ? (curLang === 'en' ? 'Exit Trial' : curLang === 'ja' ? '試遊終了' : curLang === 'ko' ? '체험 종료' : '退出試玩')
-      : isSquadVs
-        ? (curLang === 'en' ? 'Exit Spar' : curLang === 'ja' ? '切磋終了' : curLang === 'ko' ? '대련 종료' : '退出切磋')
-        : isBossRush
-          ? deepT.rushRetreatSub
-          : (isDaily ? uiT.retreatDailySub : uiT.retreatMapSub);
+      : isEventReplay
+        ? (curLang === 'en' ? 'Exit Replay' : curLang === 'ja' ? '再演終了' : curLang === 'ko' ? '재연 종료' : '退出重演')
+        : isSquadVs
+          ? (curLang === 'en' ? 'Exit Spar' : curLang === 'ja' ? '切磋終了' : curLang === 'ko' ? '대련 종료' : '退出切磋')
+          : isBossRush
+            ? deepT.rushRetreatSub
+            : (isDaily ? uiT.retreatDailySub : uiT.retreatMapSub);
   }
 }
 

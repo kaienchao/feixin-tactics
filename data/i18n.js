@@ -4199,7 +4199,10 @@ function getV34EntityPairs(lang) {
       '趙輜重隊長': '趙輜重隊長', '護糧盾衛甲': '護糧盾衛甲', '護糧長槍衛': '護糧長槍衛', '密林哨弓': '密林哨弓',
       '趙右翼破陣將': '趙右翼破陣将', '峩龍精銳步甲': '峩龍精鋭歩甲', '峩龍精銳步乙': '峩龍精鋭歩乙', '朱海追擊弓騎': '朱海追撃弓騎',
       '城牆火線': '城壁火線', '密林夜道': '密林夜道', '朱海血原': '朱海血原',
-      '焚毀攻城井闌': '攻城井闌焼却', '夜襲斷糧': '夜襲断糧', '斷糧覺醒戰': '断糧覚醒戦'
+      '焚毀攻城井闌': '攻城井闌焼却', '夜襲斷糧': '夜襲断糧', '斷糧覺醒戰': '断糧覚醒戦',
+      '破陣猛攻印': '破陣猛攻印', '智謀奇策印': '智謀奇策印', '鐵壁堅守印': '鉄壁堅守印',
+      '函谷焚塔餘威': '函谷焚塔余威', '本能火種': '本能の火種', '斬將破綻': '斬将破綻',
+      '奇策焚陣': '奇策焚陣', '鐵壁逆撲': '鉄壁逆襲', '易燃井闌': '炎上井闌', '斷糧背水': '断糧背水'
     },
     en: {
       '飛信隊': 'Hi Shin Unit', '河了貂': 'Karyo Ten', '縛虎申': 'Bakukoshin', '王騎': 'Ouki',
@@ -4241,6 +4244,9 @@ function getV34EntityPairs(lang) {
       '城牆火線': 'Wall Fireline', '密林夜道': 'Night Woods', '朱海血原': 'Shukai Bloodfield',
       '焚毀攻城井闌': 'Burn Siege Tower', '夜襲斷糧': 'Night Supply Raid', '斷糧覺醒戰': 'Starvation Awakening',
       '易燃×1.8': 'BURN ×1.8', '斬首目標': 'TARGET', '斷糧覺醒': 'AWAKEN',
+      '破陣猛攻印': 'Breaker War Seal', '智謀奇策印': 'Tactician War Seal', '鐵壁堅守印': 'Ironwall War Seal',
+      '函谷焚塔餘威': 'Hangu Scorch Afterglow', '本能火種': 'Instinct Spark', '斬將破綻': 'Strike Opening',
+      '奇策焚陣': 'Tactic Blaze', '鐵壁逆撲': 'Ironwall Counter', '易燃井闌': 'Flammable Tower', '斷糧背水': 'Starvation Stand',
       '信': 'Shin', '淵': 'En', '崇': 'Suugen'
     },
     ko: {
@@ -4282,6 +4288,9 @@ function getV34EntityPairs(lang) {
       '城牆火線': '성벽 화선', '密林夜道': '밀림 야도', '朱海血原': '주해 혈원',
       '焚毀攻城井闌': '정란 소각', '夜襲斷糧': '야습 단량', '斷糧覺醒戰': '단량 각성전',
       '易燃×1.8': '화염×1.8', '斬首目標': '참수목표', '斷糧覺醒': '단량각성',
+      '破陣猛攻印': '파진 맹공 전인', '智謀奇策印': '지모 기책 전인', '鐵壁堅守印': '철벽 견수 전인',
+      '函谷焚塔餘威': '함곡 분탑 여위', '本能火種': '본능 불씨', '斬將破綻': '참장 파탄',
+      '奇策焚陣': '기책 분진', '鐵壁逆撲': '철벽 역습', '易燃井闌': '가연 정란', '斷糧背水': '단량 배수',
       '信': '신', '淵': '연', '崇': '숭'
     }
   };
@@ -4380,7 +4389,10 @@ const BOSS_VISUAL_I18N = {
     ch8_weiwuzu: { unitClass: '鉄壁重歩', cornerTag: '魏武卒' },
     ch8_xuanjia: { unitClass: '関中玄甲', cornerTag: '長安守将' },
     ch8_halberd: { unitClass: '双戟近衛', cornerTag: '終戦1/2' },
-    ch8_riboku: { unitClass: '天下総帥', cornerTag: '終戦2/2' }
+    ch8_riboku: { unitClass: '天下総帥', cornerTag: '終戦2/2' },
+    ch4_siege_tower: { unitClass: '炎上攻城塔', cornerTag: '火×1.8' },
+    ch5_supply_raid: { unitClass: '後衛輜重将', cornerTag: '斬首目標' },
+    ch6_awakening: { unitClass: '朱海先鋒将', cornerTag: '断糧覚醒' }
   },
   en: {
     bakukoshin: { unitClass: 'Halberd General', cornerTag: 'Wei Guard' },
@@ -4408,7 +4420,10 @@ const BOSS_VISUAL_I18N = {
     ch8_weiwuzu: { unitClass: 'Iron Heavy Inf', cornerTag: 'Wei Guard' },
     ch8_xuanjia: { unitClass: 'Black Armor', cornerTag: 'Changan' },
     ch8_halberd: { unitClass: 'Twin-Halberd', cornerTag: 'Final 1/2' },
-    ch8_riboku: { unitClass: 'Grand Marshal', cornerTag: 'Final 2/2' }
+    ch8_riboku: { unitClass: 'Grand Marshal', cornerTag: 'Final 2/2' },
+    ch4_siege_tower: { unitClass: 'Flammable Tower', cornerTag: 'BURN ×1.8' },
+    ch5_supply_raid: { unitClass: 'Backline Convoy', cornerTag: 'TARGET' },
+    ch6_awakening: { unitClass: 'Shukai Raider', cornerTag: 'AWAKEN' }
   },
   ko: {
     bakukoshin: { unitClass: '중극 맹장', cornerTag: '위 수장' },
@@ -4436,7 +4451,10 @@ const BOSS_VISUAL_I18N = {
     ch8_weiwuzu: { unitClass: '철벽 중보병', cornerTag: '위무졸' },
     ch8_xuanjia: { unitClass: '관중 현갑', cornerTag: '장안 수장' },
     ch8_halberd: { unitClass: '쌍극 근위', cornerTag: '종전 1/2' },
-    ch8_riboku: { unitClass: '천하 총수', cornerTag: '종전 2/2' }
+    ch8_riboku: { unitClass: '천하 총수', cornerTag: '종전 2/2' },
+    ch4_siege_tower: { unitClass: '가연 공성탑', cornerTag: '화×1.8' },
+    ch5_supply_raid: { unitClass: '후열 치중대장', cornerTag: '참수목표' },
+    ch6_awakening: { unitClass: '주해 선봉장', cornerTag: '단량각성' }
   }
 };
 
@@ -5147,6 +5165,130 @@ function localizeGameLine(rawText, lang) {
       ja: `🚩 【${m[1]}】が陣を立て直し、【${m[2]}】を再展開！`,
       en: `🚩 [${m[1]}] rallies the line and re-deploys [${m[2]}]!`,
       ko: `🚩 【${m[1]}】 진형을 재정비해 【${m[2]}】 재전개!`
+    })],
+    // v55：v54 本能火種與三大名戰役事件關／事件重演四語完整模板（零殘留中字）
+    [/^🔥 戰役事件關【(.+?)】開打！.*$/, (m) => ({
+      ja: `🔥 戦役イベント戦【${m[1]}】開戦！本能の火種と専用条件を活かして一気に突破せよ！`,
+      en: `🔥 Campaign Event [${m[1]}] begins! Ignite Instinct Sparks and exploit the event rule to win!`,
+      ko: `🔥 전역 이벤트전 【${m[1]}】 개전! 본능 불씨와 전용 승리 조건으로 일거에 돌파하라!`
+    })],
+    [/^🔁 戰役事件重演【(.+?)】開打！.*$/, (m) => ({
+      ja: `🔁 戦役イベント再演【${m[1]}】開始！（演武模擬・本編セーブ／兵力無影響）`,
+      en: `🔁 Event Replay [${m[1]}] begins! (Simulated drill — main save & party untouched)`,
+      ko: `🔁 전역 이벤트 재연 【${m[1]}】 개전! (연무 시뮬레이션 · 메인 세이브 무영향)`
+    })],
+    [/^🔥【函谷事件關】.*$/, {
+      ja: '🔥【函谷イベント戦】5ターン以内に【魏攻城井闌】を焼却せよ！火攻・火油・本能点火は 1.8× 炎上ダメージ！',
+      en: '🔥 [Hangu Event] Destroy the Wei Siege Tower within 5 rounds! Fire, Siege Oil & Sparks deal 1.8× burn DMG!',
+      ko: '🔥 [함곡 이벤트전] 5턴 내 위 공성 정란을 불태우면 즉시 승리! 화공·화유·본능 점화는 1.8× 화염 피해!'
+    }],
+    [/^🥷【鄴城事件關】.*$/, {
+      ja: '🥷【鄴城イベント戦】4ターン以内に後衛の【趙輜重隊長】を斬首すれば即時勝利！楚水や火計・本能点火を活用せよ！',
+      en: '🥷 [Ye Night Raid] Slay the backline Zhao Supply Capt. within 4 rounds! Aim auto-locks target (click any foe to switch).',
+      ko: '🥷 [업성 이벤트전] 4턴 내 후열 조 치중대장을 처치하면 즉시 승리! 자동 조준됨(다른 적 클릭 시 전환 가능).'
+    }],
+    [/^🩸【朱海事件關】.*$/, {
+      ja: '🩸【朱海イベント戦】兵糧禁止・6ターン以内に全滅せよ！背水覚醒で毎ターン攻撃 +8%・士気下限 75！',
+      en: '🩸 [Shukai Awakening] Rations banned all battle! Wipe all foes in 6 rounds. Awakening +8% ATK/turn & Morale floor 75!',
+      ko: '🩸 [주해 이벤트전] 전 턴 군량 금지! 6턴 내 적 전멸 시 승리. 매 턴 각성 공격 +8% · 사기 하한 75 유지!'
+    }],
+    [/^🩸【飛信背水覺醒】第 (\d+) 回合：全軍普攻累積 \+(\d+)%（士氣鎖定 ≥(\d+)）！$/, (m) => ({
+      ja: `🩸【飛信背水覚醒】第 ${m[1]} ターン：全軍通常攻撃累計 +${m[2]}%（士気下限 ≥${m[3]}）！`,
+      en: `🩸 [Hi Shin Awakening] Turn ${m[1]}: All allies' strike ATK +${m[2]}% total (Morale floor ≥${m[3]})!`,
+      ko: `🩸 [비신 배수 각성] ${m[1]}턴: 아군 전체 일반 공격 누적 +${m[2]}% (사기 하한 ≥${m[3]})!`
+    })],
+    [/^🩸 朱海戰役事件【斷糧背水】生效中.*$/, {
+      ja: '🩸 朱海イベント【断糧背水】発動中：本戦は全ターン兵糧禁止（激励・固守・覚醒で突破せよ）！',
+      en: '🩸 Shukai [Starvation Stand] active: Rations banned for the entire battle (use Rally, Guard & Awakening)!',
+      ko: '🩸 주해 이벤트 【단량 배수】 발동 중: 이번 전투 전체 군량 금지 (격려·고수·각성으로 돌파)!'
+    }],
+    [/^⏳ 今日試煉詞條【絕糧背水】生效中.*$/, {
+      ja: '⏳ 日替試練【絶糧背水】発動中：本戦は全ターン兵糧禁止！',
+      en: '⏳ Daily Trial [Starvation Stand] active: Rations banned for the entire battle!',
+      ko: '⏳ 일일 시련 【절량 배수】 발동 중: 이번 전투 전체 군량 금지!'
+    }],
+    [/^🔥【攻城井闌焚毀】.*$/, {
+      ja: '🔥【攻城井闌炎上】巨塔が崩れ落ち、護衛軍が総崩れ！飛信隊の電撃勝利！',
+      en: '🔥 [Siege Tower Burned] The towering machine collapses and the escort routs — instant Hi Shin victory!',
+      ko: '🔥 [공성 정란 소각] 거대한 정란이 무너지며 호위군이 궤산! 비신대 속전 승리!'
+    }],
+    [/^🥷【輜重隊長伏誅】.*$/, {
+      ja: '🥷【輜重隊長討死】趙軍糧隊は指揮を失い逃走、夜襲断糧が大成功！',
+      en: '🥷 [Supply Capt. Slain] The Zhao convoy scatters in panic — Night Supply Raid succeeds!',
+      ko: '🥷 [치중대장 토벌] 조군 보급대가 지휘를 잃고 도주! 야습 단량 대성공!'
+    }],
+    [/^(🔥|🌪|🛡)【本能火種・(.+?)】戰機浮現(（敵將二階狂怒露破綻！）)?！手操【(.+?)】即可點火破局（本回合有效）！$/, (m) => {
+      const hintMap = {
+        '斬將破綻': { ja: '前衛単攻／鶴翼・白馬陣', en: 'Front Attack / Crane Wing / White Horse', ko: '전열 공격 / 학익·백마진' },
+        '奇策焚陣': { ja: '火計・水計・解策計', en: 'Fire / Water / Dispel Tactic', ko: '화계·수계·파책계 시전' },
+        '鐵壁逆撲': { ja: '固守／魚鱗陣で迎撃', en: 'Guard / Fish-Scale Counter', ko: '고수 / 어린진 방어' }
+      };
+      const hm = hintMap[m[2]];
+      return {
+        ja: `${m[1]}【本能の火種・${m[2]}】戦機到来${m[3] ? '（敵将二段階狂怒の隙！）' : ''}！手動で【${hm ? hm.ja : m[4]}】を発動し点火せよ（本ターン有効）！`,
+        en: `${m[1]} [Instinct Spark · ${m[2]}] Opening appeared${m[3] ? ' (Boss Phase 2 gap!)' : ''}! Manually trigger [${hm ? hm.en : m[4]}] this turn to ignite!`,
+        ko: `${m[1]} [본능 불씨 · ${m[2]}] 전기 포착${m[3] ? ' (보스 2단계 광분 빈틈!)' : ''}! 수동으로 [${hm ? hm.ko : m[4]}] 실행 시 점화(이번 턴 한정)!`
+      };
+    }],
+    [/^🔥【本能點火・全軍追擊】(.+?) 點燃戰機（全軍士氣 \+(\d+)），(.+?) 順勢衝鋒追斬 (.+?)！$/, (m) => ({
+      ja: `🔥【本能点火・全軍追撃】${m[1]}が戦機を点火（全軍士気 +${m[2]}）、${m[3]}が${m[4]}へ追撃斬！`,
+      en: `🔥 [Spark Ignited · Follow-Up] ${m[1]} ignites the opening (Team Morale +${m[2]}); ${m[3]} charges in to strike ${m[4]}!`,
+      ko: `🔥 [본능 점화 · 전군 추격] ${m[1]} 전기 점화(아군 사기 +${m[2]}), ${m[3]}이(가) ${m[4]}에게 추격 참격!`
+    })],
+    [/^🔥【本能點火・斬將破綻】(.+?) 點燃戰機破敵，全軍士氣 \+(\d+)！$/, (m) => ({
+      ja: `🔥【本能点火・斬将破綻】${m[1]}が戦機を点火、全軍士気 +${m[2]}！`,
+      en: `🔥 [Spark Ignited · Strike Opening] ${m[1]} ignites the opening — all allies gain +${m[2]} Morale!`,
+      ko: `🔥 [본능 점화 · 참장 파탄] ${m[1]} 전기 점화! 아군 전체 사기 +${m[2]}!`
+    })],
+    [/^🌪【本能點火・奇策焚陣】返還 (\d+) SP（目前 (\d+)\/(\d+)）！餘波濺射 (\d+) 隊敵軍（約 -(\d+) 傷・敵全體士氣 -(\d+)）！$/, (m) => ({
+      ja: `🌪【本能点火・奇策焚陣】SP +${m[1]} 返還（${m[2]}/${m[3]}）！余波が敵 ${m[4]} 隊へ波及（約 -${m[5]}・敵士気 -${m[6]}）！`,
+      en: `🌪 [Spark Ignited · Tactic Blaze] Refunded ${m[1]} SP (${m[2]}/${m[3]})! Shockwave splashes ${m[4]} foes (~${m[5]} dmg · Enemy Morale -${m[6]})!`,
+      ko: `🌪 [본능 점화 · 기책 분진] ${m[1]} SP 반환(${m[2]}/${m[3]})! 여파가 적 ${m[4]}부대 타격(약 -${m[5]} · 적 사기 -${m[6]})!`
+    })],
+    [/^🛡【本能點火・鐵壁逆撲】(.+?) 抓準戰機！本回合全軍受擊 -(\d+)%、軍氣 \+(\d+)%(?:，反震 (.+?) -(\d+)（破盾\+(\d+)）)?！$/, (m) => ({
+      ja: `🛡【本能点火・鉄壁逆襲】${m[1]}が戦機を掴む！本ターン被ダメ -${m[2]}%・軍気 +${m[3]}%${m[4] ? `、${m[4]}へ反撃 -${m[5]}（盾削+${m[6]}）` : ''}！`,
+      en: `🛡 [Spark Ignited · Ironwall Counter] ${m[1]} seizes the moment! Team DMG taken -${m[2]}%, Gauge +${m[3]}%${m[4] ? `, counter-striking ${m[4]} for -${m[5]} (Break +${m[6]})` : ''}!`,
+      ko: `🛡 [본능 점화 · 철벽 역습] ${m[1]} 전기 포착! 이번 턴 피격 -${m[2]}% · 군기 +${m[3]}%${m[4] ? `, ${m[4]}에게 반격 -${m[5]} (파방+${m[6]})` : ''}!`
+    })],
+    [/^⏳ 未能在 5 回合內焚毀魏軍攻城井闌.*$/, {
+      ja: '⏳ 5ターン以内に攻城井闌を破壊できず撤退しました。火攻・破城火油と本能点火を合わせて再挑戦しよう！',
+      en: '⏳ The Siege Tower survived 5 rounds. Regroup and combine Fire Attack, Siege Oil & Instinct Sparks!',
+      ko: '⏳ 5턴 내 공성 정란을 파괴하지 못해 철수했습니다. 화공·파성 화유와 본능 점화를 조합해 재도전하세요!'
+    }],
+    [/^⏳ 超過 4 回合，趙軍輜重隊長已率糧車脫逃.*$/, {
+      ja: '⏳ 4ターンを超過し輜重隊長が逃亡しました。陣容を整えて再度夜襲を仕掛けよう！',
+      en: '⏳ After 4 rounds the Supply Captain escaped with the convoy. Regroup and strike the backline faster!',
+      ko: '⏳ 4턴이 지나 치중대장이 도주했습니다. 진형을 정비하고 후열을 집중 타격해 재도전하세요!'
+    }],
+    [/^⏳ 超過 6 回合仍未全殲趙右翼精銳.*$/, {
+      ja: '⏳ 6ターン以内に趙右翼を殲滅できず撤退しました。激励・固守と覚醒火力を合わせて再挑戦しよう！',
+      en: '⏳ Unable to wipe the Zhao flank within 6 rounds. Combine Guard, Rally & Awakening stacks to break through!',
+      ko: '⏳ 6턴 내 조 우익을 전멸시키지 못해 철수했습니다. 고수·격려와 각성 화력을 조합해 재도전하세요!'
+    }],
+    [/^🔁 事件重演大勝！以 (\d+) 回合重破【(.+?)】（演武模擬・不影響主線存檔）！$/, (m) => ({
+      ja: `🔁 イベント再演大勝！${m[1]}ターンで【${m[2]}】を再突破（演武模擬・本編セーブ無影響）！`,
+      en: `🔁 Event Replay Victory! Cleared [${m[2]}] in R.${m[1]} (Simulated drill — main save untouched)!`,
+      ko: `🔁 이벤트 재연 대승! ${m[1]}턴 만에 【${m[2]}】 재돌파 (연무 시뮬레이션 · 메인 세이브 무영향)!`
+    })],
+    [/^🔁 事件重演結束！主線存檔與兵力完整還原，隨時可再演武挑戰！$/, {
+      ja: '🔁 イベント再演終了！本編セーブと兵力は完全復元、いつでも再挑戦できます！',
+      en: '🔁 Event Replay ended! Main save & party state fully restored — replay anytime!',
+      ko: '🔁 이벤트 재연 종료! 메인 세이브와 병력이 완전 복원되었으며 언제든 재도전 가능합니다!'
+    }],
+    [/^🔥 下戰享「函谷焚塔餘威」（開戰士氣 \+(\d+)・軍氣 \+(\d+)%）！$/, (m) => ({
+      ja: `🔥 次戦「函谷焚塔余威」発動（開戦士気 +${m[1]}・軍気 +${m[2]}%）！`,
+      en: `🔥 Next battle gains [Hangu Scorch Afterglow] (Start Morale +${m[1]} · Gauge +${m[2]}%)!`,
+      ko: `🔥 다음 전투 「함곡 분탑 여위」 부여 (개전 사기 +${m[1]} · 군기 +${m[2]}%)!`
+    })],
+    [/^🥷 截獲趙軍軍糧 \+(\d+)（持有 (\d+)\/(\d+)）！$/, (m) => ({
+      ja: `🥷 趙軍兵糧 +${m[1]} 奪取（所持 ${m[2]}/${m[3]}）！`,
+      en: `🥷 Seized Zhao Rations +${m[1]} (Held ${m[2]}/${m[3]})!`,
+      ko: `🥷 조군 군량 +${m[1]} 노획 (보유 ${m[2]}/${m[3]})!`
+    })],
+    [/^🥷 截獲趙軍糧車（軍糧已滿 (\d+)\/(\d+)）！$/, (m) => ({
+      ja: `🥷 趙軍糧車を奪取（兵糧上限 ${m[1]}/${m[2]}）！`,
+      en: `🥷 Seized Zhao supply wagons (Rations at cap ${m[1]}/${m[2]})!`,
+      ko: `🥷 조군 보급 수레 노획 (군량 상한 ${m[1]}/${m[2]})!`
     })]
   ];
 
@@ -5165,6 +5307,7 @@ function localizeGameLine(rawText, lang) {
   // 2. Translate inline combat modifier tags AFTER structured sentences matched
   const inlineNotes = {
     ja: [
+      ['🔥本能點火×', '🔥本能点火×'], ['🔥易燃井闌×', '🔥炎上井闌×'], ['🩸背水覺醒+', '🩸背水覚醒+'], ['🔥本能點火', '🔥本能点火'],
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧豪雨濁流+35%・盾破壊+1'], ['軍師奇謀+12%', '軍師奇謀+12%'], ['軍師威懾+8%', '軍師威圧+8%'],
       ['🔱破陣戰印+', '🔱破陣戦印+'], ['🔱智謀戰印+', '🔱智謀戦印+'], ['🔱鐵壁戰印-', '🔱鉄壁戦印-'], ['・回血+', '・回復+'],
@@ -5187,6 +5330,7 @@ function localizeGameLine(rawText, lang) {
       ['破盾+4', '破盾+4'], ['破盾+3', '破盾+3'], ['破盾+2', '破盾+2'], ['破盾+1', '破盾+1'], ['剩 ', '残'], [' 段', '段']
     ],
     en: [
+      ['🔥本能點火×', '🔥Spark ×'], ['🔥易燃井闌×', '🔥Burn ×'], ['🩸背水覺醒+', '🩸Awaken +'], ['🔥本能點火', '🔥Spark'],
       ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧Rain Torrent +35% · Break +1'], ['軍師奇謀+12%', 'Strategist +12%'], ['軍師威懾+8%', 'Strategist +8%'],
       ['🔱破陣戰印+', '🔱Breaker Seal +'], ['🔱智謀戰印+', '🔱Tactician Seal +'], ['🔱鐵壁戰印-', '🔱Ironwall Seal -'], ['・回血+', ' · Heal +'],
@@ -5214,6 +5358,7 @@ function localizeGameLine(rawText, lang) {
       ['軍氣+', 'Gauge +'], ['士氣+', 'Morale +'], ['士氣-', 'Morale -'], ['士氣 ', 'Morale '], ['兵力', 'HP'], ['全滿', 'FULL']
     ],
     ko: [
+      ['🔥本能點火×', '🔥본능점화×'], ['🔥易燃井闌×', '🔥가연정란×'], ['🩸背水覺醒+', '🩸배수각성+'], ['🔥本能點火', '🔥본능점화'],
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧폭우 격류+35%·방패파괴+1'], ['軍師奇謀+12%', '군사 기모+12%'], ['軍師威懾+8%', '군사 위압+8%'],
       ['🔱破陣戰印+', '🔱파진전인+'], ['🔱智謀戰印+', '🔱지모전인+'], ['🔱鐵壁戰印-', '🔱철벽전인-'], ['・回血+', '·회복+'],
