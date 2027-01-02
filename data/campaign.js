@@ -1607,7 +1607,7 @@ const CAMPAIGN_CHAPTERS = [
     shortTitle: 'Ch.7 咸陽東進',
     mapTitle: '東進官道',
     terrain: '峽谷／古棧道',
-    bossSummary: '斜谷險關→破陣石碑→葫蘆峽→武神雙連戰',
+    bossSummary: '斜谷險關→武神夜襲戰→葫蘆峽→武神雙連戰',
     atlasPos: { x: 0.25, y: 0.37, region: '秦東・險峻峽谷', lvTag: 'Lv.7', flagshipBossKey: 'ch7_houken' },
     mapTheme: {
       hudShort: 'Ch.7 東進',
@@ -1648,7 +1648,7 @@ const CAMPAIGN_CHAPTERS = [
     },
     introDialogue: [
       { speaker: 'shin', text: '第七章・咸陽東進戰！從東北關營沿著絕壁棧道殺下葫蘆峽，斬落武神龐煖直取洛陽！' },
-      { speaker: 'karyoten', text: '南岸峽谷石碑藏著破霸體口訣「南入絕谷、北攀古棧、西破伏陣、東迎武神」，先解開石碑再過橋直面武神雙連戰！' }
+      { speaker: 'karyoten', text: '南岸夜營遭遇【武神夜襲戰】！開場自帶本能火種，限 5 回合內以本能點火擊碎 3 層武神霸體並擊退龐煖夜襲分身！' }
     ],
     nodes: [
       {
@@ -1664,7 +1664,7 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '傅抵快騎',
         bossTitle: '斜谷險關・趙軍疾風快騎',
         bossQuote: '「想過斜谷棧道？先跟上我的劍速再說吧！」',
-        bossDesc: '攻破斜谷險關可於驛站古井尋得暗寶「回氣玉佩」（SP 上限 +10・兵力上限 +30），推進至破陣石碑！',
+        bossDesc: '攻破斜谷險關可於驛站古井尋得暗寶「回氣玉佩」（SP 上限 +10・兵力上限 +30），推進至武神夜襲戰！',
         hpScale: 1.54,
         strBonus: 10,
         rewardItemId: 'ch7_jade',
@@ -1674,12 +1674,39 @@ const CAMPAIGN_CHAPTERS = [
       {
         id: 'east_stele',
         type: 'puzzle',
+        puzzleMode: 'tactical_event',
         order: 2,
-        label: '風雷破陣碑',
+        label: '武神夜襲戰',
         x: 596,
         y: 422,
         requires: ['east_pass'],
-        puzzleTitle: '⚡ 東進峽谷・破武神石碑暗號',
+        terrain: '夜營峽谷',
+        puzzleTitle: '⚡ 咸陽東進・武神夜襲破霸體戰',
+        bossKey: 'ch7_houken_raid',
+        bossName: '龐煖夜襲分身',
+        bossTitle: '夜營強襲・武神霸體（3層護盾）',
+        bossQuote: '「區區雜兵也敢阻我求道？在五合之內接下武神夜襲吧！」',
+        bossDesc: '⚡ 咸陽東進戰役事件關：限 5 回合內擊退前排【龐煖夜襲分身】即勝！開場自帶【斬將破綻】火種，本能點火對夜襲分身造成 1.5× 破霸體傷且額外破盾 +2；勝出享下戰【破武餘威】（士氣 +12・軍氣 +20%・SP 全滿）＋暗寶【破陣兵法卷】！',
+        eventConfig: {
+          id: 'houken_night_raid',
+          turnLimit: 5,
+          winCondition: 'kill_key_target',
+          keyTargetId: 'houken_raider',
+          bossShieldLayers: 3,
+          startWithSpark: 'strike',
+          sparkDmgMult: 1.5,
+          sparkBreakBonus: 2,
+          bonusRewardType: 'houken_ward',
+          moraleBonus: 12,
+          bondBonus: 20,
+          spFull: true
+        },
+        enemies: [
+          { id: 'houken_raider', name: '龐煖夜襲分身', title: '武神夜襲・3層霸體護盾', bossKey: 'ch7_houken_raid', icon: 'boss', str: 96, int: 62, maxHp: 1180, hp: 1180, morale: 86, linePos: 'front', isBossUnit: true, isKeyTarget: true, isHoukenRaidTarget: true },
+          { id: 'houken_guard_a', name: '夜襲求道親衛甲', title: '武神側翼重戟衛', icon: 'heavy', str: 84, int: 50, maxHp: 640, hp: 640, morale: 74, linePos: 'front', noBossShield: true },
+          { id: 'houken_guard_b', name: '夜襲求道親衛乙', title: '武神側翼斷刃衛', icon: 'heavy', str: 82, int: 48, maxHp: 620, hp: 620, morale: 72, linePos: 'front', noBossShield: true },
+          { id: 'houken_bow', name: '暗夜狙影弓', title: '夜營高崖暗箭手', icon: 'archer', str: 85, int: 56, maxHp: 500, hp: 500, morale: 70, linePos: 'back', noBossShield: true }
+        ],
         sequence: ['down', 'up', 'left', 'right'],
         rewardItemId: 'ch7_tome',
         rewardType: 'sp_xp',
@@ -1698,7 +1725,7 @@ const CAMPAIGN_CHAPTERS = [
         bossKey: 'ch7_kisui',
         bossName: '離眼紀慧',
         bossTitle: '葫蘆峽伏陣・離眼城主紀慧',
-        bossQuote: '「連石碑機關也破了？那就以離眼軍的信念攔下你們！」',
+        bossQuote: '「竟能擊退武神夜襲？那就以離眼軍的信念攔下你們！」',
         bossDesc: '突破葫蘆峽伏陣可獲得暗寶「神鐵長劍」（全員永久武力 +4），直面武神試煉關雙連戰！',
         hpScale: 1.66,
         strBonus: 11,
@@ -1728,19 +1755,19 @@ const CAMPAIGN_CHAPTERS = [
     ],
     hiddenItems: [
       { id: 'ch7_jade', name: '回氣玉佩', effect: 'SP 上限 +10・兵力上限 +30', hint: 'Ch.7 東進古井實地金箱', sourceType: 'chest', bonuses: { sp: 10, hp: 30 } },
-      { id: 'ch7_tome', name: '破陣兵法卷', effect: '火計威力 +22・SP 上限 +8', hint: 'Ch.7 風雷破陣碑破關信物點', sourceType: 'token', bonuses: { fire: 22, sp: 8 } },
+      { id: 'ch7_tome', name: '破陣兵法卷', effect: '火計威力 +22・SP 上限 +8', hint: 'Ch.7 武神夜襲戰破關信物點', sourceType: 'token', bonuses: { fire: 22, sp: 8 } },
       { id: 'ch7_sword', name: '神鐵長劍', effect: '全員永久武力 +4', hint: 'Ch.7 葫蘆峽秘洞破關信物點', sourceType: 'token', bonuses: { str: 4 } }
     ],
     mapChests: [
       { id: 'ch7_jade', kind: 'chest', x: 696, y: 212, requiresNode: null, name: '回氣玉佩金箱', desc: 'SP 上限 +10・兵力上限 +30', speaker: 'karyoten', line: '東進古井旁藏著回氣玉佩，長途峽谷作戰不怕策略耗盡！', instantType: 'heal_sp' },
-      { id: 'ch7_tome', kind: 'token', x: 500, y: 472, requiresNode: 'east_stele', name: '破陣兵法卷信物', desc: '火計威力 +22・SP 上限 +8', speaker: 'karyoten', line: '破陣碑解開後南岸石龕現出古兵法卷，破陣火計威力大漲！', instantType: 'sp_full' },
+      { id: 'ch7_tome', kind: 'token', x: 500, y: 472, requiresNode: 'east_stele', name: '破陣兵法卷信物', desc: '火計威力 +22・SP 上限 +8', speaker: 'karyoten', line: '擊退武神夜襲後南岸石龕現出古兵法卷，破陣火計威力大漲！', instantType: 'sp_full' },
       { id: 'ch7_sword', kind: 'token', x: 162, y: 314, requiresNode: 'east_gorge', name: '神鐵長劍信物', desc: '全員永久武力 +4', speaker: 'shin', line: '突破葫蘆峽後於西壁尋得神鐵長劍，就拿這把劍斬落武神！', instantType: 'str_boost' }
     ],
     puzzleHint: {
-      title: '東進・風雷破陣碑口訣',
+      title: '東進・武神夜襲戰要訣',
       riddleHint: '石碑殘文：「先縱斷南北（南入絕谷再北攀古棧），後橫掃東西（西破伏陣終東迎武神）」（上北・下南・左西・右東）',
-      shortHint: '口訣：「南入絕谷 → 北攀古棧 → 西破伏陣 → 東迎武神」（縱橫十字破陣）',
-      kidHint: '💡 小軍師提示：先南北再東西十字破陣：南(下)→北(上)→西(左)→東(右)！'
+      shortHint: '戰術要訣：開場自帶「斬將破綻」火種，限 5 回合內手操前排點火破 3 層霸體並斬退龐煖夜襲分身！',
+      kidHint: '💡 軍師線索：本戰開場立刻浮現「斬將破綻」火種——用信或羌瘣手操進攻點火，一擊破盾 +2 並享 1.5× 破霸傷！'
     }
   },
   {
@@ -1751,7 +1778,7 @@ const CAMPAIGN_CHAPTERS = [
     shortTitle: 'Ch.8 決戰洛陽',
     mapTitle: '關中洛陽',
     terrain: '城關／古道',
-    bossSummary: '渭水關→五丈原機關→長安→洛陽雙戰（雙戟副帥→李牧幻影）',
+    bossSummary: '渭水關→李牧八卦陣→長安→洛陽雙戰（雙戟副帥→李牧幻影）',
     atlasPos: { x: 0.54, y: 0.69, region: '中原・洛陽皇城', lvTag: 'Lv.8', flagshipBossKey: 'ch8_riboku' },
     mapTheme: {
       hudShort: 'Ch.8 洛陽',
@@ -1795,8 +1822,8 @@ const CAMPAIGN_CHAPTERS = [
       ]
     },
     introDialogue: [
-      { speaker: 'shin', text: '終於來到最終章・決戰洛陽！渡過渭水關、破五丈原、攻下長安，直搗洛陽皇城！' },
-      { speaker: 'karyoten', text: '南側五丈原設有落雷石陣，依軍師秘訣「北渡渭水、再北登原、南避雷陣、東指洛陽」破陣，就能北上長安再戰洛陽雙戰！' }
+      { speaker: 'shin', text: '終於來到最終章・決戰洛陽！渡過渭水關、破李牧八卦陣、攻下長安，直搗洛陽皇城！' },
+      { speaker: 'karyoten', text: '南側五丈原布有【李牧八卦陣】！開場贈 SP+20 與奇策火種，限 5 回合內以火攻／水計轟破後排陣眼即可瓦解八卦大陣！' }
     ],
     nodes: [
       {
@@ -1812,7 +1839,7 @@ const CAMPAIGN_CHAPTERS = [
         bossName: '魏武卒統帥',
         bossTitle: '渭水關守將・魏武卒統帥',
         bossQuote: '「想踏入關中？先問過我渭水關鐵壁大軍！」',
-        bossDesc: '第八章首戰！擊破渭水關守軍可開啟暗格取得「金仙軍糧丸」（軍糧上限 +2・兵力上限 +40）並推進至五丈原！',
+        bossDesc: '第八章首戰！擊破渭水關守軍可開啟暗格取得「金仙軍糧丸」（軍糧上限 +2・兵力上限 +40）並推進至李牧八卦陣！',
         hpScale: 1.66,
         strBonus: 11,
         rewardItemId: 'ch8_jinxian',
@@ -1822,12 +1849,40 @@ const CAMPAIGN_CHAPTERS = [
       {
         id: 'wuzhang_puzzle',
         type: 'puzzle',
+        puzzleMode: 'tactical_event',
         order: 2,
-        label: '五丈原機關',
+        label: '李牧八卦陣',
         x: 472,
         y: 428,
         requires: ['weishui_pass'],
-        puzzleTitle: '⚡ 五丈原・破陣兵符機關',
+        terrain: '五丈原雷陣',
+        puzzleTitle: '🌀 五丈原・斬破李牧八卦陣眼',
+        bossKey: 'ch8_bagua_array',
+        bossName: '八卦陣眼策師',
+        bossTitle: '五丈原・八卦迷陣中樞策師',
+        bossQuote: '「八卦偏斜之陣已成！五合內若尋不著陣眼，便永遠困死於此吧！」',
+        bossDesc: '🌀 決戰洛陽戰役事件關：限 5 回合內擊破後排【八卦陣眼策師】即刻瓦解八卦大陣！開場贈 SP+20 與【奇策焚陣】火種，火攻／水計對陣眼造成 1.65× 破陣傷害；勝出享下戰【破陣先機】（士氣 +15・軍氣 +25%・SP 全滿）＋暗寶【破雷寶玉】！',
+        eventConfig: {
+          id: 'riboku_bagua_array',
+          turnLimit: 5,
+          winCondition: 'kill_key_target',
+          keyTargetId: 'bagua_tactician',
+          enemyFormationId: 'bagua',
+          startSpBonus: 20,
+          startWithSpark: 'tactic',
+          tacticMult: 1.65,
+          noBossShield: true,
+          bonusRewardType: 'bagua_break',
+          moraleBonus: 15,
+          bondBonus: 25,
+          spFull: true
+        },
+        enemies: [
+          { id: 'bagua_guard_a', name: '八卦乾門盾衛', title: '八卦前排反震重盾', icon: 'heavy', str: 86, int: 56, maxHp: 740, hp: 740, morale: 78, linePos: 'front', noBossShield: true },
+          { id: 'bagua_guard_b', name: '八卦坤門槍衛', title: '八卦前排聯防長槍', icon: 'heavy', str: 84, int: 54, maxHp: 720, hp: 720, morale: 76, linePos: 'front', noBossShield: true },
+          { id: 'bagua_archer', name: '震門雷弩手', title: '八卦後排壓制強弩', icon: 'archer', str: 88, int: 62, maxHp: 560, hp: 560, morale: 74, linePos: 'back', noBossShield: true },
+          { id: 'bagua_tactician', name: '八卦陣眼策師', title: '李牧秘陣・後排陣眼中樞', bossKey: 'ch8_bagua_array', icon: 'boss', str: 82, int: 92, maxHp: 980, hp: 980, morale: 86, linePos: 'back', isKeyTarget: true, isBaguaCoreTarget: true, noBossShield: true }
+        ],
         sequence: ['up', 'up', 'down', 'right'],
         rewardItemId: 'ch8_thunder',
         rewardType: 'sp_xp',
@@ -1846,7 +1901,7 @@ const CAMPAIGN_CHAPTERS = [
         bossKey: 'ch8_xuanjia',
         bossName: '玄甲統領',
         bossTitle: '長安守將・關中玄甲統領',
-        bossQuote: '「五丈原石陣竟被識破？那就用長安堅城埋葬飛信隊！」',
+        bossQuote: '「李牧大人的八卦陣竟被正面擊破？那就用長安堅城埋葬飛信隊！」',
         bossDesc: '攻克長安城門後，將獲得城垛暗寶「伏龍玄盾」（全員永久武力 +6・兵力上限 +45）並直指最終洛陽雙戰！',
         hpScale: 1.78,
         strBonus: 13,
@@ -1876,20 +1931,20 @@ const CAMPAIGN_CHAPTERS = [
     ],
     hiddenItems: [
       { id: 'ch8_jinxian', name: '金仙軍糧丸', effect: '軍糧上限 +2・兵力上限 +40', hint: 'Ch.8 渭南林營實地金箱', sourceType: 'chest', bonuses: { rations: 2, hp: 40 } },
-      { id: 'ch8_thunder', name: '破雷寶玉', effect: '火計威力 +28・SP 上限 +10', hint: 'Ch.8 五丈原雷壇破關信物點', sourceType: 'token', bonuses: { fire: 28, sp: 10 } },
+      { id: 'ch8_thunder', name: '破雷寶玉', effect: '火計威力 +28・SP 上限 +10', hint: 'Ch.8 李牧八卦陣破關信物點', sourceType: 'token', bonuses: { fire: 28, sp: 10 } },
       { id: 'ch8_fulong', name: '伏龍玄盾', effect: '全員武力 +6・兵力上限 +45', hint: 'Ch.8 長安北郭秘庫破關信物點', sourceType: 'token', bonuses: { str: 6, hp: 45 } }
     ],
     mapChests: [
       { id: 'ch8_jinxian', kind: 'chest', x: 248, y: 476, requiresNode: null, name: '金仙軍糧丸金箱', desc: '軍糧上限 +2・兵力上限 +40', speaker: 'en', line: '渭南古林暗營藏著傳說中的金仙軍糧丸！洛陽決戰底氣十足！', instantType: 'heal_sp' },
-      { id: 'ch8_thunder', kind: 'token', x: 610, y: 468, requiresNode: 'wuzhang_puzzle', name: '破雷寶玉信物', desc: '火計威力 +28・SP 上限 +10', speaker: 'karyoten', line: '五丈原雷陣解開後，東南古壇現出破雷寶玉！策計威力達巔峰！', instantType: 'sp_full' },
+      { id: 'ch8_thunder', kind: 'token', x: 610, y: 468, requiresNode: 'wuzhang_puzzle', name: '破雷寶玉信物', desc: '火計威力 +28・SP 上限 +10', speaker: 'karyoten', line: '八卦陣眼瓦解後，東南古壇現出破雷寶玉！策計威力達巔峰！', instantType: 'sp_full' },
       { id: 'ch8_fulong', kind: 'token', x: 676, y: 108, requiresNode: 'changan_gate', name: '伏龍玄盾信物', desc: '全員武力 +6・兵力上限 +45', speaker: 'shin', line: '長安城破後打開北郭秘庫，伏龍玄盾到手——直搗洛陽吧！', instantType: 'str_boost' }
     ],
     puzzleHint: {
-      title: '五丈原・破陣兵符石碑',
-      clueHint: '五丈原古石碑刻著四道方位殘文，突破前哨【渭水古關】後親臨石碑查勘即可推敲破解。',
+      title: '五丈原・李牧八卦陣破陣要訣',
+      clueHint: '突破前哨【渭水關】後踏入五丈原即可挑戰【李牧八卦陣】，5 回合內以策計擊破後排陣眼！',
       riddleHint: '古碑銘文：「兩度望北斗，一退避雷鳴，終朝旭日升」（以「上北・下南・左西・右東」推敲）',
-      shortHint: '古碑線索：兩度望北渡渭登原，再退南避雷陣，終向旭日東指洛陽。',
-      kidHint: '💡 軍師線索：依序對照「北＝上、南＝下、西＝左、東＝右」，先兩步向北，再一退一東！'
+      shortHint: '破陣要訣：敵軍布有八卦陣（偏斜普攻），開場自帶 SP+20 與奇策火種，以火攻／水計轟炸後排陣眼享 1.65× 破陣傷！',
+      kidHint: '💡 軍師線索：開場已自動鎖定後排【八卦陣眼策師】並亮起【奇策焚陣】火種——立刻施放火攻或水計，直接引爆 1.65× 破陣＋全體波及！'
     }
   }
 ];
@@ -2032,7 +2087,7 @@ const BOSS_VISUAL_SIGNATURES = {
     classIcon: '👑', unitClass: '天下總帥', cornerTag: '終戰2/2', basePreset: 'riboku_strat',
     cloak: ['#ece3cc', '#b8ab88', '#6e6248'], armor: ['#293b6b', '#182445', '#0c1224'], trim: ['#fff8cc', '#ffd84d', '#b88b14']
   },
-  // v54：三大名戰役事件關專屬頭目視覺
+  // v54→v58：五大名戰役事件關專屬頭目視覺
   ch4_siege_tower: {
     key: 'ch4_siege_tower', frameColor: '#ff7b29', slotBg: 'radial-gradient(circle at 50% 60%, #59250b 0%, #100805 84%)',
     classIcon: '🔥', unitClass: '攻城井闌', cornerTag: '易燃×1.8', basePreset: 'kanmei_mace',
@@ -2047,6 +2102,16 @@ const BOSS_VISUAL_SIGNATURES = {
     key: 'ch6_awakening', frameColor: '#ff4d5a', slotBg: 'radial-gradient(circle at 50% 60%, #4f121b 0%, #0e0508 84%)',
     classIcon: '🩸', unitClass: '破陣死鬥', cornerTag: '斷糧覺醒', basePreset: 'rinko_dual',
     cloak: ['#b81d2d', '#6e0f19', '#36070c'], armor: ['#472830', '#2b161b', '#14090c'], trim: ['#ffd6da', '#ff596a', '#a31626']
+  },
+  ch7_houken_raid: {
+    key: 'ch7_houken_raid', frameColor: '#d966ff', slotBg: 'radial-gradient(circle at 50% 60%, #471466 0%, #0b0512 84%)',
+    classIcon: '⚡', unitClass: '武神夜襲', cornerTag: '霸體3層', basePreset: 'bakukoshin',
+    cloak: ['#8f2bd1', '#541480', '#290740'], armor: ['#4b206b', '#2d1142', '#170721'], trim: ['#f7d9ff', '#e485ff', '#932cc4']
+  },
+  ch8_bagua_array: {
+    key: 'ch8_bagua_array', frameColor: '#4de3ff', slotBg: 'radial-gradient(circle at 50% 60%, #103e59 0%, #050c14 84%)',
+    classIcon: '🌀', unitClass: '八卦陣眼', cornerTag: '策計×1.65', basePreset: 'riboku_strat',
+    cloak: ['#1c7ca8', '#104c69', '#072536'], armor: ['#293f66', '#182742', '#0b1221'], trim: ['#d9f9ff', '#5ce8ff', '#1e8bb0']
   }
 };
 

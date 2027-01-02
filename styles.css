@@ -5626,6 +5626,50 @@ button.audio-mixer-state.is-muted {
   letter-spacing: 0.16em;
   color: var(--accent-gold);
 }
+.squad-invite-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  margin-bottom: 6px;
+  background: linear-gradient(135deg, rgba(48, 22, 14, 0.94), rgba(16, 26, 48, 0.96));
+  border: 1.5px solid #ffd84d;
+  box-shadow: 0 0 12px rgba(255, 216, 77, 0.24);
+}
+.squad-invite-banner.hidden {
+  display: none;
+}
+.squad-invite-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffe885;
+}
+.squad-invite-meta {
+  font-size: 10.5px;
+  color: #d8f0ff;
+  line-height: 1.4;
+}
+.squad-invite-roster {
+  font-size: 10.5px;
+  color: #ffe1a8;
+  padding: 3px 6px;
+  background: rgba(6, 10, 22, 0.65);
+  border-left: 2px solid #ffd84d;
+}
+.seg-btn.is-share-invite {
+  border-color: rgba(255, 198, 72, 0.85);
+  color: #ffe885;
+  background: linear-gradient(180deg, rgba(96, 52, 18, 0.88), rgba(46, 22, 12, 0.92));
+}
+.seg-btn.is-share-invite:hover {
+  border-color: #ffe885;
+  filter: brightness(1.12);
+}
 .audio-voice-row {
   display: flex;
   align-items: center;
@@ -7664,6 +7708,16 @@ progress.xp-progress-bar::-moz-progress-bar {
 .unit-key-target-pill.is-flammable {
   background: linear-gradient(90deg, #b83812, #de7a14);
   border-color: #ffd06b;
+}
+.unit-key-target-pill.is-houken {
+  background: linear-gradient(90deg, #6b1da8, #a832d9);
+  border-color: #f3c4ff;
+  color: #fff0ff;
+}
+.unit-key-target-pill.is-bagua {
+  background: linear-gradient(90deg, #10608a, #1d9ec4);
+  border-color: #aef4ff;
+  color: #e8fcff;
 }
 .unit-key-target-pill.hidden {
   display: none;

@@ -2392,10 +2392,12 @@ const DOM = {
   pvpP1List: document.getElementById('pvp-p1-list'),
   pvpP2List: document.getElementById('pvp-p2-list'),
   btnPvpLaunch: document.getElementById('btn-pvp-launch'),
+  squadInviteBanner: document.getElementById('squad-invite-banner'),
   squadMyCode: document.getElementById('squad-my-code'),
   squadMySummary: document.getElementById('squad-my-summary'),
   btnSquadCopyCode: document.getElementById('btn-squad-copy-code'),
   btnSquadCopyLink: document.getElementById('btn-squad-copy-link'),
+  btnSquadShareInvite: document.getElementById('btn-squad-share-invite'),
   inputSquadCode: document.getElementById('input-squad-code'),
   btnSquadChallenge: document.getElementById('btn-squad-challenge'),
   squadCodeStatus: document.getElementById('squad-code-status'),
@@ -3516,7 +3518,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v57</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v58</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -5402,6 +5404,12 @@ const InstinctSparkSystem = (() => {
     if (state.tacticalEvent && state.tacticalEvent.id === 'hangu_siege_tower') {
       return round % 4 === 2 ? 'tactic' : 'strike';
     }
+    if (state.tacticalEvent && state.tacticalEvent.id === 'houken_night_raid') {
+      return round % 4 === 3 ? 'fortify' : 'strike';
+    }
+    if (state.tacticalEvent && state.tacticalEvent.id === 'riboku_bagua_array') {
+      return round % 4 === 3 ? 'strike' : 'tactic';
+    }
     if (state.tacticalEvent && state.tacticalEvent.id === 'shukai_awakening') {
       return ORDER[(Math.floor(round / 2) + 2) % ORDER.length];
     }
@@ -5582,7 +5590,7 @@ const InstinctSparkSystem = (() => {
 })();
 window[GAME_CONFIG.namespace].InstinctSparkSystem = InstinctSparkSystem;
 
-// v54：🏰 Ch.4 / Ch.5 / Ch.6 三大名戰役事件關系統
+// v54→v58：🏰 Ch.4 / Ch.5 / Ch.6 / Ch.7 / Ch.8 五大名戰役事件關系統
 const TacticalEventSystem = (() => {
   const FALLBACK_EVENT_UI = {
     zh: {
@@ -5608,6 +5616,18 @@ const TacticalEventSystem = (() => {
           ruleLog: '🩸【朱海事件關】全場禁用【軍糧】、限 6 回合全殲敵軍！背水覺醒每回合普攻累積 +8% 且士氣不低於 75！',
           timeoutTitle: '🩸 背水超時・暫退重整',
           timeoutDesc: '超過 6 回合仍未全殲趙右翼精銳，飛信隊暫退休整（善用固守／激勵與本能點火配合覺醒增傷破局）！'
+        },
+        houken_night_raid: {
+          pill: '⚡ 擊退龐煖夜襲（點火破霸×1.5）',
+          ruleLog: '⚡【武神夜襲事件關】限 5 回合擊退【龐煖夜襲分身】（3 層霸體護盾）即勝！開場自帶【斬將破綻】火種，手操點火享 1.5× 破霸傷＋額外破盾 +2！',
+          timeoutTitle: '⚡ 夜襲超時・撤出峽營',
+          timeoutDesc: '超過 5 回合仍未逼退龐煖夜襲分身，飛信隊先撤回東進營地重整（善用開場本能點火與前排連攜破盾再戰）！'
+        },
+        riboku_bagua_array: {
+          pill: '🌀 破八卦陣眼（策計×1.65）',
+          ruleLog: '🌀【李牧八卦陣事件關】限 5 回合斬破後排【八卦陣眼策師】即勝（開場贈 SP+20 與奇策火種）！以火攻／水計／策計點火轟擊陣眼享 1.65× 破陣傷！',
+          timeoutTitle: '🌀 八卦合圍・撤出雷原',
+          timeoutDesc: '超過 5 回合仍未擊破後排八卦陣眼，飛信隊暫退五丈原外圍重整（善用開場奇策火種與火攻／水計集火陣眼破陣）！'
         }
       }
     },
@@ -5634,6 +5654,18 @@ const TacticalEventSystem = (() => {
           ruleLog: '🩸【朱海イベント戦】兵糧禁止・6ターン以内に全滅せよ！背水覚醒で毎ターン攻撃 +8%・士気下限 75！',
           timeoutTitle: '🩸 背水制限超過・撤退',
           timeoutDesc: '6ターン以内に趙右翼を殲滅できず撤退しました。激励・固守と覚醒火力を合わせて再挑戦しよう！'
+        },
+        houken_night_raid: {
+          pill: '⚡ 龐煖夜襲を撃退（点火×1.5）',
+          ruleLog: '⚡【武神夜襲イベント戦】5ターン以内に【龐煖夜襲分身】（3層覇体盾）を撃退せよ！開戦即「斬将破綻」火種発生、点火で 1.5×＆追加破盾 +2！',
+          timeoutTitle: '⚡ 夜襲超過・一時撤退',
+          timeoutDesc: '5ターン以内に龐煖夜襲分身を撃退できず撤退しました。開戦時の本能点火で3層盾を一気に砕こう！'
+        },
+        riboku_bagua_array: {
+          pill: '🌀 八卦陣眼を砕け（計略×1.65）',
+          ruleLog: '🌀【李牧八卦陣イベント戦】5ターン以内に後衛の【八卦陣眼軍師】を討て（開戦SP+20＆奇策火種）！火攻・水計で陣眼へ 1.65× 破陣ダメージ！',
+          timeoutTitle: '🌀 八卦包囲・一時撤退',
+          timeoutDesc: '5ターン以内に後衛の八卦陣眼を撃破できず撤退しました。開戦の奇策点火と火攻・水計で陣眼を貫こう！'
         }
       }
     },
@@ -5660,6 +5692,18 @@ const TacticalEventSystem = (() => {
           ruleLog: '🩸 [Shukai Awakening] Rations banned! Wipe all foes in 6 rounds. Awakening stacks +8% ATK/round & morale floor 75!',
           timeoutTitle: '🩸 Starvation Limit — Retreat',
           timeoutDesc: 'Unable to wipe the Zhao flank within 6 rounds. Combine Guard, Rally, and Awakening stacks to break through!'
+        },
+        houken_night_raid: {
+          pill: '⚡ Repel Houken Raid (Spark ×1.5)',
+          ruleLog: '⚡ [Bushin Night Raid] Repel Houken Raider (3-layer Bushin Shield) in 5 rounds! Starts with Strike Spark: igniting deals 1.5× DMG & +2 extra Shield Break!',
+          timeoutTitle: '⚡ Night Raid Overrun — Retreat',
+          timeoutDesc: 'Failed to repel Houken Raider within 5 rounds. Regroup and ignite the opening Strike Spark to shatter his 3-layer shield!'
+        },
+        riboku_bagua_array: {
+          pill: '🌀 Break Bagua Core (Tactic ×1.65)',
+          ruleLog: '🌀 [Riboku Bagua Array] Defeat the backline Bagua Core Tactician in 5 rounds (+20 SP & Tactic Spark on R1)! Tactics deal 1.65× DMG to the Core!',
+          timeoutTitle: '🌀 Bagua Encirclement — Retreat',
+          timeoutDesc: 'Failed to shatter the Bagua Core within 5 rounds. Regroup and blast the backline Core with Tactics and the opening Tactic Spark!'
         }
       }
     },
@@ -5686,6 +5730,18 @@ const TacticalEventSystem = (() => {
           ruleLog: '🩸 [주해 이벤트전] 군량 사용 금지! 6턴 내 적 전멸 시 승리. 매 턴 각성 공격 +8% 및 사기 하한 75 유지!',
           timeoutTitle: '🩸 배수 제한 초과・철수',
           timeoutDesc: '6턴 내 조 우익을 전멸시키지 못해 철수했습니다. 고수·격려와 각성 화력을 조합해 재도전하세요!'
+        },
+        houken_night_raid: {
+          pill: '⚡ 방난 야습 격퇴 (점화×1.5)',
+          ruleLog: '⚡ [무신 야습 이벤트전] 5턴 내 전열 방난 야습 분신(3층 패체 방패)을 격퇴하면 승리! 개전 시 참장 파탄 화종 발동, 점화 시 1.5× 피해 및 추가 파방 +2!',
+          timeoutTitle: '⚡ 야습 시간 초과・철수',
+          timeoutDesc: '5턴 내 방난 야습 분신을 격퇴하지 못해 철수했습니다. 개전 본능 점화로 3층 방패를 빠르게 깨뜨려 보세요!'
+        },
+        riboku_bagua_array: {
+          pill: '🌀 팔괘 진안 격파 (책략×1.65)',
+          ruleLog: '🌀 [이목 팔괘진 이벤트전] 5턴 내 후열 팔괘 진안 책사를 격파하면 승리(개전 SP+20 & 기책 화종)! 화공·수계 책략이 진안에 1.65× 피해!',
+          timeoutTitle: '🌀 팔괘 포위・철수',
+          timeoutDesc: '5턴 내 팔괘 진안을 깨뜨리지 못해 철수했습니다. 개전 기책 점화와 화공·수계로 후열 진안을 집중 타격하세요!'
         }
       }
     }
@@ -5971,7 +6027,7 @@ function startEncounterBattle(options = {}) {
     : null;
   const activeChForForm = CampaignEngine.getActiveChapter();
   const resolvedEnemyForm = state.tacticalEvent
-    ? null
+    ? (state.tacticalEvent.enemyFormationId || null)
     : (typeof enemyFormationId !== 'undefined'
         ? enemyFormationId
         : ((context === 'chapter_node' || context === 'ch8_node') && activeChForForm
@@ -5987,6 +6043,9 @@ function startEncounterBattle(options = {}) {
   state.sp = (isTravelerSpar || isQuickSkirmish || isEventReplay)
     ? state.maxSp
     : (isIsolated && Number.isFinite(customSp) ? clamp(customSp, 0, state.maxSp) : clamp(state.sp, 0, state.maxSp));
+  if (state.tacticalEvent && Number(state.tacticalEvent.startSpBonus) > 0) {
+    state.sp = clamp(state.sp + Number(state.tacticalEvent.startSpBonus), 0, state.maxSp);
+  }
   state.allies.forEach((u) => { if (u) u.isGuarding = false; });
   ensureUnitLinePositions(state.allies);
   state.enemies = enemies;
@@ -6000,6 +6059,18 @@ function startEncounterBattle(options = {}) {
     : { active: false };
   ensureUnitLinePositions(state.enemies);
   initBossShieldOnEnemies(state.enemies);
+  if (state.tacticalEvent && Number(state.tacticalEvent.bossShieldLayers) > 0) {
+    const evKey = state.enemies.find((e) => e && (e.id === state.tacticalEvent.keyTargetId || e.isKeyTarget));
+    if (evKey) {
+      const sh = Math.max(1, Math.floor(Number(state.tacticalEvent.bossShieldLayers)));
+      evKey.isBossUnit = true;
+      evKey.bossShieldActive = true;
+      evKey.bossShieldHitsLeft = sh;
+      evKey.bossShieldMaxHits = sh;
+      evKey.bossShieldMitigation = 0.55;
+      evKey.bossPhase2Triggered = true; // 事件關 3 層霸體護盾不額外開二階重生
+    }
+  }
   if (isPrologueCh0) {
     const ch0Node = CampaignEngine.getNode('ch0', activeNodeId);
     if (ch0Node && ch0Node.noShield) {
@@ -6115,6 +6186,9 @@ function startEncounterBattle(options = {}) {
   if (state.tacticalEvent) {
     const evStartCopy = TacticalEventSystem.getLocEvent(state.tacticalEvent.id, 'zh');
     if (evStartCopy && evStartCopy.ruleLog) addLog(evStartCopy.ruleLog, 'crit');
+    if (state.tacticalEvent.startWithSpark) {
+      InstinctSparkSystem.spawn(state.tacticalEvent.startWithSpark, 'event_start', { expiresRound: 1 });
+    }
   }
   if (activeStratStart && activeStratStart.startMoraleBonus > 0) {
     addLog(`🪶 軍師【${activeStratStart.name}】坐鎮威懾：開戰全軍士氣 +${activeStratStart.startMoraleBonus}！`, 'crit');
@@ -8892,6 +8966,9 @@ const BattleMvpAndTitles = (() => {
       breaksTotal: bBreaks,
       flawless: zeroKoWin,
       fullHpWin,
+      sparkIgnitedCount: (typeof InstinctSparkSystem !== 'undefined' && InstinctSparkSystem.getTriggerCount) ? InstinctSparkSystem.getTriggerCount() : (state.battleSparkIgnites || 0),
+      traitTriggersCount: state.battleTraitTriggers || 0,
+      tacticalEventId: (state.tacticalEvent && state.tacticalEvent.id) || null,
       mvp: { ...mvp },
       highlights: sortedHighlights
     };
@@ -9577,7 +9654,13 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     state.tacticalEvent &&
     state.tacticalEvent.flammableMult > 1
   ) ? state.tacticalEvent.flammableMult : 1;
-  const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1) * qteStrikeMult * auraChargeMult * sparkStrikeMult * sparkFlammableMult));
+  const eventSparkDmgMult = (
+    (sparkStrikeRes.ignited || followUpTag === '🔥本能點火') &&
+    defender.isKeyTarget &&
+    state.tacticalEvent &&
+    state.tacticalEvent.sparkDmgMult > 1
+  ) ? state.tacticalEvent.sparkDmgMult : 1;
+  const rawDamage = Math.max(rules.minDamage, Math.round(baseDamage * damageMult * (flank.mult || 1) * qteStrikeMult * auraChargeMult * sparkStrikeMult * sparkFlammableMult * eventSparkDmgMult));
   let damage = rawDamage;
   let shielded = false;
   let allyGuarded = false;
@@ -9589,6 +9672,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
   if (isHeavyCharge) modNotes.push(damageMult >= 1.75 ? '💢蓄力斬×1.8' : '💢蓄力斬×1.65');
   if (sparkStrikeRes.ignited) modNotes.push(`🔥本能點火×${sparkStrikeMult}`);
   if (sparkFlammableMult > 1) modNotes.push(`🔥易燃井闌×${sparkFlammableMult}`);
+  if (eventSparkDmgMult > 1) modNotes.push(`⚡破武霸體×${eventSparkDmgMult}`);
   if (qteGrade === 'perfect' && attacker.side === 'ally') modNotes.push('⚡完美一閃×1.25');
   else if (qteGrade === 'good' && attacker.side === 'ally') modNotes.push('連斬×1.1');
   if (endgameAura && isCharge) {
@@ -9626,6 +9710,12 @@ async function executeNormalAttack(attacker, defender, options = {}) {
     const gakuraiFrontBreak = (attacker.side === 'ally' && attacker.id === 'gakurai' && atkLine === 'front' && !isAllOut) ? 1 : 0;
     const oukiTraitBreak = (attacker.side === 'ally' && attacker.id === 'ouki') ? 1 : 0;
     const sparkStrikeBreak = sparkStrikeRes.ignited ? ((sparkStrikeRes.cfg && sparkStrikeRes.cfg.extraBreak) || 1) : 0;
+    const eventSparkBreak = (
+      sparkStrikeRes.ignited &&
+      defender.isKeyTarget &&
+      state.tacticalEvent &&
+      Number(state.tacticalEvent.sparkBreakBonus) > 0
+    ) ? Number(state.tacticalEvent.sparkBreakBonus) : 0;
     const extraBreak = (promo && promo.extraBreak ? promo.extraBreak : 0)
       + (isCharge && dailyMod && dailyMod.extraBreak ? dailyMod.extraBreak : 0)
       + (rushMod.extraBreak || 0)
@@ -9637,6 +9727,7 @@ async function executeNormalAttack(attacker, defender, options = {}) {
       + gakuraiFrontBreak
       + oukiTraitBreak
       + sparkStrikeBreak
+      + eventSparkBreak
       + (Number(traitExtraBreak) || 0);
     const postBreakMult = (isBrokenBossNow && dailyMod && dailyMod.postBreakMult)
       ? dailyMod.postBreakMult
@@ -10442,6 +10533,26 @@ function checkBattleOutcome() {
             label: '函谷焚塔餘威'
           };
           nodeRewardNote = `${nodeRewardNote ? `${nodeRewardNote} ` : ''}🔥 下戰享「函谷焚塔餘威」（開戰士氣 +${state.drillWarmupBuff.moraleBonus}・軍氣 +${state.drillWarmupBuff.bondBonus}%）！`;
+        } else if (state.tacticalEvent.bonusRewardType === 'houken_ward') {
+          state.drillWarmupBuff = {
+            active: true,
+            source: 'houken_ward',
+            moraleBonus: state.tacticalEvent.moraleBonus || 12,
+            bondBonus: state.tacticalEvent.bondBonus || 20,
+            spFull: Boolean(state.tacticalEvent.spFull !== false),
+            label: '破武餘威'
+          };
+          nodeRewardNote = `${nodeRewardNote ? `${nodeRewardNote} ` : ''}⚡ 下戰享「破武餘威」（開戰士氣 +${state.drillWarmupBuff.moraleBonus}・軍氣 +${state.drillWarmupBuff.bondBonus}%・SP 全滿）！`;
+        } else if (state.tacticalEvent.bonusRewardType === 'bagua_break') {
+          state.drillWarmupBuff = {
+            active: true,
+            source: 'bagua_break',
+            moraleBonus: state.tacticalEvent.moraleBonus || 15,
+            bondBonus: state.tacticalEvent.bondBonus || 25,
+            spFull: Boolean(state.tacticalEvent.spFull !== false),
+            label: '破陣先機'
+          };
+          nodeRewardNote = `${nodeRewardNote ? `${nodeRewardNote} ` : ''}🌀 下戰享「破陣先機」（開戰士氣 +${state.drillWarmupBuff.moraleBonus}・軍氣 +${state.drillWarmupBuff.bondBonus}%・SP 全滿）！`;
         } else if (state.tacticalEvent.bonusRewardType === 'bonus_rations') {
           const maxRat = getBaseRationsLimit();
           const prevRat = state.items.rations || 0;
@@ -10794,7 +10905,7 @@ function showResultOverlay(isWin) {
   if (DOM.btnResultDailyCopy) {
     DOM.btnResultDailyCopy.classList.toggle('hidden', !((isDaily && isWin) || isBossRush || isSquadVs));
     DOM.btnResultDailyCopy.textContent = isSquadVs
-      ? (curLangTop === 'en' ? '📋 Copy Challenge Code' : curLangTop === 'ja' ? '📋 対戦コードをコピー' : curLangTop === 'ko' ? '📋 대전 코드 복사' : '📋 複製我的約戰碼')
+      ? (curLangTop === 'en' ? '📤 Share My Squad Link' : curLangTop === 'ja' ? '📤 対戦リンク複製' : curLangTop === 'ko' ? '📤 내 대전 링크 복사' : '📤 複製我的約戰連結')
       : (isBossRush
           ? (curLangTop === 'en' ? '📋 Copy Rush Report' : curLangTop === 'ja' ? '📋 連戦戦報をコピー' : curLangTop === 'ko' ? '📋 연전 전보 복사' : '📋 複製連戰戰報')
           : ((dUi && dUi.resBtnCopy) || '📋 複製試煉戰報'));
@@ -11794,7 +11905,8 @@ async function executeTactic(tacticId) {
       adjustMorale(e, -moraleDrop);
       if (!primaryTarget || e.id !== primaryTarget.id) {
         const spFlammable = (e.isFlammableTarget && state.tacticalEvent && state.tacticalEvent.flammableMult > 1) ? state.tacticalEvent.flammableMult : 1;
-        const sRes = applyDamageToEnemy(e, Math.round(baseSplash * spFlammable), { breakTicks: 1, isFire: tactic.id === 'fire_attack' });
+        const spBaguaCore = (e.isBaguaCoreTarget && state.tacticalEvent && state.tacticalEvent.tacticMult > 1) ? state.tacticalEvent.tacticMult : 1;
+        const sRes = applyDamageToEnemy(e, Math.round(baseSplash * spFlammable * spBaguaCore), { breakTicks: 1, isFire: tactic.id === 'fire_attack' });
         splashedCnt += 1;
         if (typeof BattleMvpAndTitles !== 'undefined') {
           BattleMvpAndTitles.recordDamage(strat, sRes.damage, { shieldBroken: sRes.shieldBrokenNow, killed: e.hp === 0 });
@@ -11832,10 +11944,19 @@ async function executeTactic(tacticId) {
       const rushFireBreak = rushMod.extraFireBreak || 0;
       const stratDmgMult = strat.tacticDmgMult || 1;
       const stratExtraBreak = strat.extraShieldBreak || 0;
-      const totalBreak = 2 + terrainExtraBreak + weatherFireBreak + rushFireBreak + stratExtraBreak + masterTacBreak;
+      const eventSparkBreak = (sparkTacticRes.ignited && target.isKeyTarget && state.tacticalEvent && Number(state.tacticalEvent.sparkBreakBonus) > 0)
+        ? Number(state.tacticalEvent.sparkBreakBonus)
+        : 0;
+      const totalBreak = 2 + terrainExtraBreak + weatherFireBreak + rushFireBreak + stratExtraBreak + masterTacBreak + eventSparkBreak;
       const countersYulin = state.enemyFormationId === 'yulin_e';
       const flammableFireMult = (target.isFlammableTarget && state.tacticalEvent && state.tacticalEvent.flammableMult > 1)
         ? state.tacticalEvent.flammableMult
+        : 1;
+      const eventTacticMult = (target.isBaguaCoreTarget && state.tacticalEvent && state.tacticalEvent.tacticMult > 1)
+        ? state.tacticalEvent.tacticMult
+        : 1;
+      const eventSparkMult = (sparkTacticRes.ignited && target.isKeyTarget && state.tacticalEvent && state.tacticalEvent.sparkDmgMult > 1)
+        ? state.tacticalEvent.sparkDmgMult
         : 1;
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight + fireBonus)
         * (countersYulin ? 1.15 : 1)
@@ -11847,6 +11968,8 @@ async function executeTactic(tacticId) {
         * weatherFireMult
         * sparkTacticMult
         * flammableFireMult
+        * eventTacticMult
+        * eventSparkMult
         * randRange(0.94, 1.08);
       const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: true });
       const dmg = applied.damage;
@@ -11881,6 +12004,8 @@ async function executeTactic(tacticId) {
       const fireNotes = [];
       if (sparkTacticRes.ignited) fireNotes.push(`🌪奇策點火+${Math.round((sparkTacticMult - 1) * 100)}%`);
       if (flammableFireMult > 1) fireNotes.push(`🔥易燃井闌×${flammableFireMult}`);
+      if (eventTacticMult > 1) fireNotes.push(`🌀破陣奇策×${eventTacticMult}`);
+      if (eventSparkMult > 1) fireNotes.push(`⚡破武霸體×${eventSparkMult}`);
       if (countersYulin) fireNotes.push('焚穿魚鱗陣+15%');
       if (stratDmgMult > 1) fireNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
       if (sealTacBonus > 0) fireNotes.push(`🔱智謀戰印+${Math.round(sealTacBonus * 100)}%`);
@@ -11931,13 +12056,24 @@ async function executeTactic(tacticId) {
       const stratExtraBreak = strat.extraShieldBreak || 0;
       const dailyModWater = getActiveDailyModifier();
       const dailyWaterMult = (dailyModWater && dailyModWater.fireMult) ? dailyModWater.fireMult : 1;
-      const totalBreak = 2 + terrainExtraBreak + weatherWaterBreak + stratExtraBreak + masterTacBreak;
+      const eventSparkBreakW = (sparkTacticRes.ignited && target.isKeyTarget && state.tacticalEvent && Number(state.tacticalEvent.sparkBreakBonus) > 0)
+        ? Number(state.tacticalEvent.sparkBreakBonus)
+        : 0;
+      const totalBreak = 2 + terrainExtraBreak + weatherWaterBreak + stratExtraBreak + masterTacBreak + eventSparkBreakW;
+      const eventTacticMultW = (target.isBaguaCoreTarget && state.tacticalEvent && state.tacticalEvent.tacticMult > 1)
+        ? state.tacticalEvent.tacticMult
+        : 1;
+      const eventSparkMultW = (sparkTacticRes.ignited && target.isKeyTarget && state.tacticalEvent && state.tacticalEvent.sparkDmgMult > 1)
+        ? state.tacticalEvent.sparkDmgMult
+        : 1;
       const raw = (strat.int * tactic.basePower + intDiff * tactic.intDiffWeight)
         * stratDmgMult
         * (1 + sealTacBonus + masterTacBonus)
         * weatherWaterMult
         * dailyWaterMult
         * sparkTacticMult
+        * eventTacticMultW
+        * eventSparkMultW
         * randRange(0.95, 1.07);
       const applied = applyDamageToEnemy(target, raw, { breakTicks: totalBreak, isFire: false });
       const dmg = applied.damage;
@@ -11971,6 +12107,8 @@ async function executeTactic(tacticId) {
       }
       const waterNotes = [];
       if (sparkTacticRes.ignited) waterNotes.push(`🌪奇策點火+${Math.round((sparkTacticMult - 1) * 100)}%`);
+      if (eventTacticMultW > 1) waterNotes.push(`🌀破陣奇策×${eventTacticMultW}`);
+      if (eventSparkMultW > 1) waterNotes.push(`⚡破武霸體×${eventSparkMultW}`);
       if (activeWeather.id === 'rain') waterNotes.push('🌧暴雨洪流+35%・破盾+1');
       else if (activeWeather.id === 'fog') waterNotes.push('🌫濃霧計-12%');
       if (stratDmgMult > 1) waterNotes.push(strat.id === 'ouki' ? '軍師威懾+8%' : '軍師奇謀+12%');
@@ -15002,26 +15140,53 @@ function updateUnitRowDom(unit) {
     if (showKey) {
       const curKLang = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh');
       const isFlam = Boolean(unit.isFlammableTarget);
+      const isHouken = Boolean(unit.isHoukenRaidTarget);
+      const isBagua = Boolean(unit.isBaguaCoreTarget);
       keyTargetEl.classList.toggle('is-flammable', isFlam);
-      keyTargetEl.textContent = isFlam
-        ? (curKLang === 'en' ? '🔥BURN×1.8' : curKLang === 'ja' ? '🔥焼却×1.8' : curKLang === 'ko' ? '🔥소각×1.8' : '🔥焚塔×1.8')
-        : (curKLang === 'en' ? '🎯KEY TARGET' : curKLang === 'ja' ? '🎯斬首目標' : curKLang === 'ko' ? '🎯참수목표' : '🎯斬首目標');
-      keyTargetEl.title = isFlam
-        ? (curKLang === 'en'
-            ? 'Key Objective: Destroy this Siege Tower to win immediately (Fire, Siege Oil & Sparks deal 1.8× DMG). Click any enemy to switch aim.'
-            : curKLang === 'ja'
-              ? '勝利目標：攻城井闌を焼却すれば即時勝利（火計・火油・本能点火は 1.8×）。他の敵も自由に照準切替可！'
-              : curKLang === 'ko'
-                ? '승리 목표: 공성 정란 파괴 시 즉시 승리 (화계·화유·본능 점화 1.8×). 다른 적 클릭으로 조준 전환 가능!'
-                : '本戰關鍵目標：焚毀此塔即刻獲勝（火攻／火油／本能點火享 1.8× 傷）；點擊其他敵軍仍可自由切換目標！')
-        : (curKLang === 'en'
-            ? 'Key Objective: Defeat this backline Supply Captain to win immediately! Auto-aimed at battle start (click any enemy to switch).'
-            : curKLang === 'ja'
-              ? '勝利目標：後衛の輜重隊長を討てば即時勝利！開戦時に自動照準されます（他の敵クリックで切替可）。'
-              : curKLang === 'ko'
-                ? '승리 목표: 후열 치중대장 처치 시 즉시 승리! 개전 시 자동 조준됩니다 (다른 적 클릭으로 전환 가능).'
-                : '本戰關鍵目標：斬殺後排輜重隊長即刻獲勝！開場自動瞄準此人（點擊任一敵軍仍可自由切換目標）。');
+      keyTargetEl.classList.toggle('is-houken', isHouken);
+      keyTargetEl.classList.toggle('is-bagua', isBagua);
+      if (isFlam) {
+        keyTargetEl.textContent = curKLang === 'en' ? '🔥BURN×1.8' : curKLang === 'ja' ? '🔥焼却×1.8' : curKLang === 'ko' ? '🔥소각×1.8' : '🔥焚塔×1.8';
+        keyTargetEl.title = curKLang === 'en'
+          ? 'Key Objective: Destroy this Siege Tower to win immediately (Fire, Siege Oil & Sparks deal 1.8× DMG). Click any enemy to switch aim.'
+          : curKLang === 'ja'
+            ? '勝利目標：攻城井闌を焼却すれば即時勝利（火計・火油・本能点火は 1.8×）。他の敵も自由に照準切替可！'
+            : curKLang === 'ko'
+              ? '승리 목표: 공성 정란 파괴 시 즉시 승리 (화계·화유·본능 점화 1.8×). 다른 적 클릭으로 조준 전환 가능!'
+              : '本戰關鍵目標：焚毀此塔即刻獲勝（火攻／火油／本能點火享 1.8× 傷）；點擊其他敵軍仍可自由切換目標！';
+      } else if (isHouken) {
+        const shLeft = (unit.bossShieldActive && unit.bossShieldHitsLeft > 0) ? unit.bossShieldHitsLeft : 0;
+        keyTargetEl.textContent = shLeft > 0
+          ? (curKLang === 'en' ? `⚡SHIELD ${shLeft}` : curKLang === 'ja' ? `⚡覇体盾${shLeft}` : curKLang === 'ko' ? `⚡패체방${shLeft}` : `⚡武神盾${shLeft}`)
+          : (curKLang === 'en' ? '⚡SPARK×1.5' : curKLang === 'ja' ? '⚡破覇×1.5' : curKLang === 'ko' ? '⚡점화×1.5' : '⚡破霸×1.5');
+        keyTargetEl.title = curKLang === 'en'
+          ? 'Key Objective: Repel Houken Raider within 5 rounds! Instinct Spark deals 1.5× DMG & +2 extra Shield Break.'
+          : curKLang === 'ja'
+            ? '勝利目標：5ターン以内に龐煖夜襲分身を撃退せよ！本能点火で 1.5× 破覇傷＆追加破盾 +2！'
+            : curKLang === 'ko'
+              ? '승리 목표: 5턴 내 방난 야습 분신 격퇴 시 즉시 승리! 본능 점화 시 1.5× 피해 및 추가 파방 +2!'
+              : '本戰關鍵目標：限 5 回合內擊退龐煖夜襲分身即勝！本能點火造成 1.5× 破霸傷且額外破盾 +2！';
+      } else if (isBagua) {
+        keyTargetEl.textContent = curKLang === 'en' ? '🌀CORE×1.65' : curKLang === 'ja' ? '🌀陣眼×1.65' : curKLang === 'ko' ? '🌀진안×1.65' : '🌀陣眼×1.65';
+        keyTargetEl.title = curKLang === 'en'
+          ? 'Key Objective: Defeat this backline Bagua Core within 5 rounds! Tactics deal 1.65× DMG (auto-aimed; click any enemy to switch).'
+          : curKLang === 'ja'
+            ? '勝利目標：5ターン以内に後衛の八卦陣眼を撃破せよ！火攻・水計が 1.65× 破陣ダメージ（他敵へ切替可）。'
+            : curKLang === 'ko'
+              ? '승리 목표: 5턴 내 후열 팔괘 진안 격파 시 즉시 승리! 화공·수계 책략 1.65× 피해 (다른 적 클릭 전환 가능).'
+              : '本戰關鍵目標：限 5 回合內擊破後排八卦陣眼策師即勝！火攻／水計對陣眼造成 1.65× 破陣傷（點擊他敵可切目標）。';
+      } else {
+        keyTargetEl.textContent = curKLang === 'en' ? '🎯KEY TARGET' : curKLang === 'ja' ? '🎯斬首目標' : curKLang === 'ko' ? '🎯참수목표' : '🎯斬首目標';
+        keyTargetEl.title = curKLang === 'en'
+          ? 'Key Objective: Defeat this backline Supply Captain to win immediately! Auto-aimed at battle start (click any enemy to switch).'
+          : curKLang === 'ja'
+            ? '勝利目標：後衛の輜重隊長を討てば即時勝利！開戦時に自動照準されます（他の敵クリックで切替可）。'
+            : curKLang === 'ko'
+              ? '승리 목표: 후열 치중대장 처치 시 즉시 승리! 개전 시 자동 조준됩니다 (다른 적 클릭으로 전환 가능).'
+              : '本戰關鍵目標：斬殺後排輜重隊長即刻獲勝！開場自動瞄準此人（點擊任一敵軍仍可自由切換目標）。';
+      }
     } else {
+      keyTargetEl.classList.remove('is-flammable', 'is-houken', 'is-bagua');
       keyTargetEl.textContent = '';
       keyTargetEl.title = '';
     }

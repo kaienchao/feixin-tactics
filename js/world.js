@@ -3153,33 +3153,61 @@ const MapExplorer = (() => {
       const wBuff = state.drillWarmupBuff && state.drillWarmupBuff.active ? state.drillWarmupBuff : null;
       if (wBuff) {
         const isScorch = wBuff.source === 'hangu_scorch' || String(wBuff.label || '').includes('焚塔');
+        const isHoukenWard = wBuff.source === 'houken_ward' || String(wBuff.label || '').includes('破武');
+        const isBaguaBreak = wBuff.source === 'bagua_break' || String(wBuff.label || '').includes('破陣先機');
         const mB = Number(wBuff.moraleBonus) || 0;
         const bB = Number(wBuff.bondBonus) || 0;
         const spB = Boolean(wBuff.spFull);
-        const chipTxt = isScorch
-          ? (curLang === 'en' ? `🔥 Scorch +${mB}M/+${bB}%G`
-              : curLang === 'ja' ? `🔥 焚塔余威 士+${mB}・気+${bB}%`
-                : curLang === 'ko' ? `🔥 분탑여위 사+${mB}·기+${bB}%`
-                  : `🔥 焚塔餘威｜士+${mB}・氣+${bB}%`)
-          : (curLang === 'en' ? `🔥 Warmup +${mB}M/+${bB}%G${spB ? '/SP' : ''}`
-              : curLang === 'ja' ? `🔥 演武加護 士+${mB}・気+${bB}%${spB ? '・SP満' : ''}`
-                : curLang === 'ko' ? `🔥 예열버프 사+${mB}·기+${bB}%${spB ? '·SP가득' : ''}`
-                  : `🔥 熱身加持｜士+${mB}・氣+${bB}%${spB ? '・SP滿' : ''}`);
-        const chipTip = isScorch
+        const chipTxt = isHoukenWard
+          ? (curLang === 'en' ? `⚡ Bushin Ward +${mB}M/+${bB}%G${spB ? '/SP' : ''}`
+              : curLang === 'ja' ? `⚡ 破武余威 士+${mB}・気+${bB}%${spB ? '・SP満' : ''}`
+                : curLang === 'ko' ? `⚡ 파무여위 사+${mB}·기+${bB}%${spB ? '·SP가득' : ''}`
+                  : `⚡ 破武餘威｜士+${mB}・氣+${bB}%${spB ? '・SP滿' : ''}`)
+          : isBaguaBreak
+            ? (curLang === 'en' ? `🌀 Bagua Edge +${mB}M/+${bB}%G${spB ? '/SP' : ''}`
+                : curLang === 'ja' ? `🌀 破陣先機 士+${mB}・気+${bB}%${spB ? '・SP満' : ''}`
+                  : curLang === 'ko' ? `🌀 파진선기 사+${mB}·기+${bB}%${spB ? '·SP가득' : ''}`
+                    : `🌀 破陣先機｜士+${mB}・氣+${bB}%${spB ? '・SP滿' : ''}`)
+            : isScorch
+              ? (curLang === 'en' ? `🔥 Scorch +${mB}M/+${bB}%G`
+                  : curLang === 'ja' ? `🔥 焚塔余威 士+${mB}・気+${bB}%`
+                    : curLang === 'ko' ? `🔥 분탑여위 사+${mB}·기+${bB}%`
+                      : `🔥 焚塔餘威｜士+${mB}・氣+${bB}%`)
+              : (curLang === 'en' ? `🔥 Warmup +${mB}M/+${bB}%G${spB ? '/SP' : ''}`
+                  : curLang === 'ja' ? `🔥 演武加護 士+${mB}・気+${bB}%${spB ? '・SP満' : ''}`
+                    : curLang === 'ko' ? `🔥 예열버프 사+${mB}·기+${bB}%${spB ? '·SP가득' : ''}`
+                      : `🔥 熱身加持｜士+${mB}・氣+${bB}%${spB ? '・SP滿' : ''}`);
+        const chipTip = isHoukenWard
           ? (curLang === 'en'
-              ? `Hangu Scorch Afterglow active: Your next main battle starts with +${mB} Morale & +${bB}% Bond Gauge (preserved across isolated Event Replays).`
+              ? `Bushin Breaker Ward active: Next main battle starts with +${mB} Morale, +${bB}% Bond Gauge${spB ? ', Full SP' : ''} (preserved across isolated Event Replays).`
               : curLang === 'ja'
-                ? `函谷焚塔余威が有効：次の本編戦闘で開戦士気 +${mB}・軍気 +${bB}%（イベント再演では消費されません）。`
+                ? `破武余威が有効：次の本編戦闘で開戦士気 +${mB}・軍気 +${bB}%${spB ? '・SP全快' : ''}（イベント再演では消費されません）。`
                 : curLang === 'ko'
-                  ? `함곡 분탑 여위 활성: 다음 본편 전투 개전 시 사기 +${mB} · 군기 +${bB}% (이벤트 재연 시 소모되지 않음).`
-                  : `函谷焚塔餘威生效中：下一場主線戰鬥開戰即享士氣 +${mB}・軍氣 +${bB}%（獨立演武／事件重演不會消耗）。`)
-          : (curLang === 'en'
-              ? `Next-battle Warmup Buff active: Starts with +${mB} Morale, +${bB}% Bond Gauge${spB ? ', Full SP' : ''}.`
-              : curLang === 'ja'
-                ? `次戦熱身加護が有効：開戦士気 +${mB}・軍気 +${bB}%${spB ? '・SP全快' : ''}。`
-                : curLang === 'ko'
-                  ? `다음 전투 예열 버프 활성: 개전 사기 +${mB} · 군기 +${bB}%${spB ? ' · SP 최대' : ''}.`
-                  : `下戰熱身加持生效中：下場主線戰鬥開戰享士氣 +${mB}・軍氣 +${bB}%${spB ? '・SP全滿' : ''}！`);
+                  ? `파무 여위 활성: 다음 본편 전투 개전 시 사기 +${mB} · 군기 +${bB}%${spB ? ' · SP 최대' : ''} (이벤트 재연 시 소모되지 않음).`
+                  : `破武餘威生效中：下一場主線戰鬥開戰享士氣 +${mB}・軍氣 +${bB}%${spB ? '・SP全滿' : ''}（獨立演武／事件重演不會消耗）。`)
+          : isBaguaBreak
+            ? (curLang === 'en'
+                ? `Bagua Break Edge active: Next main battle starts with +${mB} Morale, +${bB}% Bond Gauge${spB ? ', Full SP' : ''} (preserved across isolated Event Replays).`
+                : curLang === 'ja'
+                  ? `破陣先機が有効：次の本編戦闘で開戦士気 +${mB}・軍気 +${bB}%${spB ? '・SP全快' : ''}（イベント再演では消費されません）。`
+                  : curLang === 'ko'
+                    ? `파진 선기 활성: 다음 본편 전투 개전 시 사기 +${mB} · 군기 +${bB}%${spB ? ' · SP 최대' : ''} (이벤트 재연 시 소모되지 않음).`
+                    : `破陣先機生效中：下一場主線戰鬥開戰享士氣 +${mB}・軍氣 +${bB}%${spB ? '・SP全滿' : ''}（獨立演武／事件重演不會消耗）。`)
+            : isScorch
+              ? (curLang === 'en'
+                  ? `Hangu Scorch Afterglow active: Your next main battle starts with +${mB} Morale & +${bB}% Bond Gauge (preserved across isolated Event Replays).`
+                  : curLang === 'ja'
+                    ? `函谷焚塔余威が有効：次の本編戦闘で開戦士気 +${mB}・軍気 +${bB}%（イベント再演では消費されません）。`
+                    : curLang === 'ko'
+                      ? `함곡 분탑 여위 활성: 다음 본편 전투 개전 시 사기 +${mB} · 군기 +${bB}% (이벤트 재연 시 소모되지 않음).`
+                      : `函谷焚塔餘威生效中：下一場主線戰鬥開戰即享士氣 +${mB}・軍氣 +${bB}%（獨立演武／事件重演不會消耗）。`)
+              : (curLang === 'en'
+                  ? `Next-battle Warmup Buff active: Starts with +${mB} Morale, +${bB}% Bond Gauge${spB ? ', Full SP' : ''}.`
+                  : curLang === 'ja'
+                    ? `次戦熱身加護が有効：開戦士気 +${mB}・軍気 +${bB}%${spB ? '・SP全快' : ''}。`
+                    : curLang === 'ko'
+                      ? `다음 전투 예열 버프 활성: 개전 사기 +${mB} · 군기 +${bB}%${spB ? ' · SP 최대' : ''}.`
+                      : `下戰熱身加持生效中：下場主線戰鬥開戰享士氣 +${mB}・軍氣 +${bB}%${spB ? '・SP全滿' : ''}！`);
         DOM.mapWarmupChip.textContent = chipTxt;
         DOM.mapWarmupChip.title = chipTip;
         DOM.mapWarmupChip.classList.remove('hidden');
@@ -3905,7 +3933,7 @@ const WuzhangPuzzle = (() => {
       return;
     }
     const ch = CampaignEngine.getActiveChapter();
-    const defaultPuzzle = (ch.nodes || []).find((n) => n.type === 'puzzle' && n.puzzleMode !== 'tactical_event') || CampaignEngine.getNode('ch8', 'wuzhang_puzzle');
+    const defaultPuzzle = (ch.nodes || []).find((n) => n.type === 'puzzle' && n.puzzleMode !== 'tactical_event') || CampaignEngine.getNode('ch2', 'mayang_beacon');
     activeNode = node || defaultPuzzle;
     activeChapter = (activeNode && (ch.nodes || []).some((n) => n.id === activeNode.id))
       ? ch
@@ -5961,7 +5989,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v57</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v58</div>
     `;
 
     // v56＋v57：語音引擎即時診斷＋桌機 Chrome 試聽／換聲線按鈕（被動讀取語音表，靜音時零排程）
@@ -7591,7 +7619,7 @@ const PvpSetup = (() => {
     renderLists();
   }
 
-  function renderSquadCodeTab(prefillCode = '') {
+  function renderSquadCodeTab(prefillCode = '', opts = {}) {
     if (typeof SquadChallengeArena === 'undefined') return;
     const curLang = MuseCopy.getLang();
     const myCode = SquadChallengeArena.encodeMySquadCode();
@@ -7618,11 +7646,13 @@ const PvpSetup = (() => {
               ? '친구의 6자리 대전 코드 입력 (비동기 5v5 AI 대련):'
               : '輸入好友 6 字約戰碼（與好友編隊展開非同步 5v5 AI 切磋）：';
       }
-      const btnCopyCode = document.getElementById('btn-squad-copy-code');
-      const btnCopyLink = document.getElementById('btn-squad-copy-link');
-      const btnChall = document.getElementById('btn-squad-challenge');
+      const btnCopyCode = DOM.btnSquadCopyCode || document.getElementById('btn-squad-copy-code');
+      const btnCopyLink = DOM.btnSquadCopyLink || document.getElementById('btn-squad-copy-link');
+      const btnShareInv = DOM.btnSquadShareInvite || document.getElementById('btn-squad-share-invite');
+      const btnChall = DOM.btnSquadChallenge || document.getElementById('btn-squad-challenge');
       if (btnCopyCode) btnCopyCode.textContent = curLang === 'en' ? '📋 Copy Code' : curLang === 'ja' ? '📋 コード複製' : curLang === 'ko' ? '📋 코드 복사' : '📋 複製約戰碼';
       if (btnCopyLink) btnCopyLink.textContent = curLang === 'en' ? '🔗 Copy Link' : curLang === 'ja' ? '🔗 リンク複製' : curLang === 'ko' ? '🔗 링크 복사' : '🔗 複製連結';
+      if (btnShareInv) btnShareInv.textContent = curLang === 'en' ? '📤 Invite Friend' : curLang === 'ja' ? '📤 招待を送る' : curLang === 'ko' ? '📤 바로 초대' : '📤 一鍵邀戰';
       if (btnChall) btnChall.textContent = curLang === 'en' ? 'Start Spar' : curLang === 'ja' ? '模擬戦開始' : curLang === 'ko' ? '대련 시작' : '開打切磋';
       if (DOM.inputSquadCode) {
         DOM.inputSquadCode.placeholder = curLang === 'en' ? 'Enter 6-char code (e.g. A3K9Q2)' : curLang === 'ja' ? '6文字コード（例：A3K9Q2）' : curLang === 'ko' ? '6자리 코드 (예: A3K9Q2)' : '輸入 6 字碼（例：A3K9Q2）';
@@ -7635,18 +7665,69 @@ const PvpSetup = (() => {
     if (DOM.inputSquadCode && prefillCode) {
       DOM.inputSquadCode.value = String(prefillCode).trim().toUpperCase();
     }
+    const parsedPrefill = prefillCode ? SquadChallengeArena.decodeSquadCode(prefillCode) : null;
+    if (DOM.squadInviteBanner) {
+      if (parsedPrefill) {
+        const invTitle = curLang === 'en'
+          ? `⚔ Incoming Squad Challenge [${parsedPrefill.code}]`
+          : curLang === 'ja'
+            ? `⚔ フレンド軍団からの挑戦状【${parsedPrefill.code}】`
+            : curLang === 'ko'
+              ? `⚔ 친구 군단 도전장 도착 【${parsedPrefill.code}】`
+              : `⚔ 收到好友飛信軍團戰帖【${parsedPrefill.code}】`;
+        const invBadge = curLang === 'en'
+          ? '5v5 Async Spar · Zero Save Loss'
+          : curLang === 'ja'
+            ? '5v5模擬戦・本編無傷'
+            : curLang === 'ko'
+              ? '5v5 대련 · 본편 무손실'
+              : '5v5 非同步切磋・零損耗';
+        const rosterLbl = curLang === 'en' ? 'Rival Squad: ' : curLang === 'ja' ? '相手編隊：' : curLang === 'ko' ? '상대 편대: ' : '對手陣容：';
+        const rosterPreview = typeof SquadChallengeArena.getRosterPreview === 'function'
+          ? SquadChallengeArena.getRosterPreview(parsedPrefill, curLang)
+          : '';
+        const acceptLbl = curLang === 'en'
+          ? '⚔ Accept Challenge Now (Zero Save Impact)'
+          : curLang === 'ja'
+            ? '⚔ 今すぐ応戦する（本編セーブ無傷）'
+            : curLang === 'ko'
+              ? '⚔ 지금 바로 응전 (메인 세이브 무영향)'
+              : '⚔ 立刻應戰（零損耗・不動主線存檔）';
+        DOM.squadInviteBanner.innerHTML = `
+          <div class="squad-invite-head">
+            <span>${invTitle}</span>
+            <span class="hud-tag">${invBadge}</span>
+          </div>
+          <div class="squad-invite-meta">${SquadChallengeArena.formatSquadSummary(parsedPrefill)}</div>
+          ${rosterPreview ? `<div class="squad-invite-roster">${rosterLbl}${rosterPreview}</div>` : ''}
+          <button type="button" class="title-btn is-primary" id="btn-squad-accept-invite" style="width:100%;min-height:36px;">${acceptLbl}</button>
+        `;
+        DOM.squadInviteBanner.classList.remove('hidden');
+        const btnAccept = document.getElementById('btn-squad-accept-invite');
+        if (btnAccept) {
+          btnAccept.addEventListener('click', () => {
+            RetroSFX.click();
+            if (typeof SquadChallengeArena.clearInviteUrlParams === 'function') SquadChallengeArena.clearInviteUrlParams();
+            if (DOM.pvpSetupDialog && DOM.pvpSetupDialog.open) DOM.pvpSetupDialog.close('squad_launch');
+            SquadChallengeArena.launchCodeChallenge(parsedPrefill.code);
+          });
+        }
+      } else {
+        DOM.squadInviteBanner.innerHTML = '';
+        DOM.squadInviteBanner.classList.add('hidden');
+      }
+    }
     if (DOM.squadCodeStatus) {
       if (prefillCode) {
-        const parsed = SquadChallengeArena.decodeSquadCode(prefillCode);
-        DOM.squadCodeStatus.style.color = parsed ? 'var(--accent-green)' : '#ff9b9b';
-        DOM.squadCodeStatus.textContent = parsed
+        DOM.squadCodeStatus.style.color = parsedPrefill ? 'var(--accent-green)' : '#ff9b9b';
+        DOM.squadCodeStatus.textContent = parsedPrefill
           ? (curLang === 'en'
-              ? `✅ Loaded Squad Code [${parsed.code}]: ${SquadChallengeArena.formatSquadSummary(parsed)}`
+              ? `✅ Loaded Squad Code [${parsedPrefill.code}]: ${SquadChallengeArena.formatSquadSummary(parsedPrefill)}`
               : curLang === 'ja'
-                ? `✅ 対戦コード【${parsed.code}】読込済：${SquadChallengeArena.formatSquadSummary(parsed)}`
+                ? `✅ 対戦コード【${parsedPrefill.code}】読込済：${SquadChallengeArena.formatSquadSummary(parsedPrefill)}`
                 : curLang === 'ko'
-                  ? `✅ 대전 코드 【${parsed.code}】 불러옴: ${SquadChallengeArena.formatSquadSummary(parsed)}`
-                  : `✅ 已載入約戰碼【${parsed.code}】：${SquadChallengeArena.formatSquadSummary(parsed)}`)
+                  ? `✅ 대전 코드 【${parsedPrefill.code}】 불러옴: ${SquadChallengeArena.formatSquadSummary(parsedPrefill)}`
+                  : `✅ 已載入約戰碼【${parsedPrefill.code}】：${SquadChallengeArena.formatSquadSummary(parsedPrefill)}`)
           : (curLang === 'en'
               ? '⚠ Invalid 6-char Squad Code format or checksum.'
               : curLang === 'ja'
@@ -7657,17 +7738,17 @@ const PvpSetup = (() => {
       } else {
         DOM.squadCodeStatus.style.color = 'var(--text-dim)';
         DOM.squadCodeStatus.textContent = curLang === 'en'
-          ? 'Paste a friend\'s Squad Code or copy invite link—zero impact on main save!'
+          ? 'Paste a friend\'s Squad Code or tap "Invite Friend" to send a 1-click ?vs= link—zero impact on main save!'
           : curLang === 'ja'
-            ? 'フレンドの対戦コードを貼り付けるかリンク共有—本編セーブには影響なし！'
+            ? '対戦コードを貼るか「招待を送る」で ?vs= 対戦リンクを共有—本編セーブ影響なし！'
             : curLang === 'ko'
-              ? '친구의 대전 코드를 붙여넣거나 초대 링크를 복사하세요 (메인 세이브 무영향)!'
-              : '貼上好友約戰碼或點「複製連結」邀戰，勝敗不影響主線存檔！';
+              ? '친구 코드를 붙여넣거나 「바로 초대」로 ?vs= 링크를 공유하세요 (메인 세이브 무영향)!'
+              : '貼上好友約戰碼或點「一鍵邀戰」送出 ?vs= 連結，勝敗不影響主線存檔！';
       }
     }
   }
 
-  function switchTab(tab = 'hotseat', prefillCode = '') {
+  function switchTab(tab = 'hotseat', prefillCode = '', opts = {}) {
     activeTab = tab === 'squad_code' ? 'squad_code' : 'hotseat';
     if (DOM.pvpModeTabs) {
       DOM.pvpModeTabs.querySelectorAll('.pvp-mode-tab').forEach((btn) => {
@@ -7678,12 +7759,12 @@ const PvpSetup = (() => {
     }
     if (DOM.pvpPaneHotseat) DOM.pvpPaneHotseat.classList.toggle('hidden', activeTab !== 'hotseat');
     if (DOM.pvpPaneSquadCode) DOM.pvpPaneSquadCode.classList.toggle('hidden', activeTab !== 'squad_code');
-    if (activeTab === 'squad_code') renderSquadCodeTab(prefillCode);
+    if (activeTab === 'squad_code') renderSquadCodeTab(prefillCode, opts);
   }
 
-  function open(tab = 'hotseat', prefillCode = '') {
+  function open(tab = 'hotseat', prefillCode = '', opts = {}) {
     renderLists();
-    switchTab(tab, prefillCode);
+    switchTab(tab, prefillCode, opts);
     if (DOM.pvpSetupDialog && !DOM.pvpSetupDialog.open) {
       DOM.pvpSetupDialog.returnValue = '';
       DOM.pvpSetupDialog.showModal();
@@ -7722,13 +7803,20 @@ const PvpSetup = (() => {
     DOM.btnSquadCopyCode.addEventListener('click', async () => {
       RetroSFX.click();
       if (typeof SquadChallengeArena === 'undefined') return;
+      const curLang = MuseCopy.getLang();
       const code = SquadChallengeArena.encodeMySquadCode();
       const ok = await ShareCard.copyTextSafe(code);
       if (DOM.squadCodeStatus) {
         DOM.squadCodeStatus.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
         DOM.squadCodeStatus.textContent = ok
-          ? `✅ 已複製你的 6 字約戰碼【${code}】，快傳給好友來挑戰！`
-          : `ℹ 你的約戰碼為【${code}】，請手動複製分享！`;
+          ? (curLang === 'en' ? `✅ Copied your 6-char Squad Code [${code}] — share it with a friend!`
+              : curLang === 'ja' ? `✅ 対戦コード【${code}】をコピーしました！フレンドに送ろう！`
+                : curLang === 'ko' ? `✅ 6자리 대전 코드 【${code}】 복사 완료! 친구에게 공유하세요!`
+                  : `✅ 已複製你的 6 字約戰碼【${code}】，快傳給好友來挑戰！`)
+          : (curLang === 'en' ? `ℹ Your Squad Code: ${code} (copy manually)`
+              : curLang === 'ja' ? `ℹ 対戦コード：【${code}】（手動コピーしてください）`
+                : curLang === 'ko' ? `ℹ 내 대전 코드: ${code} (직접 복사해 주세요)`
+                  : `ℹ 你的約戰碼為【${code}】，請手動複製分享！`);
       }
     });
   }
@@ -7737,14 +7825,69 @@ const PvpSetup = (() => {
     DOM.btnSquadCopyLink.addEventListener('click', async () => {
       RetroSFX.click();
       if (typeof SquadChallengeArena === 'undefined') return;
+      const curLang = MuseCopy.getLang();
       const code = SquadChallengeArena.encodeMySquadCode();
       const url = SquadChallengeArena.buildChallengeUrl(code);
       const ok = await ShareCard.copyTextSafe(url);
       if (DOM.squadCodeStatus) {
         DOM.squadCodeStatus.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
         DOM.squadCodeStatus.textContent = ok
-          ? `✅ 已複製約戰連結（?duel=${code}），好友點開即可直接切磋！`
-          : `ℹ 約戰連結：${url}`;
+          ? (curLang === 'en' ? `✅ Copied 1-click challenge link (?vs=${code}) — friends open it straight into your squad!`
+              : curLang === 'ja' ? `✅ 対戦リンク（?vs=${code}）をコピー！開くだけで即模擬戦！`
+                : curLang === 'ko' ? `✅ 원클릭 대전 링크 (?vs=${code}) 복사 완료! 열기만 하면 바로 응전!`
+                  : `✅ 已複製一鍵約戰連結（?vs=${code}），好友點開即可直接應戰！`)
+          : (curLang === 'en' ? `ℹ Challenge link: ${url}`
+              : curLang === 'ja' ? `ℹ 対戦リンク：${url}`
+                : curLang === 'ko' ? `ℹ 대전 링크: ${url}`
+                  : `ℹ 約戰連結：${url}`);
+      }
+    });
+  }
+
+  if (DOM.btnSquadShareInvite) {
+    DOM.btnSquadShareInvite.addEventListener('click', async () => {
+      RetroSFX.click();
+      if (typeof SquadChallengeArena === 'undefined') return;
+      const curLang = MuseCopy.getLang();
+      const code = SquadChallengeArena.encodeMySquadCode();
+      const url = SquadChallengeArena.buildChallengeUrl(code);
+      const inviteText = typeof SquadChallengeArena.buildInviteShareText === 'function'
+        ? SquadChallengeArena.buildInviteShareText(code)
+        : url;
+      const shareTitle = curLang === 'en'
+        ? `Hi Shin Tactics · Squad Challenge [${code}]`
+        : curLang === 'ja'
+          ? `吞食戦国：飛信伝｜軍団対戦【${code}】`
+          : curLang === 'ko'
+            ? `비신전 · 군단 대련 초대 【${code}】`
+            : `吞食戰國：飛信傳｜軍團約戰【${code}】`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: shareTitle, text: inviteText, url });
+          if (DOM.squadCodeStatus) {
+            DOM.squadCodeStatus.style.color = 'var(--accent-green)';
+            DOM.squadCodeStatus.textContent = curLang === 'en'
+              ? `✅ Shared challenge invite (?vs=${code})!`
+              : curLang === 'ja'
+                ? `✅ 対戦招待（?vs=${code}）を共有しました！`
+                : curLang === 'ko'
+                  ? `✅ 대전 초대 (?vs=${code}) 공유 완료!`
+                  : `✅ 已送出一鍵約戰邀請（?vs=${code}）！`;
+          }
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const ok = await ShareCard.copyTextSafe(inviteText);
+      if (DOM.squadCodeStatus) {
+        DOM.squadCodeStatus.style.color = ok ? 'var(--accent-green)' : 'var(--accent-gold)';
+        DOM.squadCodeStatus.textContent = ok
+          ? (curLang === 'en' ? `✅ Copied full invite message + ?vs=${code} link — paste into LINE / Discord!`
+              : curLang === 'ja' ? `✅ 招待文＋?vs=${code} リンクをコピー！LINEやSNSに貼って対戦！`
+                : curLang === 'ko' ? `✅ 초대 메시지 + ?vs=${code} 링크 복사 완료! 메신저에 붙여넣어 초대하세요!`
+                  : `✅ 已複製完整約戰邀請＋ ?vs=${code} 連結，直接貼到 LINE 群就能開打！`)
+          : `ℹ ${url}`;
       }
     });
   }
@@ -7753,15 +7896,23 @@ const PvpSetup = (() => {
     DOM.btnSquadChallenge.addEventListener('click', () => {
       RetroSFX.click();
       if (typeof SquadChallengeArena === 'undefined') return;
+      const curLang = MuseCopy.getLang();
       const raw = DOM.inputSquadCode ? DOM.inputSquadCode.value : '';
       const parsed = SquadChallengeArena.decodeSquadCode(raw);
       if (!parsed) {
         if (DOM.squadCodeStatus) {
           DOM.squadCodeStatus.style.color = '#ff9b9b';
-          DOM.squadCodeStatus.textContent = '⚠ 找不到此約戰碼（須為有效 6 字英數碼），可先點上方複製自己的碼試打！';
+          DOM.squadCodeStatus.textContent = curLang === 'en'
+            ? '⚠ Invalid Squad Code (must be a valid 6-char code). Try copying your own code above to spar!'
+            : curLang === 'ja'
+              ? '⚠ 無効な対戦コードです（有効な6文字英数コード）。上の自分のコードで試すこともできます！'
+              : curLang === 'ko'
+                ? '⚠ 올바르지 않은 6자리 대전 코드입니다. 위 내 코드를 복사해 시험 대련도 가능합니다!'
+                : '⚠ 找不到此約戰碼（須為有效 6 字英數碼），可先點上方複製自己的碼試打！';
         }
         return;
       }
+      if (typeof SquadChallengeArena.clearInviteUrlParams === 'function') SquadChallengeArena.clearInviteUrlParams();
       if (DOM.pvpSetupDialog && DOM.pvpSetupDialog.open) DOM.pvpSetupDialog.close('squad_launch');
       SquadChallengeArena.launchCodeChallenge(parsed.code);
     });
@@ -7779,6 +7930,9 @@ const PvpSetup = (() => {
   if (DOM.pvpSetupDialog) {
     DOM.pvpSetupDialog.addEventListener('close', () => {
       const rv = DOM.pvpSetupDialog.returnValue || '';
+      if (typeof SquadChallengeArena !== 'undefined' && typeof SquadChallengeArena.clearInviteUrlParams === 'function') {
+        SquadChallengeArena.clearInviteUrlParams();
+      }
       if (rv !== 'launch' && rv !== 'squad_launch') {
         resetDefaults();
       }
@@ -7914,6 +8068,22 @@ const ShareCard = (() => {
     return 'campaign';
   }
 
+  function getClearedTacticalEventCount() {
+    let total = 0;
+    let cleared = 0;
+    (CAMPAIGN_CHAPTERS || []).forEach((ch) => {
+      const pr = (typeof CampaignEngine !== 'undefined' && CampaignEngine.getProgress) ? CampaignEngine.getProgress(ch.id) : null;
+      const doneList = (pr && Array.isArray(pr.clearedNodes)) ? pr.clearedNodes : [];
+      (ch.nodes || []).forEach((nd) => {
+        if (nd && nd.puzzleMode === 'tactical_event' && nd.eventConfig) {
+          total += 1;
+          if (doneList.includes(nd.id)) cleared += 1;
+        }
+      });
+    });
+    return { cleared, total: total || 5 };
+  }
+
   function buildFallbackBattleSummary() {
     const rank = getCurrentRank();
     const mvp = state.lastBattleMvp || { id: 'shin', name: '信', summaryLine: `Lv.${rank.lv} ${rank.title}`, dmg: 0, kills: 0 };
@@ -7924,6 +8094,9 @@ const ShareCard = (() => {
       survivors: Math.max(1, getLiving(state.allies || []).length),
       totalAllies: Math.max(1, (state.allies || []).length || 5),
       flawless: false,
+      sparkIgnitedCount: (typeof InstinctSparkSystem !== 'undefined' && InstinctSparkSystem.getTriggerCount) ? InstinctSparkSystem.getTriggerCount() : (state.battleSparkIgnites || 0),
+      traitTriggersCount: state.battleTraitTriggers || 0,
+      tacticalEventId: (state.tacticalEvent && state.tacticalEvent.id) || null,
       mvp,
       totalDmgDealt: mvp.dmg || 0,
       interruptsTotal: 0,
@@ -7939,6 +8112,18 @@ const ShareCard = (() => {
     const summary = state.lastBattleSummary || buildFallbackBattleSummary();
     const mvp = summary.mvp || { id: 'shin', name: '信', summaryLine: '' };
     const eqTitle = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+    const locMvpName = (lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(mvp.name || '信', lang) : (mvp.name || '信');
+    const locBattleTitle = (lang !== 'zh' && typeof localizeGameLine === 'function')
+      ? localizeGameLine(summary.battleTitle || '', lang)
+      : (summary.battleTitle || '');
+    const locTitleName = eqTitle
+      ? ((lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(eqTitle.name, lang) : eqTitle.name)
+      : '';
+    const sparkCnt = Number(summary.sparkIgnitedCount) || 0;
+    const traitCnt = Number(summary.traitTriggersCount) || 0;
+    const vsCode = (typeof SquadChallengeArena !== 'undefined' && SquadChallengeArena.encodeMySquadCode)
+      ? SquadChallengeArena.encodeMySquadCode()
+      : '';
 
     // 本戰高光卡：紫金電光戰場漸層＋掃描線＋雙框
     const bg = c.createLinearGradient(0, 0, W, H);
@@ -7984,7 +8169,7 @@ const ShareCard = (() => {
     c.fillStyle = '#ffd84d';
     c.font = 'bold 13px "Noto Sans TC", sans-serif';
     c.textAlign = 'center';
-    c.fillText(fitCanvasText(c, `🏆 MVP · ${mvp.name}`, 162), 121, 211);
+    c.fillText(fitCanvasText(c, `🏆 MVP · ${locMvpName}`, 162), 121, 211);
     c.textAlign = 'left';
 
     // 標題與戰場副標
@@ -7994,7 +8179,7 @@ const ShareCard = (() => {
 
     c.fillStyle = '#4de3ff';
     c.font = 'bold 13.5px Consolas, "Noto Sans TC", monospace';
-    c.fillText(fitCanvasText(c, `${summary.battleTitle}｜R.${summary.rounds}｜${MuseCopy.getHeaderBadge()}`, 298), 228, 94);
+    c.fillText(fitCanvasText(c, `${locBattleTitle}｜R.${summary.rounds}｜${MuseCopy.getHeaderBadge()}`, 298), 228, 94);
 
     // 右上角勝利／回合大印
     const sealColor = summary.isWin ? (summary.flawless ? '#ffd84d' : '#54f078') : '#ff6b4a';
@@ -8022,17 +8207,18 @@ const ShareCard = (() => {
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
 
-    // 4 格戰場高光數據
+    // 4 格戰場高光數據（含本能點火 × 武將絕活）
     const lbls = Array.isArray(v23T.highlightMetrics) && v23T.highlightMetrics.length === 4
       ? v23T.highlightMetrics
-      : ['本戰總傷害', '斷招 / 破盾', '羈絆連攜', '存活將士'];
+      : ['本戰總傷害', '斷招 / 破盾', '點火 / 絕活', '存活將士'];
+    const sparkTraitLbl = lang === 'en' ? 'Sparks / Traits' : lang === 'ja' ? '本能点火 / 固有' : lang === 'ko' ? '본능점화 / 고유' : '本能點火 / 絕活';
     const stats = [
       [lbls[0], `${summary.totalDmgDealt || 0}`],
       [lbls[1], `${summary.interruptsTotal || 0} / ${summary.breaksTotal ?? summary.shieldBreaksTotal ?? 0}`],
-      [lbls[2], `${summary.combosTotal || 0}×`],
+      [sparkTraitLbl, `🔥${sparkCnt} · ⚡${traitCnt} (💥${summary.combosTotal || 0})`],
       [lbls[3], `${summary.survivors}/${summary.totalAllies}${summary.flawless ? ' 💎' : ''}`]
     ];
-    const statColors = ['#ffd84d', '#4de3ff', '#ff8af5', '#54f078'];
+    const statColors = ['#ffd84d', '#4de3ff', '#ff9b54', '#54f078'];
     stats.forEach(([lbl, val], i) => {
       const sx = 228 + (i % 2) * 190;
       const sy = 114 + Math.floor(i / 2) * 54;
@@ -8045,7 +8231,7 @@ const ShareCard = (() => {
       c.font = '11px "Noto Sans TC", monospace';
       c.fillText(fitCanvasText(c, lbl, 162), sx + 9, sy + 16);
       c.fillStyle = statColors[i];
-      c.font = 'bold 16px Consolas, "Noto Sans TC", monospace';
+      c.font = 'bold 15px Consolas, "Noto Sans TC", monospace';
       c.fillText(fitCanvasText(c, val, 162), sx + 9, sy + 37);
     });
 
@@ -8057,10 +8243,13 @@ const ShareCard = (() => {
     c.strokeRect(34, 236, W - 68, 70);
 
     const hlList = Array.isArray(summary.highlights) ? summary.highlights : [];
-    const fmtHl = (h) => (typeof h === 'string' ? h : `${h?.icon || ''}${h?.text || ''}`);
+    const fmtHl = (h) => {
+      const raw = typeof h === 'string' ? h : `${h?.icon || ''}${h?.text || ''}`;
+      return (lang !== 'zh' && typeof localizeGameLine === 'function') ? localizeGameLine(raw, lang) : raw;
+    };
     const row1 = hlList.length > 0
       ? hlList.slice(0, 2).map(fmtHl).join('  ｜  ')
-      : `🏆 ${v23T.mvpLabel}${mvp.name}${mvp.summaryLine ? `（${mvp.summaryLine}）` : ''} — ${v23T.highlightEmpty || ''}`;
+      : `🏆 ${v23T.mvpLabel}${locMvpName} — ${v23T.highlightEmpty || ''}`;
     const row2 = `★ ${MuseCopy.getShareCopy()}`;
     c.fillStyle = '#ffe588';
     c.font = 'bold 14.5px "Noto Sans TC", "Segoe UI Emoji", monospace';
@@ -8070,12 +8259,13 @@ const ShareCard = (() => {
     c.fillText(fitCanvasText(c, row2, W - 96), 48, 292);
 
     const rank = getCurrentRank();
+    const locRank = typeof getLocRankTitle === 'function' ? getLocRankTitle(rank.lv, rank.title, lang) : rank.title;
     c.fillStyle = '#ffd84d';
     c.font = 'bold 12px Consolas, "Noto Sans TC", monospace';
-    c.fillText(fitCanvasText(c, `${eqTitle ? `${eqTitle.icon}${eqTitle.name}｜` : ''}Lv.${rank.lv} ${rank.title}`, 240), 34, 332);
-    c.fillStyle = 'rgba(77, 227, 255, 0.85)';
-    c.font = '12px Consolas, monospace';
-    c.fillText('kaienchao.github.io/feixin-tactics/', 290, 332);
+    c.fillText(fitCanvasText(c, `${eqTitle ? `${eqTitle.icon}${locTitleName}｜` : ''}Lv.${rank.lv} ${locRank}`, 235), 34, 332);
+    c.fillStyle = 'rgba(77, 227, 255, 0.9)';
+    c.font = 'bold 11.5px Consolas, monospace';
+    c.fillText(fitCanvasText(c, vsCode ? `kaienchao.github.io/feixin-tactics/?vs=${vsCode}` : 'kaienchao.github.io/feixin-tactics/', 316), 278, 332);
   }
 
   function drawBossRushCertificate(c, W, H) {
@@ -8624,15 +8814,24 @@ const ShareCard = (() => {
     c.fillText(badgeDisplay, badgeX + badgeW / 2, 50);
     c.textAlign = 'left';
 
-    // 底部貼紙列與本戰 MVP／Muse-2 情境戰報文案（雙重字數＋像素寬度截斷防溢出）
+    // 底部貼紙列＋五大名戰役事件進度＋本戰 MVP／Muse-2 情境戰報文案（雙重字數＋像素寬度截斷防溢出）
     c.fillStyle = '#f4f7ff';
-    c.font = 'bold 15px "Noto Sans TC", monospace';
+    c.font = 'bold 14.5px "Noto Sans TC", monospace';
     const icons = V2_CONFIG.stickers.map((s) => (v2Progress.stickers.includes(s.id) ? s.icon : '▫')).join('  ');
-    const mvpBadgeStr = state.lastBattleMvp && state.lastBattleMvp.name
-      ? `  ｜  🏆MVP:${curLang === 'en' ? replaceV34Entities(state.lastBattleMvp.name, 'en') : state.lastBattleMvp.name}`
+    const evTally = getClearedTacticalEventCount();
+    const evTagStr = curLang === 'en'
+      ? ` ｜ 🔥Events ${evTally.cleared}/${evTally.total}`
+      : curLang === 'ja'
+        ? ` ｜ 🔥五大戦役 ${evTally.cleared}/${evTally.total}`
+        : curLang === 'ko'
+          ? ` ｜ 🔥5대이벤트 ${evTally.cleared}/${evTally.total}`
+          : ` ｜ 🔥五大事件 ${evTally.cleared}/${evTally.total}`;
+    const locMvpCert = (state.lastBattleMvp && state.lastBattleMvp.name)
+      ? ((curLang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(state.lastBattleMvp.name, curLang) : state.lastBattleMvp.name)
       : '';
+    const mvpBadgeStr = locMvpCert ? ` ｜ 🏆MVP:${locMvpCert}` : '';
     const badgePrefix = curLang === 'en' ? 'Badges: ' : curLang === 'ja' ? '勲章：' : curLang === 'ko' ? '훈장: ' : '勳章：';
-    c.fillText(fitCanvasText(c, `${badgePrefix}${icons}${mvpBadgeStr}`, W - 72), 36, 266);
+    c.fillText(fitCanvasText(c, `${badgePrefix}${icons}${evTagStr}${mvpBadgeStr}`, W - 72), 36, 266);
 
     const ch8Cleared = CampaignEngine.getProgress('ch8').cleared;
     const safeOutcome = (v2Progress.lastBattleOutcome === 'unify_realm' && !ch8Cleared)
@@ -8646,13 +8845,16 @@ const ShareCard = (() => {
     c.font = 'bold 14px "Noto Sans TC", sans-serif';
     c.fillText(fitCanvasText(c, `★ ${museLine}`, W - 72), 36, 302);
 
+    const myVsCode = (typeof SquadChallengeArena !== 'undefined' && SquadChallengeArena.encodeMySquadCode)
+      ? SquadChallengeArena.encodeMySquadCode()
+      : '';
     c.fillStyle = '#8b99b5';
     c.font = '12px Consolas, monospace';
     const pwPrefix = curLang === 'en' ? 'FC Code: ' : curLang === 'ja' ? 'FCパス：' : curLang === 'ko' ? 'FC 코드: ' : 'FC 密碼：';
-    c.fillText(`${pwPrefix}${encodeRetroShortTag()}`, 36, 330);
-    c.fillStyle = 'rgba(77, 227, 255, 0.72)';
-    c.font = '11px Consolas, monospace';
-    c.fillText('kaienchao.github.io/feixin-tactics', 392, 330);
+    c.fillText(fitCanvasText(c, `${pwPrefix}${encodeRetroShortTag()}`, 246), 36, 330);
+    c.fillStyle = 'rgba(77, 227, 255, 0.88)';
+    c.font = 'bold 11px Consolas, monospace';
+    c.fillText(fitCanvasText(c, myVsCode ? `kaienchao.github.io/feixin-tactics/?vs=${myVsCode}` : 'kaienchao.github.io/feixin-tactics', 300), 290, 330);
   }
 
   function getDefaultStatusText() {
@@ -8695,7 +8897,9 @@ const ShareCard = (() => {
     if (DOM.shareCardTagline) {
       if (activeMode === 'highlight') {
         const s = state.lastBattleSummary || buildFallbackBattleSummary();
-        const mvpNameDisp = lang === 'en' ? replaceV34Entities(s.mvp ? s.mvp.name : '信', 'en') : (s.mvp ? s.mvp.name : '信');
+        const mvpNameDisp = (lang !== 'zh' && typeof replaceV34Entities === 'function')
+          ? replaceV34Entities(s.mvp ? s.mvp.name : '信', lang)
+          : (s.mvp ? s.mvp.name : '信');
         DOM.shareCardTagline.textContent = `${v23T.highlightTitle}｜${v23T.mvpLabel}${mvpNameDisp} (R.${s.rounds})`;
       } else if (activeMode === 'boss_rush') {
         const bestW = (v2Progress.bossRush && v2Progress.bossRush.bestStreak) || 0;
@@ -8715,19 +8919,43 @@ const ShareCard = (() => {
   }
 
   function buildShareText() {
+    const myVsCode = (typeof SquadChallengeArena !== 'undefined' && SquadChallengeArena.encodeMySquadCode)
+      ? SquadChallengeArena.encodeMySquadCode()
+      : '';
+    const vsUrl = myVsCode
+      ? `https://kaienchao.github.io/feixin-tactics/?vs=${myVsCode}`
+      : 'https://kaienchao.github.io/feixin-tactics/';
     if (activeMode === 'highlight') {
       const lang = MuseCopy.getLang();
       const v23T = getV23Text(lang);
       const s = state.lastBattleSummary || buildFallbackBattleSummary();
       const eqT = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
-      const sealStr = eqT ? `【${eqT.icon}${eqT.name}】` : '';
-      const fmtHl = (h) => (typeof h === 'string' ? h : `${h?.icon || ''}${h?.text || ''}`);
-      const hlLine = (s.highlights && s.highlights.length > 0)
-        ? `\n${s.highlights.slice(0, 2).map(fmtHl).join('｜')}`
+      const locTitle = eqT
+        ? ((lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(eqT.name, lang) : eqT.name)
         : '';
-      return `⚡${sealStr}${v23T.highlightTitle}｜${s.battleTitle} (R.${s.rounds})\n` +
-        `🏆 ${v23T.mvpLabel}${s.mvp ? s.mvp.name : '信'}｜DMG ${s.totalDmgDealt}｜⚡${s.interruptsTotal}｜💥${s.combosTotal}×｜${s.survivors}/${s.totalAllies}${hlLine}\n` +
-        `${MuseCopy.getShareCopy()}\n👉 https://kaienchao.github.io/feixin-tactics/`;
+      const sealStr = eqT ? (lang === 'en' ? `[${eqT.icon}${locTitle}] ` : `【${eqT.icon}${locTitle}】`) : '';
+      const locBattle = (lang !== 'zh' && typeof localizeGameLine === 'function') ? localizeGameLine(s.battleTitle || '', lang) : (s.battleTitle || '');
+      const locMvp = (lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(s.mvp ? s.mvp.name : '信', lang) : (s.mvp ? s.mvp.name : '信');
+      const fmtHl = (h) => {
+        const raw = typeof h === 'string' ? h : `${h?.icon || ''}${h?.text || ''}`;
+        return (lang !== 'zh' && typeof localizeGameLine === 'function') ? localizeGameLine(raw, lang) : raw;
+      };
+      const hlLine = (s.highlights && s.highlights.length > 0)
+        ? `\n${s.highlights.slice(0, 2).map(fmtHl).join(lang === 'en' ? ' | ' : '｜')}`
+        : '';
+      const sparkCnt = Number(s.sparkIgnitedCount) || 0;
+      const traitCnt = Number(s.traitTriggersCount) || 0;
+      const sparkTraitStr = lang === 'en'
+        ? `🔥Spark ${sparkCnt} | ⚡Traits ${traitCnt}`
+        : lang === 'ja'
+          ? `🔥点火 ${sparkCnt}｜⚡固有 ${traitCnt}`
+          : lang === 'ko'
+            ? `🔥점화 ${sparkCnt}｜⚡고유 ${traitCnt}`
+            : `🔥點火 ${sparkCnt}｜⚡絕活 ${traitCnt}`;
+      const vsCta = lang === 'en' ? '⚔ Challenge my squad: ' : lang === 'ja' ? '⚔ 俺の飛信隊に挑め：' : lang === 'ko' ? '⚔ 내 비신대에 도전: ' : '⚔ 挑戰我的飛信隊：';
+      return `⚡${sealStr}${v23T.highlightTitle}${lang === 'en' ? ' | ' : '｜'}${locBattle} (R.${s.rounds})\n` +
+        `🏆 ${v23T.mvpLabel}${locMvp}｜DMG ${s.totalDmgDealt}｜${sparkTraitStr}｜💥${s.combosTotal}×｜${s.survivors}/${s.totalAllies}${hlLine}\n` +
+        `${MuseCopy.getShareCopy()}\n${vsCta}${vsUrl}`;
     }
     if (activeMode === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
       return BossRushEngine.buildShareText();
@@ -8753,6 +8981,7 @@ const ShareCard = (() => {
     const mainCopy = MuseCopy.getShareCopy();
     const relics = getRelicBonuses();
     const tally = getCampaignDiffTally();
+    const evTally = getClearedTacticalEventCount();
     const topBond = getTopHeroBond();
     const seals = normalizeHardSeals(v2Progress.hardSeals);
     const endgameAura = getEndgameHiShinAura(rank.lv);
@@ -8774,20 +9003,34 @@ const ShareCard = (() => {
           : (lang === 'en' ? ' | ⚡Lv.15 War God' : lang === 'ja' ? '｜⚡Lv.15飛信軍神' : lang === 'ko' ? ' | ⚡Lv.15군신' : '｜⚡Lv.15飛信軍神'))
       : '';
     const eggPart = (bonusStats.wins > 0 || v2Progress.usedEasterEgg)
-      ? (lang === 'en' ? ` | Bonus ${bonusStats.wins}` : `｜彩蛋勝 ${bonusStats.wins}`)
+      ? (lang === 'en' ? ` | Bonus ${bonusStats.wins}` : lang === 'ko' ? ` | 보너스 ${bonusStats.wins}` : `｜彩蛋勝 ${bonusStats.wins}`)
       : '';
-    const bondPart = topBond && topBond.pts > 0 ? `｜💞${topBond.icon}${topBond.name.split('（')[0].split('(')[0].trim()} ${topBond.isMax ? 'MAX' : `Lv.${topBond.lv}`}` : '';
+    const rawBondName = topBond && topBond.pts > 0 ? topBond.name.split('（')[0].split('(')[0].trim() : '';
+    const locBondName = rawBondName
+      ? ((lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(rawBondName, lang) : rawBondName)
+      : '';
+    const bondPart = topBond && topBond.pts > 0 ? `｜💞${topBond.icon}${locBondName} ${topBond.isMax ? 'MAX' : `Lv.${topBond.lv}`}` : '';
     const resultLine = v2Progress.lastBattleOutcome
       ? `\n${MuseCopy.getBattleResult(v2Progress.lastBattleOutcome)}`
       : '';
     if (lang === 'en') {
       return `⚔ [${badge}] ${mainCopy}${resultLine}\n` +
-        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | Wins ${stdStats.wins}${eggPart} | Relics ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
-        `👉 https://kaienchao.github.io/feixin-tactics/`;
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | 🔥Events ${evTally.cleared}/${evTally.total} | Wins ${stdStats.wins}${eggPart} | Relics ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
+        `⚔ Challenge my squad: ${vsUrl}`;
+    }
+    if (lang === 'ja') {
+      return `⚔【${badge}】${mainCopy}${resultLine}\n` +
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜🔥五大戦役 ${evTally.cleared}/${evTally.total}｜勝利 ${stdStats.wins}${eggPart}${bondPart}｜暗宝 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
+        `⚔ 俺の飛信隊に挑め：${vsUrl}`;
+    }
+    if (lang === 'ko') {
+      return `⚔ [${badge}] ${mainCopy}${resultLine}\n` +
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | 🔥5대 이벤트 ${evTally.cleared}/${evTally.total} | 승 ${stdStats.wins}${eggPart}${bondPart} | 비보 ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
+        `⚔ 내 비신대에 도전: ${vsUrl}`;
     }
     return `⚔【${badge}】${mainCopy}${resultLine}\n` +
-      `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
-      `👉 https://kaienchao.github.io/feixin-tactics/`;
+      `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜🔥五大事件 ${evTally.cleared}/${evTally.total}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
+      `⚔ 挑戰我的飛信隊：${vsUrl}`;
   }
 
   async function copyTextSafe(text) {
@@ -9064,8 +9307,9 @@ const DailyTrialEngine = (() => {
   }
 
   function normalizeDateKey(raw) {
-    if (typeof raw === 'string' && /^\d{8}$/.test(raw.trim())) {
-      return raw.trim();
+    if (typeof raw === 'string') {
+      const cleaned = raw.trim().replace(/-/g, '');
+      if (/^\d{8}$/.test(cleaned)) return cleaned;
     }
     return getTodayKey();
   }
@@ -9077,7 +9321,16 @@ const DailyTrialEngine = (() => {
       if (!raw) return null;
       const trimmed = raw.trim().toLowerCase();
       if (trimmed === 'today') return getTodayKey();
-      if (/^\d{8}$/.test(trimmed)) return trimmed;
+      const cleaned = trimmed.replace(/-/g, '');
+      if (/^\d{8}$/.test(cleaned)) return cleaned;
+    } catch (_) {}
+    return null;
+  }
+
+  function getUrlDailyTier() {
+    try {
+      const raw = (new URLSearchParams(window.location.search).get('tier') || '').trim().toLowerCase();
+      if (raw === 'shura' || raw === 'standard') return raw;
     } catch (_) {}
     return null;
   }
@@ -9420,9 +9673,13 @@ const DailyTrialEngine = (() => {
     return `${row1}\n${row2}`;
   }
 
-  function getChallengeUrl(dateKey, rec = null) {
+  function getChallengeUrl(dateKey, rec = null, tierOverride = null) {
     const key = normalizeDateKey(dateKey);
-    const base = `https://kaienchao.github.io/feixin-tactics/?daily=${key}`;
+    const useTier = (tierOverride === 'shura' || tierOverride === 'standard')
+      ? tierOverride
+      : ((rec && (rec.tier === 'shura' || rec.shuraCleared)) ? 'shura' : selectedTier);
+    const tierSuffix = useTier === 'shura' ? '&tier=shura' : '';
+    const base = `https://kaienchao.github.io/feixin-tactics/?daily=${key}${tierSuffix}`;
     if (rec && rec.grade && rec.rounds) {
       const equipped = (typeof BattleMvpAndTitles !== 'undefined' && typeof BattleMvpAndTitles.getEquippedTitle === 'function')
         ? BattleMvpAndTitles.getEquippedTitle()
@@ -9450,11 +9707,12 @@ const DailyTrialEngine = (() => {
     const rec = (recordOrKey && typeof recordOrKey === 'object' && recordOrKey.grade)
       ? recordOrKey
       : (dc.bestByDate && dc.bestByDate[dateKey]) || null;
-    const url = getChallengeUrl(dateKey, rec);
+    const isShuraShare = Boolean((rec && (rec.shuraCleared || rec.tier === 'shura')) || selectedTier === 'shura');
+    const url = getChallengeUrl(dateKey, rec, isShuraShare ? 'shura' : 'standard');
     const lang = MuseCopy.getLang();
     const locMod = (typeof getLocDailyModifier === 'function') ? getLocDailyModifier(trial.modifier, lang) : trial.modifier;
     const locTitle = (typeof getLocDailyBossTitle === 'function') ? getLocDailyBossTitle(trial.bossDef, lang) : trial.title;
-    const hasShura = Boolean(rec && (rec.shuraCleared || rec.tier === 'shura'));
+    const hasShura = isShuraShare;
     const shuraTag = hasShura ? (lang === 'en' ? ' 🔥SHURA' : lang === 'ko' ? ' 🔥수라' : ' 🔥修羅') : '';
     const hdr = lang === 'en'
       ? `⚔ Hi Shin Tactics · Daily Trial #${dateKey}${shuraTag}`
@@ -9861,8 +10119,11 @@ const DailyTrialEngine = (() => {
     }
   }
 
-  function open(dateKeyInput) {
+  function open(dateKeyInput, tierInput = null) {
     const targetKey = normalizeDateKey(dateKeyInput || activeDateKey || getTodayKey());
+    if (tierInput === 'shura' || tierInput === 'standard') {
+      selectedTier = tierInput;
+    }
     renderDialog(targetKey);
     if (DOM.dailyDialog && !DOM.dailyDialog.open) {
       DOM.dailyDialog.returnValue = '';
@@ -9872,6 +10133,9 @@ const DailyTrialEngine = (() => {
 
   function close() {
     destroyDialogSprite();
+    if (typeof SquadChallengeArena !== 'undefined' && typeof SquadChallengeArena.clearInviteUrlParams === 'function') {
+      SquadChallengeArena.clearInviteUrlParams();
+    }
     if (DOM.dailyDialog && DOM.dailyDialog.open) {
       DOM.dailyDialog.close();
     }
@@ -9915,12 +10179,16 @@ const DailyTrialEngine = (() => {
   if (DOM.dailyDialog) {
     DOM.dailyDialog.addEventListener('close', () => {
       destroyDialogSprite();
+      if (typeof SquadChallengeArena !== 'undefined' && typeof SquadChallengeArena.clearInviteUrlParams === 'function') {
+        SquadChallengeArena.clearInviteUrlParams();
+      }
     });
   }
 
   return {
     getTodayKey,
     getUrlDailyKey,
+    getUrlDailyTier,
     getUrlRival,
     setActiveRival,
     getActiveRival: () => activeRival,
@@ -12094,25 +12362,98 @@ const SquadChallengeArena = (() => {
     return `Lv.${meta.lv} ${locRank}｜${branchLabel}｜${locForm}｜${relicLbl} ${meta.relicCount}/25｜${rushLbl} W.${meta.rushBest}`;
   }
 
+  function getRosterIdsFromMeta(meta) {
+    const rosterIds = ['shin', 'kyokai'];
+    if (meta && Array.isArray(meta.recruitFlags)) {
+      meta.recruitFlags.forEach((id) => {
+        if (rosterIds.length < 5 && !rosterIds.includes(id)) rosterIds.push(id);
+      });
+    }
+    ['suugen', 'en', 'bihei'].forEach((id) => {
+      if (rosterIds.length < 5 && !rosterIds.includes(id)) rosterIds.push(id);
+    });
+    return rosterIds;
+  }
+
+  function getRosterPreview(meta, langOverride = null) {
+    if (!meta) return '';
+    const lang = langOverride || MuseCopy.getLang();
+    const ids = getRosterIdsFromMeta(meta);
+    const names = ids.map((allyId) => {
+      const base = allyRosterPresets[allyId] || allyRosterPresets.shin;
+      const raw = base ? base.name : allyId;
+      return (lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(raw, lang) : raw;
+    });
+    return names.join(lang === 'en' ? ' · ' : '・');
+  }
+
   function buildChallengeUrl(code = encodeMySquadCode()) {
     try {
       const u = new URL(window.location.href);
       u.searchParams.delete('daily');
-      u.searchParams.set('duel', code);
+      u.searchParams.delete('tier');
+      u.searchParams.delete('rush');
+      u.searchParams.delete('rival');
+      u.searchParams.delete('duel');
+      u.searchParams.set('vs', code);
       return u.toString();
     } catch (_) {
-      return `https://kaienchao.github.io/feixin-tactics/?duel=${code}`;
+      return `https://kaienchao.github.io/feixin-tactics/?vs=${code}`;
     }
   }
 
   function getUrlDuelCode() {
     try {
-      const raw = new URLSearchParams(window.location.search).get('duel');
+      const sp = new URLSearchParams(window.location.search);
+      const raw = sp.get('vs') || sp.get('duel');
       const parsed = raw ? decodeSquadCode(raw) : null;
       return parsed ? parsed.code : null;
     } catch (_) {
       return null;
     }
+  }
+
+  function clearInviteUrlParams() {
+    try {
+      if (typeof window === 'undefined' || !window.history || typeof window.history.replaceState !== 'function') return false;
+      const u = new URL(window.location.href);
+      const keys = ['vs', 'duel', 'daily', 'tier', 'rival', 'rush'];
+      let changed = false;
+      keys.forEach((k) => {
+        if (u.searchParams.has(k)) {
+          u.searchParams.delete(k);
+          changed = true;
+        }
+      });
+      if (!changed) return false;
+      const clean = `${u.pathname}${u.search ? u.search : ''}${u.hash || ''}`;
+      window.history.replaceState(null, '', clean);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function buildInviteShareText(code = encodeMySquadCode()) {
+    const lang = MuseCopy.getLang();
+    const meta = decodeSquadCode(code);
+    const url = buildChallengeUrl(code);
+    const summary = meta ? formatSquadSummary(meta) : '';
+    const eqT = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
+    const locTitle = eqT
+      ? ((lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(eqT.name, lang) : eqT.name)
+      : '';
+    const sealPrefix = eqT ? (lang === 'en' ? `[${eqT.icon}${locTitle}] ` : `【${eqT.icon}${locTitle}】`) : '';
+    if (lang === 'en') {
+      return `⚔ ${sealPrefix}Hi Shin Tactics · Squad Challenge [${code}]\n${summary}\nTap to fight my 5v5 squad (zero save impact)!\n👉 ${url}`;
+    }
+    if (lang === 'ja') {
+      return `⚔ ${sealPrefix}吞食戦国：飛信伝｜軍団対戦コード【${code}】\n${summary}\nワンタップで俺の5人飛信隊と模擬戦しよう（本編セーブ無傷）！\n👉 ${url}`;
+    }
+    if (lang === 'ko') {
+      return `⚔ ${sealPrefix}비신전 · 군단 대련 초대 【${code}】\n${summary}\n원클릭으로 내 5인 비신대와 대련해 보세요 (메인 세이브 무영향)!\n👉 ${url}`;
+    }
+    return `⚔ ${sealPrefix}吞食戰國：飛信傳｜好友軍團約戰【${code}】\n${summary}\n點開連結直接跟我的 5 人飛信隊開打切磋（免登入・不動存檔）！\n👉 ${url}`;
   }
 
   function snapshotCampaignState() {
@@ -12163,13 +12504,7 @@ const SquadChallengeArena = (() => {
   }
 
   function buildEnemySquadFromMeta(meta) {
-    const rosterIds = ['shin', 'kyokai'];
-    meta.recruitFlags.forEach((id) => {
-      if (rosterIds.length < 5 && !rosterIds.includes(id)) rosterIds.push(id);
-    });
-    ['suugen', 'en', 'bihei'].forEach((id) => {
-      if (rosterIds.length < 5 && !rosterIds.includes(id)) rosterIds.push(id);
-    });
+    const rosterIds = getRosterIdsFromMeta(meta);
     const powerScale = 0.92 + (meta.lv - 1) * 0.055 + meta.relicCount * 0.008 + meta.rushBest * 0.015;
     const strBonus = Math.round((meta.lv - 1) * 2.2 + (meta.branchId === 'vanguard' ? 8 : 2) + Math.floor(meta.relicCount / 4));
     const hpBonus = Math.round((meta.lv - 1) * 26 + (meta.branchId === 'tactician' ? 60 : 20) + meta.relicCount * 4);
@@ -12237,8 +12572,11 @@ const SquadChallengeArena = (() => {
     encodeMySquadCode,
     decodeSquadCode,
     formatSquadSummary,
+    getRosterPreview,
     buildChallengeUrl,
+    buildInviteShareText,
     getUrlDuelCode,
+    clearInviteUrlParams,
     launchCodeChallenge,
     restoreCampaignIfNeeded,
     discardCampaignBackup
@@ -12896,27 +13234,35 @@ if (DOM.btnResultShare) {
 if (DOM.btnResultDailyCopy) {
   DOM.btnResultDailyCopy.addEventListener('click', async () => {
     RetroSFX.click();
+    const curL = MuseCopy.getLang();
     const isRush = state.battleContext === 'boss_rush';
     const isSquadVs = state.battleContext === 'squad_vs';
     const myCode = isSquadVs ? SquadChallengeArena.encodeMySquadCode() : '';
-    const eqT = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.getEquippedTitle() : null;
-    const sealPrefix = eqT ? `【${eqT.icon}${eqT.name}】` : '';
     const text = isSquadVs
-      ? `🤝 ${sealPrefix}吞食戰國：飛信傳｜好友軍團約戰碼【${myCode}】\n來挑戰我的飛信隊編制吧！\n👉 ${SquadChallengeArena.buildChallengeUrl(myCode)}`
+      ? (typeof SquadChallengeArena.buildInviteShareText === 'function'
+          ? SquadChallengeArena.buildInviteShareText(myCode)
+          : SquadChallengeArena.buildChallengeUrl(myCode))
       : isRush
         ? BossRushEngine.buildShareText()
         : DailyTrialEngine.buildWordleShareText(DailyTrialEngine.getLastRun() || state.dailyTrialDateKey);
     const ok = await ShareCard.copyTextSafe(text);
     const dUiCopy = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
+    const sqOk = curL === 'en' ? `✅ Copied ?vs=${myCode} Invite!` : curL === 'ja' ? `✅ 対戦招待(${myCode})複製済！` : curL === 'ko' ? `✅ 대전 초대(${myCode}) 복사!` : `✅ 已複製約戰邀請（?vs=${myCode}）！`;
+    const sqFb = curL === 'en' ? `📋 My Code: ${myCode}` : curL === 'ja' ? `📋 対戦コード：${myCode}` : curL === 'ko' ? `📋 내 코드: ${myCode}` : `📋 我的約戰碼：${myCode}`;
+    const rushOk = curL === 'en' ? '✅ Copied Rush Report!' : curL === 'ja' ? '✅ 連戦戦報を複製済！' : curL === 'ko' ? '✅ 연전 전보 복사!' : '✅ 已複製連戰戰報！';
+    const rushFb = curL === 'en' ? '📋 Open Share Card' : curL === 'ja' ? '📋 戦報カードを開く' : curL === 'ko' ? '📋 전보 카드 열기' : '📋 請點「分享戰報卡」';
     DOM.btnResultDailyCopy.textContent = ok
-      ? (isSquadVs ? `✅ 已複製約戰碼 ${myCode}！` : isRush ? '✅ 已複製連戰戰報！' : ((dUiCopy && dUiCopy.copiedOk) || '✅ 已複製戰報與約戰連結！'))
-      : (isSquadVs ? `📋 我的約戰碼：${myCode}` : isRush ? '📋 請點「分享戰報卡」' : ((dUiCopy && dUiCopy.copiedFallback) || '📋 請點「檢視今日試煉」複製'));
+      ? (isSquadVs ? sqOk : isRush ? rushOk : ((dUiCopy && dUiCopy.copiedOk) || '✅ 已複製戰報與約戰連結！'))
+      : (isSquadVs ? sqFb : isRush ? rushFb : ((dUiCopy && dUiCopy.copiedFallback) || '📋 請點「檢視今日試煉」複製'));
     setTimeout(() => {
       if (DOM.btnResultDailyCopy) {
+        const lReset = MuseCopy.getLang();
         const dUiReset = (typeof getDailyUiText === 'function') ? getDailyUiText() : null;
         DOM.btnResultDailyCopy.textContent = state.battleContext === 'squad_vs'
-          ? '📋 複製我的約戰碼'
-          : (state.battleContext === 'boss_rush' ? '📋 複製連戰戰報' : ((dUiReset && dUiReset.resBtnCopy) || '📋 複製試煉戰報'));
+          ? (lReset === 'en' ? '📤 Share My Squad Link' : lReset === 'ja' ? '📤 対戦リンク複製' : lReset === 'ko' ? '📤 내 대전 링크 복사' : '📤 複製我的約戰連結')
+          : (state.battleContext === 'boss_rush'
+              ? (lReset === 'en' ? '📋 Copy Rush Report' : lReset === 'ja' ? '📋 連戦戦報複製' : lReset === 'ko' ? '📋 연전 전보 복사' : '📋 複製連戰戰報')
+              : ((dUiReset && dUiReset.resBtnCopy) || '📋 複製試煉戰報'));
       }
     }, 2200);
   });
@@ -13082,7 +13428,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v57';
+  const APP_BUILD_VERSION = 'feixin-tactics-v58';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {
@@ -13161,7 +13507,12 @@ const SwUpdater = (() => {
   buttons.forEach((btn) => btn.addEventListener('click', applyUpdate));
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    let hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadControllerAtBoot) {
+        hadControllerAtBoot = true;
+        return;
+      }
       if (silentTakeover) {
         silentTakeover = false;
         return;
@@ -13204,8 +13555,9 @@ syncSfxButtonUi();
 refreshTitleSaveState();
 RetroSFX.setBgmMode('title', { fromStartup: true });
 
-// 若連結附帶 ?daily=YYYYMMDD|today、?rush=YYYYWww|weekly（可選 &rival=...）或 ?duel=XXXXXX，啟動後自動開啟對應挑戰大廳
+// 若連結附帶 ?daily=YYYY-MM-DD|YYYYMMDD|today（可選 &tier=shura&rival=...）、?rush=YYYYWww|weekly 或 ?vs=XXXXXX（向下相容 ?duel=XXXXXX），啟動後自動開啟對應挑戰大廳
 const urlDailyKey = DailyTrialEngine.getUrlDailyKey();
+const urlDailyTier = typeof DailyTrialEngine.getUrlDailyTier === 'function' ? DailyTrialEngine.getUrlDailyTier() : null;
 const urlRival = DailyTrialEngine.getUrlRival();
 const urlRushKey = BossRushEngine.getUrlRushKey();
 const urlRushRival = BossRushEngine.getUrlRushRival();
@@ -13217,9 +13569,9 @@ if (urlRushKey || urlRushRival) {
 } else if (urlDailyKey || urlRival) {
   const targetDailyKey = urlDailyKey || DailyTrialEngine.getTodayKey();
   if (urlRival) DailyTrialEngine.setActiveRival(urlRival, targetDailyKey);
-  requestAnimationFrame(() => DailyTrialEngine.open(targetDailyKey));
+  requestAnimationFrame(() => DailyTrialEngine.open(targetDailyKey, urlDailyTier));
 } else if (urlDuelCode) {
-  requestAnimationFrame(() => PvpSetup.open('squad_code', urlDuelCode));
+  requestAnimationFrame(() => PvpSetup.open('squad_code', urlDuelCode, { fromUrlInvite: true }));
 }
 
 // 閒置預烘焙全角色待機精靈快取，進戰場／地圖零首幀卡頓

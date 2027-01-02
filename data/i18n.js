@@ -2411,23 +2411,23 @@ const V2_CONFIG = {
         },
         ch7: {
           title: '第七章・咸陽東進戦', shortTitle: 'Ch.7 咸陽東進', mapTitle: '東進官道', hudShort: '東進官道',
-          bossSummary: '斜谷険関→破陣石碑→葫蘆峡→武神二連戦', faction: '趙軍・東進', region: '秦東・絶壁渓谷', clearTag: '東進突破',
-          puzzleTitle: '東進・風雷破陣碑', shortHint: '絶壁の古碑を解いて覇体を砕き、武神龐煖に挑め！', clueHint: '南岸渓谷の風雷破陣碑を訪れ、古文の手掛かりを解読せよ。',
+          bossSummary: '斜谷険関→武神夜襲戦→葫蘆峡→武神二連戦', faction: '趙軍・東進', region: '秦東・絶壁渓谷', clearTag: '東進突破',
+          puzzleTitle: '東進・武神夜襲破覇戦', shortHint: '5ターン以内に開戦の本能点火で3層覇体を砕き、龐煖夜襲を撃退せよ！', clueHint: '5ターン以内に龐煖夜襲分身（3層盾）を撃退（点火 1.5×＆追加破盾 +2）！',
           opening: [
             { speaker: 'shin', text: '第七章・咸陽東進戦！絶壁の桟道を駆け抜け、武神・龐煖を斬って洛陽へ道を拓く！' },
-            { speaker: 'karyoten', text: '南岸の風雷破陣碑に覇体破りの鍵があるよ。石碑を解いてから武神二連戦に挑もう！' }
+            { speaker: 'karyoten', text: '南岸の夜営に【武神夜襲戦】が迫るよ！開戦の本能点火で3層覇体盾を一気に砕こう！' }
           ],
-          nodeLabels: { east_pass: '斜谷険関', east_stele: '風雷破陣碑', east_gorge: '葫蘆峡伏陣', east_duel: '武神試練関' }
+          nodeLabels: { east_pass: '斜谷険関', east_stele: '武神夜襲戦', east_gorge: '葫蘆峡伏陣', east_duel: '武神試練関' }
         },
         ch8: {
           title: '第八章・洛陽最終決戦', shortTitle: 'Ch.8 決戦洛陽', mapTitle: '関中洛陽', hudShort: '洛陽皇城',
-          bossSummary: '渭水関→五丈原機関→長安→洛陽二連戦(副帥→李牧)', faction: '天下連合軍', region: '中原・洛陽皇城', clearTag: '天下統一',
-          puzzleTitle: '五丈原・破陣兵符石碑', shortHint: '五丈原の落雷石陣を破り、長安を経て洛陽最終戦へ！', clueHint: '五丈原の古石碑には四方位の刻文が残る。渭水関突破後に現地で調査し推論せよ。',
+          bossSummary: '渭水関→李牧八卦陣→長安→洛陽二連戦(副帥→李牧)', faction: '天下連合軍', region: '中原・洛陽皇城', clearTag: '天下統一',
+          puzzleTitle: '五丈原・李牧八卦陣破陣戦', shortHint: '5ターン以内に火攻・水計で後衛の八卦陣眼を貫き、大陣を瓦解せよ！', clueHint: '開戦SP+20＆奇策火種！5ターン以内に後衛の八卦陣眼を計略 1.65× で撃破！',
           opening: [
-            { speaker: 'shin', text: 'ついに最終章・洛陽決戦！渭水関を越え、五丈原と長安を抜けて天下統一を掴むぞ！' },
-            { speaker: 'karyoten', text: '南の五丈原には落雷の石陣が構えているよ。古碑の手掛かりを解いて洛陽皇城へ進もう！' }
+            { speaker: 'shin', text: 'ついに最終章・洛陽決戦！渭水関を越え、李牧八卦陣と長安を抜けて天下統一を掴むぞ！' },
+            { speaker: 'karyoten', text: '南の五丈原には【李牧八卦陣】が布かれているよ！開戦SP+20と奇策点火で後衛陣眼を叩こう！' }
           ],
-          nodeLabels: { weishui_pass: '渭水関', wuzhang_puzzle: '五丈原機関', changan_gate: '長安城門', luoyang_dual: '洛陽二連戦' }
+          nodeLabels: { weishui_pass: '渭水関', wuzhang_puzzle: '李牧八卦陣', changan_gate: '長安城門', luoyang_dual: '洛陽二連戦' }
         }
       },
       en: {
@@ -2503,23 +2503,23 @@ const V2_CONFIG = {
         },
         ch7: {
           title: 'Ch.7 · Eastern Push from Kanyou', shortTitle: 'Ch.7 East Push', mapTitle: 'Eastern Gorge', hudShort: 'Eastern Gorge',
-          bossSummary: 'Valley Pass → Storm Stele → Gourd Gorge → Houken Dual', faction: 'Zhao · Vanguard', region: 'E. Qin · Steep Gorge', clearTag: 'East Broken',
-          puzzleTitle: 'East · Stormbreaker Stele', shortHint: 'Decode the cliff stele to shatter armor before facing Houken!', clueHint: 'Visit the Stormbreaker Stele in the south canyon to inspect the inscriptions.',
+          bossSummary: 'Valley Pass → Bushin Night Raid → Gourd Gorge → Houken Dual', faction: 'Zhao · Vanguard', region: 'E. Qin · Steep Gorge', clearTag: 'East Broken',
+          puzzleTitle: 'East · Bushin Night Raid Event', shortHint: 'Repel Houken Raider (3-layer Shield) in 5 rounds with the opening Strike Spark!', clueHint: 'Repel Houken Raider in 5 rounds (Opening Strike Spark ×1.5 & +2 Break)!',
           opening: [
             { speaker: 'shin', text: 'Chapter 7: Eastern Push! Charge down Gourd Gorge, strike down Bushin Houken, and open the road to Luoyang!' },
-            { speaker: 'karyoten', text: 'The south canyon stele holds the counter to his iron aura—decode it before the dual boss battle!' }
+            { speaker: 'karyoten', text: 'Bushin Night Raid strikes the south camp! Ignite the opening Strike Spark to shatter his 3-layer shield!' }
           ],
-          nodeLabels: { east_pass: 'Valley Pass', east_stele: 'Stormbreaker Stele', east_gorge: 'Gourd Ambush', east_duel: 'Bushin Trial' }
+          nodeLabels: { east_pass: 'Valley Pass', east_stele: 'Bushin Night Raid', east_gorge: 'Gourd Ambush', east_duel: 'Bushin Trial' }
         },
         ch8: {
           title: 'Ch.8 · Final Battle of Luoyang', shortTitle: 'Ch.8 Luoyang', mapTitle: 'Luoyang Road', hudShort: 'Luoyang',
-          bossSummary: 'Weishui Pass → Wuzhang Puzzle → Changan → Luoyang Dual (Riboku)', faction: 'Grand Alliance', region: 'Central · Imperial Luoyang', clearTag: 'Realm Unified',
-          puzzleTitle: 'Wuzhang · Tally Stone Stele', shortHint: 'Break the Wuzhang thunder array and storm Imperial Luoyang!', clueHint: 'Four directional glyphs mark the Wuzhang Stele. Clear Weishui Pass and inspect on-site.',
+          bossSummary: 'Weishui Pass → Riboku Bagua Array → Changan → Luoyang Dual (Riboku)', faction: 'Grand Alliance', region: 'Central · Imperial Luoyang', clearTag: 'Realm Unified',
+          puzzleTitle: 'Wuzhang · Riboku Bagua Array Event', shortHint: 'Blast the backline Bagua Core in 5 rounds (+20 SP & Tactic Spark ×1.65)!', clueHint: 'Defeat the backline Bagua Core within 5 rounds (Tactics ×1.65 & +20 SP on R1)!',
           opening: [
-            { speaker: 'shin', text: 'The Final Chapter: Luoyang! Cross Weishui, break Wuzhang, take Changan, and unify the realm!' },
-            { speaker: 'karyoten', text: 'Thunder arrays guard Wuzhang Plains to the south. Inspect the stele clues on-site before facing Riboku!' }
+            { speaker: 'shin', text: 'The Final Chapter: Luoyang! Cross Weishui, shatter Riboku’s Bagua Array, take Changan, and unify the realm!' },
+            { speaker: 'karyoten', text: 'Riboku’s Bagua Array blocks Wuzhang Plains! Use the opening +20 SP and Tactic Spark to destroy the backline Core!' }
           ],
-          nodeLabels: { weishui_pass: 'Weishui Pass', wuzhang_puzzle: 'Wuzhang Puzzle', changan_gate: 'Changan Gate', luoyang_dual: 'Luoyang Dual Boss' }
+          nodeLabels: { weishui_pass: 'Weishui Pass', wuzhang_puzzle: 'Riboku Bagua Array', changan_gate: 'Changan Gate', luoyang_dual: 'Luoyang Dual Boss' }
         }
       },
       ko: {
@@ -2595,23 +2595,23 @@ const V2_CONFIG = {
         },
         ch7: {
           title: '제7장 · 함양 동진전', shortTitle: 'Ch.7 함양 동진', mapTitle: '동진 관도', hudShort: '동진 관도',
-          bossSummary: '사곡 험관→파진 석비→호로협→무신 2연전', faction: '조군 · 동진', region: '진 동부 · 험준 협곡', clearTag: '동진 돌파',
-          puzzleTitle: '동진 · 풍뢰 파진비', shortHint: '남안 석비를 해독해 패체를 깨고 무신 방난을 꺾어라!', clueHint: '풍뢰 파진비 현장에서 고문 단서를 확인해 해독하세요.',
+          bossSummary: '사곡 험관→무신 야습전→호로협→무신 2연전', faction: '조군 · 동진', region: '진 동부 · 험준 협곡', clearTag: '동진 돌파',
+          puzzleTitle: '동진 · 무신 야습 파패전', shortHint: '5턴 내 개전 본능 점화로 3층 패체 방패를 깨고 방난 야습을 격퇴하라!', clueHint: '5턴 내 방난 야습 분신 격퇴 (개전 본능 점화 1.5× & 추가 파방 +2)!',
           opening: [
             { speaker: 'shin', text: '제7장 함양 동진전! 절벽 잔도를 돌파해 무신 방난을 베고 낙양으로 길을 연다!' },
-            { speaker: 'karyoten', text: '남안 풍뢰 파진비에 파진의 열쇠가 있어. 석비를 풀고 무신 2연전에 도전하자!' }
+            { speaker: 'karyoten', text: '남안 야영에 【무신 야습전】이 들이닥쳤어! 개전 본능 점화로 3층 방패를 깨뜨리자!' }
           ],
-          nodeLabels: { east_pass: '사곡 험관', east_stele: '풍뢰 파진비', east_gorge: '호로협 복진', east_duel: '무신 시련관' }
+          nodeLabels: { east_pass: '사곡 험관', east_stele: '무신 야습전', east_gorge: '호로협 복진', east_duel: '무신 시련관' }
         },
         ch8: {
           title: '제8장 · 낙양 최종 결전', shortTitle: 'Ch.8 결전 낙양', mapTitle: '관중 낙양', hudShort: '낙양 황성',
-          bossSummary: '위수관→오장원 장치→장안→낙양 2연전(부수→이목)', faction: '천하연합군', region: '중원 · 낙양 황성', clearTag: '천하 통일',
-          puzzleTitle: '오장원 · 파진 병부 석비', shortHint: '오장원 낙뢰 석진을 돌파하고 장안을 거쳐 낙양 최종전으로!', clueHint: '오장원 고석비에 사방위 각문이 남아 있습니다. 위수관 돌파 후 현장에서 조사하세요.',
+          bossSummary: '위수관→이목 팔괘진→장안→낙양 2연전(부수→이목)', faction: '천하연합군', region: '중원 · 낙양 황성', clearTag: '천하 통일',
+          puzzleTitle: '오장원 · 이목 팔괘진 파진전', shortHint: '5턴 내 화공·수계 책략으로 후열 팔괘 진안을 격파해 대진을 무너뜨려라!', clueHint: '개전 SP+20 & 기책 화종! 5턴 내 후열 팔괘 진안 격파 (책략 1.65×)!',
           opening: [
-            { speaker: 'shin', text: '드디어 최종장 낙양 결전! 위수관을 건너 오장원과 장안을 뚫고 천하를 통일한다!' },
-            { speaker: 'karyoten', text: '남쪽 오장원에 낙뢰 석진이 펼쳐져 있어. 현장에서 석비 단서를 풀어 이목과 결전하자!' }
+            { speaker: 'shin', text: '드디어 최종장 낙양 결전! 위수관을 건너 이목 팔괘진과 장안을 뚫고 천하를 통일한다!' },
+            { speaker: 'karyoten', text: '남쪽 오장원에 【이목 팔괘진】이 펼쳐져 있어! 개전 SP+20과 기책 점화로 후열 진안을 부수자!' }
           ],
-          nodeLabels: { weishui_pass: '위수관', wuzhang_puzzle: '오장원 장치', changan_gate: '장안 성문', luoyang_dual: '낙양 2연전' }
+          nodeLabels: { weishui_pass: '위수관', wuzhang_puzzle: '이목 팔괘진', changan_gate: '장안 성문', luoyang_dual: '낙양 2연전' }
         }
       }
     },
@@ -4200,8 +4200,13 @@ function getV34EntityPairs(lang) {
       '趙右翼破陣將': '趙右翼破陣将', '峩龍精銳步甲': '峩龍精鋭歩甲', '峩龍精銳步乙': '峩龍精鋭歩乙', '朱海追擊弓騎': '朱海追撃弓騎',
       '城牆火線': '城壁火線', '密林夜道': '密林夜道', '朱海血原': '朱海血原',
       '焚毀攻城井闌': '攻城井闌焼却', '夜襲斷糧': '夜襲断糧', '斷糧覺醒戰': '断糧覚醒戦',
+      '武神夜襲戰': '武神夜襲戦', '李牧八卦陣': '李牧八卦陣',
+      '龐煖夜襲分身': '龐煖夜襲分身', '夜襲求道親衛甲': '求道親衛甲', '夜襲求道親衛乙': '求道親衛乙', '暗夜狙影弓': '暗夜狙影弓',
+      '八卦乾門盾衛': '八卦乾門盾衛', '八卦坤門槍衛': '八卦坤門槍衛', '震門雷弩手': '震門雷弩手', '八卦陣眼策師': '八卦陣眼軍師',
+      '夜營峽谷': '夜営峡谷', '五丈原雷陣': '五丈原雷陣',
       '破陣猛攻印': '破陣猛攻印', '智謀奇策印': '智謀奇策印', '鐵壁堅守印': '鉄壁堅守印',
-      '函谷焚塔餘威': '函谷焚塔余威', '本能火種': '本能の火種', '斬將破綻': '斬将破綻',
+      '函谷焚塔餘威': '函谷焚塔余威', '破武餘威': '破武余威', '破陣先機': '破陣先機',
+      '本能火種': '本能の火種', '斬將破綻': '斬将破綻',
       '奇策焚陣': '奇策焚陣', '鐵壁逆撲': '鉄壁逆襲', '易燃井闌': '炎上井闌', '斷糧背水': '断糧背水'
     },
     en: {
@@ -4241,11 +4246,16 @@ function getV34EntityPairs(lang) {
       '魏攻城井闌': 'Wei Siege Tower', '井闌盾衛甲': 'Tower Shield A', '井闌盾衛乙': 'Tower Halberd B', '塔樓火箭手': 'Tower Firebow',
       '趙輜重隊長': 'Zhao Supply Capt.', '護糧盾衛甲': 'Convoy Shield A', '護糧長槍衛': 'Convoy Spear B', '密林哨弓': 'Woods Scout Bow',
       '趙右翼破陣將': 'Zhao Wing Breaker', '峩龍精銳步甲': 'Chogaryu Guard A', '峩龍精銳步乙': 'Chogaryu Halberd B', '朱海追擊弓騎': 'Shukai Horse Bow',
+      '龐煖夜襲分身': 'Houken Raider', '夜襲求道親衛甲': 'Bushin Guard A', '夜襲求道親衛乙': 'Bushin Blade B', '暗夜狙影弓': 'Night Shadow Bow',
+      '八卦乾門盾衛': 'Bagua Shield A', '八卦坤門槍衛': 'Bagua Spear B', '震門雷弩手': 'Thunder Crossbow', '八卦陣眼策師': 'Bagua Core Tactician',
       '城牆火線': 'Wall Fireline', '密林夜道': 'Night Woods', '朱海血原': 'Shukai Bloodfield',
+      '夜營峽谷': 'Night Camp Gorge', '五丈原雷陣': 'Wuzhang Thunder Field',
       '焚毀攻城井闌': 'Burn Siege Tower', '夜襲斷糧': 'Night Supply Raid', '斷糧覺醒戰': 'Starvation Awakening',
-      '易燃×1.8': 'BURN ×1.8', '斬首目標': 'TARGET', '斷糧覺醒': 'AWAKEN',
+      '武神夜襲戰': 'Bushin Night Raid', '李牧八卦陣': 'Riboku Bagua Array',
+      '易燃×1.8': 'BURN ×1.8', '斬首目標': 'TARGET', '斷糧覺醒': 'AWAKEN', '霸體3層': 'SHIELD 3', '策計×1.65': 'TACTIC ×1.65',
       '破陣猛攻印': 'Breaker War Seal', '智謀奇策印': 'Tactician War Seal', '鐵壁堅守印': 'Ironwall War Seal',
-      '函谷焚塔餘威': 'Hangu Scorch Afterglow', '本能火種': 'Instinct Spark', '斬將破綻': 'Strike Opening',
+      '函谷焚塔餘威': 'Hangu Scorch Afterglow', '破武餘威': 'Bushin Breaker Ward', '破陣先機': 'Bagua Break Edge',
+      '本能火種': 'Instinct Spark', '斬將破綻': 'Strike Opening',
       '奇策焚陣': 'Tactic Blaze', '鐵壁逆撲': 'Ironwall Counter', '易燃井闌': 'Flammable Tower', '斷糧背水': 'Starvation Stand',
       '信': 'Shin', '淵': 'En', '崇': 'Suugen'
     },
@@ -4285,11 +4295,16 @@ function getV34EntityPairs(lang) {
       '魏攻城井闌': '위 공성 정란', '井闌盾衛甲': '정란 방패위 갑', '井闌盾衛乙': '정란 극위 을', '塔樓火箭手': '망루 화전수',
       '趙輜重隊長': '조 치중대장', '護糧盾衛甲': '호량 방패위 갑', '護糧長槍衛': '호량 장창위', '密林哨弓': '밀림 초병궁',
       '趙右翼破陣將': '조 우익 파진장', '峩龍精銳步甲': '아룡 정예보병 갑', '峩龍精銳步乙': '아룡 정예극 을', '朱海追擊弓騎': '주해 추격궁기',
+      '龐煖夜襲分身': '방난 야습 분신', '夜襲求道親衛甲': '야습 친위 갑', '夜襲求道親衛乙': '야습 친위 을', '暗夜狙影弓': '암야 저격궁',
+      '八卦乾門盾衛': '팔괘 건문 방패위', '八卦坤門槍衛': '팔괘 곤문 창위', '震門雷弩手': '진문 뇌노수', '八卦陣眼策師': '팔괘 진안 책사',
       '城牆火線': '성벽 화선', '密林夜道': '밀림 야도', '朱海血原': '주해 혈원',
+      '夜營峽谷': '야영 협곡', '五丈原雷陣': '오장원 뇌진',
       '焚毀攻城井闌': '정란 소각', '夜襲斷糧': '야습 단량', '斷糧覺醒戰': '단량 각성전',
-      '易燃×1.8': '화염×1.8', '斬首目標': '참수목표', '斷糧覺醒': '단량각성',
+      '武神夜襲戰': '무신 야습전', '李牧八卦陣': '이목 팔괘진',
+      '易燃×1.8': '화염×1.8', '斬首目標': '참수목표', '斷糧覺醒': '단량각성', '霸體3層': '패체3층', '策計×1.65': '책략×1.65',
       '破陣猛攻印': '파진 맹공 전인', '智謀奇策印': '지모 기책 전인', '鐵壁堅守印': '철벽 견수 전인',
-      '函谷焚塔餘威': '함곡 분탑 여위', '本能火種': '본능 불씨', '斬將破綻': '참장 파탄',
+      '函谷焚塔餘威': '함곡 분탑 여위', '破武餘威': '파무 여위', '破陣先機': '파진 선기',
+      '本能火種': '본능 불씨', '斬將破綻': '참장 파탄',
       '奇策焚陣': '기책 분진', '鐵壁逆撲': '철벽 역습', '易燃井闌': '가연 정란', '斷糧背水': '단량 배수',
       '信': '신', '淵': '연', '崇': '숭'
     }
@@ -4392,7 +4407,9 @@ const BOSS_VISUAL_I18N = {
     ch8_riboku: { unitClass: '天下総帥', cornerTag: '終戦2/2' },
     ch4_siege_tower: { unitClass: '炎上攻城塔', cornerTag: '火×1.8' },
     ch5_supply_raid: { unitClass: '後衛輜重将', cornerTag: '斬首目標' },
-    ch6_awakening: { unitClass: '朱海先鋒将', cornerTag: '断糧覚醒' }
+    ch6_awakening: { unitClass: '朱海先鋒将', cornerTag: '断糧覚醒' },
+    ch7_houken_raid: { unitClass: '武神夜襲', cornerTag: '覇体3層' },
+    ch8_bagua_array: { unitClass: '八卦陣眼', cornerTag: '計略×1.65' }
   },
   en: {
     bakukoshin: { unitClass: 'Halberd General', cornerTag: 'Wei Guard' },
@@ -4423,7 +4440,9 @@ const BOSS_VISUAL_I18N = {
     ch8_riboku: { unitClass: 'Grand Marshal', cornerTag: 'Final 2/2' },
     ch4_siege_tower: { unitClass: 'Flammable Tower', cornerTag: 'BURN ×1.8' },
     ch5_supply_raid: { unitClass: 'Backline Convoy', cornerTag: 'TARGET' },
-    ch6_awakening: { unitClass: 'Shukai Raider', cornerTag: 'AWAKEN' }
+    ch6_awakening: { unitClass: 'Shukai Raider', cornerTag: 'AWAKEN' },
+    ch7_houken_raid: { unitClass: 'Bushin Raider', cornerTag: 'SHIELD 3' },
+    ch8_bagua_array: { unitClass: 'Bagua Core', cornerTag: 'TACTIC ×1.65' }
   },
   ko: {
     bakukoshin: { unitClass: '중극 맹장', cornerTag: '위 수장' },
@@ -4454,7 +4473,9 @@ const BOSS_VISUAL_I18N = {
     ch8_riboku: { unitClass: '천하 총수', cornerTag: '종전 2/2' },
     ch4_siege_tower: { unitClass: '가연 공성탑', cornerTag: '화×1.8' },
     ch5_supply_raid: { unitClass: '후열 치중대장', cornerTag: '참수목표' },
-    ch6_awakening: { unitClass: '주해 선봉장', cornerTag: '단량각성' }
+    ch6_awakening: { unitClass: '주해 선봉장', cornerTag: '단량각성' },
+    ch7_houken_raid: { unitClass: '무신 야습', cornerTag: '패체3층' },
+    ch8_bagua_array: { unitClass: '팔괘 진안', cornerTag: '책략×1.65' }
   }
 };
 
@@ -5265,6 +5286,67 @@ function localizeGameLine(rawText, lang) {
       en: '⏳ Unable to wipe the Zhao flank within 6 rounds. Combine Guard, Rally & Awakening stacks to break through!',
       ko: '⏳ 6턴 내 조 우익을 전멸시키지 못해 철수했습니다. 고수·격려와 각성 화력을 조합해 재도전하세요!'
     }],
+    [/^⏳ 超過 5 回合仍未逼退龐煖夜襲分身.*$/, {
+      ja: '⏳ 5ターン以内に龐煖夜襲分身を撃退できず撤退しました。開戦時の本能点火で3層盾を一気に砕こう！',
+      en: '⏳ Failed to repel Houken Raider within 5 rounds. Regroup and ignite the opening Strike Spark to shatter his 3-layer shield!',
+      ko: '⏳ 5턴 내 방난 야습 분신을 격퇴하지 못해 철수했습니다. 개전 본능 점화로 3층 방패를 빠르게 깨뜨려 보세요!'
+    }],
+    [/^⏳ 超過 5 回合仍未擊破後排八卦陣眼.*$/, {
+      ja: '⏳ 5ターン以内に後衛の八卦陣眼を撃破できず撤退しました。開戦の奇策点火と火攻・水計で陣眼を貫こう！',
+      en: '⏳ Failed to shatter the Bagua Core within 5 rounds. Regroup and blast the backline Core with Tactics and the opening Tactic Spark!',
+      ko: '⏳ 5턴 내 팔괘 진안을 깨뜨리지 못해 철수했습니다. 개전 기책 점화와 화공·수계로 후열 진안을 집중 타격하세요!'
+    }],
+    [/^⚡【武神夜襲事件關】.*$/, {
+      ja: '⚡【武神夜襲イベント戦】5ターン以内に【龐煖夜襲分身】（3層覇体盾）を撃退せよ！開戦即「斬将破綻」火種発生、点火で 1.5×＆追加破盾 +2！',
+      en: '⚡ [Bushin Night Raid] Repel Houken Raider (3-layer Bushin Shield) in 5 rounds! Starts with Strike Spark: igniting deals 1.5× DMG & +2 extra Shield Break!',
+      ko: '⚡ [무신 야습 이벤트전] 5턴 내 전열 방난 야습 분신(3층 패체 방패)을 격퇴하면 승리! 개전 시 참장 파탄 화종 발동, 점화 시 1.5× 피해 및 추가 파방 +2!'
+    }],
+    [/^🌀【李牧八卦陣事件關】.*$/, {
+      ja: '🌀【李牧八卦陣イベント戦】5ターン以内に後衛の【八卦陣眼軍師】を討て（開戦SP+20＆奇策火種）！火攻・水計で陣眼へ 1.65× 破陣ダメージ！',
+      en: '🌀 [Riboku Bagua Array] Defeat the backline Bagua Core Tactician in 5 rounds (+20 SP & Tactic Spark on R1)! Tactics deal 1.65× DMG to the Core!',
+      ko: '🌀 [이목 팔괘진 이벤트전] 5턴 내 후열 팔괘 진안 책사를 격파하면 승리(개전 SP+20 & 기책 화종)! 화공·수계 책략이 진안에 1.65× 피해!'
+    }],
+    // v58：補齊 ShareCard 戰報亮點 7 類記錄句型（確保切換語言或跨局產卡 EN/KO/JA 零中文殘留）
+    [/^(.+?) 點燃【(.+?)】$/, (m) => ({
+      ja: `${m[1]} が【${m[2]}】を点火`,
+      en: `${m[1]} ignited [${m[2]}]`,
+      ko: `${m[1]} 【${m[2]}】 점화`
+    })],
+    [/^(.+?) 擊碎鐵壁護盾$/, (m) => ({
+      ja: `${m[1]} が鉄壁盾を粉砕`,
+      en: `${m[1]} shattered Ironwall Shield`,
+      ko: `${m[1]} 철벽 방패 파괴`
+    })],
+    [/^(.+?) 斷招 (.+)$/, (m) => ({
+      ja: `${m[1]} が ${m[2]} の技を中断`,
+      en: `${m[1]} interrupted ${m[2]}`,
+      ko: `${m[1]} ${m[2]} 기술 차단`
+    })],
+    [/^(.+?) 完美一閃 (.+?) \((-\d+)\)$/, (m) => ({
+      ja: `${m[1]} 黄金一閃 ${m[2]} (${m[3]})`,
+      en: `${m[1]} Golden Flash ${m[2]} (${m[3]})`,
+      ko: `${m[1]} 황금 일섬 ${m[2]} (${m[3]})`
+    })],
+    [/^(.+?) 見切反震 (.+?) \((-\d+)\)$/, (m) => ({
+      ja: `${m[1]} 見切り反撃 ${m[2]} (${m[3]})`,
+      en: `${m[1]} Parry Counter ${m[2]} (${m[3]})`,
+      ko: `${m[1]} 간파 반격 ${m[2]} (${m[3]})`
+    })],
+    [/^(.+?) 戰場裝死反刺 (.+?) \((-\d+)\)$/, (m) => ({
+      ja: `${m[1]} 死んだふり反撃 ${m[2]} (${m[3]})`,
+      en: `${m[1]} Feign-Death Counter ${m[2]} (${m[3]})`,
+      ko: `${m[1]} 죽은 척 반격 ${m[2]} (${m[3]})`
+    })],
+    [/^(.+?) 側翼夾擊 (.+?) \((-\d+)\)$/, (m) => ({
+      ja: `${m[1]} 側面挟撃 ${m[2]} (${m[3]})`,
+      en: `${m[1]} Flank Pincer ${m[2]} (${m[3]})`,
+      ko: `${m[1]} 측면 협공 ${m[2]} (${m[3]})`
+    })],
+    [/^🤝 好友軍團非同步切磋開戰！對手碼【([A-Z0-9]+)】（(.+?)）— 勝敗完全不影響主線存檔！$/, (m) => ({
+      ja: `🤝 フレンド軍団非同期模擬戦開戦！対戦コード【${m[1]}】（${m[2]}）— 本編セーブ影響なし！`,
+      en: `🤝 Friend Squad Async Spar Start! Rival Code [${m[1]}] (${m[2]}) — Zero impact on main save!`,
+      ko: `🤝 친구 군단 비동기 대련 개전! 상대 코드 【${m[1]}】 (${m[2]}) — 메인 세이브 무영향!`
+    })],
     [/^🔁 事件重演大勝！以 (\d+) 回合重破【(.+?)】（演武模擬・不影響主線存檔）！$/, (m) => ({
       ja: `🔁 イベント再演大勝！${m[1]}ターンで【${m[2]}】を再突破（演武模擬・本編セーブ無影響）！`,
       en: `🔁 Event Replay Victory! Cleared [${m[2]}] in R.${m[1]} (Simulated drill — main save untouched)!`,
@@ -5279,6 +5361,16 @@ function localizeGameLine(rawText, lang) {
       ja: `🔥 次戦「函谷焚塔余威」発動（開戦士気 +${m[1]}・軍気 +${m[2]}%）！`,
       en: `🔥 Next battle gains [Hangu Scorch Afterglow] (Start Morale +${m[1]} · Gauge +${m[2]}%)!`,
       ko: `🔥 다음 전투 「함곡 분탑 여위」 부여 (개전 사기 +${m[1]} · 군기 +${m[2]}%)!`
+    })],
+    [/^⚡ 下戰享「破武餘威」（開戰士氣 \+(\d+)・軍氣 \+(\d+)%・SP 全滿）！$/, (m) => ({
+      ja: `⚡ 次戦「破武余威」発動（開戦士気 +${m[1]}・軍気 +${m[2]}%・SP全快）！`,
+      en: `⚡ Next battle gains [Bushin Breaker Ward] (Start Morale +${m[1]} · Gauge +${m[2]}% · Full SP)!`,
+      ko: `⚡ 다음 전투 「파무 여위」 부여 (개전 사기 +${m[1]} · 군기 +${m[2]}% · SP 최대)!`
+    })],
+    [/^🌀 下戰享「破陣先機」（開戰士氣 \+(\d+)・軍氣 \+(\d+)%・SP 全滿）！$/, (m) => ({
+      ja: `🌀 次戦「破陣先機」発動（開戦士気 +${m[1]}・軍気 +${m[2]}%・SP全快）！`,
+      en: `🌀 Next battle gains [Bagua Break Edge] (Start Morale +${m[1]} · Gauge +${m[2]}% · Full SP)!`,
+      ko: `🌀 다음 전투 「파진 선기」 부여 (개전 사기 +${m[1]} · 군기 +${m[2]}% · SP 최대)!`
     })],
     [/^🥷 截獲趙軍軍糧 \+(\d+)（持有 (\d+)\/(\d+)）！$/, (m) => ({
       ja: `🥷 趙軍兵糧 +${m[1]} 奪取（所持 ${m[2]}/${m[3]}）！`,
@@ -5307,7 +5399,7 @@ function localizeGameLine(rawText, lang) {
   // 2. Translate inline combat modifier tags AFTER structured sentences matched
   const inlineNotes = {
     ja: [
-      ['🔥本能點火×', '🔥本能点火×'], ['🔥易燃井闌×', '🔥炎上井闌×'], ['🩸背水覺醒+', '🩸背水覚醒+'], ['🔥本能點火', '🔥本能点火'],
+      ['🔥本能點火×', '🔥本能点火×'], ['🔥易燃井闌×', '🔥炎上井闌×'], ['⚡破武霸體×', '⚡破覇×'], ['🌀破陣奇策×', '🌀破陣計×'], ['🩸背水覺醒+', '🩸背水覚醒+'], ['🔥本能點火', '🔥本能点火'],
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧豪雨濁流+35%・盾破壊+1'], ['軍師奇謀+12%', '軍師奇謀+12%'], ['軍師威懾+8%', '軍師威圧+8%'],
       ['🔱破陣戰印+', '🔱破陣戦印+'], ['🔱智謀戰印+', '🔱智謀戦印+'], ['🔱鐵壁戰印-', '🔱鉄壁戦印-'], ['・回血+', '・回復+'],
@@ -5330,7 +5422,8 @@ function localizeGameLine(rawText, lang) {
       ['破盾+4', '破盾+4'], ['破盾+3', '破盾+3'], ['破盾+2', '破盾+2'], ['破盾+1', '破盾+1'], ['剩 ', '残'], [' 段', '段']
     ],
     en: [
-      ['🔥本能點火×', '🔥Spark ×'], ['🔥易燃井闌×', '🔥Burn ×'], ['🩸背水覺醒+', '🩸Awaken +'], ['🔥本能點火', '🔥Spark'],
+      ['🔥本能點火×', '🔥Spark ×'], ['🔥易燃井闌×', '🔥Burn ×'], ['⚡破武霸體×', '⚡Bushin Break ×'], ['🌀破陣奇策×', '🌀Bagua Break ×'], ['🩸背水覺醒+', '🩸Awaken +'], ['🔥本能點火', '🔥Spark'],
+      ['（友）', ' (Friend)'], ['好友軍團約戰', 'Friend Squad Spar'], ['約戰', 'VS'],
       ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧Rain Torrent +35% · Break +1'], ['軍師奇謀+12%', 'Strategist +12%'], ['軍師威懾+8%', 'Strategist +8%'],
       ['🔱破陣戰印+', '🔱Breaker Seal +'], ['🔱智謀戰印+', '🔱Tactician Seal +'], ['🔱鐵壁戰印-', '🔱Ironwall Seal -'], ['・回血+', ' · Heal +'],
@@ -5358,7 +5451,8 @@ function localizeGameLine(rawText, lang) {
       ['軍氣+', 'Gauge +'], ['士氣+', 'Morale +'], ['士氣-', 'Morale -'], ['士氣 ', 'Morale '], ['兵力', 'HP'], ['全滿', 'FULL']
     ],
     ko: [
-      ['🔥本能點火×', '🔥본능점화×'], ['🔥易燃井闌×', '🔥가연정란×'], ['🩸背水覺醒+', '🩸배수각성+'], ['🔥本能點火', '🔥본능점화'],
+      ['🔥本能點火×', '🔥본능점화×'], ['🔥易燃井闌×', '🔥가연정란×'], ['⚡破武霸體×', '⚡파무패체×'], ['🌀破陣奇策×', '🌀파진기책×'], ['🩸背水覺醒+', '🩸배수각성+'], ['🔥本能點火', '🔥본능점화'],
+      ['（友）', ' (친구)'], ['好友軍團約戰', '친구 군단 대련'], ['約戰', '대전'],
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧폭우 격류+35%·방패파괴+1'], ['軍師奇謀+12%', '군사 기모+12%'], ['軍師威懾+8%', '군사 위압+8%'],
       ['🔱破陣戰印+', '🔱파진전인+'], ['🔱智謀戰印+', '🔱지모전인+'], ['🔱鐵壁戰印-', '🔱철벽전인-'], ['・回血+', '·회복+'],
@@ -5408,7 +5502,7 @@ function localizeGameLine(rawText, lang) {
         ['觸發', 'Triggers'], ['陣型', 'Formation'], ['護盾', 'Shield'], ['突擊', 'Charge'],
         ['計策', 'Tactic'], ['總攻擊', 'All-Out'], ['總攻', 'All-Out'], ['固守', 'Guard'], ['一騎討', 'Duel'],
         ['突破', 'Cleared'], ['擊破', 'Defeated'], ['退場', 'Down'], ['潰散', 'Routed'],
-        ['開戰', 'Battle Start'], ['存檔', 'Save'], ['難度', 'Mode'], ['反擊', 'Counter'],
+        ['開戰', 'Battle Start'], ['存檔', 'Save'], ['難度', 'Mode'], ['反擊', 'Counter'], ['點燃', 'Ignites'],
         ['進入', 'Entered '], ['安全區', 'Safe Zone'], ['高危伏兵帶', 'Ambush Zone'],
         ['軍師', 'Strategist'], ['行囊', 'Bag'], ['暴雨', 'Rain'], ['洪流', 'Torrent']
       ];
@@ -5433,7 +5527,7 @@ function localizeGameLine(rawText, lang) {
       ['觸發', '발동'], ['陣型', '진형'], ['護盾', '보호막'], ['突擊', '돌격'],
       ['計策', '계책'], ['總攻擊', '총공격'], ['總攻', '총공'], ['固守', '고수'], ['一騎討', '일기토'],
       ['突破', '돌파'], ['擊破', '격파'], ['退場', '퇴장'], ['潰散', '궤산'], ['碎裂', '파괴'],
-      ['開戰', '개전'], ['存檔', '저장'], ['難度', '난이도'], ['反擊', '반격'], ['續戰', '속전'],
+      ['開戰', '개전'], ['存檔', '저장'], ['難度', '난이도'], ['反擊', '반격'], ['續戰', '속전'], ['點燃', '점화'],
       ['進入', '진입 '], ['安全區', '안전 구역'], ['高危伏兵帶', '고위험 복병 지대'], ['緩衝', '보호'],
       ['軍師', '군사'], ['行囊', '배낭'], ['暴雨', '폭우'], ['洪流', '격류'], ['前排', '전열'], ['後排', '후열'],
       ['步', '보'], ['秒', '초'], ['段', '단'], ['層', '층'], ['點', '클릭']

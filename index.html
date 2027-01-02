@@ -137,7 +137,7 @@
 
         <div class="title-foot" id="title-foot">
           <span>▲ 點章節開天下輿圖 ｜ ▸ 支援鍵盤・觸控・手把與離線暢玩</span>
-          <span class="title-ver-badge" id="title-ver-badge">v57</span>
+          <span class="title-ver-badge" id="title-ver-badge">v58</span>
         </div>
       </div>
     </section>
@@ -715,6 +715,8 @@
         </div>
 
         <div id="pvp-pane-squad-code" class="hidden">
+          <div class="squad-invite-banner hidden" id="squad-invite-banner" role="region" aria-live="polite"></div>
+
           <div class="squad-code-box">
             <div style="font-size:11px;color:var(--text-dim);">你的 6 字飛信軍團約戰碼（編碼軍階、轉職、陣型、暗寶與編隊，不影響雙方主線存檔）：</div>
             <div class="squad-code-display">
@@ -722,6 +724,7 @@
               <div style="display:flex;gap:5px;flex-wrap:wrap;">
                 <button type="button" class="seg-btn is-active" id="btn-squad-copy-code">📋 複製約戰碼</button>
                 <button type="button" class="seg-btn" id="btn-squad-copy-link">🔗 複製連結</button>
+                <button type="button" class="seg-btn is-share-invite" id="btn-squad-share-invite">📤 一鍵邀戰</button>
               </div>
             </div>
             <div id="squad-my-summary" style="font-size:10.5px;color:#c8f0ff;"></div>
@@ -733,7 +736,7 @@
               <input type="text" class="pw-input" id="input-squad-code" maxlength="8" placeholder="輸入 6 字碼（例：A3K9Q2）" style="flex:1;text-transform:uppercase;letter-spacing:0.12em;">
               <button type="button" class="seg-btn is-active" id="btn-squad-challenge" style="white-space:nowrap;padding:6px 10px;">開打切磋</button>
             </div>
-            <div id="squad-code-status" style="font-size:10.5px;color:var(--text-dim);">貼上好友約戰碼或點「複製連結」邀戰，勝敗不影響主線存檔！</div>
+            <div id="squad-code-status" style="font-size:10.5px;color:var(--text-dim);">貼上好友約戰碼或點「一鍵邀戰」傳給好友，勝敗不影響主線存檔！</div>
           </div>
         </div>
       </div>

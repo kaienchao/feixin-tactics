@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v57'/, 'v57 Service Worker cache version bumped to feixin-tactics-v57'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v58'/, 'v58 Service Worker cache version bumped to feixin-tactics-v58'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,8 +261,8 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v57<\/span>/, 'v57 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v57/, 'v57 Visible build version footer in Settings'],
+    ['index.html', /id="title-ver-badge">v58<\/span>/, 'v58 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v58/, 'v58 Visible build version footer in Settings'],
     ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
     ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
     ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
@@ -289,7 +289,7 @@ if (!exists('index.html')) {
     ['js/engine.js', /hideRestartBtn\s*=\s*Boolean\(isRandom/, 'v51 Misleading Boss-restart button hidden on wild, Ch.0, and won-node results'],
     ['js/world.js', /is-prologue-skip[\s\S]*?老手專用捷徑/, 'v51 Ch.0 skip button muted styling & accurate non-cleared tooltip present'],
     ['sw.js', /type\s*===\s*'GET_VERSION'[\s\S]*?CACHE_VERSION/, 'v51 Service Worker GET_VERSION message reply handler present'],
-    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v57'[\s\S]*?silentTakeover\s*=\s*true/, 'v57 SW same-version silent takeover synced to feixin-tactics-v57'],
+    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v58'[\s\S]*?silentTakeover\s*=\s*true/, 'v58 SW same-version silent takeover synced to feixin-tactics-v58'],
     ['styles.css', /\.map-next-ch-btn\.is-prologue-skip[\s\S]*?progress\.xp-progress-bar::-webkit-progress-value[\s\S]*?progress\.xp-progress-bar::-moz-progress-bar/, 'v51 Muted skip button & cross-browser native <progress> CSS present'],
     ['data/campaign.js', /recruitRelation:\s*'vanguard'[\s\S]*?recruitRelation:\s*'volunteer'[\s\S]*?recruitRelation:\s*'temporary'/, 'v52 Ch.0 companion lore (vanguard En, volunteer Suugen, temporary warfire companion Kyokai) present'],
     ['data/i18n.js', /非城戶村起點，於蛇甘前線循戰火暫列同伍[\s\S]*?Vanguard En[\s\S]*?임시 동행/, 'v52 4-lang road-muster and Kyokai temporary companion lore aligned'],
@@ -322,7 +322,14 @@ if (!exists('index.html')) {
     ['styles.css', /\.map-chip\.is-warmup[\s\S]*?\.unit-key-target-pill[\s\S]*?\.item-bag-tab\.is-banned[\s\S]*?\.seg-btn\.is-event-replay-btn/, 'v55 Styles for warmup chip, key-target badge, banned rations tab, and Event Replay buttons present'],
     ['js/world.js', /id="voice-diag-line"[\s\S]*?id="btn-voice-test"[\s\S]*?id="btn-voice-cycle"[\s\S]*?function getMatchingVoices\([\s\S]*?function pickBestVoice\([\s\S]*?function speakTest\([\s\S]*?function cycleVoice\([\s\S]*?function getDiagnostics\(/, 'v57 Desktop Chrome Google-cloud-first voice picker, cancel+speak race fix, GC ref, one-tap switcher & live diagnostics present'],
     ['js/engine.js', /voiceName:\s*''[\s\S]*?typeof p\.voiceName === 'string'/, 'v57 User voiceName preference stored inside existing PREFS_KEY (zero new localStorage keys)'],
-    ['styles.css', /\.voice-ctl-wrap[\s\S]*?\.seg-btn\.is-voice-test[\s\S]*?\.seg-btn\.is-voice-cycle[\s\S]*?\.voice-diag-line\.is-warn/, 'v57 Settings voice test, switcher button, and diagnostic status styles present']
+    ['styles.css', /\.voice-ctl-wrap[\s\S]*?\.seg-btn\.is-voice-test[\s\S]*?\.seg-btn\.is-voice-cycle[\s\S]*?\.voice-diag-line\.is-warn/, 'v57 Settings voice test, switcher button, and diagnostic status styles present'],
+    ['data/campaign.js', /id:\s*'east_stele',\s*\n\s*type:\s*'puzzle',\s*\n\s*puzzleMode:\s*'tactical_event'[\s\S]*?houken_night_raid[\s\S]*?id:\s*'wuzhang_puzzle',\s*\n\s*type:\s*'puzzle',\s*\n\s*puzzleMode:\s*'tactical_event'[\s\S]*?riboku_bagua_array/, 'v58 Ch.7 houken_night_raid & Ch.8 riboku_bagua_array tactical events present with FX2- zero-migration node IDs'],
+    ['data/campaign.js', /ch7_houken_raid:\s*\{[\s\S]*?ch8_bagua_array:\s*\{/, 'v58 Ch.7/8 tactical event boss visual signatures defined in BOSS_VISUAL_SIGNATURES'],
+    ['js/engine.js', /houken_night_raid:[\s\S]*?riboku_bagua_array:[\s\S]*?bossShieldLayers[\s\S]*?startWithSpark[\s\S]*?sparkIgnitedCount[\s\S]*?houken_ward[\s\S]*?bagua_break/, 'v58 Engine hooks for Ch.7 3-layer shield/R1 Spark 1.5x+2break, Ch.8 Bagua 1.65x tactic/SP+20, warmup buffs & ShareCard summary metrics'],
+    ['data/i18n.js', /Bushin Night Raid[\s\S]*?Riboku Bagua Array[\s\S]*?무신 야습전[\s\S]*?이목 팔괘진[\s\S]*?ch7_houken_raid:\s*\{[\s\S]*?ch8_bagua_array:\s*\{/, 'v58 4-lang localization for Ch.7/8 tactical events, entities, boss visuals, and logs (0 CJK leak)'],
+    ['index.html', /id="squad-invite-banner"[\s\S]*?id="btn-squad-share-invite"/, 'v58 Incoming Squad Invite preview banner and 1-click Invite Friend button present in index.html'],
+    ['js/world.js', /function getClearedTacticalEventCount\([\s\S]*?function getUrlDailyTier\([\s\S]*?searchParams\.set\('vs'[\s\S]*?function clearInviteUrlParams\([\s\S]*?function buildInviteShareText\(/, 'v58 Route B ?vs= + ?duel= compat, ?daily=&tier=shura, URL param cleanup, 1-click invite, and upgraded ShareCard wired'],
+    ['styles.css', /\.squad-invite-banner[\s\S]*?\.seg-btn\.is-share-invite[\s\S]*?\.unit-key-target-pill\.is-houken[\s\S]*?\.unit-key-target-pill\.is-bagua/, 'v58 Styles for incoming squad invite banner, share button, and Ch.7/8 key-target pills present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);
