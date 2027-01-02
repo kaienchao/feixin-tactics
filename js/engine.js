@@ -3713,7 +3713,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v60</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v61</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;

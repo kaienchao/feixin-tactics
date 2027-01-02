@@ -972,7 +972,7 @@ const MapExplorer = (() => {
         if (ch.requiresNode && !CampaignEngine.isNodeCleared(activeCh.id, ch.requiresNode)) continue;
         if (Math.hypot(mapState.x - ch.x, mapState.y - ch.y) <= 30) {
           chProg.foundItems.push(ch.id);
-          mapRuntime.moveTarget = null;
+          if (mapRuntime.autoNavMode !== 'camp') clearAutoNav(false);
           RetroSFX.chest();
           triggerHaptic([20, 30, 40]);
 
@@ -1032,7 +1032,7 @@ const MapExplorer = (() => {
         const ch1Prog = CampaignEngine.getProgress('ch1');
         if (!ch1Prog.foundItems.includes(ch.id)) ch1Prog.foundItems.push(ch.id);
         syncCh1ChestsToMapState();
-        mapRuntime.moveTarget = null;
+        if (mapRuntime.autoNavMode !== 'camp') clearAutoNav(false);
         RetroSFX.chest();
         triggerHaptic([20, 30, 40]);
 
@@ -1763,98 +1763,102 @@ const MapExplorer = (() => {
     zh: {
       btnCampHeal: '⛺ 營地休整',
       btnCampRevive: '✨ 營地復活',
-      btnReturnHeal: '⛺ 回營休整',
-      btnReturnRevive: '✨ 回營復活',
+      btnMarchHeal: '🧭 尋路回營',
+      btnMarchRevive: '🧭 尋路回營',
+      btnMarchStop: '⏹ 停步回營',
       btnCampTip: '於營地免費復活陣亡隊友並補滿兵力、SP 與行囊',
-      btnReturnTip: '一鍵速返本章營地，免費復活陣亡隊友並補滿兵力、SP 與行囊',
+      btnMarchTip: '自動尋路步行返回本章營地（途中有伏兵風險，可切「🍃 避敵」或吃藥；踏進營地自動免費復活補滿）',
       campSafeFull: '⛺ 進入前進營地（安全區，全軍狀態滿載）',
       autoRestRevive: '✨ 返營自動休整！已復活 {rev} 名隊友，全軍滿血、SP 與行囊（×{bag}）補滿！',
       autoRestHeal: '⛺ 返營自動休整！全軍兵力、士氣、SP 與行囊（×{bag}）已補滿！',
       restRevive: '✨ 營地復活整補完成！已喚醒 {rev} 名隊友，全軍滿血、SP 與行囊（×{bag}）補滿！',
       restHeal: '營地休整完成！全軍兵力、士氣、SP 與行軍行囊（共 ×{bag}）恢復！',
-      returnRevive: '✨ 已速返營地並復活 {rev} 名隊友！全軍滿血、SP 與行囊（×{bag}）補滿！',
-      returnHeal: '⛺ 已速返營地完成休整！全軍兵力、士氣、SP 與行囊（×{bag}）補滿！',
+      marchCampStart: '🧭 開始行軍返回營地（途中有伏兵風險，可切「🍃 避敵」或點隊友吃藥；入營自動復活補滿）…',
       fieldReviveOk: '✨ 使用【招魂丹】喚醒 {name}（兵力 {hp}/{maxHp}，餘 ×{left}）！',
-      fieldReviveEmpty: '✨ 招魂丹已用盡！點「✨ 回營復活」即可免費全員復活補滿！',
+      fieldReviveEmpty: '✨ 招魂丹已用盡！點「🧭 尋路回營」走回營地即可免費全員復活補滿！',
       fieldHealOk: '🍙 使用【軍糧】為 {name} 回復 +{gain} 兵力（{hp}/{maxHp}，餘 ×{left}）！',
-      fieldHealEmpty: '🍙 軍糧已用盡！點「⛺ 回營休整」即可免費補滿全員與行囊！',
+      fieldHealEmpty: '🍙 軍糧已用盡！點「🧭 尋路回營」走回營地即可免費補滿全員與行囊！',
       fieldFullHp: '✓ {name} 目前兵力已滿（{hp}/{maxHp}）！',
-      pipDeadTip: '點擊消耗 1 顆招魂丹復活 {name}（餘 ×{pill}），或點「✨ 回營復活」免費全復',
-      pipHurtTip: '點擊消耗 1 份軍糧為 {name} 補血（餘 ×{rat}），或點「⛺ 回營休整」免費補滿',
+      pipDeadTip: '點擊消耗 1 顆招魂丹復活 {name}（餘 ×{pill}），或點「🧭 尋路回營」步行返營免費復活',
+      pipHurtTip: '點擊消耗 1 份軍糧為 {name} 補血（餘 ×{rat}），或點「🧭 尋路回營」步行返營免費補滿',
       pipFullTip: '{name} 兵力已滿（{hp}/{maxHp}）',
-      hintFallen: '⚠ 有 {n} 名隊友陣亡：點名字吃招魂丹，或點「✨ 回營復活」免費滿血！'
+      hintFallen: '⚠ 有 {n} 名隊友陣亡：點名字吃招魂丹，或點「🧭 尋路回營」步行返營免費復活！',
+      hintFallenInCamp: '⚠ 有 {n} 名隊友陣亡：已身處營地，點「✨ 營地復活」立即免費滿血復活！'
     },
     ja: {
       btnCampHeal: '⛺ 陣営休養',
       btnCampRevive: '✨ 陣営復活',
-      btnReturnHeal: '⛺ 帰営休養',
-      btnReturnRevive: '✨ 帰営復活',
+      btnMarchHeal: '🧭 陣営へ帰還',
+      btnMarchRevive: '🧭 陣営へ帰還',
+      btnMarchStop: '⏹ 帰還停止',
       btnCampTip: '陣営で戦闘不能を無料蘇生し、兵力・SP・携行品を全快',
-      btnReturnTip: 'ワンタップで本章の陣営へ帰還し、無料蘇生＆全快補給',
+      btnMarchTip: '陣営まで自動で徒歩帰還します（道中伏兵あり・避敵切替可／到着で自動蘇生＆全快）',
       campSafeFull: '⛺ 前進陣営に入りました（安全区域・全軍万全）',
       autoRestRevive: '✨ 帰営自動休養！{rev}名を蘇生し、兵力・SP・携行品（×{bag}）全快！',
       autoRestHeal: '⛺ 帰営自動休養！全軍の兵力・士気・SP・携行品（×{bag}）全快！',
       restRevive: '✨ 陣営蘇生完了！{rev}名を復活させ、兵力・SP・携行品（×{bag}）全快！',
       restHeal: 'キャンプ休養完了！兵力・士気・SP・携行品（計 ×{bag}）全回復！',
-      returnRevive: '✨ 陣営へ急帰還し {rev}名を無料蘇生！全軍全快・携行品（×{bag}）補給！',
-      returnHeal: '⛺ 陣営へ帰還し休養完了！全軍兵力・SP・携行品（×{bag}）全快！',
+      marchCampStart: '🧭 陣営へ徒歩帰還中（道中伏兵注意・「🍃 避敵」や携行品も活用可／入営で自動蘇生）…',
       fieldReviveOk: '✨【招魂丹】で {name} を蘇生（兵力 {hp}/{maxHp}・残 ×{left}）！',
-      fieldReviveEmpty: '✨ 招魂丹が尽きました！「✨ 帰営復活」で無料全員蘇生できます！',
+      fieldReviveEmpty: '✨ 招魂丹が尽きました！「🧭 陣営へ帰還」で徒歩帰営すれば無料全員蘇生！',
       fieldHealOk: '🍙【兵糧】で {name} の兵力 +{gain} 回復（{hp}/{maxHp}・残 ×{left}）！',
-      fieldHealEmpty: '🍙 兵糧が尽きました！「⛺ 帰営休養」で無料全快補給できます！',
+      fieldHealEmpty: '🍙 兵糧が尽きました！「🧭 陣営へ帰還」で徒歩帰営すれば無料全快補給！',
       fieldFullHp: '✓ {name} の兵力は満タンです（{hp}/{maxHp}）！',
-      pipDeadTip: 'タップで招魂丹を使い {name} を蘇生（残 ×{pill}）、または「✨ 帰営復活」',
-      pipHurtTip: 'タップで兵糧を使い {name} を回復（残 ×{rat}）、または「⛺ 帰営休養」',
+      pipDeadTip: 'タップで招魂丹を使い {name} を蘇生（残 ×{pill}）、または「🧭 陣営へ帰還」',
+      pipHurtTip: 'タップで兵糧を使い {name} を回復（残 ×{rat}）、または「🧭 陣営へ帰還」',
       pipFullTip: '{name} 兵力満タン（{hp}/{maxHp}）',
-      hintFallen: '⚠ {n}名が戦闘不能：名前タップで招魂丹、または「✨ 帰営復活」で無料全快！'
+      hintFallen: '⚠ {n}名が戦闘不能：名前タップで招魂丹、または「🧭 陣営へ帰還」で徒歩帰営！',
+      hintFallenInCamp: '⚠ {n}名が戦闘不能：陣営内です。「✨ 陣営復活」で即無料蘇生！'
     },
     en: {
       btnCampHeal: '⛺ Camp Rest',
       btnCampRevive: '✨ Camp Revive',
-      btnReturnHeal: '⛺ Quick Camp',
-      btnReturnRevive: '✨ Camp Revive',
+      btnMarchHeal: '🧭 Walk to Camp',
+      btnMarchRevive: '🧭 Walk to Camp',
+      btnMarchStop: '⏹ Stop March',
       btnCampTip: 'Free camp rest: revive all fallen allies & restore full HP, SP & supplies',
-      btnReturnTip: '1-tap return to Base Camp: free full revive, HP, SP & supply refill',
+      btnMarchTip: 'Auto-walk back to Base Camp on foot (ambushes active; switch to Avoid or use items; auto-revives on entry)',
       campSafeFull: '⛺ Entered Base Camp (Safe Zone · Squad at full strength)',
       autoRestRevive: '✨ Auto Camp Rest! Revived {rev} fallen hero(es) & refilled HP, SP & bag (×{bag})!',
       autoRestHeal: '⛺ Auto Camp Rest! Full HP, Morale, SP & supplies (×{bag}) restored!',
       restRevive: '✨ Camp Revive Complete! Revived {rev} fallen hero(es) & refilled HP, SP & bag (×{bag})!',
       restHeal: 'Camp rest complete! HP, Morale, SP & supplies (×{bag}) fully restored!',
-      returnRevive: '✨ Returned to Camp & revived {rev} fallen hero(es)! Full HP, SP & bag (×{bag})!',
-      returnHeal: '⛺ Returned to Camp & rested! Full HP, Morale, SP & supplies (×{bag})!',
+      marchCampStart: '🧭 Marching back to Base Camp (watch for ambushes — toggle Avoid or use items; auto-revives on entry)…',
       fieldReviveOk: '✨ Used Revive Pill on {name} (HP {hp}/{maxHp} · left ×{left})!',
-      fieldReviveEmpty: '✨ No Revive Pills left! Tap [✨ Camp Revive] for a free full revive!',
+      fieldReviveEmpty: '✨ No Revive Pills left! Tap [🧭 Walk to Camp] to march back for a free full revive!',
       fieldHealOk: '🍙 Used Rations on {name} (+{gain} HP · {hp}/{maxHp} · left ×{left})!',
-      fieldHealEmpty: '🍙 No Rations left! Tap [⛺ Quick Camp] for a free full refill!',
+      fieldHealEmpty: '🍙 No Rations left! Tap [🧭 Walk to Camp] to march back for a free full refill!',
       fieldFullHp: '✓ {name} is already at full HP ({hp}/{maxHp})!',
-      pipDeadTip: 'Tap to use 1 Revive Pill on {name} (×{pill} left), or tap [✨ Camp Revive]',
-      pipHurtTip: 'Tap to use 1 Rations on {name} (×{rat} left), or tap [⛺ Quick Camp]',
+      pipDeadTip: 'Tap to use 1 Revive Pill on {name} (×{pill} left), or tap [🧭 Walk to Camp]',
+      pipHurtTip: 'Tap to use 1 Rations on {name} (×{rat} left), or tap [🧭 Walk to Camp]',
       pipFullTip: '{name} is at full HP ({hp}/{maxHp})',
-      hintFallen: '⚠ {n} fallen: tap name for Revive Pill, or tap [✨ Camp Revive] for free full heal!'
+      hintFallen: '⚠ {n} fallen: tap name for Revive Pill, or tap [🧭 Walk to Camp] to march back!',
+      hintFallenInCamp: '⚠ {n} fallen: inside Base Camp — tap [✨ Camp Revive] for a free full revive!'
     },
     ko: {
       btnCampHeal: '⛺ 캠프 휴식',
       btnCampRevive: '✨ 캠프 부활',
-      btnReturnHeal: '⛺ 귀영 휴식',
-      btnReturnRevive: '✨ 귀영 부활',
+      btnMarchHeal: '🧭 캠프 귀환',
+      btnMarchRevive: '🧭 캠프 귀환',
+      btnMarchStop: '⏹ 귀환 중지',
       btnCampTip: '캠프에서 전투불능 아군을 무료 부활하고 병력·SP·행낭 완전 회복',
-      btnReturnTip: '원탭으로 본장 캠프 복귀: 무료 전원 부활 + 병력·SP·행낭 완전 보급',
+      btnMarchTip: '본장 캠프까지 도보 자동 행군 (복병 주의·회피 전환 가능 / 진입 시 자동 무료 부활)',
       campSafeFull: '⛺ 전진 캠프 진입 (안전 구역 · 전군 상태 최상)',
       autoRestRevive: '✨ 귀영 자동 휴식! {rev}명 부활 완료 · 병력·SP·행낭(×{bag}) 완전 보급!',
       autoRestHeal: '⛺ 귀영 자동 휴식! 전군 병력·사기·SP·행낭(×{bag}) 완전 회복!',
       restRevive: '✨ 캠프 부활 완료! {rev}명 부활 · 병력·SP·행낭(×{bag}) 완전 보급!',
       restHeal: '캠프 휴식 완료! 병력·사기·SP·행낭(총 ×{bag}) 모두 회복!',
-      returnRevive: '✨ 캠프로 즉시 복귀해 {rev}명 무료 부활! 전군 완전회복·행낭(×{bag})!',
-      returnHeal: '⛺ 캠프로 즉시 복귀해 휴식 완료! 병력·사기·SP·행낭(×{bag}) 보급!',
+      marchCampStart: '🧭 캠프로 도보 귀환 행군 중 (복병 주의 · 회피/도구 활용 가능 · 진입 시 자동 부활)…',
       fieldReviveOk: '✨ 【초혼단】으로 {name} 부활 (병력 {hp}/{maxHp} · 잔여 ×{left})!',
-      fieldReviveEmpty: '✨ 초혼단이 부족합니다! [✨ 귀영 부활]로 무료 전원 부활하세요!',
+      fieldReviveEmpty: '✨ 초혼단이 부족합니다! [🧭 캠프 귀환]으로 도보 복귀해 무료 부활하세요!',
       fieldHealOk: '🍙 【군량】으로 {name} 병력 +{gain} 회복 ({hp}/{maxHp} · 잔여 ×{left})!',
-      fieldHealEmpty: '🍙 군량이 부족합니다! [⛺ 귀영 휴식]으로 무료 완전 보급하세요!',
+      fieldHealEmpty: '🍙 군량이 부족합니다! [🧭 캠프 귀환]으로 도보 복귀해 무료 보급하세요!',
       fieldFullHp: '✓ {name} 병력이 이미 가득합니다 ({hp}/{maxHp})!',
-      pipDeadTip: '탭하여 초혼단으로 {name} 부활 (잔여 ×{pill}) 또는 [✨ 귀영 부활]',
-      pipHurtTip: '탭하여 군량으로 {name} 회복 (잔여 ×{rat}) 또는 [⛺ 귀영 휴식]',
+      pipDeadTip: '탭하여 초혼단으로 {name} 부활 (잔여 ×{pill}) 또는 [🧭 캠프 귀환]',
+      pipHurtTip: '탭하여 군량으로 {name} 회복 (잔여 ×{rat}) 또는 [🧭 캠프 귀환]',
       pipFullTip: '{name} 병력 만땅 ({hp}/{maxHp})',
-      hintFallen: '⚠ {n}명 전투불능: 이름 탭으로 초혼단 사용, 또는 [✨ 귀영 부활] 무료 완전회복!'
+      hintFallen: '⚠ {n}명 전투불능: 이름 탭으로 초혼단 사용, 또는 [🧭 캠프 귀환] 도보 복귀!',
+      hintFallenInCamp: '⚠ {n}명 전투불능: 캠프 안입니다. [✨ 캠프 부활]로 즉시 무료 부활!'
     }
   };
 
@@ -1872,9 +1876,12 @@ const MapExplorer = (() => {
   }
 
   function campRest(options = {}) {
-    const { force = false, auto = false, returned = false } = options;
+    const { force = false, auto = false } = options;
     if (!force && (state.gamePhase !== 'map' || mapState.zone !== 'camp')) {
       return { ok: false, revivedCount: 0, totalBagRest: 0, msg: '' };
+    }
+    if (mapState.zone !== 'camp') {
+      return { ok: false, reason: 'not_in_camp', revivedCount: 0, totalBagRest: 0, msg: '' };
     }
     const revivedCount = state.allies.filter((u) => u && u.hp <= 0).length;
     state.maxSp = getMaxSpLimit();
@@ -1890,11 +1897,9 @@ const MapExplorer = (() => {
     });
     const totalBagRest = GAME_CONFIG.items.reduce((acc, it) => acc + (state.items[it.id] || 0), 0);
     const frT = getFieldRecoveryText();
-    const tpl = returned
-      ? (revivedCount > 0 ? frT.returnRevive : frT.returnHeal)
-      : auto
-        ? (revivedCount > 0 ? frT.autoRestRevive : frT.autoRestHeal)
-        : (revivedCount > 0 ? frT.restRevive : frT.restHeal);
+    const tpl = auto
+      ? (revivedCount > 0 ? frT.autoRestRevive : frT.autoRestHeal)
+      : (revivedCount > 0 ? frT.restRevive : frT.restHeal);
     const msg = tpl.replace('{rev}', String(revivedCount)).replace('{bag}', String(totalBagRest));
     RetroSFX.heal();
     if (state.gamePhase === 'map') {
@@ -1905,26 +1910,25 @@ const MapExplorer = (() => {
     return { ok: true, revivedCount, totalBagRest, msg };
   }
 
-  function returnToCampAndRest() {
+  // v61：科學行軍修正 — 野外絕不免費瞬移回營！已在營地才免費整補，在野外改為真實步行尋路返回營地
+  function marchBackToCamp() {
     if (state.gamePhase === 'battle' || mapRuntime.encounterLocked) {
-      return { ok: false, revivedCount: 0, totalBagRest: 0, msg: '' };
+      return { ok: false, mode: 'blocked', msg: '' };
     }
     if (typeof ensurePartyInitialized === 'function') ensurePartyInitialized();
-    const activeCh = CampaignEngine.getActiveChapter();
-    const sp = activeCh ? CampaignEngine.getMapSpawn(activeCh.id) : { x: 84, y: 318, facing: 1 };
-    const wasOutsideCamp = mapState.zone !== 'camp';
-    if (state.gamePhase === 'map') {
-      clearAutoNav(false);
-      mapState.x = sp.x;
-      mapState.y = sp.y;
-      mapState.facing = sp.facing || 1;
-      mapState.zone = 'camp';
-      mapState.trail = createDefaultTrail(mapState.x, mapState.y, mapState.facing);
-      mapRuntime.followerPos.clear();
-      mapState.safeUntilMs = Date.now() + 1800;
-      mapState.safeSteps = Math.max(mapState.safeSteps || 0, 6);
+    if (mapState.zone === 'camp') {
+      return campRest({ force: true, auto: false });
     }
-    return campRest({ force: true, auto: false, returned: wasOutsideCamp && state.gamePhase === 'map' });
+    if (state.gamePhase !== 'map' && typeof enterMapPhase === 'function') {
+      enterMapPhase({ grantSafe: false, saveNow: false });
+    }
+    const navRes = autoNavigateToObjective('camp');
+    return {
+      ok: Boolean(navRes),
+      mode: navRes && navRes.active ? 'marching' : 'paused',
+      active: Boolean(navRes && navRes.active),
+      msg: navRes && navRes.active ? getFieldRecoveryText().marchCampStart : ''
+    };
   }
 
   function useFieldItemOnAlly(allyId) {
@@ -2004,6 +2008,7 @@ const MapExplorer = (() => {
     mapRuntime.moveTarget = null;
     mapRuntime.navQueue = [];
     mapRuntime.autoNavLabel = '';
+    mapRuntime.autoNavMode = '';
     if (refreshUi && hadAuto) syncMapUi(true);
   }
 
@@ -2156,7 +2161,7 @@ const MapExplorer = (() => {
   function autoNavigateToObjective(mode = 'auto') {
     if (state.gamePhase !== 'map' || mapRuntime.encounterLocked) return null;
     const curLang = MuseCopy.getLang();
-    if (mapRuntime.autoNavLabel && mapRuntime.moveTarget) {
+    if (mapRuntime.autoNavLabel && mapRuntime.moveTarget && (!mapRuntime.autoNavMode || mapRuntime.autoNavMode === mode)) {
       clearAutoNav(true);
       RetroSFX.click();
       const cancelMsg = curLang === 'en'
@@ -2180,16 +2185,19 @@ const MapExplorer = (() => {
     mapRuntime.moveTarget = waypoints.shift();
     mapRuntime.navQueue = waypoints;
     mapRuntime.autoNavLabel = target.label;
+    mapRuntime.autoNavMode = mode;
     RetroSFX.click();
     syncMapUi(true);
-    const goMsg = curLang === 'en'
-      ? `🧭 Auto-walking → ${target.label}`
-      : curLang === 'ja'
-        ? `🧭 自動移動 →【${target.label}】`
-        : curLang === 'ko'
-          ? `🧭 자동 이동 →【${target.label}】`
-          : `🧭 自動行軍前往【${target.label}】…`;
-    showBanner(goMsg, 1900);
+    const goMsg = mode === 'camp'
+      ? getFieldRecoveryText(curLang).marchCampStart
+      : (curLang === 'en'
+          ? `🧭 Auto-walking → ${target.label}`
+          : curLang === 'ja'
+            ? `🧭 自動移動 →【${target.label}】`
+            : curLang === 'ko'
+              ? `🧭 자동 이동 →【${target.label}】`
+              : `🧭 自動行軍前往【${target.label}】…`);
+    showBanner(goMsg, mode === 'camp' ? 2800 : 1900);
     return { active: true, target };
   }
 
@@ -2328,9 +2336,10 @@ const MapExplorer = (() => {
     const nextZone = getZoneAt(mapState.x, mapState.y);
     mapState.zone = nextZone;
 
-    // 進入新區域提示與自動存檔（v60：返抵營地自動免費復活＋補滿）
+    // 進入新區域提示與自動存檔（v60/v61：真實步行返抵營地自動免費復活＋補滿）
     if (nextZone !== prevZone) {
       if (nextZone === 'camp') {
+        if (mapRuntime.autoNavMode === 'camp') clearAutoNav(false);
         if (needsCampRest()) {
           campRest({ auto: true });
         } else {
@@ -3556,21 +3565,26 @@ const MapExplorer = (() => {
       }).join('');
     }
 
+    const isAutoNav = Boolean(mapRuntime.autoNavLabel && mapRuntime.moveTarget);
+    const isMarchingCamp = Boolean(isAutoNav && mapRuntime.autoNavMode === 'camp');
     const needsHeal = needsCampRest();
     if (DOM.btnMapCampHeal) {
-      DOM.btnMapCampHeal.classList.toggle('hidden', !needsHeal);
-      DOM.btnMapCampHeal.classList.toggle('is-urgent', fallenCount > 0);
-      if (needsHeal) {
+      DOM.btnMapCampHeal.classList.toggle('hidden', !needsHeal && !isMarchingCamp);
+      DOM.btnMapCampHeal.classList.toggle('is-urgent', fallenCount > 0 && !isMarchingCamp);
+      DOM.btnMapCampHeal.classList.toggle('is-marching', isMarchingCamp);
+      if (isMarchingCamp) {
+        DOM.btnMapCampHeal.textContent = frT.btnMarchStop;
+        DOM.btnMapCampHeal.title = frT.btnMarchTip;
+      } else if (needsHeal) {
         if (zone === 'camp') {
           DOM.btnMapCampHeal.textContent = fallenCount > 0 ? frT.btnCampRevive : frT.btnCampHeal;
           DOM.btnMapCampHeal.title = frT.btnCampTip;
         } else {
-          DOM.btnMapCampHeal.textContent = fallenCount > 0 ? frT.btnReturnRevive : frT.btnReturnHeal;
-          DOM.btnMapCampHeal.title = frT.btnReturnTip;
+          DOM.btnMapCampHeal.textContent = fallenCount > 0 ? frT.btnMarchRevive : frT.btnMarchHeal;
+          DOM.btnMapCampHeal.title = frT.btnMarchTip;
         }
       }
     }
-    const isAutoNav = Boolean(mapRuntime.autoNavLabel && mapRuntime.moveTarget);
     const chCleared = isCurrentChapterCleared();
     const mpUi = getMapPortalUiText(curLang);
     const unopenedList = getAvailableUnopenedChests();
@@ -3578,8 +3592,9 @@ const MapExplorer = (() => {
     const nextCh = activeCh ? CampaignEngine.getNextChapter(activeCh.id) : null;
     const hasNextCh = Boolean(chCleared && nextCh && CampaignEngine.isChapterUnlocked(nextCh.id));
     if (DOM.btnMapAutoNav) {
-      DOM.btnMapAutoNav.classList.toggle('is-active', isAutoNav);
-      if (isAutoNav) {
+      const isObjNav = Boolean(isAutoNav && !isMarchingCamp);
+      DOM.btnMapAutoNav.classList.toggle('is-active', isObjNav);
+      if (isObjNav) {
         DOM.btnMapAutoNav.textContent = curLang === 'en' ? '⏹ Stop' : curLang === 'ja' ? '⏹ 停止' : curLang === 'ko' ? '⏹ 정지' : '⏹ 停步';
       } else if (chCleared && unopenedCount > 0) {
         DOM.btnMapAutoNav.textContent = (mpUi.navChestsFmt || '🧭 尋箱({n})').replace('{n}', String(unopenedCount));
@@ -3636,7 +3651,8 @@ const MapExplorer = (() => {
     if (DOM.mapHintText) {
       DOM.mapHintText.classList.toggle('is-fallen-warn', fallenCount > 0);
       if (fallenCount > 0) {
-        DOM.mapHintText.textContent = frT.hintFallen.replace('{n}', String(fallenCount));
+        const fallenTpl = zone === 'camp' ? frT.hintFallenInCamp : frT.hintFallen;
+        DOM.mapHintText.textContent = fallenTpl.replace('{n}', String(fallenCount));
       } else if (chCleared) {
         if (hasNextCh) {
           DOM.mapHintText.textContent = unopenedCount > 0
@@ -4112,7 +4128,7 @@ const MapExplorer = (() => {
     syncMapUi,
     needsCampRest,
     campRest,
-    returnToCampAndRest,
+    marchBackToCamp,
     useFieldItemOnAlly,
     getDistanceToTargetGate,
     getNextObjectivePoint,
@@ -5438,20 +5454,22 @@ const CampHub = (() => {
       </div>
       ${(() => {
         if (state.gamePhase === 'battle' || typeof MapExplorer === 'undefined' || !MapExplorer.needsCampRest()) return '';
+        const inCampNow = mapState.zone === 'camp';
         const fallenAllies = (state.allies || []).filter((u) => u && u.hp <= 0);
-        const hurtCount = (state.allies || []).filter((u) => u && u.hp > 0 && u.hp < u.maxHp).length;
+        const hurtAllies = (state.allies || []).filter((u) => u && u.hp > 0 && u.hp < u.maxHp);
+        const hurtCount = hurtAllies.length;
         const pillCnt = state.items.revive_pill || 0;
         const ratCnt = state.items.rations || 0;
         const isUrgent = fallenAllies.length > 0;
         const headTxt = isUrgent
-          ? (curLang === 'en' ? `🚑 ${fallenAllies.length} Fallen Hero(es) — Out-of-Battle Revive & Camp Rest`
-              : curLang === 'ja' ? `🚑 戦闘不能 ${fallenAllies.length}名 — 非戦闘復活・陣営休養`
-                : curLang === 'ko' ? `🚑 전투불능 ${fallenAllies.length}명 — 비전투 부활 · 캠프 휴식`
-                  : `🚑 有 ${fallenAllies.length} 名隊友陣亡 — 非戰鬥復活與營地休整`)
-          : (curLang === 'en' ? `⛺ Squad Needs Rest (${hurtCount} injured · SP/Supplies)`
-              : curLang === 'ja' ? `⛺ 隊伍休養可能（負傷 ${hurtCount}名・SP/携行品）`
-                : curLang === 'ko' ? `⛺ 부대 휴식 가능 (부상 ${hurtCount}명 · SP/행낭)`
-                  : `⛺ 隊伍可整補休整（${hurtCount > 0 ? `傷員 ${hurtCount} 名・` : ''}SP／行囊待補滿）`);
+          ? (curLang === 'en' ? `🚑 ${fallenAllies.length} Fallen Hero(es) — Field Recovery`
+              : curLang === 'ja' ? `🚑 戦闘不能 ${fallenAllies.length}名 — 傷兵整補`
+                : curLang === 'ko' ? `🚑 전투불능 ${fallenAllies.length}명 — 야전 정비`
+                  : `🚑 有 ${fallenAllies.length} 名隊友陣亡 — 非戰鬥整補`)
+          : (curLang === 'en' ? `⛺ Squad Recovery (${hurtCount} injured · SP/Supplies)`
+              : curLang === 'ja' ? `⛺ 隊伍整補（負傷 ${hurtCount}名・SP/携行品）`
+                : curLang === 'ko' ? `⛺ 부대 정비 (부상 ${hurtCount}명 · SP/행낭)`
+                  : `⛺ 隊伍整補（${hurtCount > 0 ? `傷員 ${hurtCount} 名・` : ''}SP／行囊待補滿）`);
         const bagBadge = curLang === 'en'
           ? `✨ Pill ×${pillCnt} · 🍙 Rations ×${ratCnt}`
           : curLang === 'ja'
@@ -5459,23 +5477,48 @@ const CampHub = (() => {
             : curLang === 'ko'
               ? `✨ 초혼단 ×${pillCnt} · 🍙 군량 ×${ratCnt}`
               : `✨ 招魂丹 ×${pillCnt}・🍙 軍糧 ×${ratCnt}`;
-        const campBtnTxt = isUrgent
-          ? (curLang === 'en' ? '✨ Free Camp Revive & Full Refill'
-              : curLang === 'ja' ? '✨ 無料帰営復活＆全快補給'
-                : curLang === 'ko' ? '✨ 무료 귀영 부활 & 완전보급'
-                  : '✨ 免費回營復活＆全員補滿')
-          : (curLang === 'en' ? '⛺ Free Camp Rest & Full Refill'
-              : curLang === 'ja' ? '⛺ 無料帰営休養＆全快補給'
-                : curLang === 'ko' ? '⛺ 무료 귀영 휴식 & 완전보급'
-                  : '⛺ 免費回營休整＆補滿行囊');
-        const reviveBtns = fallenAllies.length > 0 && pillCnt > 0
+        const subNote = inCampNow
+          ? (curLang === 'en' ? 'Inside Base Camp (Safe Zone): free full revive, HP, SP & supply refill available.'
+              : curLang === 'ja' ? '陣営安全区域内：無料全員蘇生・兵力・SP・携行品全快が可能です。'
+                : curLang === 'ko' ? '캠프 안전 구역 내: 무료 전원 부활 · 병력 · SP · 행낭 완전 보급이 가능합니다.'
+                  : '已身處營地安全區：可直接免費復活全員，並補滿兵力、SP 與行囊。')
+          : (curLang === 'en' ? 'Out in the field (no teleport): use Revive Pills / Rations from your bag, or march back on foot to Base Camp.'
+              : curLang === 'ja' ? '野外行軍中（瞬間移動不可）：手持ちの招魂丹・兵糧で応急処置するか、陣営まで徒歩帰還してください。'
+                : curLang === 'ko' ? '야외 행군 중(순간이동 불가): 행낭의 초혼단·군량으로 응급처치하거나 캠프로 도보 귀환하세요.'
+                  : '野外行軍中（不瞬移）：可消耗行囊招魂丹／軍糧應急，或點「尋路返回營地」步行返營（踏入營地自動免費復活補滿）。');
+        const primaryBtn = inCampNow
+          ? `<button type="button" class="seg-btn is-active" id="btn-squad-camp-rest">${isUrgent
+              ? (curLang === 'en' ? '✨ Free Camp Revive & Refill'
+                  : curLang === 'ja' ? '✨ 陣営で無料復活＆全快'
+                    : curLang === 'ko' ? '✨ 캠프 무료 부활 & 보급'
+                      : '✨ 營地免費復活＆補滿')
+              : (curLang === 'en' ? '⛺ Free Camp Rest & Refill'
+                  : curLang === 'ja' ? '⛺ 陣営で無料休養＆全快'
+                    : curLang === 'ko' ? '⛺ 캠프 무료 휴식 & 보급'
+                      : '⛺ 營地免費休整＆補滿')}</button>`
+          : `<button type="button" class="seg-btn is-active" id="btn-squad-march-camp">${curLang === 'en' ? '🧭 Walk Back to Camp'
+              : curLang === 'ja' ? '🧭 陣営へ徒歩帰還'
+                : curLang === 'ko' ? '🧭 캠프로 도보 귀환'
+                  : '🧭 尋路返回營地'}</button>`;
+        const reviveBtns = (!inCampNow && fallenAllies.length > 0 && pillCnt > 0)
           ? fallenAllies.map((u) => {
               const nm = getLocCodex(u.id).name || u.name;
               const lbl = curLang === 'en' ? `✨ Revive ${nm}`
                 : curLang === 'ja' ? `✨ ${nm}を蘇生`
                   : curLang === 'ko' ? `✨ ${nm} 부활`
                     : `✨ 招魂復活 ${nm}`;
-              return `<button type="button" class="seg-btn" data-squad-field-revive="${u.id}">${lbl}</button>`;
+              return `<button type="button" class="seg-btn" data-squad-field-item="${u.id}">${lbl}</button>`;
+            }).join('')
+          : '';
+        const healBtns = (!inCampNow && hurtAllies.length > 0 && ratCnt > 0)
+          ? hurtAllies.map((u) => {
+              const nm = getLocCodex(u.id).name || u.name;
+              const pct = Math.round((u.hp / u.maxHp) * 100);
+              const lbl = curLang === 'en' ? `🍙 Heal ${nm} (${pct}%)`
+                : curLang === 'ja' ? `🍙 ${nm}回復 (${pct}%)`
+                  : curLang === 'ko' ? `🍙 ${nm} 회복 (${pct}%)`
+                    : `🍙 軍糧補血 ${nm} (${pct}%)`;
+              return `<button type="button" class="seg-btn" data-squad-field-item="${u.id}">${lbl}</button>`;
             }).join('')
           : '';
         return `
@@ -5484,9 +5527,11 @@ const CampHub = (() => {
           <span class="setting-label" style="color:${isUrgent ? '#ff9f8e' : '#a4ffbb'};">${headTxt}</span>
           <span class="hud-tag">${bagBadge}</span>
         </div>
+        <div class="setting-sub">${subNote}</div>
         <div class="squad-rest-actions">
-          <button type="button" class="seg-btn is-active" id="btn-squad-camp-rest">${campBtnTxt}</button>
+          ${primaryBtn}
           ${reviveBtns}
+          ${healBtns}
         </div>
       </div>`;
       })()}
@@ -5879,16 +5924,22 @@ const CampHub = (() => {
       squadRestBar.addEventListener('click', (e) => {
         const restBtn = e.target.closest('#btn-squad-camp-rest');
         if (restBtn) {
-          const res = MapExplorer.returnToCampAndRest();
+          const res = MapExplorer.campRest({ force: true, auto: false });
           if (res && res.ok) {
             squadStatusMsg = res.msg;
             renderSquad();
           }
           return;
         }
-        const revBtn = e.target.closest('button[data-squad-field-revive]');
-        if (revBtn) {
-          const res = MapExplorer.useFieldItemOnAlly(revBtn.dataset.squadFieldRevive);
+        const marchBtn = e.target.closest('#btn-squad-march-camp');
+        if (marchBtn) {
+          if (DOM.hubDialog && DOM.hubDialog.open) DOM.hubDialog.close();
+          MapExplorer.marchBackToCamp();
+          return;
+        }
+        const itemBtn = e.target.closest('button[data-squad-field-item]');
+        if (itemBtn) {
+          const res = MapExplorer.useFieldItemOnAlly(itemBtn.dataset.squadFieldItem);
           if (res && res.msg) {
             squadStatusMsg = res.msg;
             renderSquad();
@@ -6411,7 +6462,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v60</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v61</div>
     `;
 
     // v56＋v57：語音引擎即時診斷＋桌機 Chrome 試聽／換聲線按鈕（被動讀取語音表，靜音時零排程）
@@ -13888,7 +13939,7 @@ if (DOM.mapHudTitle) {
 if (DOM.btnMapCampHeal) {
   DOM.btnMapCampHeal.addEventListener('click', () => {
     if (mapState.zone === 'camp') MapExplorer.campRest();
-    else MapExplorer.returnToCampAndRest();
+    else MapExplorer.marchBackToCamp();
   });
 }
 const handleQuickSfxToggle = () => {
@@ -14261,7 +14312,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v60';
+  const APP_BUILD_VERSION = 'feixin-tactics-v61';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {

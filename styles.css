@@ -8022,6 +8022,12 @@ button.map-pip.is-actionable:not(.is-dead):hover {
   color: #fff0c2;
   animation: v60CampReviveGlow 1.6s ease-in-out infinite;
 }
+.map-camp-btn.is-marching {
+  border-color: #4de3ff;
+  background: rgba(77, 227, 255, 0.22);
+  color: #c6f6ff;
+  box-shadow: 0 0 6px rgba(77, 227, 255, 0.42);
+}
 @keyframes v60CampReviveGlow {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 168, 76, 0.45); }
   50% { box-shadow: 0 0 8px 1px rgba(255, 198, 96, 0.65); }
