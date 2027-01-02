@@ -114,7 +114,9 @@ function createDefaultProgression() {
     hardSeals: { manual: [], flawless: [] },
     strategistId: 'karyoten',
     warSealId: 'breaker',
+    preferredFormationId: GAME_CONFIG.stage.defaultFormationId,
     masterRelicIds: [],
+    sixGeneralsCleared: [],
     prologue: normalizePrologueState(null, Boolean(typeof v2Prefs !== 'undefined' && v2Prefs.skipPrologue))
   };
 }
@@ -354,6 +356,10 @@ function normalizeProgression(raw) {
   const warSealId = (typeof raw.warSealId === 'string' && validSeals.has(raw.warSealId))
     ? raw.warSealId
     : 'breaker';
+  const validForms = new Set((GAME_CONFIG.formations || []).map((f) => f.id));
+  const preferredFormationId = (typeof raw.preferredFormationId === 'string' && validForms.has(raw.preferredFormationId))
+    ? raw.preferredFormationId
+    : GAME_CONFIG.stage.defaultFormationId;
   const validRelicKeys = new Set(Object.keys(GAME_CONFIG.relicMasterMap || {}));
   const maxMasterSlots = GAME_CONFIG.relicMasterMaxSlots || 2;
   const masterRelicIds = Array.isArray(raw.masterRelicIds)
@@ -390,7 +396,13 @@ function normalizeProgression(raw) {
     hardSeals: normalizeHardSeals(raw.hardSeals),
     strategistId: stratId,
     warSealId,
+    preferredFormationId,
     masterRelicIds,
+    sixGeneralsCleared: (() => {
+      const validTrials = new Set((GAME_CONFIG.sixGeneralsTrials || []).map((t) => t.id));
+      const rawSg = Array.isArray(raw.sixGeneralsCleared) ? raw.sixGeneralsCleared : [];
+      return [...new Set(rawSg.filter((id) => typeof id === 'string' && validTrials.has(id)))];
+    })(),
     prologue: (() => {
       const hasLegacyProgress = Boolean(
         xp > 0 ||
@@ -468,11 +480,17 @@ function mergeProgressionFromRaw(target, raw, adoptSquad = false) {
   } else if ((!target.warSealId || target.warSealId === 'breaker') && norm.warSealId && norm.warSealId !== 'breaker') {
     target.warSealId = norm.warSealId;
   }
+  if (adoptSquad && raw.preferredFormationId) {
+    target.preferredFormationId = norm.preferredFormationId;
+  } else if ((!target.preferredFormationId || target.preferredFormationId === GAME_CONFIG.stage.defaultFormationId) && norm.preferredFormationId && norm.preferredFormationId !== GAME_CONFIG.stage.defaultFormationId) {
+    target.preferredFormationId = norm.preferredFormationId;
+  }
   if (adoptSquad && Array.isArray(raw.masterRelicIds)) {
     target.masterRelicIds = norm.masterRelicIds.slice();
   } else if ((!Array.isArray(target.masterRelicIds) || target.masterRelicIds.length === 0) && norm.masterRelicIds.length > 0) {
     target.masterRelicIds = norm.masterRelicIds.slice();
   }
+  target.sixGeneralsCleared = [...new Set([...(target.sixGeneralsCleared || []), ...(norm.sixGeneralsCleared || [])])];
   if (!target.dailyChallenge) {
     target.dailyChallenge = norm.dailyChallenge;
   } else if (norm.dailyChallenge) {
@@ -1291,6 +1309,176 @@ function setActiveStrategist(stratId) {
   return { ok: true, strategist: found, msg };
 }
 
+// v59：📜 軍師錦囊（4 語本地化查詢）與 ⚡ 一鍵 3 套流派快換（猛攻／奇策／鐵壁）
+const STRATAGEM_I18N = {
+  zh: {
+    spark_order: { name: '戰機點火令', shortDesc: '免費召喚本能火種（已有則全軍回血+14%）＋全軍士氣+10・SP+10' },
+    dance_focus: { name: '巫舞凝神訣', shortDesc: '本回合無視八卦偏斜、QTE 一閃+260ms、普攻+18%＆突擊+30%' },
+    swift_logistics: { name: '連環變陣策', shortDesc: '本回合無限免費變陣＋軍氣+25%＋前排回血+15%＋士氣補至85' },
+    great_roar: { name: '怪鳥大軍令', shortDesc: '即破敵軍陣型＋全敵護盾-2＆士氣-18＋本回合武力攻擊+20%' }
+  },
+  ja: {
+    spark_order: { name: '戦機点火令', shortDesc: '本能火種を強制出現（既存なら全体回復+14%）＋士気+10・SP+10' },
+    dance_focus: { name: '巫舞凝神訣', shortDesc: '本ターン八卦偏向無効・一閃+260ms・単攻+18%＆突撃+30%' },
+    swift_logistics: { name: '連環変陣策', shortDesc: '本ターン陣形切替無制限＋軍気+25%＋前衛回復+15%＋士気85保証' },
+    great_roar: { name: '怪鳥大軍令', shortDesc: '敵陣即破＋敵全体盾-2＆士気-18＋本ターン物理攻撃+20%' }
+  },
+  en: {
+    spark_order: { name: 'Spark Signal', shortDesc: 'Force-spawn Instinct Spark (or +14% team heal if active) + Morale +10 & +10 SP' },
+    dance_focus: { name: 'Shiyuu Focus', shortDesc: 'This turn: bypass Bagua deflect, +260ms QTE window, +18% ATK & +30% Charge' },
+    swift_logistics: { name: 'Fluid Logistics', shortDesc: 'This turn: unlimited free Formation shifts, +25% Gauge, +15% front heal & Morale ≥85' },
+    great_roar: { name: 'Great General Roar', shortDesc: 'Shatter enemy formation, all foe Shields -2 & Morale -18, +20% team ATK this turn' }
+  },
+  ko: {
+    spark_order: { name: '전기 점화령', shortDesc: '본능 불씨 즉시 소환(활성 시 전원 회복+14%) + 사기+10 · SP+10' },
+    dance_focus: { name: '무무 응신결', shortDesc: '이번 턴 팔괘 편향 무시 · 일섬+260ms · 공격+18% & 돌격+30%' },
+    swift_logistics: { name: '연환 변진책', shortDesc: '이번 턴 진형 전환 무제한 + 군기+25% + 전열 회복+15% + 사기 85 보장' },
+    great_roar: { name: '괴조 대군령', shortDesc: '적 진형 즉시 파괴 + 적 전체 방패-2 & 사기-18 + 이번 턴 공격+20%' }
+  }
+};
+
+const BUILD_PRESET_I18N = {
+  zh: {
+    vanguard: { name: '破陣猛攻', shortLabel: '⚔ 猛攻', desc: '鶴翼陣＋破陣戰印＋猛攻／破盾主槽' },
+    tactician: { name: '烈火奇策', shortLabel: '🔥 奇策', desc: '白馬陣＋奇策戰印＋奇策／疾風主槽' },
+    ironwall: { name: '鐵壁續航', shortLabel: '🛡 鐵壁', desc: '魚鱗陣＋鐵壁戰印＋續航／破盾主槽' }
+  },
+  ja: {
+    vanguard: { name: '破陣猛攻', shortLabel: '⚔ 猛攻', desc: '鶴翼陣＋破陣戦印＋猛攻／破盾主枠' },
+    tactician: { name: '烈火奇策', shortLabel: '🔥 奇策', desc: '白馬陣＋奇策戦印＋奇策／疾風主枠' },
+    ironwall: { name: '鉄壁継戦', shortLabel: '🛡 鉄壁', desc: '魚鱗陣＋鉄壁戦印＋継戦／破盾主枠' }
+  },
+  en: {
+    vanguard: { name: 'Vanguard Breaker', shortLabel: '⚔ Assault', desc: 'Crane Wing · Breaker Seal · Assault/Break Slots' },
+    tactician: { name: 'Inferno Tactics', shortLabel: '🔥 Tactics', desc: 'White Horse · Tactician Seal · Tactic/Swift Slots' },
+    ironwall: { name: 'Ironwall Bastion', shortLabel: '🛡 Bastion', desc: 'Fish Scale · Ironwall Seal · Sustain/Break Slots' }
+  },
+  ko: {
+    vanguard: { name: '파진 맹공', shortLabel: '⚔ 맹공', desc: '학익진 · 파진 전인 · 맹공/파방 주슬롯' },
+    tactician: { name: '열화 기책', shortLabel: '🔥 기책', desc: '백마진 · 기책 전인 · 기책/질풍 주슬롯' },
+    ironwall: { name: '철벽 지속', shortLabel: '🛡 철벽', desc: '어린진 · 철벽 전인 · 지속/파방 주슬롯' }
+  }
+};
+
+function getLocStratagem(stratOrId, lang) {
+  const roster = GAME_CONFIG.strategistRoster || [GAME_CONFIG.strategist];
+  const base = typeof stratOrId === 'string'
+    ? (roster.find((s) => s.id === stratOrId) || getActiveStrategist())
+    : (stratOrId || getActiveStrategist());
+  const sg = (base && base.stratagem) || (roster[0] && roster[0].stratagem) || null;
+  if (!sg) return null;
+  const l = lang || (typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh');
+  const pack = STRATAGEM_I18N[l] || STRATAGEM_I18N.zh;
+  const loc = (pack && pack[sg.id]) || null;
+  return {
+    ...sg,
+    stratId: base.id,
+    name: (loc && loc.name) || sg.name,
+    shortDesc: (loc && loc.shortDesc) || sg.shortDesc
+  };
+}
+
+function getLocBuildPreset(presetOrId, lang) {
+  const list = GAME_CONFIG.buildPresets || [];
+  const base = typeof presetOrId === 'string'
+    ? (list.find((p) => p.id === presetOrId) || list[0])
+    : (presetOrId || list[0]);
+  if (!base) return null;
+  const l = lang || (typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh');
+  const pack = BUILD_PRESET_I18N[l] || BUILD_PRESET_I18N.zh;
+  const loc = (pack && pack[base.id]) || null;
+  return {
+    ...base,
+    name: (loc && loc.name) || base.name,
+    shortLabel: (loc && loc.shortLabel) || base.shortLabel,
+    desc: (loc && loc.desc) || base.desc
+  };
+}
+
+function getActiveBuildPresetId() {
+  const list = GAME_CONFIG.buildPresets || [];
+  const curForm = state.formationId || GAME_CONFIG.stage.defaultFormationId;
+  const curSeal = (typeof getActiveWarSeal === 'function' ? getActiveWarSeal().id : v2Progress.warSealId) || 'breaker';
+  const hit = list.find((p) => p.formationId === curForm && p.warSealId === curSeal);
+  return hit ? hit.id : '';
+}
+
+function applyQuickBuildPreset(presetId) {
+  const list = GAME_CONFIG.buildPresets || [];
+  const preset = list.find((p) => p.id === presetId);
+  if (!preset) return { ok: false, msg: 'Invalid build preset' };
+  const langNow = typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : 'zh';
+  const locP = getLocBuildPreset(preset, langNow);
+
+  // 1. 陣型
+  if (GAME_CONFIG.formations.some((f) => f.id === preset.formationId)) {
+    state.formationId = preset.formationId;
+    v2Progress.preferredFormationId = preset.formationId;
+  }
+  // 2. 名器戰印
+  if (typeof setActiveWarSeal === 'function') {
+    setActiveWarSeal(preset.warSealId);
+  } else {
+    v2Progress.warSealId = preset.warSealId;
+  }
+  // 3. 優先挑選「已解鎖」軍師（嚴格遵守解鎖條件）
+  const roster = GAME_CONFIG.strategistRoster || [];
+  const pickStrat = (preset.stratPriority || []).find((sid) => {
+    const def = roster.find((s) => s.id === sid);
+    return def && (typeof isStrategistUnlocked !== 'function' || isStrategistUnlocked(def));
+  }) || 'karyoten';
+  if (typeof setActiveStrategist === 'function') {
+    setActiveStrategist(pickStrat);
+  } else {
+    v2Progress.strategistId = pickStrat;
+  }
+  // 4. 依優先詞條自動配入最多 2 件「已尋獲」暗寶至戰術主槽（絕不憑空發寶）
+  const catalog = (typeof getRelicCatalog === 'function') ? getRelicCatalog() : [];
+  const owned = catalog.filter((r) => r && r.found);
+  const pickedRelics = [];
+  const archMap = GAME_CONFIG.relicMasterMap || {};
+  const maxSlots = GAME_CONFIG.relicMasterMaxSlots || 2;
+  (preset.relicArchPriority || []).forEach((archId) => {
+    if (pickedRelics.length >= maxSlots) return;
+    const match = owned.find((r) => archMap[r.id] === archId && !pickedRelics.includes(r.id));
+    if (match) pickedRelics.push(match.id);
+  });
+  // 若還有空槽且玩家有已尋獲同類第二件或其他暗寶，補滿 2 槽
+  if (pickedRelics.length < maxSlots) {
+    (preset.relicArchPriority || []).forEach((archId) => {
+      owned.forEach((r) => {
+        if (pickedRelics.length < maxSlots && archMap[r.id] === archId && !pickedRelics.includes(r.id)) {
+          pickedRelics.push(r.id);
+        }
+      });
+    });
+  }
+  if (pickedRelics.length < maxSlots) {
+    owned.forEach((r) => {
+      if (pickedRelics.length < maxSlots && !pickedRelics.includes(r.id)) {
+        pickedRelics.push(r.id);
+      }
+    });
+  }
+  v2Progress.masterRelicIds = pickedRelics.slice(0, maxSlots);
+  saveV2Meta();
+  saveProgress(false);
+
+  const deepT = getDeepText(langNow);
+  const locF = (deepT && deepT.formations && deepT.formations[state.formationId]) || null;
+  const fDef = getFormation(state.formationId);
+  const formName = (locF && locF.name) || (fDef ? fDef.name : state.formationId);
+  const locS = getLocStrategist(pickStrat, langNow);
+  const msg = langNow === 'en'
+    ? `⚡ Preset [${locP.name}] applied: ${formName} · ${locS.name} · ${pickedRelics.length}/${maxSlots} Master Slots`
+    : langNow === 'ja'
+      ? `⚡ 流派切替【${locP.name}】：${formName}・軍師 ${locS.name}・主枠 ${pickedRelics.length}/${maxSlots}`
+      : langNow === 'ko'
+        ? `⚡ 유파 프리셋 [${locP.name}] 적용: ${formName} · 군사 ${locS.name} · 주슬롯 ${pickedRelics.length}/${maxSlots}`
+        : `⚡ 已套用流派【${locP.name}】：${formName}・軍師 ${locS.name}・暗寶主槽 ${pickedRelics.length}/${maxSlots}`;
+  return { ok: true, presetId: preset.id, preset: locP, formationId: state.formationId, strategistId: pickStrat, masterRelicIds: pickedRelics, msg };
+}
+
 function getActiveWarSeal() {
   const list = GAME_CONFIG.warSeals || [];
   const wantId = (typeof v2Progress !== 'undefined' && v2Progress.warSealId) ? v2Progress.warSealId : 'breaker';
@@ -1882,7 +2070,12 @@ const state = {
   instinctSpark: null,          // v54：本能火種（戰機點火）當回合活躍狀態（僅記憶體）
   battleSparkIgnites: 0,        // v54：本場成功點火次數（僅記憶體）
   sparkFortifyRound: 0,         // v54：鐵壁逆撲點火減傷生效回合（僅記憶體）
-  tacticalEvent: null,          // v54：Ch.4/5/6 戰役事件關狀態（僅記憶體）
+  tacticalEvent: null,          // v54：Ch.4–Ch.8 五大戰役事件關狀態（僅記憶體）
+  stratagemUsed: false,         // v59：軍師錦囊本戰是否已施展（每戰 1 次、0 SP、不耗回合）
+  stratagemBuff: null,          // v59：當回合軍師錦囊增益（dance_focus / swift_logistics / great_roar）
+  battleStratagemUsedCount: 0,  // v59：本戰施展軍師錦囊次數
+  activeSixGeneralsId: null,    // v59：六將終局討伐進行中試煉 ID（僅記憶體）
+  lastSixGeneralsResult: null,  // v59：最近一場六將終局討伐結算摘要
   activeNodeId: null,
   dualWaveIndex: 0,
   hasActiveBattle: false,
@@ -1891,7 +2084,9 @@ const state = {
   round: 1,
   sp: GAME_CONFIG.strategist.initialSp,
   maxSp: GAME_CONFIG.strategist.maxSp,
-  formationId: GAME_CONFIG.stage.defaultFormationId,
+  formationId: (typeof v2Progress !== 'undefined' && v2Progress.preferredFormationId && (GAME_CONFIG.formations || []).some((f) => f.id === v2Progress.preferredFormationId))
+    ? v2Progress.preferredFormationId
+    : GAME_CONFIG.stage.defaultFormationId,
   formationChangedThisRound: false,
   enemyFormationId: null,
   enemyFormationHitsOnCounter: 0,
@@ -3518,7 +3713,7 @@ function applyV2VisualPrefs(summary = null) {
   if (DOM.btnTitleGuide && uiT.guideBtn) DOM.btnTitleGuide.textContent = uiT.guideBtn;
   if (DOM.btnTitleCodex) DOM.btnTitleCodex.textContent = uiT.codexBtn;
   if (DOM.btnTitleSettings) DOM.btnTitleSettings.textContent = uiT.settingsBtn;
-  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v58</span>`;
+  if (DOM.titleFoot) DOM.titleFoot.innerHTML = `<span>${uiT.footHint}</span><span class="title-ver-badge" id="title-ver-badge">v59</span>`;
   if (DOM.titleDiffRow) {
     DOM.titleDiffRow.querySelectorAll('.diff-pill').forEach((btn) => {
       const dk = btn.dataset.diff;
@@ -4531,7 +4726,7 @@ let pendingSaveArgs = null;
 
 function saveProgress(showToast = true, phaseOverride = null) {
   if (isHardResetting) return;
-  if ((state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay') && !phaseOverride) return;
+  if ((state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay' || state.battleContext === 'six_generals') && !phaseOverride) return;
   if (pendingSaveTimer !== null) {
     clearTimeout(pendingSaveTimer);
     pendingSaveTimer = null;
@@ -4603,7 +4798,7 @@ function scheduleSaveProgress(showToast = false, phaseOverride = null, delayMs =
 
 function flushPendingSave() {
   if (isHardResetting) return;
-  const isIsolatedFlush = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay';
+  const isIsolatedFlush = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay' || state.battleContext === 'six_generals';
   if (isIsolatedFlush) {
     if (pendingSaveTimer !== null) {
       clearTimeout(pendingSaveTimer);
@@ -5182,7 +5377,7 @@ const TravelerSparBackup = (() => {
     state.sp = b.sp;
     state.maxSp = b.maxSp;
     state.formationId = b.formationId;
-    state.battleContext = (b.battleContext === 'traveler_spar' || b.battleContext === 'quick_skirmish' || b.battleContext === 'event_replay' || b.battleContext === 'daily' || b.battleContext === 'boss_rush' || b.battleContext === 'squad_vs') ? 'direct' : b.battleContext;
+    state.battleContext = (b.battleContext === 'traveler_spar' || b.battleContext === 'quick_skirmish' || b.battleContext === 'event_replay' || b.battleContext === 'six_generals' || b.battleContext === 'daily' || b.battleContext === 'boss_rush' || b.battleContext === 'squad_vs') ? 'direct' : b.battleContext;
     state.hasActiveBattle = b.hasActiveBattle;
     state.round = b.round;
     state.activeNodeId = b.activeNodeId;
@@ -5953,7 +6148,8 @@ function startEncounterBattle(options = {}) {
     weatherId = null,
     travelerRef = null,
     tacticalEvent = null,
-    eventReplayRef = null
+    eventReplayRef = null,
+    sixGeneralsTrialId = null
   } = options;
 
   if (typeof MapExplorer !== 'undefined') MapExplorer.deactivate();
@@ -5968,15 +6164,17 @@ function startEncounterBattle(options = {}) {
   const isTravelerSpar = context === 'traveler_spar';
   const isQuickSkirmish = context === 'quick_skirmish';
   const isEventReplay = context === 'event_replay';
-  const isIsolated = isDaily || isBossRush || isSquadVs || isTravelerSpar || isQuickSkirmish || isEventReplay;
-  if (isTravelerSpar || isQuickSkirmish || isEventReplay) {
+  const isSixGenerals = context === 'six_generals';
+  const isIsolated = isDaily || isBossRush || isSquadVs || isTravelerSpar || isQuickSkirmish || isEventReplay || isSixGenerals;
+  if (isTravelerSpar || isQuickSkirmish || isEventReplay || isSixGenerals) {
     TravelerSparBackup.snapshot(isTravelerSpar ? travelerRef : null, isEventReplay ? eventReplayRef : null);
     state.allies = Array.isArray(customAllies) && customAllies.length > 0
       ? customAllies
       : cloneRoster(getActiveSquadDefs(), 'ally');
-    if (isTravelerSpar || isEventReplay) {
-      if (v2Progress.oukiUnlocked) ensureOukiInParty(true);
+    if (isTravelerSpar || isEventReplay || isSixGenerals) {
+      if (v2Progress.oukiUnlocked && v2Prefs.oukiEnabled) ensureOukiInParty(true);
       applyProgressionBonusesToRoster(state.allies);
+      state.allies.forEach((u) => { if (u) u.hp = u.maxHp; });
     }
     state.items = {};
     GAME_CONFIG.items.forEach((it) => { state.items[it.id] = getItemInitCount(it); });
@@ -6010,6 +6208,10 @@ function startEncounterBattle(options = {}) {
   state.dailyTrialModId = isDaily ? dailyModId : null;
   state.dailyTrialTier = isDaily && dailyTier === 'shura' ? 'shura' : 'standard';
   state.squadChallengeCode = isSquadVs ? squadChallengeCode : null;
+  state.activeSixGeneralsId = isSixGenerals ? sixGeneralsTrialId : null;
+  state.stratagemUsed = false;
+  state.stratagemBuff = null;
+  state.battleStratagemUsedCount = 0;
   state.battleEventTriggered = false;
   state.rationsBlockedRound = 0;
   state.autoRationUsedRound = 0;
@@ -6039,8 +6241,8 @@ function startEncounterBattle(options = {}) {
   state.allOutCooldown = 0;
   state.awakenCooldown = 0;
   state.roundHitsByEnemy = {};
-  state.maxSp = isIsolated && Number.isFinite(customMaxSp) ? customMaxSp : getMaxSpLimit();
-  state.sp = (isTravelerSpar || isQuickSkirmish || isEventReplay)
+  state.maxSp = isIsolated && !isSixGenerals && Number.isFinite(customMaxSp) ? customMaxSp : getMaxSpLimit();
+  state.sp = (isTravelerSpar || isQuickSkirmish || isEventReplay || isSixGenerals)
     ? state.maxSp
     : (isIsolated && Number.isFinite(customSp) ? clamp(customSp, 0, state.maxSp) : clamp(state.sp, 0, state.maxSp));
   if (state.tacticalEvent && Number(state.tacticalEvent.startSpBonus) > 0) {
@@ -6107,11 +6309,11 @@ function startEncounterBattle(options = {}) {
   state.phase = 'player';
   state.isResolving = false;
   state.openDrawer = null;
-  resetDuelState(isIsolated); // 每日試煉／名將連戰／軍團約戰／旅將切磋／首戰試玩／事件重演重置單挑次數
+  resetDuelState(isIsolated); // 每日試煉／名將連戰／軍團約戰／旅將切磋／首戰試玩／事件重演／六將討伐重置單挑次數
   InstinctSparkSystem.reset();
 
-  const appliedWarmup = (!isTravelerSpar && !isQuickSkirmish && !isEventReplay) ? consumeDrillWarmupBuffIfActive() : null;
-  const endgameAura = !isIsolated ? getEndgameHiShinAura() : null;
+  const appliedWarmup = (!isTravelerSpar && !isQuickSkirmish && !isEventReplay && !isSixGenerals) ? consumeDrillWarmupBuffIfActive() : null;
+  const endgameAura = (!isIsolated || isSixGenerals) ? getEndgameHiShinAura() : null;
   const activeStratStart = (!isDaily && !isQuickSkirmish) ? getActiveStrategist() : GAME_CONFIG.strategist;
   const masterBuildStart = getMasterRelicBuild();
   state.battleUsedAuto = false;
@@ -6426,7 +6628,9 @@ function initNewBattle(clearOldSave = true) {
   state.round = 1;
   state.maxSp = getMaxSpLimit();
   state.sp = state.maxSp;
-  state.formationId = GAME_CONFIG.stage.defaultFormationId;
+  state.formationId = (typeof v2Progress !== 'undefined' && v2Progress.preferredFormationId && (GAME_CONFIG.formations || []).some((f) => f.id === v2Progress.preferredFormationId))
+    ? v2Progress.preferredFormationId
+    : GAME_CONFIG.stage.defaultFormationId;
   state.formationChangedThisRound = false;
   state.enemyFormationId = null;
   state.enemyFormationHitsOnCounter = 0;
@@ -6759,7 +6963,7 @@ function initBossShieldOnEnemies(enemies) {
   const isLateFinale = Boolean(
     activeCh && activeCh.order >= 4 && state.activeNodeId && finalNode && state.activeNodeId === finalNode.id
   );
-  const isFixedRuleBattle = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar';
+  const isFixedRuleBattle = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'six_generals';
   const hardAdaptiveShield = !isFixedRuleBattle
     ? (getHardAdaptiveScale(activeCh ? activeCh.order : 1).bossExtraShield || 0)
     : 0;
@@ -6767,23 +6971,29 @@ function initBossShieldOnEnemies(enemies) {
     if (!e) return;
     e.isRouting = false;
     e.isGuarding = false;
-    const isBoss = Boolean(resolveBossVisual(e)) && !e.noBossShield && !(state.tacticalEvent && state.tacticalEvent.noBossShield);
+    const isSixGenCtx = state.battleContext === 'six_generals';
+    const isBoss = isSixGenCtx
+      ? Boolean(e.isBossUnit && Number(e.bossShieldLayers) > 0)
+      : (Boolean(resolveBossVisual(e)) && !e.noBossShield && !(state.tacticalEvent && state.tacticalEvent.noBossShield));
     e.isBossUnit = isBoss;
     if (isBoss) {
       const dailyMod = getActiveDailyModifier();
       const isDailyCtx = state.battleContext === 'daily';
       const isShuraDaily = isDailyCtx && state.dailyTrialTier === 'shura';
       const extraShield = (dailyMod && dailyMod.extraBossShield) ? dailyMod.extraBossShield : 0;
-      const hardBonusShield = (!isDailyCtx && v2Prefs.difficulty === 'hard') ? 1 : 0;
+      const hardBonusShield = (!isDailyCtx && !isSixGenCtx && v2Prefs.difficulty === 'hard') ? 1 : 0;
       const isCh1BossNonKid = Boolean(
         e.id === 'bakukoshin' &&
         v2Prefs.difficulty !== 'kid' &&
         (state.battleContext === 'direct' || state.battleContext === 'boss' || state.battleContext === 'chapter_node')
       );
       e.bossShieldActive = true;
-      e.bossShieldMitigation = isShuraDaily ? 0.64 : 0.60;
-      const baseShieldHits = isDailyCtx ? (isShuraDaily ? 6 : 5) : (v2Prefs.difficulty === 'kid' ? 3 : 5);
-      e.bossShieldHitsLeft = baseShieldHits + extraShield + hardBonusShield + hardAdaptiveShield;
+      e.bossShieldMitigation = isShuraDaily ? 0.64 : (isSixGenCtx ? 0.62 : 0.60);
+      const baseShieldHits = (isSixGenCtx && Number(e.bossShieldLayers) > 0)
+        ? Math.max(1, Math.floor(Number(e.bossShieldLayers)))
+        : (isDailyCtx ? (isShuraDaily ? 6 : 5) : (v2Prefs.difficulty === 'kid' ? 3 : 5));
+      e.bossShieldHitsLeft = isSixGenCtx ? baseShieldHits : (baseShieldHits + extraShield + hardBonusShield + hardAdaptiveShield);
+      e.bossShieldMaxHits = e.bossShieldHitsLeft;
       e.bossShieldHpFloor = Math.ceil(e.maxHp * (isShuraDaily ? 0.68 : 0.66));
       e.bossShieldBrokenRound = 0;
       const isRushBossRage = Boolean(
@@ -6791,7 +7001,7 @@ function initBossShieldOnEnemies(enemies) {
         typeof BossRushEngine !== 'undefined' &&
         BossRushEngine.getRunState().wave >= 2
       );
-      e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || isDailyCtx || isRushBossRage || v2Prefs.difficulty === 'hard');
+      e.bossPhase2Ready = Boolean(isLateFinale || isCh1BossNonKid || state.battleContext === 'elite' || isDailyCtx || isRushBossRage || (isSixGenCtx && e.isGeneral) || (!isSixGenCtx && v2Prefs.difficulty === 'hard'));
       e.bossPhase2Triggered = false;
       e.bossPhase2ThresholdRatio = BOSS_PHASE2_HP_RATIO;
       e.bossPhase2Reason = '';
@@ -7068,6 +7278,10 @@ function calcNormalAttack(attacker, defender = null) {
   let enemyFormMitigated = '';
   const tacticNotes = [];
 
+  const activeStratBuff = (state.stratagemBuff && state.stratagemBuff.expiresRound === state.round) ? state.stratagemBuff : null;
+  const hasDanceFocus = Boolean(attacker.side === 'ally' && activeStratBuff && activeStratBuff.id === 'dance_focus');
+  const hasGreatRoar = Boolean(attacker.side === 'ally' && activeStratBuff && activeStratBuff.id === 'great_roar');
+
   dmg *= attacker.side === 'ally' ? allyFormation.atkMult : allyFormation.defMult;
   if (attacker.side === 'enemy') {
     if (enemyForm) dmg *= enemyForm.atkMult;
@@ -7075,6 +7289,9 @@ function calcNormalAttack(attacker, defender = null) {
       const dMod = getActiveDailyModifier();
       const baseDailyMult = state.dailyTrialTier === 'shura' ? 1.62 : 1.12;
       dmg *= (baseDailyMult + ((dMod && dMod.enemyDmgBonus) ? dMod.enemyDmgBonus : 0));
+    } else if (state.battleContext === 'six_generals') {
+      // 六將終局討伐維持專屬終局難度曲線（不受童子兵／千人將主線倍率稀釋或雙重加乘）
+      dmg *= 1.0;
     } else {
       dmg *= diff.enemyDmgMult;
     }
@@ -7086,7 +7303,7 @@ function calcNormalAttack(attacker, defender = null) {
     } else {
       dmg *= enemyForm.defMult;
       enemyFormMitigated = enemyForm.name;
-      if (enemyForm.id === 'bagua' && enemyForm.deflectChance > 0 && Math.random() < enemyForm.deflectChance) {
+      if (enemyForm.id === 'bagua' && enemyForm.deflectChance > 0 && !hasDanceFocus && Math.random() < enemyForm.deflectChance) {
         dmg *= 0.45;
         isBaguaDeflect = true;
       }
@@ -7175,6 +7392,14 @@ function calcNormalAttack(attacker, defender = null) {
       tacticNotes.push(`🩸背水覺醒+${Math.round(awkBonus * 100)}%`);
     }
   }
+  if (isAllyAtk && hasDanceFocus) {
+    dmg *= (1 + (activeStratBuff.atkBonus || 0.18));
+    tacticNotes.push('🌬巫舞凝神+18%');
+  }
+  if (isAllyAtk && hasGreatRoar) {
+    dmg *= (1 + (activeStratBuff.atkBonus || 0.20));
+    tacticNotes.push('👑怪鳥大軍令+20%');
+  }
   if (isAllyAtk && rushMod.atkMultBonus > 0) {
     dmg *= (1 + rushMod.atkMultBonus);
     tacticNotes.push(`祝福+${Math.round(rushMod.atkMultBonus * 100)}%`);
@@ -7193,9 +7418,10 @@ function calcNormalAttack(attacker, defender = null) {
     const activeWeather = (typeof WeatherAndEvents !== 'undefined') ? WeatherAndEvents.getWeather() : null;
     const weatherChargeChance = (activeWeather && activeWeather.chargeChanceBonus) ? activeWeather.chargeChanceBonus : 0;
     const masterChargeChance = (masterBuildAtk && masterBuildAtk.chargeChanceBonus) ? masterBuildAtk.chargeChanceBonus : 0;
+    const stratChargeChance = hasDanceFocus ? (activeStratBuff.chargeBonus || 0.30) : 0;
     const chance = Math.min(
-      0.88,
-      rules.chargeBaseChance + terrainChargeChance + weatherChargeChance + masterChargeChance + (attacker.morale - chargeThreshold) * rules.chargeBonusPerPoint
+      0.95,
+      rules.chargeBaseChance + terrainChargeChance + weatherChargeChance + masterChargeChance + stratChargeChance + (attacker.morale - chargeThreshold) * rules.chargeBonusPerPoint
     );
     if (Math.random() < chance) {
       isCharge = true;
@@ -8353,9 +8579,15 @@ const ActiveTimingQTE = (() => {
     const isParry = kind === 'parry';
     const isFirstTip = !v2Prefs.qteTipSeen;
     const isKid = v2Prefs.difficulty === 'kid' || v2Prefs.kidHelper;
-    const perfectHalf = isKid ? 0.16 : 0.105;
-    const goodHalf = isKid ? 0.28 : 0.20;
-    const baseDur = (isKid ? 880 : 740) + (isFirstTip ? 220 : 0);
+    const hasDanceFocusQte = Boolean(
+      !isParry &&
+      state.stratagemBuff &&
+      state.stratagemBuff.id === 'dance_focus' &&
+      state.stratagemBuff.expiresRound === state.round
+    );
+    const perfectHalf = (isKid ? 0.16 : 0.105) + (hasDanceFocusQte ? (state.stratagemBuff.qtePerfectBonus || 0.045) : 0);
+    const goodHalf = (isKid ? 0.28 : 0.20) + (hasDanceFocusQte ? (state.stratagemBuff.qteGoodBonus || 0.05) : 0);
+    const baseDur = (isKid ? 880 : 740) + (isFirstTip ? 220 : 0) + (hasDanceFocusQte ? (state.stratagemBuff.qteDurBonusMs || 260) : 0);
     const durMs = v2Prefs.battleSpeed === 2 ? Math.round(baseDur * 0.82) : baseDur;
     const c = getCopy();
 
@@ -8901,6 +9133,9 @@ const BattleMvpAndTitles = (() => {
     if (dailyStreak >= 3) unlockTitle('daily_streak_3', newly);
     if (dailyStreak >= 7) unlockTitle('daily_streak_7', newly);
     if (hasShuraClear) unlockTitle('daily_shura_master', newly);
+    if (Array.isArray(v2Progress.sixGeneralsCleared) && v2Progress.sixGeneralsCleared.length >= 3) {
+      unlockTitle('six_generals_lord', newly);
+    }
 
     if (newly.length > 0) saveV2Meta();
     return newly;
@@ -8940,6 +9175,7 @@ const BattleMvpAndTitles = (() => {
       const full = `${icon}${text}`;
       if (full.includes('🔥') || full.includes('討取') || full.includes('討ち取') || full.includes('SLAIN') || full.includes('토벌')) return 100;
       if (full.includes('💥')) return 85;
+      if (full.includes('📜')) return 80;
       if (full.includes('💫') || full.includes('斷招') || full.includes('中断') || full.includes('STUN')) return 75;
       if (full.includes('🛡') || full.includes('破盾')) return 60;
       if (full.includes('⚡') || full.includes('夾擊')) return 45;
@@ -8968,6 +9204,7 @@ const BattleMvpAndTitles = (() => {
       fullHpWin,
       sparkIgnitedCount: (typeof InstinctSparkSystem !== 'undefined' && InstinctSparkSystem.getTriggerCount) ? InstinctSparkSystem.getTriggerCount() : (state.battleSparkIgnites || 0),
       traitTriggersCount: state.battleTraitTriggers || 0,
+      stratagemUsedCount: state.battleStratagemUsedCount || 0,
       tacticalEventId: (state.tacticalEvent && state.tacticalEvent.id) || null,
       mvp: { ...mvp },
       highlights: sortedHighlights
@@ -10424,6 +10661,42 @@ function checkBattleOutcome() {
       return true;
     }
 
+    if (state.battleContext === 'six_generals') {
+      getLiving(state.allies).forEach((u) => {
+        triggerUnitAnimation(u.id, 'is-celebrating', 1000);
+        const sp = allyRowSprites.get(u.id);
+        if (sp && !sp.destroyed) sp.setAnimState('attack');
+      });
+      const trialDef = (GAME_CONFIG.sixGeneralsTrials || []).find((t) => t.id === state.activeSixGeneralsId) || (GAME_CONFIG.sixGeneralsTrials || [])[0];
+      if (!Array.isArray(v2Progress.sixGeneralsCleared)) v2Progress.sixGeneralsCleared = [];
+      const isFirstClear = Boolean(trialDef && !v2Progress.sixGeneralsCleared.includes(trialDef.id));
+      if (isFirstClear && trialDef) {
+        v2Progress.sixGeneralsCleared.push(trialDef.id);
+      }
+      const xpAward = trialDef ? (isFirstClear ? trialDef.firstXp : trialDef.repeatXp) : 800;
+      const prevLv = getCurrentRank().lv;
+      lastBattleWildDrop = null;
+      lastBattleXpResult = grantPartyXp(xpAward);
+      const newLv = getCurrentRank().lv;
+      state.lastSixGeneralsResult = {
+        trialId: trialDef ? trialDef.id : '',
+        trialName: trialDef ? trialDef.name : (state.currentBattleTitle || '六將終局討伐'),
+        isFirstClear,
+        xpGained: lastBattleXpResult.gained,
+        prevLv,
+        newLv,
+        clearedCount: v2Progress.sixGeneralsCleared.length,
+        totalCount: (GAME_CONFIG.sixGeneralsTrials || []).length
+      };
+      saveV2Meta();
+      RetroSFX.setBgmMode('none');
+      RetroSFX.victory();
+      if (typeof VoiceAnnouncer !== 'undefined') VoiceAnnouncer.speakVictory();
+      addLog(`👑 六將終局討伐大勝！【${state.lastSixGeneralsResult.trialName}】${isFirstClear ? '首通制霸' : '再戰凱旋'}（軍功 +${lastBattleXpResult.gained}・目前 Lv.${newLv}・進度 ${state.lastSixGeneralsResult.clearedCount}/${state.lastSixGeneralsResult.totalCount}）！`, 'crit');
+      showResultOverlay(true);
+      return true;
+    }
+
     if (chapterNode && ownerChapter && ownerChapter.id === 'ch0') {
       lastBattleWildDrop = null;
       const alreadyCleared = CampaignEngine.isNodeCleared('ch0', chapterNode.id);
@@ -10789,7 +11062,7 @@ function checkBattleOutcome() {
     BattleTutorial.onBattleEnded();
     if (state.battleContext === 'boss_rush' && typeof BossRushEngine !== 'undefined') {
       BossRushEngine.onRunEnded('defeat');
-    } else if (state.battleContext !== 'daily' && state.battleContext !== 'squad_vs' && state.battleContext !== 'traveler_spar' && state.battleContext !== 'quick_skirmish' && state.battleContext !== 'event_replay') {
+    } else if (state.battleContext !== 'daily' && state.battleContext !== 'squad_vs' && state.battleContext !== 'traveler_spar' && state.battleContext !== 'quick_skirmish' && state.battleContext !== 'event_replay' && state.battleContext !== 'six_generals') {
       v2Progress.winStreak = 0;
       v2Progress.lastBattleOutcome = 'defeat_retry';
       saveV2Meta();
@@ -10804,7 +11077,9 @@ function checkBattleOutcome() {
         ? '⚡ 首戰試玩結束！主線存檔完整保留，隨時可再玩一次或返回標題！'
         : state.battleContext === 'event_replay'
           ? '🔁 事件重演結束！主線存檔與兵力完整還原，隨時可再演武挑戰！'
-          : state.battleContext === 'traveler_spar'
+          : state.battleContext === 'six_generals'
+            ? '👑 六將終局討伐暫挫！主線兵力與存檔毫髮無傷，調整流派主槽與軍師錦囊後隨時再戰！'
+            : state.battleContext === 'traveler_spar'
             ? '⚔ 旅將切磋點到為止！返回地圖主線兵力毫髮無傷，調整陣型後可隨時再切磋！'
             : state.battleContext === 'squad_vs'
               ? '🤝 好友軍團切磋惜敗！主線存檔零影響，調整陣型後再戰一回合！'
@@ -10827,6 +11102,7 @@ function showResultOverlay(isWin) {
   const curLangTop = MuseCopy.getLang();
   const isQuickSkirmish = state.battleContext === 'quick_skirmish';
   const isEventReplay = state.battleContext === 'event_replay';
+  const isSixGenerals = state.battleContext === 'six_generals';
   const mvpOutcome = (typeof BattleMvpAndTitles !== 'undefined') ? BattleMvpAndTitles.finalizeBattleOutcome(isWin) : null;
   const bondOutcome = (isWin && !isQuickSkirmish && !isEventReplay && typeof AllyBondRelations !== 'undefined')
     ? AllyBondRelations.recordBattleVictory(state.allies)
@@ -10874,7 +11150,7 @@ function showResultOverlay(isWin) {
   const outcomeKey = isWin ? (v2Progress.lastBattleOutcome || 'first_win') : 'defeat_retry';
   const stdWins = v2Progress.standardStats ? v2Progress.standardStats.wins : v2Progress.totalWins;
   const eggWins = v2Progress.bonusStats ? v2Progress.bonusStats.wins : 0;
-  const recruitNote = isWin && !isDaily && !isBossRush && !isSquadVs && !isTravelerSpar && !isQuickSkirmish && !isEventReplay && lastNewlyRecruitedAllies.length > 0
+  const recruitNote = isWin && !isDaily && !isBossRush && !isSquadVs && !isTravelerSpar && !isQuickSkirmish && !isEventReplay && !isSixGenerals && lastNewlyRecruitedAllies.length > 0
     ? (() => {
         const names = lastNewlyRecruitedAllies.map((a) => (curLangTop === 'zh' ? a.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(a.name, curLangTop) : a.name))).join(curLangTop === 'en' ? ', ' : '、');
         return curLangTop === 'en'
@@ -10919,15 +11195,115 @@ function showResultOverlay(isWin) {
       ? (curLangR === 'en' ? '⚡ Play Again' : curLangR === 'ja' ? '⚡ もう一度' : curLangR === 'ko' ? '⚡ 다시 체험' : '⚡ 再玩一次')
       : isEventReplay
         ? (curLangR === 'en' ? '🔁 Replay Event' : curLangR === 'ja' ? '🔁 もう一度再演' : curLangR === 'ko' ? '🔁 다시 재연' : '🔁 再演一次')
-        : isTravelerSpar
-          ? (curLangR === 'en' ? '⚔ Spar Again' : curLangR === 'ja' ? '⚔ もう一度手合わせ' : curLangR === 'ko' ? '⚔ 다시 대련' : '⚔ 再次切磋')
-          : (isSquadVs
-              ? (curLangR === 'en' ? '⚔ Rematch Squad' : curLangR === 'ja' ? '⚔ 再戦' : curLangR === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
-              : (isBossRush
-                  ? (curLangR === 'en' ? '🔥 New Run (W.1)' : curLangR === 'ja' ? '🔥 新規挑戦 (W.1)' : curLangR === 'ko' ? '🔥 새 도전 (W.1)' : '🔥 再開新輪 (W.1)')
-                  : (isDaily
-                      ? ((dUi && dUi.resBtnRetry) || '↻ 再戰今日試煉')
-                      : (curLangR === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLangR === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLangR === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'))));
+        : isSixGenerals
+          ? (curLangR === 'en' ? '👑 Retry Trial' : curLangR === 'ja' ? '👑 同試練を再戦' : curLangR === 'ko' ? '👑 시련 재도전' : '👑 再戰本試煉')
+          : isTravelerSpar
+            ? (curLangR === 'en' ? '⚔ Spar Again' : curLangR === 'ja' ? '⚔ もう一度手合わせ' : curLangR === 'ko' ? '⚔ 다시 대련' : '⚔ 再次切磋')
+            : (isSquadVs
+                ? (curLangR === 'en' ? '⚔ Rematch Squad' : curLangR === 'ja' ? '⚔ 再戦' : curLangR === 'ko' ? '⚔ 재대결' : '⚔ 再戰好友軍團')
+                : (isBossRush
+                    ? (curLangR === 'en' ? '🔥 New Run (W.1)' : curLangR === 'ja' ? '🔥 新規挑戦 (W.1)' : curLangR === 'ko' ? '🔥 새 도전 (W.1)' : '🔥 再開新輪 (W.1)')
+                    : (isDaily
+                        ? ((dUi && dUi.resBtnRetry) || '↻ 再戰今日試煉')
+                        : (curLangR === 'en' ? '⚔ Retry Ch.1 Boss (Full HP)' : curLangR === 'ja' ? '⚔ Ch.1 BOSS再戦（全回復）' : curLangR === 'ko' ? '⚔ Ch.1 BOSS 재전 (완전회복)' : '⚔ 重戰 Ch.1 BOSS（滿狀態）'))));
+  }
+
+  if (isSixGenerals) {
+    const sgLang = curLangTop;
+    const sgRes = state.lastSixGeneralsResult || {};
+    const trialDef = (GAME_CONFIG.sixGeneralsTrials || []).find((t) => t.id === state.activeSixGeneralsId) || (GAME_CONFIG.sixGeneralsTrials || [])[0];
+    const locTrialName = sgLang === 'zh'
+      ? (trialDef ? trialDef.name : (state.currentBattleTitle || '六將終局討伐'))
+      : (typeof localizeGameLine === 'function' ? localizeGameLine(trialDef ? trialDef.name : (state.currentBattleTitle || '六將終局討伐'), sgLang) : (trialDef ? trialDef.name : 'Six Generals Trial'));
+    const clearedCnt = Array.isArray(v2Progress.sixGeneralsCleared) ? v2Progress.sixGeneralsCleared.length : 0;
+    const totalTrials = (GAME_CONFIG.sixGeneralsTrials || []).length || 3;
+    const xpGained = isWin ? (sgRes.xpGained || (lastBattleXpResult ? lastBattleXpResult.gained : 0)) : 0;
+    const auraNote = isWin && rank.lv >= 20
+      ? (sgLang === 'en' ? ' 👑 Lv.20 Unmatched Great General Aura MAXED!' : sgLang === 'ja' ? ' 👑 Lv.20 天下無双大将軍オーラ解放！' : sgLang === 'ko' ? ' 👑 Lv.20 천하무쌍 대장군 오라 각성!' : ' 👑 已覺醒 Lv.20「天下無雙大將軍光環」！')
+      : isWin && rank.lv >= 15
+        ? (sgLang === 'en' ? ' ⚡ Lv.15 War God Aura Active!' : sgLang === 'ja' ? ' ⚡ Lv.15 飛信軍神オーラ発動中！' : sgLang === 'ko' ? ' ⚡ Lv.15 비신 군신 오라 발동 중!' : ' ⚡ 已啟動 Lv.15「飛信軍神光環」！')
+        : '';
+    if (DOM.resultRankBadge) {
+      DOM.resultRankBadge.textContent = isWin
+        ? (sgLang === 'en'
+            ? `👑 Six Generals Trial Cleared (${clearedCnt}/${totalTrials}) · Lv.${rank.lv}/${getMaxLevel()} · +${xpGained} EXP`
+            : sgLang === 'ja'
+              ? `👑 六将終局討伐・制覇（${clearedCnt}/${totalTrials}）｜Lv.${rank.lv}/${getMaxLevel()}｜+${xpGained} EXP`
+              : sgLang === 'ko'
+                ? `👑 육장 종국 토벌 승리 (${clearedCnt}/${totalTrials}) · Lv.${rank.lv}/${getMaxLevel()} · +${xpGained} EXP`
+                : `👑 六將終局討伐制霸（${clearedCnt}/${totalTrials}）｜Lv.${rank.lv}/${getMaxLevel()}｜軍功 +${xpGained}`)
+        : (sgLang === 'en'
+            ? `👑 Six Generals Trial Ended · Lv.${rank.lv}/${getMaxLevel()} (Main Save Intact)`
+            : sgLang === 'ja'
+              ? `👑 六将終局討伐・一時撤退｜Lv.${rank.lv}/${getMaxLevel()}（本編無傷）`
+              : sgLang === 'ko'
+                ? `👑 육장 종국 토벌 종료 · Lv.${rank.lv}/${getMaxLevel()} (메인 세이브 안전)`
+                : `👑 六將終局討伐暫挫｜Lv.${rank.lv}/${getMaxLevel()}（主線兵力與存檔無損）`);
+    }
+    if (DOM.resultMuseTagline) {
+      DOM.resultMuseTagline.textContent = isWin
+        ? (sgLang === 'en'
+            ? `True-roster Lv.${rank.lv} victory!${auraNote} Progress & EXP saved; main campaign map remains untouched.`
+            : sgLang === 'ja'
+              ? `真・本隊 Lv.${rank.lv} で強敵撃破！${auraNote} 軍功と制覇記録は永久保存されます。`
+              : sgLang === 'ko'
+                ? `진 본대 Lv.${rank.lv} 실전 승리!${auraNote} 경험치와 제패 기록이 영구 저장됩니다.`
+                : `真・本隊 Lv.${rank.lv} 破局凱旋！${auraNote} 軍功與討伐進度已永久入帳，主線兵力毫髮無傷！`)
+        : (sgLang === 'en'
+            ? 'Zero campaign penalty! Swap Presets, Master Relics, or Strategist Stratagem and challenge again.'
+            : sgLang === 'ja'
+              ? '本編ペナルティなし！流派プリセット・主枠暗宝・軍師錦嚢を見直して再挑戦しよう！'
+              : sgLang === 'ko'
+                ? '본편 페널티 없음! 유파 프리셋·비보 주슬롯·군사 금낭을 조합해 다시 도전하세요!'
+                : '本試煉不影響主線連勝與兵力！不妨一鍵切換流派、配好暗寶主槽與軍師錦囊再戰！');
+    }
+    if (isWin) spawnVictoryConfetti();
+    else if (DOM.resultConfetti) DOM.resultConfetti.innerHTML = '';
+    DOM.resultTitle.textContent = isWin
+      ? (sgLang === 'en' ? `👑 ${locTrialName} · Cleared!` : sgLang === 'ja' ? `👑 ${locTrialName}・制覇！` : sgLang === 'ko' ? `👑 ${locTrialName} · 제패!` : `👑 ${locTrialName}・大勝！`)
+      : (sgLang === 'en' ? `👑 ${locTrialName} · Regroup` : sgLang === 'ja' ? `👑 ${locTrialName}・態勢立直し` : sgLang === 'ko' ? `👑 ${locTrialName} · 재정비` : `👑 ${locTrialName}・重整旗鼓`);
+    DOM.resultTitle.className = isWin ? 'result-title win' : 'result-title lose';
+    DOM.resultDesc.textContent = isWin
+      ? (sgLang === 'en'
+          ? `Conquered [${locTrialName}] in R.${state.round} (${survivors}/${state.allies.length} alive) and earned +${xpGained} EXP toward Lv.20!`
+          : sgLang === 'ja'
+            ? `R.${state.round}（生存 ${survivors}/${state.allies.length}）で【${locTrialName}】を撃破し +${xpGained} EXP を獲得！`
+            : sgLang === 'ko'
+              ? `R.${state.round} (생존 ${survivors}/${state.allies.length}) 만에 【${locTrialName}】 격파! +${xpGained} EXP 획득!`
+              : `以 R.${state.round}（存活 ${survivors}/${state.allies.length}）擊破【${locTrialName}】，豪取 +${xpGained} 軍功衝刺 Lv.20！`)
+      : (sgLang === 'en'
+          ? 'Your main campaign party & supplies are completely intact. Adjust your preset or stratagem and retry!'
+          : sgLang === 'ja'
+            ? '本編の兵力と携行品は完全無傷です。流派や軍師錦嚢を調整して再挑戦しよう！'
+            : sgLang === 'ko'
+              ? '메인 전역의 병력과 보급은 완전 안전합니다. 유파와 군사 금낭을 조정해 재도전하세요!'
+              : '主線隊伍兵力與存檔完全無損！點下方按鈕即可再戰，或回六將討伐大廳切換流派！');
+    if (DOM.btnResultMap) {
+      DOM.btnResultMap.textContent = sgLang === 'en' ? '👑 Six Generals Lobby' : sgLang === 'ja' ? '👑 六将討伐ロビーへ' : sgLang === 'ko' ? '👑 육장 토벌 로비로' : '👑 返回六將討伐大廳';
+    }
+    const sgXpBarHtml = (typeof buildExpProgressHtml === 'function')
+      ? `<div class="result-xp-wrap" style="grid-column:1 / -1;">${buildExpProgressHtml(sgLang, xpGained)}</div>`
+      : '';
+    const sgSparkCnt = (typeof InstinctSparkSystem !== 'undefined') ? InstinctSparkSystem.getTriggerCount() : 0;
+    const sgStratCnt = state.battleStratagemUsedCount || 0;
+    const sgExtraPill = (sgSparkCnt > 0 || sgStratCnt > 0)
+      ? `<div class="result-build-strip" style="grid-column:1 / -1;"><span>🔥 ${sgLang === 'en' ? `Sparks ${sgSparkCnt}` : sgLang === 'ja' ? `点火 ${sgSparkCnt}` : sgLang === 'ko' ? `점화 ${sgSparkCnt}` : `點火 ${sgSparkCnt}`} · 📜 ${sgLang === 'en' ? `Stratagem ${sgStratCnt}` : sgLang === 'ja' ? `錦嚢 ${sgStratCnt}` : sgLang === 'ko' ? `금낭 ${sgStratCnt}` : `軍師錦囊 ${sgStratCnt}`}</span></div>`
+      : '';
+    const sgLblRound = sgLang === 'en' ? 'Rounds' : sgLang === 'ja' ? '総ターン' : sgLang === 'ko' ? '총 턴' : '總回合';
+    const sgLblSurv = sgLang === 'en' ? 'Survivors' : sgLang === 'ja' ? '生存将士' : sgLang === 'ko' ? '생존 장수' : '存活將士';
+    const sgLblHp = sgLang === 'en' ? 'Remaining HP' : sgLang === 'ja' ? '残存兵力' : sgLang === 'ko' ? '잔여 병력' : '殘餘兵力';
+    DOM.resultStats.innerHTML = `
+      <div class="result-mode-pill" id="result-six-generals-pill" style="grid-column:1 / -1;">👑 ${sgLang === 'en' ? `Six Generals Endgame (${clearedCnt}/${totalTrials}) · True Lv.${rank.lv} Roster` : sgLang === 'ja' ? `六将終局討伐（${clearedCnt}/${totalTrials}）｜真本隊 Lv.${rank.lv}` : sgLang === 'ko' ? `육장 종국 토벌 (${clearedCnt}/${totalTrials}) · 진 본대 Lv.${rank.lv}` : `六將終局討伐（${clearedCnt}/${totalTrials}）｜真・本隊 Lv.${rank.lv} 實戰`}</div>
+      ${mvpStripHtml}
+      ${sgXpBarHtml}
+      ${sgExtraPill}
+      <div><span class="result-stat-label">${sgLblRound}</span>R.${state.round}</div>
+      <div><span class="result-stat-label">${sgLblSurv}</span>${survivors}/${state.allies.length}</div>
+      <div><span class="result-stat-label">${sgLblHp}</span>${remainingHp}/${totalMaxHp}</div>
+    `;
+    DOM.resultOverlay.classList.remove('hidden');
+    renderAll();
+    return;
   }
 
   if (isEventReplay) {
@@ -12441,15 +12817,162 @@ async function executeAwakeningSkill() {
   return true;
 }
 
+// v59：📜 軍師錦囊（每戰 1 次、0 SP、不耗武將行動回合的主動逆轉計）
+function executeStrategistStratagem() {
+  if (state.isResolving || state.phase !== 'player' || state.stratagemUsed) return false;
+  const strat = state.battleContext === 'daily' ? GAME_CONFIG.strategist : getActiveStrategist();
+  const langNow = MuseCopy.getLang();
+  const locS = getLocStrategist(strat, langNow);
+  const sg = getLocStratagem(strat, langNow);
+  if (!sg) return false;
+
+  closeDrawer(false);
+  state.stratagemUsed = true;
+  state.battleStratagemUsedCount = (state.battleStratagemUsedCount || 0) + 1;
+  RetroSFX.formation();
+  triggerCenterFx(`${sg.icon} ${sg.name}`, 'crit');
+
+  const livingAllies = getLiving(state.allies);
+  const livingEnemies = getLiving(state.enemies);
+
+  if (sg.id === 'spark_order') {
+    const existingSpark = (typeof InstinctSparkSystem !== 'undefined') ? InstinctSparkSystem.getActive() : null;
+    const spGain = sg.spGain || 10;
+    const mGain = sg.moraleGain || 10;
+    state.sp = clamp((state.sp || 0) + spGain, 0, state.maxSp);
+    let spawnedSpark = null;
+    if (!existingSpark && typeof InstinctSparkSystem !== 'undefined') {
+      const pickType = InstinctSparkSystem.pickTypeForBattle();
+      spawnedSpark = InstinctSparkSystem.spawn(pickType, 'stratagem', { expiresRound: state.round });
+    }
+    let totalHeal = 0;
+    livingAllies.forEach((u) => {
+      adjustMorale(u, mGain);
+      if (!spawnedSpark) {
+        const healAmt = Math.max(24, Math.round(u.maxHp * (sg.fallbackHealPct || 0.14)));
+        const prev = u.hp;
+        u.hp = Math.min(u.maxHp, u.hp + healAmt);
+        const gained = u.hp - prev;
+        totalHeal += gained;
+        if (gained > 0) spawnFloatingText(u.id, `+${gained}`, 'heal');
+      } else {
+        spawnFloatingText(u.id, `🔥士+${mGain}`, 'crit');
+      }
+      updateUnitRowDom(u);
+    });
+    if (typeof BattleMvpAndTitles !== 'undefined') {
+      if (totalHeal > 0) BattleMvpAndTitles.recordHeal(strat, totalHeal);
+      BattleMvpAndTitles.recordHighlight('📜', `${strat.name} 施展錦囊【${strat.stratagem.name}】`);
+    }
+    addLog(
+      spawnedSpark
+        ? `📜【軍師錦囊・戰機點火令】${strat.name} 看破戰局，免費召喚本回合本能火種！全軍士氣 +${mGain}・SP +${spGain}（不耗行動）！`
+        : `📜【軍師錦囊・戰機點火令】${strat.name} 把握火種良機！全軍回血 ${totalHeal}・士氣 +${mGain}・SP +${spGain}（不耗行動）！`,
+      'crit'
+    );
+  } else if (sg.id === 'dance_focus') {
+    state.stratagemBuff = {
+      id: 'dance_focus',
+      expiresRound: state.round,
+      atkBonus: sg.atkBonus || 0.18,
+      chargeBonus: sg.chargeBonus || 0.30,
+      qteDurBonusMs: sg.qteDurBonusMs || 260,
+      qtePerfectBonus: sg.qtePerfectBonus || 0.045,
+      qteGoodBonus: sg.qteGoodBonus || 0.05
+    };
+    livingAllies.forEach((u) => {
+      spawnFloatingText(u.id, '🌬凝神+18%', 'crit');
+      updateUnitRowDom(u);
+    });
+    if (typeof BattleMvpAndTitles !== 'undefined') {
+      BattleMvpAndTitles.recordHighlight('📜', `${strat.name} 施展錦囊【${strat.stratagem.name}】`);
+    }
+    addLog(`📜【軍師錦囊・巫舞凝神訣】${strat.name} 定神點穴！本回合全軍無視八卦偏斜、QTE 一閃視窗+260ms、普攻 +18%＆突擊率 +30%（不耗行動）！`, 'crit');
+  } else if (sg.id === 'swift_logistics') {
+    state.stratagemBuff = {
+      id: 'swift_logistics',
+      expiresRound: state.round,
+      freeFormSwitch: true
+    };
+    state.formationChangedThisRound = false;
+    const bondGain = sg.bondGain || 25;
+    if (typeof BondComboSystem !== 'undefined') BondComboSystem.addGauge(bondGain);
+    let healedTotal = 0;
+    livingAllies.forEach((u) => {
+      const line = getUnitLinePos(u, state.allies);
+      if (line === 'front') {
+        const amt = Math.max(28, Math.round(u.maxHp * (sg.frontHealPct || 0.15)));
+        const prev = u.hp;
+        u.hp = Math.min(u.maxHp, u.hp + amt);
+        const gained = u.hp - prev;
+        healedTotal += gained;
+        if (gained > 0) spawnFloatingText(u.id, `+${gained}`, 'heal');
+      }
+      if ((u.morale || 0) < (sg.moraleFloor || 85)) {
+        u.morale = sg.moraleFloor || 85;
+      }
+      updateUnitRowDom(u);
+    });
+    if (typeof BattleMvpAndTitles !== 'undefined') {
+      if (healedTotal > 0) BattleMvpAndTitles.recordHeal(strat, healedTotal);
+      BattleMvpAndTitles.recordHighlight('📜', `${strat.name} 施展錦囊【${strat.stratagem.name}】`);
+    }
+    addLog(`📜【軍師錦囊・連環變陣策】${strat.name} 調度兵站！本回合無限免費變陣、軍氣 +${bondGain}%、前排回血 ${healedTotal}、全軍士氣穩至 85+（不耗行動）！`, 'crit');
+  } else if (sg.id === 'great_roar') {
+    state.stratagemBuff = {
+      id: 'great_roar',
+      expiresRound: state.round,
+      atkBonus: sg.atkBonus || 0.20
+    };
+    const brokenForm = getEnemyFormation();
+    if (brokenForm) {
+      state.enemyFormationId = null;
+      state.enemyFormationHitsOnCounter = 0;
+    }
+    const shBreak = sg.shieldBreakAll || 2;
+    const mDrop = sg.enemyMoraleDrop || 18;
+    let shieldsShaved = 0;
+    livingEnemies.forEach((e) => {
+      adjustMorale(e, -mDrop);
+      if (e.bossShieldActive && e.bossShieldHitsLeft > 0) {
+        e.bossShieldHitsLeft = Math.max(0, e.bossShieldHitsLeft - shBreak);
+        shieldsShaved += 1;
+        if (e.bossShieldHitsLeft <= 0) {
+          e.bossShieldActive = false;
+          e.bossShieldBrokenRound = state.round;
+          spawnFloatingText(e.id, '🛡霸體碎裂!', 'crit');
+        } else {
+          spawnFloatingText(e.id, `🛡-${shBreak}`, 'crit');
+        }
+      } else {
+        spawnFloatingText(e.id, `士氣-${mDrop}`, 'morale-down');
+      }
+      triggerUnitAnimation(e.id, 'is-debuffed', 400);
+      updateUnitRowDom(e);
+    });
+    if (typeof BattleMvpAndTitles !== 'undefined') {
+      BattleMvpAndTitles.recordHighlight('📜', `${strat.name} 施展錦囊【${strat.stratagem.name}】`);
+    }
+    addLog(
+      `📜【軍師錦囊・怪鳥大軍令】${strat.name} 威震全場${brokenForm ? `，一聲震碎敵軍【${brokenForm.name}】` : ''}！全敵士氣 -${mDrop}${shieldsShaved > 0 ? `・護盾 -${shBreak} 層` : ''}，本回合我軍武力攻擊 +20%（不耗行動）！`,
+      'crit'
+    );
+  }
+
+  renderAll();
+  return true;
+}
+
 function applyFormation(formationId) {
   if (state.isResolving || state.phase !== 'player') return;
   if (formationId === state.formationId) { closeDrawer(); return; }
   const nextForm = getFormation(formationId);
   const rushMod = getActiveRushModifiers();
+  const hasSwiftStratagem = Boolean(state.stratagemBuff && state.stratagemBuff.id === 'swift_logistics' && state.stratagemBuff.expiresRound === state.round);
   const deepT = getDeepText();
   const locForm = (deepT.formations && deepT.formations[nextForm.id]) || null;
   state.formationId = nextForm.id;
-  state.formationChangedThisRound = !rushMod.freeFormSwitch;
+  state.formationChangedThisRound = !(rushMod.freeFormSwitch || hasSwiftStratagem);
 
   RetroSFX.formation();
   triggerCenterFx(locForm ? locForm.name : nextForm.name, 'form');
@@ -13033,6 +13556,29 @@ function openDrawer(kind) {
       });
     }
 
+    // v59：📜 軍師錦囊（每戰 1 次、0 SP、不耗武將回合）
+    const activeSg = (typeof getLocStratagem === 'function') ? getLocStratagem(strat, langNow) : null;
+    if (activeSg) {
+      const sgBtn = document.createElement('button');
+      sgBtn.type = 'button';
+      sgBtn.id = 'btn-drawer-stratagem';
+      sgBtn.className = `drawer-option is-stratagem ${state.stratagemUsed ? 'is-used' : ''}`;
+      sgBtn.disabled = Boolean(state.stratagemUsed);
+      const sgBadge = state.stratagemUsed
+        ? (langNow === 'en' ? '✓ Used' : langNow === 'ja' ? '✓ 使用済' : langNow === 'ko' ? '✓ 사용 완료' : '✓ 已施展')
+        : (langNow === 'en' ? 'FREE · 1×' : langNow === 'ja' ? '無料・1戦1回' : langNow === 'ko' ? '무료 · 1회' : '免費・1戰1次');
+      const sgPrefix = langNow === 'en' ? 'Stratagem' : langNow === 'ja' ? '軍師錦嚢' : langNow === 'ko' ? '군사 금낭' : '軍師錦囊';
+      sgBtn.innerHTML = `
+        <div class="opt-left">
+          <span class="opt-name">${activeSg.icon} 📜 ${sgPrefix}・${activeSg.name}</span>
+          <span class="opt-desc">${activeSg.shortDesc}</span>
+        </div>
+        <span class="opt-cost">${sgBadge}</span>
+      `;
+      sgBtn.addEventListener('click', () => executeStrategistStratagem());
+      DOM.drawerBody.appendChild(sgBtn);
+    }
+
     GAME_CONFIG.tactics.forEach((t, idx) => {
       const effSp = getEffectiveTacticSpCost(t);
       const locTac = (deepT.tactics && deepT.tactics[t.id]) || null;
@@ -13108,11 +13654,17 @@ function openDrawer(kind) {
     const locEfShort = activeEF
       ? (langNow === 'zh' ? activeEF.shortTag : (typeof localizeGameLine === 'function' ? localizeGameLine(activeEF.shortTag, langNow) : activeEF.shortTag))
       : '';
-    const freeSwitch = Boolean(getActiveRushModifiers().freeFormSwitch);
-    const freeSwitchNote = langNow === 'en' ? ' (🐎 Red Hare: Unlimited shifts this round)'
-      : langNow === 'ja' ? '（🐎 赤兎疾走：本ターン無制限で陣形切替）'
-        : langNow === 'ko' ? ' (🐎 적토 질주: 이번 턴 진형 전환 무제한)'
-          : '（🐎 赤兔疾馳：本回合不限次數變陣）';
+    const hasSwiftStrat = Boolean(state.stratagemBuff && state.stratagemBuff.id === 'swift_logistics' && state.stratagemBuff.expiresRound === state.round);
+    const freeSwitch = Boolean(getActiveRushModifiers().freeFormSwitch || hasSwiftStrat);
+    const freeSwitchNote = hasSwiftStrat
+      ? (langNow === 'en' ? ' (🐎 Fluid Logistics: Unlimited shifts this round)'
+          : langNow === 'ja' ? '（🐎 連環変陣策：本ターン無制限で陣形切替）'
+            : langNow === 'ko' ? ' (🐎 연환 변진책: 이번 턴 진형 전환 무제한)'
+              : '（🐎 連環變陣策：本回合無限免費變陣）')
+      : (langNow === 'en' ? ' (🐎 Red Hare: Unlimited shifts this round)'
+          : langNow === 'ja' ? '（🐎 赤兎疾走：本ターン無制限で陣形切替）'
+            : langNow === 'ko' ? ' (🐎 적토 질주: 이번 턴 진형 전환 무제한)'
+              : '（🐎 赤兔疾馳：本回合不限次數變陣）');
     const switchedNote = langNow === 'en' ? ' (Switched this round; next turn available)'
       : langNow === 'ja' ? '（本ターン変更済・次ターン再切替可）'
         : langNow === 'ko' ? ' (이번 턴 변경 완료 · 다음 턴 재변경 가능)'
@@ -13389,6 +13941,7 @@ function openDrawer(kind) {
     const isTravelerSpar = state.battleContext === 'traveler_spar';
     const isQuickSkirmish = state.battleContext === 'quick_skirmish';
     const isEventReplay = state.battleContext === 'event_replay';
+    const isSixGenerals = state.battleContext === 'six_generals';
     const activeCh = CampaignEngine.getActiveChapter();
     const mapLabel = activeCh ? activeCh.mapTitle : GAME_CONFIG.stage.stageName;
     DOM.drawerTitle.textContent = isQuickSkirmish
@@ -13397,15 +13950,19 @@ function openDrawer(kind) {
         ? (isRetreat
             ? (langNow === 'en' ? 'Exit Event Replay' : langNow === 'ja' ? 'イベント再演を終了' : langNow === 'ko' ? '이벤트 재연 종료' : '結束戰役事件重演')
             : (langNow === 'en' ? 'Restart Event Replay' : langNow === 'ja' ? 'イベント再演をやり直す' : langNow === 'ko' ? '이벤트 재연 다시 시작' : '重開事件重演'))
-        : isTravelerSpar
-          ? (isRetreat ? '結束旅將切磋回地圖' : '重新切磋旅將')
-          : isSquadVs
-            ? (isRetreat ? '退出好友軍團切磋' : '重戰好友軍團')
-            : isBossRush
-              ? (isRetreat ? '結算撤離名將連戰' : '重啟名將連戰 (W.1)')
-              : isDaily
-                ? (isRetreat ? '退出每日試煉' : '重戰今日試煉')
-                : (isRetreat ? `撤退回${mapLabel}` : '重新開局');
+        : isSixGenerals
+          ? (isRetreat
+              ? (langNow === 'en' ? 'Exit Six Generals Trial' : langNow === 'ja' ? '六将討伐を撤退' : langNow === 'ko' ? '육장 토벌 철수' : '撤出六將終局討伐')
+              : (langNow === 'en' ? 'Restart Trial (R.1)' : langNow === 'ja' ? '試練をやり直す (R.1)' : langNow === 'ko' ? '시련 다시 시작 (R.1)' : '重開本場六將試煉'))
+          : isTravelerSpar
+            ? (isRetreat ? '結束旅將切磋回地圖' : '重新切磋旅將')
+            : isSquadVs
+              ? (isRetreat ? '退出好友軍團切磋' : '重戰好友軍團')
+              : isBossRush
+                ? (isRetreat ? '結算撤離名將連戰' : '重啟名將連戰 (W.1)')
+                : isDaily
+                  ? (isRetreat ? '退出每日試煉' : '重戰今日試煉')
+                  : (isRetreat ? `撤退回${mapLabel}` : '重新開局');
     DOM.drawerSub.textContent = isQuickSkirmish
       ? `目前進度：R.${state.round}・演練模式・不影響主線存檔`
       : isEventReplay
@@ -13416,13 +13973,21 @@ function openDrawer(kind) {
               : langNow === 'ko'
                 ? `R.${state.round} · 연무 시뮬레이션 · 메인 세이브·병력 무손실`
                 : `目前進度：R.${state.round}・演武模擬・主線存檔與兵力完全無損`)
-        : isTravelerSpar
-          ? `友軍切磋・返回地圖主線兵力完全無損`
-          : isSquadVs
-            ? `對手碼 ${state.squadChallengeCode || '------'}・不影響主線存檔`
-            : isBossRush && typeof BossRushEngine !== 'undefined'
-              ? `第 ${BossRushEngine.getRunState().wave} 波・已破 ${BossRushEngine.getRunState().clearedWaves} 波・不影響主線存檔`
-              : `目前進度：R.${state.round}${isDaily ? '・不影響主線存檔' : ''}`;
+        : isSixGenerals
+          ? (langNow === 'en'
+              ? `R.${state.round} · Six Generals Endgame · Main party & map untouched`
+              : langNow === 'ja'
+                ? `R.${state.round}・六将終局討伐・本編兵力＆セーブ完全無傷`
+                : langNow === 'ko'
+                  ? `R.${state.round} · 육장 종국 토벌 · 메인 병력·세이브 무손실`
+                  : `目前進度：R.${state.round}・六將終局討伐・主線兵力與存檔無損`)
+          : isTravelerSpar
+            ? `友軍切磋・返回地圖主線兵力完全無損`
+            : isSquadVs
+              ? `對手碼 ${state.squadChallengeCode || '------'}・不影響主線存檔`
+              : isBossRush && typeof BossRushEngine !== 'undefined'
+                ? `第 ${BossRushEngine.getRunState().wave} 波・已破 ${BossRushEngine.getRunState().clearedWaves} 波・不影響主線存檔`
+                : `目前進度：R.${state.round}${isDaily ? '・不影響主線存檔' : ''}`;
 
     const msg = document.createElement('div');
     msg.className = 'drawer-confirm-text';
@@ -13446,25 +14011,41 @@ function openDrawer(kind) {
                   : langNow === 'ko'
                     ? '이 전역 이벤트 재연을 1턴 완전 회복 상태로 다시 시작할까요?'
                     : '要以滿狀態從第 1 回合重新演練這場戰役事件關嗎？'))
-        : isTravelerSpar
+        : isSixGenerals
           ? (isRetreat
-              ? `確定結束這場旅將切磋並返回【${mapLabel}】嗎？你的主線隊伍兵力、士氣與進度將完整還原。`
-              : `要以滿狀態重新與神祕旅將切磋，還是返回標題畫面？`)
-          : isSquadVs
+              ? (langNow === 'en'
+                  ? 'Withdraw to the Six Generals Lobby? Your main campaign party, items, and win streak remain 100% untouched.'
+                  : langNow === 'ja'
+                    ? '六将終局討伐ロビーへ戻りますか？本編の兵力・携行品・連勝記録は全て完全無傷です。'
+                    : langNow === 'ko'
+                      ? '육장 종국 토벌 로비로 복귀할까요? 메인 부대 병력·배낭·연승 기록이 모두 안전합니다.'
+                      : '確定撤出並返回「六將終局討伐」大廳嗎？主線隊伍兵力、行囊與連勝紀錄毫髮無傷。')
+              : (langNow === 'en'
+                  ? 'Restart this Six Generals Trial from Round 1 with full HP, SP, and fresh Stratagem?'
+                  : langNow === 'ja'
+                    ? '本試練を第 1 ターン・満状態＆軍師錦嚢リフレッシュで再戦しますか？'
+                    : langNow === 'ko'
+                      ? '이 육장 시련을 1턴 완전 회복과 군사 금낭 초기화 상태로 재도전할까요?'
+                      : '要以滿狀態＋軍師錦囊重置從第 1 回合重新挑戰本場六將試煉嗎？'))
+          : isTravelerSpar
             ? (isRetreat
-                ? `確定結束對好友軍團碼【${state.squadChallengeCode || '------'}】的切磋並回到約戰大廳嗎？主線存檔完全不受影響。`
-                : `要以滿狀態重新挑戰好友軍團碼【${state.squadChallengeCode || '------'}】，還是回到標題畫面？`)
-            : isBossRush
+                ? `確定結束這場旅將切磋並返回【${mapLabel}】嗎？你的主線隊伍兵力、士氣與進度將完整還原。`
+                : `要以滿狀態重新與神祕旅將切磋，還是返回標題畫面？`)
+            : isSquadVs
               ? (isRetreat
-                  ? '確定結算本次無盡名將車輪戰並撤離嗎？目前連破波數與祝福紀錄將寫入歷史最佳，主線存檔完全不受影響。'
-                  : '要以滿狀態從第 1 波（縛虎申）重新開啟一輪無盡名將車輪戰，還是回到標題畫面？')
-              : isDaily
+                  ? `確定結束對好友軍團碼【${state.squadChallengeCode || '------'}】的切磋並回到約戰大廳嗎？主線存檔完全不受影響。`
+                  : `要以滿狀態重新挑戰好友軍團碼【${state.squadChallengeCode || '------'}】，還是回到標題畫面？`)
+              : isBossRush
                 ? (isRetreat
-                    ? '確定退出本次每日試煉並回到標題大廳嗎？主線戰役存檔完全不受影響。'
-                    : '要以滿狀態重新挑戰今日試煉（R.1），還是返回標題畫面？')
-                : (isRetreat
-                    ? `確定要撤離這場戰鬥並返回【${mapLabel}】地圖嗎？將保留目前兵力、士氣與進度，並提供 1.8 秒／6 步安全緩衝。`
-                    : `要重新開始「${activeCh ? activeCh.title : GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`);
+                    ? '確定結算本次無盡名將車輪戰並撤離嗎？目前連破波數與祝福紀錄將寫入歷史最佳，主線存檔完全不受影響。'
+                    : '要以滿狀態從第 1 波（縛虎申）重新開啟一輪無盡名將車輪戰，還是回到標題畫面？')
+                : isDaily
+                  ? (isRetreat
+                      ? '確定退出本次每日試煉並回到標題大廳嗎？主線戰役存檔完全不受影響。'
+                      : '要以滿狀態重新挑戰今日試煉（R.1），還是返回標題畫面？')
+                  : (isRetreat
+                      ? `確定要撤離這場戰鬥並返回【${mapLabel}】地圖嗎？將保留目前兵力、士氣與進度，並提供 1.8 秒／6 步安全緩衝。`
+                      : `要重新開始「${activeCh ? activeCh.title : GAME_CONFIG.stage.stageFullTitle}」或返回標題畫面嗎？`);
 
     const actions = document.createElement('div');
     actions.className = 'drawer-confirm-actions';
@@ -13478,15 +14059,19 @@ function openDrawer(kind) {
         ? (isRetreat
             ? (langNow === 'en' ? 'Exit Replay (Restore Main)' : langNow === 'ja' ? '無傷で終了' : langNow === 'ko' ? '무손실 종료' : '無損結束重演')
             : (langNow === 'en' ? 'Replay Event (R.1)' : langNow === 'ja' ? 'イベント再演 (R.1)' : langNow === 'ko' ? '다시 재연 (R.1)' : '重開事件重演 (R.1)'))
-        : isTravelerSpar
-          ? (isRetreat ? '無損返回地圖' : '重新切磋 (R.1)')
-          : isSquadVs
-            ? (isRetreat ? '退出回約戰大廳' : '重戰好友軍團 (R.1)')
-            : isBossRush
-              ? (isRetreat ? '結算撤離回連戰大廳' : '重啟第 1 波 (W.1)')
-              : isDaily
-                ? (isRetreat ? '退出回試煉大廳' : '重戰今日試煉 (R.1)')
-                : (isRetreat ? '撤退回地圖 (1.8s緩衝)' : '重新開局 (R.1)');
+        : isSixGenerals
+          ? (isRetreat
+              ? (langNow === 'en' ? 'Return to Six Generals' : langNow === 'ja' ? '六将ロビーへ戻る' : langNow === 'ko' ? '육장 로비로 복귀' : '返回六將討伐大廳')
+              : (langNow === 'en' ? 'Retry Trial (R.1)' : langNow === 'ja' ? '試練を再戦 (R.1)' : langNow === 'ko' ? '시련 재도전 (R.1)' : '重開本試煉 (R.1)'))
+          : isTravelerSpar
+            ? (isRetreat ? '無損返回地圖' : '重新切磋 (R.1)')
+            : isSquadVs
+              ? (isRetreat ? '退出回約戰大廳' : '重戰好友軍團 (R.1)')
+              : isBossRush
+                ? (isRetreat ? '結算撤離回連戰大廳' : '重啟第 1 波 (W.1)')
+                : isDaily
+                  ? (isRetreat ? '退出回試煉大廳' : '重戰今日試煉 (R.1)')
+                  : (isRetreat ? '撤退回地圖 (1.8s緩衝)' : '重新開局 (R.1)');
     btnOk.addEventListener('click', () => {
       RetroSFX.click();
       if (isQuickSkirmish) {
@@ -13508,6 +14093,20 @@ function openDrawer(kind) {
           if (rep && typeof TacticalEventSystem !== 'undefined' && typeof TacticalEventSystem.launchEventReplay === 'function') {
             TacticalEventSystem.launchEventReplay(rep.chId, rep.nodeId, rep.source || 'camp', rep.returnScreen || 'map');
           }
+        }
+        return;
+      }
+      if (isSixGenerals) {
+        closeDrawer(false);
+        const curTrialId = state.activeSixGeneralsId;
+        if (isRetreat) {
+          TravelerSparBackup.restoreIfNeeded();
+          returnToTitle();
+          if (typeof BossRushEngine !== 'undefined' && typeof BossRushEngine.open === 'function') {
+            BossRushEngine.open(null, 'six_generals');
+          }
+        } else if (typeof BossRushEngine !== 'undefined' && typeof BossRushEngine.startSixGeneralsTrial === 'function') {
+          BossRushEngine.startSixGeneralsTrial(curTrialId);
         }
         return;
       }
@@ -15310,6 +15909,7 @@ function updateHeaderAndHints() {
   const isTravelerSpar = state.battleContext === 'traveler_spar';
   const isQuickSkirmish = state.battleContext === 'quick_skirmish';
   const isEventReplay = state.battleContext === 'event_replay';
+  const isSixGenerals = state.battleContext === 'six_generals';
   const uiT = getUiText();
   const deepT = getDeepText();
   const v23T = getV23Text();
@@ -15331,15 +15931,17 @@ function updateHeaderAndHints() {
             const repCh = repRef ? CampaignEngine.getChapter(repRef.chId) : null;
             return (repCh && getLocChapter(repCh.id, langNow).faction) || CampaignEngine.getEnemyFactionLabel();
           })()
-        : isSquadVs
-          ? `${state.squadChallengeCode || 'VS'}`.trim()
-          : isBossRush
-            ? (v23T.factionRush || '連戰名將軍')
-            : isDaily
-              ? (v23T.factionDaily || '試煉敵軍')
-              : (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node' || (state.battleContext === 'random' && CampaignEngine.isNodeChapter()))
-                ? CampaignEngine.getEnemyFactionLabel()
-                : (v23T.factionWei || '魏軍');
+        : isSixGenerals
+          ? (langNow === 'en' ? 'Six Generals Foes' : langNow === 'ja' ? '六将終局軍' : langNow === 'ko' ? '육장 종국군' : '六將終局精銳')
+          : isSquadVs
+            ? `${state.squadChallengeCode || 'VS'}`.trim()
+            : isBossRush
+              ? (v23T.factionRush || '連戰名將軍')
+              : isDaily
+                ? (v23T.factionDaily || '試煉敵軍')
+                : (state.battleContext === 'chapter_node' || state.battleContext === 'ch8_node' || (state.battleContext === 'random' && CampaignEngine.isNodeChapter()))
+                  ? CampaignEngine.getEnemyFactionLabel()
+                  : (v23T.factionWei || '魏軍');
 
   const curLang = MuseCopy.getLang();
   const locUnit = (u) => (!u ? '' : (curLang === 'zh' ? u.name : (typeof replaceV34Entities === 'function' ? replaceV34Entities(u.name, curLang) : u.name)));
@@ -15347,6 +15949,7 @@ function updateHeaderAndHints() {
   DOM.hudStage.textContent =
     isQuickSkirmish ? (curLang === 'en' ? 'Skirmish' : curLang === 'ja' ? '初戦試遊' : curLang === 'ko' ? '첫전투 체험' : '首戰試玩') :
     isEventReplay ? (curLang === 'en' ? '🔁 Replay' : curLang === 'ja' ? '🔁 再演' : curLang === 'ko' ? '🔁 재연' : '🔁 事件重演') :
+    isSixGenerals ? (curLang === 'en' ? '👑 Six Generals' : curLang === 'ja' ? '👑 六将討伐' : curLang === 'ko' ? '👑 육장 토벌' : '👑 六將討伐') :
     isTravelerSpar ? (v23T.stageSpar || '旅將切磋') :
     isSquadVs ? `VS ${state.squadChallengeCode || ''}`.trim() :
     isBossRush ? `${deepT.rushHudTag} W.${rushWave}` :

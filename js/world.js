@@ -1201,6 +1201,40 @@ const MapExplorer = (() => {
       corner.style.color = sig.frameColor;
       DOM.bossConfirmPortrait.appendChild(corner);
     }
+    const presetStrip = document.getElementById('boss-confirm-presets');
+    if (presetStrip && typeof GAME_CONFIG !== 'undefined' && Array.isArray(GAME_CONFIG.buildPresets)) {
+      const activeChNow = CampaignEngine.getActiveChapter();
+      const hidePresets = Boolean(activeChNow && activeChNow.id === 'ch0');
+      presetStrip.classList.toggle('hidden', hidePresets);
+      if (!hidePresets) {
+        const curLang = MuseCopy.getLang();
+        const renderStrip = (toastTxt = '') => {
+          const curId = (typeof getActiveBuildPresetId === 'function') ? getActiveBuildPresetId() : '';
+          const lbl = curLang === 'en' ? '⚡ Quick Preset:' : curLang === 'ja' ? '⚡ 戦前流派:' : curLang === 'ko' ? '⚡ 전투전 유파:' : '⚡ 戰前快換：';
+          presetStrip.innerHTML = `
+            <span class="boss-preset-lbl">${lbl}</span>
+            <div class="boss-preset-btns">
+              ${GAME_CONFIG.buildPresets.map((p) => {
+                const locP = (typeof getLocBuildPreset === 'function') ? getLocBuildPreset(p, curLang) : p;
+                return `<button type="button" class="seg-btn boss-preset-btn ${curId === p.id ? 'is-active' : ''}" data-boss-preset="${p.id}" title="${locP.desc}">${locP.shortLabel}</button>`;
+              }).join('')}
+            </div>
+            ${toastTxt ? `<div class="boss-preset-toast">${toastTxt}</div>` : ''}
+          `;
+          presetStrip.querySelectorAll('button[data-boss-preset]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (typeof applyQuickBuildPreset !== 'function') return;
+              const res = applyQuickBuildPreset(btn.dataset.bossPreset);
+              if (res && res.ok) {
+                RetroSFX.formation();
+                renderStrip(res.msg);
+              }
+            });
+          });
+        };
+        renderStrip('');
+      }
+    }
   }
 
   function getDistanceToTargetGate(explicitNode = null) {
@@ -4253,6 +4287,7 @@ const FX2_RELIC_IDS = [
   'ch7_jade', 'ch7_tome', 'ch7_sword',
   'ch8_jinxian', 'ch8_thunder', 'ch8_fulong'
 ];
+const FX2_SIX_GENERALS_IDS = ['trial_zhao_heavens', 'trial_coalition_wall', 'trial_supreme_duo'];
 
 function fx2Checksum4(str) {
   let h = 2166136261 >>> 0;
@@ -4379,7 +4414,8 @@ function encodeRetroPassword() {
     (Array.isArray(v2Progress.masterRelicIds) ? v2Progress.masterRelicIds : [])
       .map((rid) => FX2_RELIC_IDS.indexOf(rid))
       .filter((idx) => idx >= 0)
-      .slice(0, GAME_CONFIG.relicMasterMaxSlots || 2)
+      .slice(0, GAME_CONFIG.relicMasterMaxSlots || 2),
+    FX2_SIX_GENERALS_IDS.reduce((acc, id, i) => ((v2Progress.sixGeneralsCleared || []).includes(id) ? acc | (1 << i) : acc), 0)
   ];
   const encoded = fx2ToBase64Url(JSON.stringify(payload));
   const chk = fx2Checksum4(encoded);
@@ -4616,6 +4652,8 @@ function decodeRetroPassword(inputStr) {
     const mrRaw = Array.isArray(arr[25]) ? arr[25] : [];
     v2Progress.masterRelicIds = [...new Set(mrRaw.map((idx) => FX2_RELIC_IDS[Number(idx)]).filter(Boolean))]
       .slice(0, GAME_CONFIG.relicMasterMaxSlots || 2);
+    const sgMask = Number(arr[26]) || 0;
+    v2Progress.sixGeneralsCleared = FX2_SIX_GENERALS_IDS.filter((_, i) => Boolean(sgMask & (1 << i)));
 
     mapState.bossCleared = Boolean((flags & 4) || (campaignState.chapters.ch1 && campaignState.chapters.ch1.cleared));
     syncRecruitedAlliesFromCampaign();
@@ -5131,6 +5169,26 @@ const CampHub = (() => {
             .replace('{t}', String(CAMPAIGN_CHAPTERS.length))}</div>
         </div>
       </div>
+      <div class="setting-row" id="squad-preset-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:var(--accent-gold);">${curLang === 'en' ? '⚡ 1-Tap Build Presets (Formation · Seal · Strategist · 2 Master Slots)' : curLang === 'ja' ? '⚡ ワンタップ流派切替（陣形・戦印・軍師・暗宝主枠）' : curLang === 'ko' ? '⚡ 원탭 유파 프리셋 (진형·전인·군사·비보 주슬롯)' : '⚡ 一鍵 3 套流派快換（陣型・名器戰印・軍師・2 格暗寶主槽）'}</span>
+          <span class="hud-tag">${curLang === 'en' ? 'Auto-Saved' : curLang === 'ja' ? '自動保存' : curLang === 'ko' ? '자동 저장' : '切換即存檔'}</span>
+        </div>
+        <div class="preset-quick-grid" id="squad-preset-grid">
+          ${(() => {
+            const curPresetId = (typeof getActiveBuildPresetId === 'function') ? getActiveBuildPresetId() : '';
+            return (GAME_CONFIG.buildPresets || []).map((p) => {
+              const locP = (typeof getLocBuildPreset === 'function') ? getLocBuildPreset(p, curLang) : p;
+              const isAct = curPresetId === p.id;
+              return `
+                <button type="button" class="preset-quick-btn ${isAct ? 'is-active' : ''}" data-apply-preset="${p.id}">
+                  <strong>${p.icon} ${locP.name}</strong>
+                  <span>${locP.desc}</span>
+                </button>`;
+            }).join('');
+          })()}
+        </div>
+      </div>
       <div class="setting-row" id="squad-strategist-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="setting-label" style="color:var(--accent-cyan);">${stratUi.head || '🪶 軍師任命（《吞食天地》核心軍制）'}</span>
@@ -5142,6 +5200,7 @@ const CampHub = (() => {
             const baseSpNoStrat = maxSpNow - (activeStrat.maxSpBonus || 0);
             return stratRoster.map((s) => {
               const locS = getLocStrategist(s, curLang);
+              const locSg = (typeof getLocStratagem === 'function') ? getLocStratagem(s, curLang) : null;
               const isSel = activeStrat.id === s.id;
               const isLocked = typeof isStrategistUnlocked === 'function'
                 ? !isStrategistUnlocked(s)
@@ -5157,6 +5216,10 @@ const CampHub = (() => {
               const dualBadgeHtml = s.dualRoleFrontline
                 ? `<div class="strategist-dual-note">${stratUi.dualRoleBadge || '⚔ 副長兼任・僅套用軍師光環（不重複加武力）'}</div>`
                 : '';
+              const sgLabel = curLang === 'en' ? 'Stratagem (Free 1×): ' : curLang === 'ja' ? '錦嚢（無料1回）：' : curLang === 'ko' ? '금낭 (무료 1회): ' : '錦囊（免費1次）：';
+              const sgHtml = locSg
+                ? `<div class="strategist-stratagem-note">📜 <strong>${sgLabel}${locSg.icon}${locSg.name}</strong> — ${locSg.shortDesc}</div>`
+                : '';
               return `
               <div class="strategist-card ${isSel ? 'is-selected' : ''} ${isLocked ? 'is-locked' : ''}" data-strat-card="${s.id}">
                 <div class="strategist-card-head">
@@ -5166,6 +5229,7 @@ const CampHub = (() => {
                 <div class="strategist-card-role">${locS.role}</div>
                 <div class="strat-sp-preview ${spBonus > 0 ? 'is-boosted' : ''}">${spPreviewTxt}</div>
                 <div class="strategist-card-desc">${locS.passive}</div>
+                ${sgHtml}
                 ${dualBadgeHtml}
                 <div style="display:flex;justify-content:flex-end;margin-top:3px;">
                   <button type="button" class="seg-btn ${isSel ? 'is-active' : ''}" data-appoint-strat="${s.id}" ${isLocked ? 'disabled' : ''}>${isSel ? (stratUi.current || '✓ 現任軍師') : (isLocked ? lockBtnLabel : (stratUi.appoint || '▸ 任命軍師'))}</button>
@@ -5486,6 +5550,20 @@ const CampHub = (() => {
         else RetroSFX.debuff();
         squadStatusMsg = res.msg;
         renderSquad();
+      });
+    }
+
+    const presetGrid = document.getElementById('squad-preset-grid');
+    if (presetGrid) {
+      presetGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-apply-preset]');
+        if (!btn || typeof applyQuickBuildPreset !== 'function') return;
+        const res = applyQuickBuildPreset(btn.dataset.applyPreset);
+        if (res && res.ok) {
+          RetroSFX.formation();
+          squadStatusMsg = res.msg;
+          renderSquad();
+        }
       });
     }
 
@@ -5989,7 +6067,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v58</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v59</div>
     `;
 
     // v56＋v57：語音引擎即時診斷＋桌機 Chrome 試聽／換聲線按鈕（被動讀取語音表，靜音時零排程）
@@ -6655,6 +6733,44 @@ const CampHub = (() => {
         <div class="world-atlas-callout" id="world-atlas-callout"></div>
       </div>
       <div class="campaign-hint-card" id="campaign-hint-card"></div>
+      ${(() => {
+        const ch8Done = CampaignEngine.getProgress('ch8').cleared;
+        const sgCleared = Array.isArray(v2Progress.sixGeneralsCleared) ? v2Progress.sixGeneralsCleared.length : 0;
+        const sgTotal = (GAME_CONFIG.sixGeneralsTrials || []).length || 3;
+        const sgHead = curLang === 'en'
+          ? `👑 Six Generals Endgame Trials (${sgCleared}/${sgTotal})`
+          : curLang === 'ja'
+            ? `👑 六将終局討伐（${sgCleared}/${sgTotal}）`
+            : curLang === 'ko'
+              ? `👑 육장 종국 토벌 (${sgCleared}/${sgTotal})`
+              : `👑 六將終局討伐（${sgCleared}/${sgTotal}・Lv.10→20 真本隊試煉）`;
+        const sgSub = ch8Done
+          ? (curLang === 'en'
+              ? 'Bring your full Lv.10–20 roster, 25 Relics & 2 Master Slots to conquer Lv.12 / Lv.16 / Lv.20 endgame bosses!'
+              : curLang === 'ja'
+                ? '真の本隊 Lv.10〜20・25暗宝・主枠2槽で終局三試練（Lv.12/16/20）を制覇せよ！'
+                : curLang === 'ko'
+                  ? '진 본대 Lv.10~20·비보 25개·주슬롯으로 Lv.12/16/20 종국 보스 3연전에 도전하세요!'
+                  : '帶上自己完整 Lv.10–20 本隊、25 暗寶與雙主槽直闖 Lv.12／16／20 三大終局王，衝頂 Lv.20 天下無雙！')
+          : (curLang === 'en'
+              ? `Clear Ch.8 Luoyang Finale to unlock Lv.12–20 True-Roster Endgame Trials (${totalClearedCh}/8 chapters).`
+              : curLang === 'ja'
+                ? `Ch.8 洛陽決戦をクリアすると Lv.12〜20 真本隊終局討伐が解放（現在 ${totalClearedCh}/8 章）。`
+                : curLang === 'ko'
+                  ? `Ch.8 낙양 결전 클리어 시 Lv.12~20 진 본대 종국 토벌 해금 (현재 ${totalClearedCh}/8장).`
+                  : `通關 Ch.8 決戰洛陽後解鎖 Lv.12–20 真本隊終局試煉（目前制霸 ${totalClearedCh}/8 章）。`);
+        const sgBtn = ch8Done
+          ? (curLang === 'en' ? '👑 Enter Trials' : curLang === 'ja' ? '👑 討伐へ出陣' : curLang === 'ko' ? '👑 토벌 입장' : '👑 進入六將討伐')
+          : (curLang === 'en' ? '🔒 Preview' : curLang === 'ja' ? '🔒 プレビュー' : curLang === 'ko' ? '🔒 미리보기' : '🔒 預覽試煉');
+        return `
+          <div class="sixgen-camp-banner ${ch8Done ? 'is-unlocked' : 'is-locked'}" id="camp-six-generals-banner">
+            <div style="min-width:0;flex:1;">
+              <div class="sixgen-camp-head">${sgHead}</div>
+              <div class="sixgen-camp-sub">${sgSub}</div>
+            </div>
+            <button type="button" class="seg-btn ${ch8Done ? 'is-active' : ''}" id="btn-camp-open-six-generals">${sgBtn}</button>
+          </div>`;
+      })()}
       <div class="campaign-list" id="campaign-list">
         ${CAMPAIGN_CHAPTERS.map((ch) => {
           const locCh = getLocChapter(ch.id, curLang);
@@ -6725,6 +6841,17 @@ const CampHub = (() => {
     const atlasCanvas = document.getElementById('world-atlas-canvas');
     const calloutEl = document.getElementById('world-atlas-callout');
     const hintCardEl = document.getElementById('campaign-hint-card');
+
+    const btnCampSixGen = document.getElementById('btn-camp-open-six-generals');
+    if (btnCampSixGen) {
+      btnCampSixGen.addEventListener('click', () => {
+        RetroSFX.click();
+        if (DOM.hubDialog && DOM.hubDialog.open) DOM.hubDialog.close();
+        if (typeof BossRushEngine !== 'undefined' && typeof BossRushEngine.open === 'function') {
+          BossRushEngine.open(null, 'six_generals');
+        }
+      });
+    }
 
     let atlasLockNotice = '';
     let atlasWarnTimer = null;
@@ -8819,6 +8946,8 @@ const ShareCard = (() => {
     c.font = 'bold 14.5px "Noto Sans TC", monospace';
     const icons = V2_CONFIG.stickers.map((s) => (v2Progress.stickers.includes(s.id) ? s.icon : '▫')).join('  ');
     const evTally = getClearedTacticalEventCount();
+    const sgClearedCnt = Array.isArray(v2Progress.sixGeneralsCleared) ? v2Progress.sixGeneralsCleared.length : 0;
+    const sgTotalCnt = (GAME_CONFIG.sixGeneralsTrials || []).length || 3;
     const evTagStr = curLang === 'en'
       ? ` ｜ 🔥Events ${evTally.cleared}/${evTally.total}`
       : curLang === 'ja'
@@ -8826,12 +8955,21 @@ const ShareCard = (() => {
         : curLang === 'ko'
           ? ` ｜ 🔥5대이벤트 ${evTally.cleared}/${evTally.total}`
           : ` ｜ 🔥五大事件 ${evTally.cleared}/${evTally.total}`;
+    const sgTagStr = sgClearedCnt > 0
+      ? (curLang === 'en'
+          ? ` ｜ 👑6-Gen ${sgClearedCnt}/${sgTotalCnt}`
+          : curLang === 'ja'
+            ? ` ｜ 👑六将 ${sgClearedCnt}/${sgTotalCnt}`
+            : curLang === 'ko'
+              ? ` ｜ 👑육장 ${sgClearedCnt}/${sgTotalCnt}`
+              : ` ｜ 👑六將 ${sgClearedCnt}/${sgTotalCnt}`)
+      : '';
     const locMvpCert = (state.lastBattleMvp && state.lastBattleMvp.name)
       ? ((curLang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(state.lastBattleMvp.name, curLang) : state.lastBattleMvp.name)
       : '';
     const mvpBadgeStr = locMvpCert ? ` ｜ 🏆MVP:${locMvpCert}` : '';
     const badgePrefix = curLang === 'en' ? 'Badges: ' : curLang === 'ja' ? '勲章：' : curLang === 'ko' ? '훈장: ' : '勳章：';
-    c.fillText(fitCanvasText(c, `${badgePrefix}${icons}${evTagStr}${mvpBadgeStr}`, W - 72), 36, 266);
+    c.fillText(fitCanvasText(c, `${badgePrefix}${icons}${evTagStr}${sgTagStr}${mvpBadgeStr}`, W - 72), 36, 266);
 
     const ch8Cleared = CampaignEngine.getProgress('ch8').cleared;
     const safeOutcome = (v2Progress.lastBattleOutcome === 'unify_realm' && !ch8Cleared)
@@ -9010,26 +9148,37 @@ const ShareCard = (() => {
       ? ((lang !== 'zh' && typeof replaceV34Entities === 'function') ? replaceV34Entities(rawBondName, lang) : rawBondName)
       : '';
     const bondPart = topBond && topBond.pts > 0 ? `｜💞${topBond.icon}${locBondName} ${topBond.isMax ? 'MAX' : `Lv.${topBond.lv}`}` : '';
+    const sgClearedCnt = Array.isArray(v2Progress.sixGeneralsCleared) ? v2Progress.sixGeneralsCleared.length : 0;
+    const sgTotalCnt = (GAME_CONFIG.sixGeneralsTrials || []).length || 3;
+    const sgSharePart = sgClearedCnt > 0
+      ? (lang === 'en'
+          ? ` | 👑6-Gen ${sgClearedCnt}/${sgTotalCnt}`
+          : lang === 'ja'
+            ? `｜👑六将討伐 ${sgClearedCnt}/${sgTotalCnt}`
+            : lang === 'ko'
+              ? ` | 👑육장 토벌 ${sgClearedCnt}/${sgTotalCnt}`
+              : `｜👑六將討伐 ${sgClearedCnt}/${sgTotalCnt}`)
+      : '';
     const resultLine = v2Progress.lastBattleOutcome
       ? `\n${MuseCopy.getBattleResult(v2Progress.lastBattleOutcome)}`
       : '';
     if (lang === 'en') {
       return `⚔ [${badge}] ${mainCopy}${resultLine}\n` +
-        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | 🔥Events ${evTally.cleared}/${evTally.total} | Wins ${stdStats.wins}${eggPart} | Relics ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | 🔥Events ${evTally.cleared}/${evTally.total}${sgSharePart} | Wins ${stdStats.wins}${eggPart} | Relics ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
         `⚔ Challenge my squad: ${vsUrl}`;
     }
     if (lang === 'ja') {
       return `⚔【${badge}】${mainCopy}${resultLine}\n` +
-        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜🔥五大戦役 ${evTally.cleared}/${evTally.total}｜勝利 ${stdStats.wins}${eggPart}${bondPart}｜暗宝 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜🔥五大戦役 ${evTally.cleared}/${evTally.total}${sgSharePart}｜勝利 ${stdStats.wins}${eggPart}${bondPart}｜暗宝 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
         `⚔ 俺の飛信隊に挑め：${vsUrl}`;
     }
     if (lang === 'ko') {
       return `⚔ [${badge}] ${mainCopy}${resultLine}\n` +
-        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | 🔥5대 이벤트 ${evTally.cleared}/${evTally.total} | 승 ${stdStats.wins}${eggPart}${bondPart} | 비보 ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
+        `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart} | 🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart} | 🔥5대 이벤트 ${evTally.cleared}/${evTally.total}${sgSharePart} | 승 ${stdStats.wins}${eggPart}${bondPart} | 비보 ${relics.foundCount}/${relics.totalCount} | FC:${encodeRetroShortTag()}\n` +
         `⚔ 내 비신대에 도전: ${vsUrl}`;
     }
     return `⚔【${badge}】${mainCopy}${resultLine}\n` +
-      `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜🔥五大事件 ${evTally.cleared}/${evTally.total}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
+      `Lv.${rank.lv}/${maxLv} ${locRank}${auraPart}｜🌱${tally.kid} ★${tally.normal} 👑${tally.hard}/${tally.total}${sealPart}｜🔥五大事件 ${evTally.cleared}/${evTally.total}${sgSharePart}｜標準勝 ${stdStats.wins}${eggPart}${bondPart}｜暗寶 ${relics.foundCount}/${relics.totalCount}｜FC：${encodeRetroShortTag()}\n` +
       `⚔ 挑戰我的飛信隊：${vsUrl}`;
   }
 
@@ -11061,6 +11210,312 @@ const BossRushEngine = (() => {
     return `🔥 吞食戰國：飛信傳｜週賽名將連戰（${wk} ${weekly ? `${weekly.icon}${weekly.name}` : ''}）\n🏆 最高連破：W.${streak} 波｜最高討伐：${peak}\n✨ 祝福構築：${bIcons}${synStr}\n👉 同週種子踢館：${pkUrl}`;
   }
 
+  let lobbyTab = 'rush'; // 'rush' | 'six_generals'
+
+  const SIX_GEN_I18N = {
+    zh: {
+      tabRush: '🔥 週賽連戰 (Lv.5)',
+      tabSixGen: '👑 六將討伐 (Lv.10→20)',
+      title: '👑 六將終局討伐（真本隊無雙試煉）',
+      subUnlocked: '帶上自己真實 Lv.10–20 主力、25 暗寶、雙主槽、轉職技與軍師錦囊直破終局三關！主線兵力零損耗、過關直衝 Lv.20！',
+      subLocked: '🔒 通關主線 Ch.8「決戰洛陽」後解鎖！以下可預覽 Lv.12 / Lv.16 / Lv.20 終局三試煉與豐厚軍功。',
+      presetLbl: '⚡ 戰前流派：',
+      clearedTag: '✓ 已制霸',
+      lockedCh8: '🔒 需通關 Ch.8',
+      lockedPrev: '🔒 需先破上一試煉',
+      fightBtn: '⚔ 出陣討伐',
+      rematchBtn: '↻ 再戰刷功',
+      xpFirst: '首通',
+      xpRepeat: '再戰',
+      trials: {
+        trial_zhao_heavens: {
+          name: '試煉壹・趙三大天聯軍',
+          subtitle: '武神龐煖 × 鬼神馬南慈聯手鎮關',
+          desc: '沖方陣＋5 層武神護盾硬仗！本隊原等級實戰，首通直送 +1600 EXP 直衝 Lv.12+！'
+        },
+        trial_coalition_wall: {
+          name: '試煉貳・合縱六國重陣',
+          subtitle: '楚巨將汗明 × 輪虎 × 吳鳳明聯軍',
+          desc: '魚鱗重陣＋6 層巨盾硬仗！善用火攻、軍師錦囊與雙主槽，首通 +2800 EXP 衝刺 Lv.15 飛信軍神光環！'
+        },
+        trial_supreme_duo: {
+          name: '試煉參・天下無雙雙主將',
+          subtitle: '天下總帥李牧 × 武神龐煖終極對決',
+          desc: '八卦秘陣下李牧（6 盾）× 龐煖（4 盾）雙主將終局考驗！首通 +4600 EXP 登頂 Lv.20 並奪「👑 六將無雙」金印！'
+        }
+      }
+    },
+    ja: {
+      tabRush: '🔥 週間連戦 (Lv.5)',
+      tabSixGen: '👑 六将討伐 (Lv.10→20)',
+      title: '👑 六将終局討伐（真・本隊無双試練）',
+      subUnlocked: '自分の本隊 Lv.10〜20・25暗宝・主枠2槽・軍師錦嚢で挑む終局三試練！本編無傷で Lv.20 天下無双へ！',
+      subLocked: '🔒 本編 Ch.8 洛陽決戦クリアで解放！Lv.12 / Lv.16 / Lv.20 終局三試練のプレビュー。',
+      presetLbl: '⚡ 戦前流派：',
+      clearedTag: '✓ 制覇済',
+      lockedCh8: '🔒 Ch.8 クリア必要',
+      lockedPrev: '🔒 前試練クリア必要',
+      fightBtn: '⚔ 出陣討伐',
+      rematchBtn: '↻ 再戦稼ぎ',
+      xpFirst: '初回',
+      xpRepeat: '再戦',
+      trials: {
+        trial_zhao_heavens: {
+          name: '試練壱・趙三大天連合',
+          subtitle: '武神龐煖 × 鬼神馬南慈',
+          desc: '沖方陣＋5層盾の激戦！真の本隊で挑み、初回 +1600 EXP で Lv.12 突破！'
+        },
+        trial_coalition_wall: {
+          name: '試練弐・合従六国重陣',
+          subtitle: '楚巨将汗明 × 輪虎 × 呉鳳明',
+          desc: '魚鱗重陣＋6層盾！火計と軍師錦嚢で突破し、初回 +2800 EXP で Lv.15 軍神オーラ解放！'
+        },
+        trial_supreme_duo: {
+          name: '試練参・天下無双双主将',
+          subtitle: '天下総帥李牧 × 武神龐煖',
+          desc: '八卦陣下の李牧(6盾)×龐煖(4盾)終局決戦！初回 +4600 EXP で Lv.20 到達＆称号「👑六将無双」獲得！'
+        }
+      }
+    },
+    en: {
+      tabRush: '🔥 Weekly Rush (Lv.5)',
+      tabSixGen: '👑 Six Generals (Lv.10→20)',
+      title: '👑 Six Generals Endgame Trials (True Roster)',
+      subUnlocked: 'Deploy your real Lv.10–20 squad, 25 Relics, 2 Master Slots & Stratagems! Zero campaign penalty — climb straight to Lv.20!',
+      subLocked: '🔒 Clear Ch.8 Luoyang Finale to unlock these Lv.12 / Lv.16 / Lv.20 true-roster endgame trials.',
+      presetLbl: '⚡ Preset:',
+      clearedTag: '✓ Cleared',
+      lockedCh8: '🔒 Clear Ch.8 First',
+      lockedPrev: '🔒 Clear Prev. Trial',
+      fightBtn: '⚔ Launch Trial',
+      rematchBtn: '↻ Rematch EXP',
+      xpFirst: '1st',
+      xpRepeat: 'Repeat',
+      trials: {
+        trial_zhao_heavens: {
+          name: 'Trial I · Zhao Three Great Heavens',
+          subtitle: 'Bushin Houken × Demon Bananji',
+          desc: 'Chongfang wall + 5-layer Bushin shield! True-roster clash awarding +1600 EXP on 1st clear toward Lv.12+.'
+        },
+        trial_coalition_wall: {
+          name: 'Trial II · Coalition Six-State Fortress',
+          subtitle: 'Giant Kanmei × Rinko × Gohoumei',
+          desc: 'Fish-Scale phalanx + 6-layer shield! Combine Tactics & Stratagems for +2800 EXP toward Lv.15 War God Aura!'
+        },
+        trial_supreme_duo: {
+          name: 'Trial III · Unmatched Dual Commanders',
+          subtitle: 'Grand General Riboku × Bushin Houken',
+          desc: 'Bagua Array dual-boss climax: Riboku (6 Shields) + Houken (4 Shields)! +4600 EXP to reach Lv.20 & unlock [Six Generals Lord]!'
+        }
+      }
+    },
+    ko: {
+      tabRush: '🔥 주간 보스러시 (Lv.5)',
+      tabSixGen: '👑 육장 토벌 (Lv.10→20)',
+      title: '👑 육장 종국 토벌 (진 본대 무쌍 시련)',
+      subUnlocked: '실제 Lv.10~20 주력·비보 25개·주슬롯 2개·군사 금낭 총동원! 메인 무손실로 Lv.20 천하무쌍 달성!',
+      subLocked: '🔒 메인 Ch.8 낙양 결전 클리어 시 해금! Lv.12 / Lv.16 / Lv.20 종국 3시련 미리보기.',
+      presetLbl: '⚡ 전투전 유파:',
+      clearedTag: '✓ 제패 완료',
+      lockedCh8: '🔒 Ch.8 클리어 필요',
+      lockedPrev: '🔒 이전 시련 클리어 필요',
+      fightBtn: '⚔ 출진 토벌',
+      rematchBtn: '↻ 재전 파밍',
+      xpFirst: '최초',
+      xpRepeat: '재전',
+      trials: {
+        trial_zhao_heavens: {
+          name: '시련 1 · 조 삼대천 연합',
+          subtitle: '무신 방난 × 귀신 마남자',
+          desc: '충방진 + 5층 방패 격전! 진 본대 실전, 최초 클리어 +1600 EXP로 Lv.12 돌파!'
+        },
+        trial_coalition_wall: {
+          name: '시련 2 · 합종 육국 중진',
+          subtitle: '초 거장 한명 × 윤호 × 오봉명',
+          desc: '어린 중진 + 6층 방패! 화공과 군사 금낭으로 돌파해 최초 +2800 EXP, Lv.15 군신 오라 각성!'
+        },
+        trial_supreme_duo: {
+          name: '시련 3 · 천하무쌍 쌍주장',
+          subtitle: '천하 총수 이목 × 무신 방난',
+          desc: '팔괘진 속 이목(6방패) × 방난(4방패) 종국 결전! 최초 +4600 EXP로 Lv.20 도달 & [육장 무쌍] 칭호 획득!'
+        }
+      }
+    }
+  };
+
+  function getSixGeneralsProgress() {
+    const trials = GAME_CONFIG.sixGeneralsTrials || [];
+    const cleared = Array.isArray(v2Progress.sixGeneralsCleared) ? v2Progress.sixGeneralsCleared.slice() : [];
+    const ch8Cleared = CampaignEngine.getProgress('ch8').cleared;
+    return {
+      ch8Cleared,
+      cleared,
+      clearedCount: cleared.length,
+      totalCount: trials.length
+    };
+  }
+
+  function startSixGeneralsTrial(trialId) {
+    const trials = GAME_CONFIG.sixGeneralsTrials || [];
+    const trial = trials.find((t) => t.id === trialId) || trials[0];
+    if (!trial) return false;
+    const prog = getSixGeneralsProgress();
+    if (!prog.ch8Cleared) return false;
+    if (trial.requiresTrialId && !prog.cleared.includes(trial.requiresTrialId)) return false;
+
+    closingForTransition = true;
+    close();
+    closingForTransition = false;
+    const enemies = (trial.enemies || []).map((e) => ({
+      ...e,
+      side: 'enemy',
+      hp: e.maxHp,
+      isRouting: false,
+      isGuarding: false
+    }));
+    const rankNow = getCurrentRank();
+    const formDef = trial.enemyFormationId && ENEMY_FORMATIONS[trial.enemyFormationId] ? ENEMY_FORMATIONS[trial.enemyFormationId] : null;
+    startEncounterBattle({
+      context: 'six_generals',
+      sixGeneralsTrialId: trial.id,
+      title: trial.name,
+      terrain: trial.terrain || '關隘',
+      enemies,
+      enemyFormationId: trial.enemyFormationId || null,
+      introLog: `👑 六將終局討伐【${trial.name}】開戰！本隊真・Lv.${rankNow.lv} 全暗寶＋雙主槽出擊${formDef ? `（敵布【${formDef.name}】）` : ''}——善用軍師錦囊與本能點火破局！`
+    });
+    return true;
+  }
+
+  function buildModeTabsHtml() {
+    const lang = MuseCopy.getLang();
+    const sgT = SIX_GEN_I18N[lang] || SIX_GEN_I18N.zh;
+    const sgProg = getSixGeneralsProgress();
+    return `
+      <div class="rush-mode-tabs" id="rush-mode-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="${lobbyTab === 'rush'}" class="seg-btn ${lobbyTab === 'rush' ? 'is-active' : ''}" data-rush-tab="rush">${sgT.tabRush}</button>
+        <button type="button" role="tab" aria-selected="${lobbyTab === 'six_generals'}" class="seg-btn ${lobbyTab === 'six_generals' ? 'is-active' : ''}" data-rush-tab="six_generals">${sgT.tabSixGen} (${sgProg.clearedCount}/${sgProg.totalCount})</button>
+      </div>
+    `;
+  }
+
+  function bindModeTabs() {
+    const tabs = document.getElementById('rush-mode-tabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-rush-tab]');
+      if (!btn) return;
+      const next = btn.dataset.rushTab === 'six_generals' ? 'six_generals' : 'rush';
+      if (next === lobbyTab) return;
+      RetroSFX.click();
+      lobbyTab = next;
+      if (lobbyTab === 'six_generals') renderSixGeneralsLobby();
+      else renderLobbyDialog(activeWeekKey);
+    });
+  }
+
+  function renderSixGeneralsLobby(presetToast = '') {
+    if (!DOM.rushDialogBody) return;
+    destroyDialogSprite();
+    const lang = MuseCopy.getLang();
+    const sgT = SIX_GEN_I18N[lang] || SIX_GEN_I18N.zh;
+    const prog = getSixGeneralsProgress();
+    const rank = getCurrentRank();
+    const locRank = getLocRankTitle(rank.lv, rank.title, lang);
+    const aura = getEndgameHiShinAura(rank.lv);
+    const auraBadge = aura
+      ? (aura.tier >= 2
+          ? (lang === 'en' ? '👑 Lv.20 Unmatched Aura' : lang === 'ja' ? '👑 Lv.20 天下無双オーラ' : lang === 'ko' ? '👑 Lv.20 천하무쌍 오라' : '👑 Lv.20 天下無雙光環')
+          : (lang === 'en' ? '⚡ Lv.15 War God Aura' : lang === 'ja' ? '⚡ Lv.15 飛信軍神オーラ' : lang === 'ko' ? '⚡ Lv.15 비신 군신 오라' : '⚡ Lv.15 飛信軍神光環'))
+      : (lang === 'en' ? 'Next Aura: Lv.15' : lang === 'ja' ? '次期オーラ：Lv.15' : lang === 'ko' ? '다음 오라: Lv.15' : '下個光環：Lv.15 飛信軍神');
+    const activeStrat = getActiveStrategist();
+    const locStrat = getLocStrategist(activeStrat, lang);
+    const locSg = (typeof getLocStratagem === 'function') ? getLocStratagem(activeStrat, lang) : null;
+    const curPresetId = (typeof getActiveBuildPresetId === 'function') ? getActiveBuildPresetId() : '';
+    const trials = GAME_CONFIG.sixGeneralsTrials || [];
+
+    if (DOM.rushDialogTitle) {
+      DOM.rushDialogTitle.textContent = sgT.title;
+    }
+
+    DOM.rushDialogBody.innerHTML = `
+      ${buildModeTabsHtml()}
+      <div class="sixgen-hero-banner">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="color:var(--accent-gold);font-size:12px;">Lv.${rank.lv}/${getMaxLevel()} ${locRank} · ${activeStrat.icon}${locStrat.name}${locSg ? ` (${locSg.icon}${locSg.name})` : ''}</strong>
+          <span class="hud-tag" style="color:${aura ? '#ffe885' : '#9eefff'};">${auraBadge}</span>
+        </div>
+        <div style="font-size:10.5px;color:${prog.ch8Cleared ? '#d6f0ff' : '#ffd0be'};margin-top:3px;">${prog.ch8Cleared ? sgT.subUnlocked : sgT.subLocked}</div>
+        <div class="boss-preset-strip" id="sixgen-preset-strip" style="margin-top:6px;">
+          <span class="boss-preset-lbl">${sgT.presetLbl}</span>
+          <div class="boss-preset-btns">
+            ${(GAME_CONFIG.buildPresets || []).map((p) => {
+              const locP = (typeof getLocBuildPreset === 'function') ? getLocBuildPreset(p, lang) : p;
+              return `<button type="button" class="seg-btn boss-preset-btn ${curPresetId === p.id ? 'is-active' : ''}" data-sg-preset="${p.id}" title="${locP.desc}">${locP.shortLabel}</button>`;
+            }).join('')}
+          </div>
+          ${presetToast ? `<div class="boss-preset-toast">${presetToast}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="sixgen-trial-list" id="sixgen-trial-list">
+        ${trials.map((t) => {
+          const lt = (sgT.trials && sgT.trials[t.id]) || t;
+          const isCleared = prog.cleared.includes(t.id);
+          const prevOk = !t.requiresTrialId || prog.cleared.includes(t.requiresTrialId);
+          const canLaunch = prog.ch8Cleared && prevOk;
+          const btnText = !prog.ch8Cleared
+            ? sgT.lockedCh8
+            : !prevOk
+              ? sgT.lockedPrev
+              : isCleared
+                ? sgT.rematchBtn
+                : sgT.fightBtn;
+          const xpTag = isCleared ? `${sgT.xpRepeat} +${t.repeatXp} EXP` : `${sgT.xpFirst} +${t.firstXp} EXP`;
+          return `
+            <div class="sixgen-trial-card ${isCleared ? 'is-cleared' : ''} ${canLaunch ? '' : 'is-locked'}" data-sixgen-trial="${t.id}">
+              <div class="sixgen-trial-head">
+                <strong>${t.icon} ${lt.name}</strong>
+                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                  <span class="ch-lv-pill ${rank.lv < t.recLv ? 'is-warn' : ''}">Lv.${t.recLv}</span>
+                  <span class="hud-tag" style="color:#a4ffbb;">${xpTag}</span>
+                  ${isCleared ? `<span class="hud-tag" style="color:var(--accent-gold);">${sgT.clearedTag}</span>` : ''}
+                </div>
+              </div>
+              <div class="sixgen-trial-sub">${lt.subtitle}</div>
+              <div class="sixgen-trial-desc">${lt.desc}</div>
+              <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+                <button type="button" class="seg-btn ${canLaunch ? 'is-active' : ''}" data-launch-sixgen="${t.id}" ${canLaunch ? '' : 'disabled'}>${btnText}</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+    `;
+
+    bindModeTabs();
+    const presetBar = document.getElementById('sixgen-preset-strip');
+    if (presetBar) {
+      presetBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-sg-preset]');
+        if (!btn || typeof applyQuickBuildPreset !== 'function') return;
+        const res = applyQuickBuildPreset(btn.dataset.sgPreset);
+        if (res && res.ok) {
+          RetroSFX.formation();
+          renderSixGeneralsLobby(res.msg);
+        }
+      });
+    }
+    const trialList = document.getElementById('sixgen-trial-list');
+    if (trialList) {
+      trialList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-launch-sixgen]');
+        if (!btn || btn.disabled) return;
+        RetroSFX.click();
+        startSixGeneralsTrial(btn.dataset.launchSixgen);
+      });
+    }
+  }
+
   function renderLobbyDialog(weekKeyInput) {
     if (!DOM.rushDialogBody) return;
     destroyDialogSprite();
@@ -11083,6 +11538,7 @@ const BossRushEngine = (() => {
     }
 
     DOM.rushDialogBody.innerHTML = `
+      ${buildModeTabsHtml()}
       ${rivalBannerHtml}
       ${weekly ? `
       <div class="rush-weekly-banner" id="rush-weekly-banner">
@@ -11169,6 +11625,7 @@ const BossRushEngine = (() => {
       });
     }
 
+    bindModeTabs();
     const btnStart = document.getElementById('btn-rush-start');
     if (btnStart) btnStart.addEventListener('click', () => { RetroSFX.click(); startRun(weekKey); });
 
@@ -11337,8 +11794,14 @@ const BossRushEngine = (() => {
     }
   }
 
-  function open(weekKeyInput) {
-    renderLobbyDialog(weekKeyInput);
+  function open(weekKeyInput, tabMode = null) {
+    if (tabMode === 'six_generals' || tabMode === 'rush') {
+      lobbyTab = tabMode;
+    } else if (weekKeyInput) {
+      lobbyTab = 'rush';
+    }
+    if (lobbyTab === 'six_generals') renderSixGeneralsLobby();
+    else renderLobbyDialog(weekKeyInput);
     if (DOM.rushDialog && !DOM.rushDialog.open) {
       DOM.rushDialog.returnValue = '';
       DOM.rushDialog.showModal();
@@ -11359,6 +11822,8 @@ const BossRushEngine = (() => {
     open,
     close,
     startRun,
+    startSixGeneralsTrial,
+    getSixGeneralsProgress,
     pickBlessing,
     resolveDilemma,
     getDilemmaModifiers,
@@ -12620,11 +13085,16 @@ window[GAME_CONFIG.namespace].openPvpDuelModal = openPvpDuelModal;
 window[GAME_CONFIG.namespace].handleDuelMove = handleDuelMove;
 window[GAME_CONFIG.namespace].applyDamageToEnemy = applyDamageToEnemy;
 window[GAME_CONFIG.namespace].executeAwakeningSkill = executeAwakeningSkill;
+window[GAME_CONFIG.namespace].executeStrategistStratagem = executeStrategistStratagem;
 window[GAME_CONFIG.namespace].getActiveAwakeningSkill = getActiveAwakeningSkill;
 window[GAME_CONFIG.namespace].getActiveStrategist = getActiveStrategist;
 window[GAME_CONFIG.namespace].setActiveStrategist = setActiveStrategist;
 window[GAME_CONFIG.namespace].isStrategistUnlocked = isStrategistUnlocked;
 window[GAME_CONFIG.namespace].getLocStrategist = getLocStrategist;
+window[GAME_CONFIG.namespace].getLocStratagem = getLocStratagem;
+window[GAME_CONFIG.namespace].getLocBuildPreset = getLocBuildPreset;
+window[GAME_CONFIG.namespace].getActiveBuildPresetId = getActiveBuildPresetId;
+window[GAME_CONFIG.namespace].applyQuickBuildPreset = applyQuickBuildPreset;
 window[GAME_CONFIG.namespace].getLocItem = getLocItem;
 window[GAME_CONFIG.namespace].useItem = useItem;
 window[GAME_CONFIG.namespace].executeTactic = executeTactic;
@@ -13001,6 +13471,12 @@ if (DOM.btnToMap) {
       PvpSetup.open('squad_code', curCode);
       return;
     }
+    if (state.battleContext === 'six_generals') {
+      TravelerSparBackup.restoreIfNeeded();
+      returnToTitle();
+      BossRushEngine.open(null, 'six_generals');
+      return;
+    }
     if (state.battleContext === 'boss_rush') {
       BossRushEngine.onRunEnded('retreat');
       returnToTitle();
@@ -13306,6 +13782,12 @@ if (DOM.btnResultMap) {
       PvpSetup.open('squad_code', curCode);
       return;
     }
+    if (state.battleContext === 'six_generals') {
+      TravelerSparBackup.restoreIfNeeded();
+      returnToTitle();
+      BossRushEngine.open(null, 'six_generals');
+      return;
+    }
     if (state.battleContext === 'boss_rush') {
       returnToTitle();
       BossRushEngine.open();
@@ -13373,6 +13855,10 @@ DOM.btnResultRestart.addEventListener('click', () => {
     }
   } else if (state.battleContext === 'squad_vs') {
     SquadChallengeArena.launchCodeChallenge(state.squadChallengeCode);
+  } else if (state.battleContext === 'six_generals') {
+    const curTrialId = state.activeSixGeneralsId;
+    DOM.resultOverlay.classList.add('hidden');
+    BossRushEngine.startSixGeneralsTrial(curTrialId);
   } else if (state.battleContext === 'boss_rush') {
     BossRushEngine.startRun();
   } else if (state.battleContext === 'daily') {
@@ -13428,7 +13914,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v58';
+  const APP_BUILD_VERSION = 'feixin-tactics-v59';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {
@@ -13490,7 +13976,7 @@ const SwUpdater = (() => {
     silentTakeover = false;
     if (RetroSFX.isEnabled()) RetroSFX.click();
     // 更新重載前強制落盤，避免地圖或戰局進度遺失（獨立模式／事件重演不覆寫主線存檔）
-    const isIsolated = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay';
+    const isIsolated = state.battleContext === 'daily' || state.battleContext === 'boss_rush' || state.battleContext === 'squad_vs' || state.battleContext === 'traveler_spar' || state.battleContext === 'quick_skirmish' || state.battleContext === 'event_replay' || state.battleContext === 'six_generals';
     if (!isIsolated && (state.gamePhase === 'map' || (state.gamePhase === 'battle' && state.phase !== 'defeat'))) {
       saveProgress(false, state.phase === 'victory' ? 'map' : state.gamePhase);
     } else {

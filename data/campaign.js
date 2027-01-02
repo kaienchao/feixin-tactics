@@ -109,7 +109,16 @@ const GAME_CONFIG = {
       extraTonic: 0,
       extraShieldBreak: 0,
       passiveDesc: '每回合軍師回 SP +8（基準+3），火／水／激勵全線均衡穩健。',
-      quote: '「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」'
+      quote: '「交給我河了貂！看清敵軍破綻，一舉逆轉戰局！」',
+      stratagem: {
+        id: 'spark_order',
+        icon: '🔥',
+        name: '戰機點火令',
+        shortDesc: '免費召喚本能火種（已有則全軍回血+14%）＋全軍士氣+10・SP+10',
+        moraleGain: 10,
+        spGain: 10,
+        fallbackHealPct: 0.14
+      }
     },
     {
       id: 'kyokai',
@@ -128,7 +137,18 @@ const GAME_CONFIG = {
       extraTonic: 0,
       extraShieldBreak: 0,
       passiveDesc: '全戰術消耗 -3 SP、火計／水計威力 +12%（前線副長兼任，僅套用軍師策略光環，不重複加武力）。',
-      quote: '「呼吸已定……以最少的破綻，一舉貫穿敵陣要害。」'
+      quote: '「呼吸已定……以最少的破綻，一舉貫穿敵陣要害。」',
+      stratagem: {
+        id: 'dance_focus',
+        icon: '🌬',
+        name: '巫舞凝神訣',
+        shortDesc: '本回合全軍無視八卦偏斜、QTE 一閃視窗+260ms、普攻+18%＆突擊率+30%',
+        atkBonus: 0.18,
+        chargeBonus: 0.30,
+        qteDurBonusMs: 260,
+        qtePerfectBonus: 0.045,
+        qteGoodBonus: 0.05
+      }
     },
     {
       id: 'sosui',
@@ -149,7 +169,16 @@ const GAME_CONFIG = {
       extraTonic: 1,
       extraShieldBreak: 0,
       passiveDesc: '最大 SP +16、激勵與軍糧回血 +18%、每戰額外多帶 1 顆智復丹（通關 Ch.2 楚水入隊後解鎖）。',
-      quote: '「穩住兵站與傷兵，雙連戰再長我們也撐得住！」'
+      quote: '「穩住兵站與傷兵，雙連戰再長我們也撐得住！」',
+      stratagem: {
+        id: 'swift_logistics',
+        icon: '🐎',
+        name: '連環變陣策',
+        shortDesc: '本回合無限免費變陣＋軍氣+25%＋前排回血+15%＋低迷士氣補滿至85',
+        bondGain: 25,
+        frontHealPct: 0.15,
+        moraleFloor: 85
+      }
     },
     {
       id: 'ouki',
@@ -168,7 +197,16 @@ const GAME_CONFIG = {
       extraShieldBreak: 1,
       requiresOukiUnlock: true,
       passiveDesc: '開戰全軍士氣 +10、智力 98、火計／水計額外破盾 +1 段（需取得王騎令旗解鎖）。',
-      quote: '「ンフフ……讓大將軍親自指點戰場大勢吧！」'
+      quote: '「ンフフ……讓大將軍親自指點戰場大勢吧！」',
+      stratagem: {
+        id: 'great_roar',
+        icon: '👑',
+        name: '怪鳥大軍令',
+        shortDesc: '即破敵軍陣型＋全敵護盾-2＆士氣-18＋本回合我軍武力攻擊+20%',
+        shieldBreakAll: 2,
+        enemyMoraleDrop: 18,
+        atkBonus: 0.20
+      }
     }
   ],
 
@@ -517,7 +555,113 @@ const GAME_CONFIG = {
     ch8_jinxian: 'sustain',
     ch8_thunder: 'tactics',
     ch8_fulong: 'breaker'
-  }
+  },
+
+  // v59：⚡ 一鍵 3 套流派快換（猛攻／奇策／鐵壁；自動套用陣型＋名器戰印＋已解鎖優先軍師＋已尋獲對應暗寶主槽）
+  buildPresets: [
+    {
+      id: 'vanguard',
+      icon: '⚔',
+      name: '破陣猛攻',
+      shortLabel: '⚔ 猛攻',
+      desc: '鶴翼陣＋破陣戰印＋猛攻／破盾主槽，直貫前排速破護盾',
+      formationId: 'crane_wing',
+      warSealId: 'breaker',
+      stratPriority: ['ouki', 'karyoten', 'kyokai', 'sosui'],
+      relicArchPriority: ['assault', 'breaker', 'swift']
+    },
+    {
+      id: 'tactician',
+      icon: '🔥',
+      name: '烈火奇策',
+      shortLabel: '🔥 奇策',
+      desc: '白馬陣＋奇策戰印＋奇策／疾風主槽，高頻火水連環破陣',
+      formationId: 'white_horse',
+      warSealId: 'tactician',
+      stratPriority: ['kyokai', 'karyoten', 'ouki', 'sosui'],
+      relicArchPriority: ['tactics', 'swift', 'assault']
+    },
+    {
+      id: 'ironwall',
+      icon: '🛡',
+      name: '鐵壁續航',
+      shortLabel: '🛡 鐵壁',
+      desc: '魚鱗陣＋鐵壁戰印＋續航／破盾主槽，穩守反震長線消耗戰',
+      formationId: 'fish_scale',
+      warSealId: 'ironwall',
+      stratPriority: ['sosui', 'karyoten', 'ouki', 'kyokai'],
+      relicArchPriority: ['sustain', 'breaker', 'tactics']
+    }
+  ],
+
+  // v59：🏆 六將終局討伐（Lv.10→Lv.20 真本隊無雙試煉：帶自己完整暗寶／雙主槽／轉職／軍師錦囊開打，直衝 Lv.20 天下無雙大將軍！）
+  sixGeneralsTrials: [
+    {
+      id: 'trial_zhao_heavens',
+      order: 1,
+      icon: '⚡',
+      recLv: 12,
+      name: '試煉壹・趙三大天聯軍',
+      subtitle: '武神龐煖 × 鬼神馬南慈聯手鎮關',
+      terrain: '荒谷',
+      enemyFormationId: 'chongfang',
+      bossKey: 'ch7_houken',
+      firstXp: 1600,
+      repeatXp: 700,
+      desc: '本隊原等級真槍實彈！擊破沖方陣下雙武神精銳（5 層護盾），首通直送 +1600 EXP 直衝 Lv.12+！',
+      enemies: [
+        { id: 'sg1_houken', name: '武神・龐煖', title: '趙三大天・武神真身', bossKey: 'ch7_houken', icon: 'boss', str: 142, int: 68, maxHp: 3100, hp: 3100, morale: 92, linePos: 'front', isGeneral: true, isBossUnit: true, bossShieldLayers: 5 },
+        { id: 'sg1_bananji', name: '鬼神・馬南慈', title: '雁門鐵壁副帥', bossKey: 'ch6_bananji', icon: 'boss', str: 130, int: 66, maxHp: 1850, hp: 1850, morale: 88, linePos: 'front', isLieutenant: true, lieutenantPreset: 'kanmei_mace', lieutenantTag: '鬼神' },
+        { id: 'sg1_guard', name: '趙三大天親衛', title: '重裝盾衛', icon: 'heavy', str: 112, int: 54, maxHp: 1280, hp: 1280, morale: 82, linePos: 'front' },
+        { id: 'sg1_arch_a', name: '趙精銳連弩甲', title: '後排狙擊', icon: 'archer', str: 116, int: 62, maxHp: 960, hp: 960, morale: 78, linePos: 'back' },
+        { id: 'sg1_arch_b', name: '趙精銳連弩乙', title: '後排狙擊', icon: 'archer', str: 116, int: 62, maxHp: 960, hp: 960, morale: 78, linePos: 'back' }
+      ]
+    },
+    {
+      id: 'trial_coalition_wall',
+      order: 2,
+      icon: '🔥',
+      recLv: 16,
+      requiresTrialId: 'trial_zhao_heavens',
+      name: '試煉貳・合縱六國重陣',
+      subtitle: '楚巨將汗明 × 輪虎 × 吳鳳明聯軍',
+      terrain: '城垛',
+      enemyFormationId: 'yulin_e',
+      bossKey: 'ch4_kanmei',
+      firstXp: 2800,
+      repeatXp: 1150,
+      desc: '魚鱗重陣＋6 層巨盾硬仗！善用火攻、軍師錦囊與暗寶主槽撕開合縱聯軍，首通 +2800 EXP 覺醒 Lv.15 飛信軍神光環！',
+      enemies: [
+        { id: 'sg2_kanmei', name: '楚國巨將・汗明', title: '合縱總先鋒・楚第一豪將', bossKey: 'ch4_kanmei', icon: 'boss', str: 158, int: 72, maxHp: 4200, hp: 4200, morale: 94, linePos: 'front', isGeneral: true, isBossUnit: true, bossShieldLayers: 6 },
+        { id: 'sg2_rinko', name: '廉頗四天王・輪虎', title: '雙刃破陣猛將', bossKey: 'ch3_rinko', icon: 'boss', str: 146, int: 78, maxHp: 2350, hp: 2350, morale: 90, linePos: 'front', isLieutenant: true, lieutenantPreset: 'rinko_dual', lieutenantTag: '雙刃' },
+        { id: 'sg2_heavy', name: '楚霸王重步', title: '重鎧先鋒', icon: 'heavy', str: 126, int: 56, maxHp: 1520, hp: 1520, morale: 84, linePos: 'front' },
+        { id: 'sg2_gohoumei', name: '魏軍師・吳鳳明', title: '後排火計軍師', bossKey: 'ch4_gohoumei', icon: 'boss', str: 118, int: 96, maxHp: 1950, hp: 1950, morale: 88, linePos: 'back', isLieutenant: true, lieutenantPreset: 'riboku_strat', lieutenantTag: '神算' },
+        { id: 'sg2_arch', name: '合縱重弩手', title: '城垛強弓', icon: 'archer', str: 128, int: 64, maxHp: 1160, hp: 1160, morale: 82, linePos: 'back' }
+      ]
+    },
+    {
+      id: 'trial_supreme_duo',
+      order: 3,
+      icon: '👑',
+      recLv: 20,
+      requiresTrialId: 'trial_coalition_wall',
+      name: '試煉參・天下無雙雙主將',
+      subtitle: '天下總帥李牧 × 武神龐煖終極對決',
+      terrain: '關隘',
+      enemyFormationId: 'bagua',
+      bossKey: 'ch8_riboku',
+      firstXp: 4600,
+      repeatXp: 1700,
+      desc: '八卦秘陣下的雙主將終局考驗！擊潰李牧與龐煖全陣，首通豪贈 +4600 EXP 衝頂 Lv.20「天下無雙大將軍」並奪「👑 六將無雙」金印！',
+      enemies: [
+        { id: 'sg3_riboku', name: '天下總帥・李牧', title: '趙國軍神・終極棋局', bossKey: 'ch8_riboku', icon: 'boss', str: 168, int: 99, maxHp: 5200, hp: 5200, morale: 98, linePos: 'back', isGeneral: true, isBossUnit: true, bossShieldLayers: 6 },
+        { id: 'sg3_houken', name: '武神・龐煖（極）', title: '雙主將・前排破軍武神', bossKey: 'ch7_houken', icon: 'boss', str: 174, int: 70, maxHp: 3600, hp: 3600, morale: 96, linePos: 'front', isBossUnit: true, bossShieldLayers: 4 },
+        { id: 'sg3_guard_a', name: '青歌親衛甲', title: '司馬尚精兵', icon: 'heavy', str: 138, int: 64, maxHp: 1750, hp: 1750, morale: 88, linePos: 'front' },
+        { id: 'sg3_guard_b', name: '青歌親衛乙', title: '司馬尚精兵', icon: 'heavy', str: 138, int: 64, maxHp: 1750, hp: 1750, morale: 88, linePos: 'front' },
+        { id: 'sg3_arch', name: '八卦秘陣強弓', title: '洛陽御弓', icon: 'archer', str: 142, int: 74, maxHp: 1420, hp: 1420, morale: 86, linePos: 'back' }
+      ]
+    }
+  ]
 };
 
 const ENEMY_FORMATIONS = {

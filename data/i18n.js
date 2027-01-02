@@ -1075,7 +1075,8 @@ const V2_CONFIG = {
     { id: 'mvp_commander',      icon: '🏆', name: '飛信軍魂', desc: '累計獲得 3 場勝利並獲評本戰 MVP', color: '#ffe57f' },
     { id: 'daily_streak_3',     icon: '🔥', name: '試煉三連冠', desc: '連續 3 天通關「每日戰國試煉」', color: '#ffad4d' },
     { id: 'daily_streak_7',     icon: '🌟', name: '百戰七日魂', desc: '連續 7 天通關「每日戰國試煉」', color: '#6ef5ff' },
-    { id: 'daily_shura_master', icon: '👹', name: '修羅破軍者', desc: '以純手動攻克「🔥 修羅試煉」', color: '#ff5c5c' }
+    { id: 'daily_shura_master', icon: '👹', name: '修羅破軍者', desc: '以純手動攻克「🔥 修羅試煉」', color: '#ff5c5c' },
+    { id: 'six_generals_lord',  icon: '👑', name: '六將無雙', desc: '攻克「六將終局討伐」全部 3 試煉（Lv.12/16/20）', color: '#ffd84d' }
   ],
 
   // 提案 M＋S5＋Q2：v24 四語全球完全體（涵蓋連攜技／敵意圖／MVP／稱號／演武／軍營7分頁／分享卡／一騎討2.0／3v3車輪戰）
@@ -1239,7 +1240,8 @@ const V2_CONFIG = {
         mvp_commander: { name: '飛信軍魂', desc: '累計獲得 3 場勝利並獲評本戰 MVP' },
         daily_streak_3: { name: '試煉三連冠', desc: '連續 3 天通關「每日戰國試煉」' },
         daily_streak_7: { name: '百戰七日魂', desc: '連續 7 天通關「每日戰國試煉」' },
-        daily_shura_master: { name: '修羅破軍者', desc: '以純手動攻克「🔥 修羅試煉」' }
+        daily_shura_master: { name: '修羅破軍者', desc: '以純手動攻克「🔥 修羅試煉」' },
+        six_generals_lord: { name: '六將無雙', desc: '攻克「六將終局討伐」全部 3 試煉（Lv.12/16/20）' }
       }
     },
     ja: {
@@ -1401,7 +1403,8 @@ const V2_CONFIG = {
         mvp_commander: { name: '飛信軍魂', desc: '累計3勝を達成し戦場MVPを獲得' },
         daily_streak_3: { name: '試練三連冠', desc: '毎日戦国試練を3日連続クリア' },
         daily_streak_7: { name: '百戦七日魂', desc: '毎日戦国試練を7日連続クリア' },
-        daily_shura_master: { name: '修羅破軍者', desc: '完全手動で「🔥 修羅試練」を制覇' }
+        daily_shura_master: { name: '修羅破軍者', desc: '完全手動で「🔥 修羅試練」を制覇' },
+        six_generals_lord: { name: '六将無双', desc: '「六将終局討伐」全3試練（Lv.12/16/20）を制覇' }
       }
     },
     en: {
@@ -1563,7 +1566,8 @@ const V2_CONFIG = {
         mvp_commander: { name: 'Hi Shin Soul', desc: 'Earn 3 victories and Battle MVP honors' },
         daily_streak_3: { name: '3-Day Streak', desc: 'Clear Daily Trial for 3 consecutive days' },
         daily_streak_7: { name: '7-Day Tactician', desc: 'Clear Daily Trial for 7 consecutive days' },
-        daily_shura_master: { name: 'Shura Conqueror', desc: 'Clear Shura Daily Trial with manual command' }
+        daily_shura_master: { name: 'Shura Conqueror', desc: 'Clear Shura Daily Trial with manual command' },
+        six_generals_lord: { name: 'Six Generals Lord', desc: 'Clear all 3 Six Generals Endgame Trials (Lv.12/16/20)' }
       }
     },
     ko: {
@@ -1725,7 +1729,8 @@ const V2_CONFIG = {
         mvp_commander: { name: '비신군혼', desc: '누적 3승 및 전투 MVP 달성' },
         daily_streak_3: { name: '시련 3연관', desc: '일일 전국 시련 3일 연속 클리어' },
         daily_streak_7: { name: '백전 7일 혼', desc: '일일 전국 시련 7일 연속 클리어' },
-        daily_shura_master: { name: '수라 파군자', desc: '수동 지휘로 「🔥 수라 시련」 격파' }
+        daily_shura_master: { name: '수라 파군자', desc: '수동 지휘로 「🔥 수라 시련」 격파' },
+        six_generals_lord: { name: '육장 무쌍', desc: '「육장 종국 토벌」 전체 3시련(Lv.12/16/20) 제패' }
       }
     }
   },
@@ -4207,7 +4212,15 @@ function getV34EntityPairs(lang) {
       '破陣猛攻印': '破陣猛攻印', '智謀奇策印': '智謀奇策印', '鐵壁堅守印': '鉄壁堅守印',
       '函谷焚塔餘威': '函谷焚塔余威', '破武餘威': '破武余威', '破陣先機': '破陣先機',
       '本能火種': '本能の火種', '斬將破綻': '斬将破綻',
-      '奇策焚陣': '奇策焚陣', '鐵壁逆撲': '鉄壁逆襲', '易燃井闌': '炎上井闌', '斷糧背水': '断糧背水'
+      '奇策焚陣': '奇策焚陣', '鐵壁逆撲': '鉄壁逆襲', '易燃井闌': '炎上井闌', '斷糧背水': '断糧背水',
+      '六將無雙': '六将無双', '六將終局討伐': '六将終局討伐',
+      '戰機點火令': '戦機点火令', '巫舞凝神訣': '巫舞凝神訣', '連環變陣策': '連環変陣策', '怪鳥大軍令': '怪鳥大軍令',
+      '試煉壹・趙三大天聯軍': '試練壱・趙三大天連合', '試煉貳・合縱六國重陣': '試練弐・合従六国重陣', '試煉參・天下無雙雙主將': '試練参・天下無双双主将',
+      '武神・龐煖（極）': '武神・龐煖（極）', '武神・龐煖': '武神・龐煖', '鬼神・馬南慈': '鬼神・馬南慈',
+      '趙三大天親衛': '趙三大天親衛', '趙精銳連弩甲': '趙精鋭連弩甲', '趙精銳連弩乙': '趙精鋭連弩乙',
+      '楚國巨將・汗明': '楚国巨将・汗明', '廉頗四天王・輪虎': '廉頗四天王・輪虎', '楚霸王重步': '楚覇王重歩',
+      '魏軍師・吳鳳明': '魏軍師・呉鳳明', '合縱重弩手': '合従重弩手',
+      '天下總帥・李牧': '天下総帥・李牧', '青歌親衛甲': '青歌親衛甲', '青歌親衛乙': '青歌親衛乙', '八卦秘陣強弓': '八卦秘陣強弓'
     },
     en: {
       '飛信隊': 'Hi Shin Unit', '河了貂': 'Karyo Ten', '縛虎申': 'Bakukoshin', '王騎': 'Ouki',
@@ -4257,6 +4270,14 @@ function getV34EntityPairs(lang) {
       '函谷焚塔餘威': 'Hangu Scorch Afterglow', '破武餘威': 'Bushin Breaker Ward', '破陣先機': 'Bagua Break Edge',
       '本能火種': 'Instinct Spark', '斬將破綻': 'Strike Opening',
       '奇策焚陣': 'Tactic Blaze', '鐵壁逆撲': 'Ironwall Counter', '易燃井闌': 'Flammable Tower', '斷糧背水': 'Starvation Stand',
+      '六將無雙': 'Six Generals Lord', '六將終局討伐': 'Six Generals Endgame',
+      '戰機點火令': 'Spark Signal', '巫舞凝神訣': 'Shiyuu Focus', '連環變陣策': 'Fluid Logistics', '怪鳥大軍令': 'Great General Roar',
+      '試煉壹・趙三大天聯軍': 'Trial I · Zhao Three Great Heavens', '試煉貳・合縱六國重陣': 'Trial II · Coalition Fortress', '試煉參・天下無雙雙主將': 'Trial III · Dual Commanders',
+      '武神・龐煖（極）': 'Bushin Houken (EX)', '武神・龐煖': 'Bushin Houken', '鬼神・馬南慈': 'Demon Bananji',
+      '趙三大天親衛': 'Great Heavens Guard', '趙精銳連弩甲': 'Zhao Elite Bow A', '趙精銳連弩乙': 'Zhao Elite Bow B',
+      '楚國巨將・汗明': 'Giant Kanmei', '廉頗四天王・輪虎': 'General Rinko', '楚霸王重步': 'Chu Overlord Guard',
+      '魏軍師・吳鳳明': 'Strategist Gohoumei', '合縱重弩手': 'Coalition Heavy Bow',
+      '天下總帥・李牧': 'Supreme Riboku', '青歌親衛甲': 'Seika Guard A', '青歌親衛乙': 'Seika Guard B', '八卦秘陣強弓': 'Bagua Royal Bow',
       '信': 'Shin', '淵': 'En', '崇': 'Suugen'
     },
     ko: {
@@ -4306,6 +4327,14 @@ function getV34EntityPairs(lang) {
       '函谷焚塔餘威': '함곡 분탑 여위', '破武餘威': '파무 여위', '破陣先機': '파진 선기',
       '本能火種': '본능 불씨', '斬將破綻': '참장 파탄',
       '奇策焚陣': '기책 분진', '鐵壁逆撲': '철벽 역습', '易燃井闌': '가연 정란', '斷糧背水': '단량 배수',
+      '六將無雙': '육장 무쌍', '六將終局討伐': '육장 종국 토벌',
+      '戰機點火令': '전기 점화령', '巫舞凝神訣': '무무 응신결', '連環變陣策': '연환 변진책', '怪鳥大軍令': '괴조 대군령',
+      '試煉壹・趙三大天聯軍': '시련 1 · 조 삼대천 연합', '試煉貳・合縱六國重陣': '시련 2 · 합종 육국 중진', '試煉參・天下無雙雙主將': '시련 3 · 천하무쌍 쌍주장',
+      '武神・龐煖（極）': '무신 방난(극)', '武神・龐煖': '무신 방난', '鬼神・馬南慈': '귀신 마남자',
+      '趙三大天親衛': '조 삼대천 친위', '趙精銳連弩甲': '조 정예 연노 갑', '趙精銳連弩乙': '조 정예 연노 을',
+      '楚國巨將・汗明': '초 거장 한명', '廉頗四天王・輪虎': '염파 사천왕 윤호', '楚霸王重步': '초 패왕 중보',
+      '魏軍師・吳鳳明': '위 군사 오봉명', '合縱重弩手': '합종 중노수',
+      '天下總帥・李牧': '천하 총수 이목', '青歌親衛甲': '청가 친위 갑', '青歌親衛乙': '청가 친위 을', '八卦秘陣強弓': '팔괘 비진 강궁',
       '信': '신', '淵': '연', '崇': '숭'
     }
   };
@@ -5342,6 +5371,52 @@ function localizeGameLine(rawText, lang) {
       en: `${m[1]} Flank Pincer ${m[2]} (${m[3]})`,
       ko: `${m[1]} 측면 협공 ${m[2]} (${m[3]})`
     })],
+    // v59：軍師錦囊＆六將終局討伐戰報規則（4 語零中字殘留）
+    [/^(.+?) 施展錦囊【(.+?)】$/, (m) => ({
+      ja: `${m[1]} が錦嚢【${m[2]}】を発動`,
+      en: `${m[1]} activated Stratagem [${m[2]}]`,
+      ko: `${m[1]} 금낭 【${m[2]}】 발동`
+    })],
+    [/^📜【軍師錦囊・戰機點火令】(.+?) 看破戰局，免費召喚本回合本能火種！全軍士氣 \+(\d+)・SP \+(\d+)（不耗行動）！$/, (m) => ({
+      ja: `📜【軍師錦嚢・戦機点火令】${m[1]}が戦局を見切り本能火種を強制出現！全軍士気 +${m[2]}・SP +${m[3]}（行動消費なし）！`,
+      en: `📜 [Stratagem · Spark Signal] ${m[1]} spawns an Instinct Spark! Team Morale +${m[2]} & +${m[3]} SP (Free Action)!`,
+      ko: `📜 [군사 금낭 · 전기 점화령] ${m[1]} 본능 불씨 즉시 소환! 아군 사기 +${m[2]} · SP +${m[3]} (행동 미소모)!`
+    })],
+    [/^📜【軍師錦囊・戰機點火令】(.+?) 把握火種良機！全軍回血 (\d+)・士氣 \+(\d+)・SP \+(\d+)（不耗行動）！$/, (m) => ({
+      ja: `📜【軍師錦嚢・戦機点火令】${m[1]}が戦機を活かす！全軍回復 ${m[2]}・士気 +${m[3]}・SP +${m[4]}（行動消費なし）！`,
+      en: `📜 [Stratagem · Spark Signal] ${m[1]} seizes the spark! Team healed ${m[2]} HP, Morale +${m[3]}, +${m[4]} SP (Free Action)!`,
+      ko: `📜 [군사 금낭 · 전기 점화령] ${m[1]} 전기 활용! 전원 회복 ${m[2]} · 사기 +${m[3]} · SP +${m[4]} (행동 미소모)!`
+    })],
+    [/^📜【軍師錦囊・巫舞凝神訣】(.+?) 定神點穴！.*$/, (m) => ({
+      ja: `📜【軍師錦嚢・巫舞凝神訣】${m[1]}が精神統一！本ターン八卦偏向無効・一閃+260ms・単攻+18%＆突撃+30%（行動消費なし）！`,
+      en: `📜 [Stratagem · Shiyuu Focus] ${m[1]} sharpens focus! Bypass Bagua deflect, +260ms QTE, +18% ATK & +30% Charge this turn (Free)!`,
+      ko: `📜 [군사 금낭 · 무무 응신결] ${m[1]} 정신 집중! 이번 턴 팔괘 편향 무시 · 일섬+260ms · 공격+18% & 돌격+30% (무료)!`
+    })],
+    [/^📜【軍師錦囊・連環變陣策】(.+?) 調度兵站！本回合無限免費變陣、軍氣 \+(\d+)%、前排回血 (\d+)、全軍士氣穩至 85\+（不耗行動）！$/, (m) => ({
+      ja: `📜【軍師錦嚢・連環変陣策】${m[1]}が兵站を掌握！本ターン陣形切替無制限・軍気 +${m[2]}%・前衛回復 ${m[3]}・士気 85+（行動消費なし）！`,
+      en: `📜 [Stratagem · Fluid Logistics] ${m[1]} rallies supply lines! Free Formation shifts, Gauge +${m[2]}%, Front healed ${m[3]}, Morale ≥85 (Free)!`,
+      ko: `📜 [군사 금낭 · 연환 변진책] ${m[1]} 병참 지휘! 이번 턴 진형 전환 무제한 · 군기 +${m[2]}% · 전열 회복 ${m[3]} · 사기 85+ (무료)!`
+    })],
+    [/^📜【軍師錦囊・怪鳥大軍令】(.+?) 威震全場(?:，一聲震碎敵軍【(.+?)】)?！全敵士氣 -(\d+)(?:・護盾 -(\d+) 層)?，本回合我軍武力攻擊 \+20%（不耗行動）！$/, (m) => ({
+      ja: `📜【軍師錦嚢・怪鳥大軍令】${m[1]}の咆哮${m[2] ? `で敵【${m[2]}】を粉砕` : ''}！敵全体士気 -${m[3]}${m[4] ? `・盾 -${m[4]}層` : ''}、本ターン物理攻撃 +20%（行動消費なし）！`,
+      en: `📜 [Stratagem · Great General Roar] ${m[1]} shakes the field${m[2] ? `, shattering [${m[2]}]` : ''}! All foes Morale -${m[3]}${m[4] ? ` & Shield -${m[4]}` : ''}, Team ATK +20% (Free)!`,
+      ko: `📜 [군사 금낭 · 괴조 대군령] ${m[1]}의 포효${m[2] ? `로 적 [${m[2]}] 파괴` : ''}! 적 전체 사기 -${m[3]}${m[4] ? ` · 방패 -${m[4]}층` : ''}, 이번 턴 공격 +20% (무료)!`
+    })],
+    [/^👑 六將終局討伐【(.+?)】開戰！本隊真・Lv\.(\d+) 全暗寶＋雙主槽出擊(?:（敵布【(.+?)】）)?——.*$/, (m) => ({
+      ja: `👑 六将終局討伐【${m[1]}】開戦！真・本隊 Lv.${m[2]} 全暗宝＆主枠2槽出陣${m[3] ? `（敵陣【${m[3]}】）` : ''}——軍師錦嚢と本能点火で討て！`,
+      en: `👑 Six Generals Endgame [${m[1]}] Start! True Lv.${m[2]} squad with all Relics & 2 Master Slots${m[3] ? ` (Enemy [${m[3]}])` : ''} — unleash Stratagems & Sparks!`,
+      ko: `👑 육장 종국 토벌 [${m[1]}] 개전! 진 본대 Lv.${m[2]} 전체 비보·주슬롯 출진${m[3] ? ` (적 진형 [${m[3]}])` : ''} — 군사 금낭과 본능 점화로 돌파하세요!`
+    })],
+    [/^👑 六將終局討伐大勝！【(.+?)】(首通制霸|再戰凱旋)（軍功 \+(\d+)・目前 Lv\.(\d+)・進度 (\d+)\/(\d+)）！$/, (m) => ({
+      ja: `👑 六将終局討伐制覇！【${m[1]}】${m[2] === '首通制霸' ? '初回制覇' : '再戦凱旋'}（EXP +${m[3]}・現在 Lv.${m[4]}・${m[5]}/${m[6]}）！`,
+      en: `👑 Six Generals Victory! [${m[1]}] ${m[2] === '首通制霸' ? 'First Clear' : 'Cleared'} (+${m[3]} EXP · Lv.${m[4]} · ${m[5]}/${m[6]})!`,
+      ko: `👑 육장 종국 토벌 승리! [${m[1]}] ${m[2] === '首通制霸' ? '최초 제패' : '재전 승리'} (+${m[3]} EXP · Lv.${m[4]} · ${m[5]}/${m[6]})!`
+    })],
+    [/^👑 六將終局討伐暫挫！.*$/, {
+      ja: '👑 六将終局討伐は一時撤退！本編の兵力とセーブは無傷、流派と軍師錦嚢を見直して再戦しよう！',
+      en: '👑 Six Generals Trial halted — main party & save remain 100% intact. Swap presets or stratagem and retry anytime!',
+      ko: '👑 육장 종국 토벌 일시 후퇴 — 메인 병력과 세이브는 완전 안전합니다. 유파와 군사 금낭을 조정해 재도전하세요!'
+    }],
     [/^🤝 好友軍團非同步切磋開戰！對手碼【([A-Z0-9]+)】（(.+?)）— 勝敗完全不影響主線存檔！$/, (m) => ({
       ja: `🤝 フレンド軍団非同期模擬戦開戦！対戦コード【${m[1]}】（${m[2]}）— 本編セーブ影響なし！`,
       en: `🤝 Friend Squad Async Spar Start! Rival Code [${m[1]}] (${m[2]}) — Zero impact on main save!`,
@@ -5399,7 +5474,7 @@ function localizeGameLine(rawText, lang) {
   // 2. Translate inline combat modifier tags AFTER structured sentences matched
   const inlineNotes = {
     ja: [
-      ['🔥本能點火×', '🔥本能点火×'], ['🔥易燃井闌×', '🔥炎上井闌×'], ['⚡破武霸體×', '⚡破覇×'], ['🌀破陣奇策×', '🌀破陣計×'], ['🩸背水覺醒+', '🩸背水覚醒+'], ['🔥本能點火', '🔥本能点火'],
+      ['🔥本能點火×', '🔥本能点火×'], ['🔥易燃井闌×', '🔥炎上井闌×'], ['⚡破武霸體×', '⚡破覇×'], ['🌀破陣奇策×', '🌀破陣計×'], ['🩸背水覺醒+', '🩸背水覚醒+'], ['🌬巫舞凝神+18%', '🌬巫舞凝神+18%'], ['👑怪鳥大軍令+20%', '👑怪鳥大軍令+20%'], ['🔥本能點火', '🔥本能点火'],
       ['破防！護盾碎裂，接續攻擊全額命中', '破防！護盾砕裂、後続全額命中'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧豪雨濁流+35%・盾破壊+1'], ['軍師奇謀+12%', '軍師奇謀+12%'], ['軍師威懾+8%', '軍師威圧+8%'],
       ['🔱破陣戰印+', '🔱破陣戦印+'], ['🔱智謀戰印+', '🔱智謀戦印+'], ['🔱鐵壁戰印-', '🔱鉄壁戦印-'], ['・回血+', '・回復+'],
@@ -5422,7 +5497,7 @@ function localizeGameLine(rawText, lang) {
       ['破盾+4', '破盾+4'], ['破盾+3', '破盾+3'], ['破盾+2', '破盾+2'], ['破盾+1', '破盾+1'], ['剩 ', '残'], [' 段', '段']
     ],
     en: [
-      ['🔥本能點火×', '🔥Spark ×'], ['🔥易燃井闌×', '🔥Burn ×'], ['⚡破武霸體×', '⚡Bushin Break ×'], ['🌀破陣奇策×', '🌀Bagua Break ×'], ['🩸背水覺醒+', '🩸Awaken +'], ['🔥本能點火', '🔥Spark'],
+      ['🔥本能點火×', '🔥Spark ×'], ['🔥易燃井闌×', '🔥Burn ×'], ['⚡破武霸體×', '⚡Bushin Break ×'], ['🌀破陣奇策×', '🌀Bagua Break ×'], ['🩸背水覺醒+', '🩸Awaken +'], ['🌬巫舞凝神+18%', '🌬Shiyuu Focus +18%'], ['👑怪鳥大軍令+20%', '👑Great Roar +20%'], ['🔥本能點火', '🔥Spark'],
       ['（友）', ' (Friend)'], ['好友軍團約戰', 'Friend Squad Spar'], ['約戰', 'VS'],
       ['破防！護盾碎裂，接續攻擊全額命中', 'SHIELD BROKEN! Full damage'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧Rain Torrent +35% · Break +1'], ['軍師奇謀+12%', 'Strategist +12%'], ['軍師威懾+8%', 'Strategist +8%'],
@@ -5451,7 +5526,7 @@ function localizeGameLine(rawText, lang) {
       ['軍氣+', 'Gauge +'], ['士氣+', 'Morale +'], ['士氣-', 'Morale -'], ['士氣 ', 'Morale '], ['兵力', 'HP'], ['全滿', 'FULL']
     ],
     ko: [
-      ['🔥本能點火×', '🔥본능점화×'], ['🔥易燃井闌×', '🔥가연정란×'], ['⚡破武霸體×', '⚡파무패체×'], ['🌀破陣奇策×', '🌀파진기책×'], ['🩸背水覺醒+', '🩸배수각성+'], ['🔥本能點火', '🔥본능점화'],
+      ['🔥本能點火×', '🔥본능점화×'], ['🔥易燃井闌×', '🔥가연정란×'], ['⚡破武霸體×', '⚡파무패체×'], ['🌀破陣奇策×', '🌀파진기책×'], ['🩸背水覺醒+', '🩸배수각성+'], ['🌬巫舞凝神+18%', '🌬무무응신+18%'], ['👑怪鳥大軍令+20%', '👑괴조군령+20%'], ['🔥本能點火', '🔥본능점화'],
       ['（友）', ' (친구)'], ['好友軍團約戰', '친구 군단 대련'], ['約戰', '대전'],
       ['破防！護盾碎裂，接續攻擊全額命中', '파방! 보호막 파괴, 후속 전액 피해'],
       ['🌧暴雨洪流+35%・破盾+1', '🌧폭우 격류+35%·방패파괴+1'], ['軍師奇謀+12%', '군사 기모+12%'], ['軍師威懾+8%', '군사 위압+8%'],

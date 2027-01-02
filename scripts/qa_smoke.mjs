@@ -191,7 +191,7 @@ if (!exists('index.html')) {
     ['audio.js', /function playRecruitJingle/, '3-Jingle suite (victory/levelUp/recruit) present'],
     ['index.html', /id="popover-audio-era"/, 'v38 3-tier era switcher embedded in shared audio popover'],
     ['index.html', /id="map-intel-card"/, 'v39 desktop map right-column tactical intel card present'],
-    ['js/engine.js', /baseShieldHits\s*=\s*isDailyCtx\s*\?\s*\(isShuraDaily\s*\?\s*6\s*:\s*5\)\s*:\s*\(v2Prefs\.difficulty\s*===\s*'kid'\s*\?\s*3\s*:\s*5\)/, 'v39/v43 Boss 5-hit (3-hit kid / 6-hit Shura) shield pacing balance present'],
+    ['js/engine.js', /baseShieldHits\s*=[\s\S]*?isDailyCtx\s*\?\s*\(isShuraDaily\s*\?\s*6\s*:\s*5\)\s*:\s*\(v2Prefs\.difficulty\s*===\s*'kid'\s*\?\s*3\s*:\s*5\)/, 'v39/v43 Boss 5-hit (3-hit kid / 6-hit Shura) shield pacing balance present'],
     ['js/engine.js', /baseBreakTicks\s*=\s*isAllOut\s*\?\s*1\s*:/, 'v39 All-Out 1-tick shield break cap (R1 burst control) present'],
     ['js/engine.js', /parsed\.battleTutorialDone\s*=\s*false/, 'v39 clear-save preserves audio/lang prefs while resetting tutorials'],
     ['js/world.js', /function getLocPvpName/, 'v39 4-lang PvP general picker localization present'],
@@ -237,7 +237,7 @@ if (!exists('index.html')) {
     ['js/world.js', /function autoNavigateToObjective/, 'One-tap MapExplorer auto-navigate present'],
     ['js/world.js', /function getCampaignDiffTally/, 'ShareCard 3-track prestige tally present'],
     ['js/world.js', /const CampHub\s*=/, 'CampHub present'],
-    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v58'/, 'v58 Service Worker cache version bumped to feixin-tactics-v58'],
+    ['sw.js', /CACHE_VERSION\s*=\s*'feixin-tactics-v59'/, 'v59 Service Worker cache version bumped to feixin-tactics-v59'],
     ['js/engine.js', /getRelicBonuses\(\)\.foundCount/, 'v47 War Seal relic resonance reads .foundCount (fixes 0/25 vs 1/25)'],
     ['js/engine.js', /else if \(u\.hp > u\.maxHp\) u\.hp = u\.maxHp;/, 'v47 Roster progression clamps legacy HP overflow'],
     ['js/engine.js', /function initQuickSkirmish\(\)/, 'v47 Non-destructive Quick Skirmish entry present'],
@@ -261,8 +261,8 @@ if (!exists('index.html')) {
     ['js/world.js', /function resetDefaults\(\)[\s\S]*?DOM\.pvpSetupDialog\.addEventListener\('close'/, 'v48 PvpSetup resets selection state when cancelled/closed without launching'],
     ['index.html', /class="title-top-controls"[\s\S]*?id="btn-title-sw-update"[\s\S]*?class="title-audio-group"/, 'v48 SW update pill nested inside title-top-controls (no overlap with KO lang btn)'],
     ['index.html', /id="btn-continue"[\s\S]*?id="btn-start-map"/, 'v48 #btn-continue precedes #btn-start-map in DOM order (no CSS order mismatch)'],
-    ['index.html', /id="title-ver-badge">v58<\/span>/, 'v58 Visible build version badge on Title screen'],
-    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v58/, 'v58 Visible build version footer in Settings'],
+    ['index.html', /id="title-ver-badge">v59<\/span>/, 'v59 Visible build version badge on Title screen'],
+    ['js/world.js', /id="settings-version-foot">Feixin Tactics · Build v59/, 'v59 Visible build version footer in Settings'],
     ['styles.css', /container:\s*hub-body\s*\/\s*inline-size;[\s\S]*?@container hub-body \(inline-size >= 700px\)/, 'v48 Desktop #hub-dialog expansion with CSS Container Query interior layout present'],
     ['js/world.js', /function encodeRetroPassword\([\s\S]*?FX2-[\s\S]*?function previewRetroPassword\(/, 'v49 Lossless FX2- save password codec and preview parser present'],
     ['js/world.js', /id="pw-confirm-box"[\s\S]*?id="pw-status-msg"[\s\S]*?role="status"/, 'v49 Password import preview confirmation and live status feedback present'],
@@ -289,7 +289,7 @@ if (!exists('index.html')) {
     ['js/engine.js', /hideRestartBtn\s*=\s*Boolean\(isRandom/, 'v51 Misleading Boss-restart button hidden on wild, Ch.0, and won-node results'],
     ['js/world.js', /is-prologue-skip[\s\S]*?老手專用捷徑/, 'v51 Ch.0 skip button muted styling & accurate non-cleared tooltip present'],
     ['sw.js', /type\s*===\s*'GET_VERSION'[\s\S]*?CACHE_VERSION/, 'v51 Service Worker GET_VERSION message reply handler present'],
-    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v58'[\s\S]*?silentTakeover\s*=\s*true/, 'v58 SW same-version silent takeover synced to feixin-tactics-v58'],
+    ['js/world.js', /APP_BUILD_VERSION\s*=\s*'feixin-tactics-v59'[\s\S]*?silentTakeover\s*=\s*true/, 'v59 SW same-version silent takeover synced to feixin-tactics-v59'],
     ['styles.css', /\.map-next-ch-btn\.is-prologue-skip[\s\S]*?progress\.xp-progress-bar::-webkit-progress-value[\s\S]*?progress\.xp-progress-bar::-moz-progress-bar/, 'v51 Muted skip button & cross-browser native <progress> CSS present'],
     ['data/campaign.js', /recruitRelation:\s*'vanguard'[\s\S]*?recruitRelation:\s*'volunteer'[\s\S]*?recruitRelation:\s*'temporary'/, 'v52 Ch.0 companion lore (vanguard En, volunteer Suugen, temporary warfire companion Kyokai) present'],
     ['data/i18n.js', /非城戶村起點，於蛇甘前線循戰火暫列同伍[\s\S]*?Vanguard En[\s\S]*?임시 동행/, 'v52 4-lang road-muster and Kyokai temporary companion lore aligned'],
@@ -329,7 +329,13 @@ if (!exists('index.html')) {
     ['data/i18n.js', /Bushin Night Raid[\s\S]*?Riboku Bagua Array[\s\S]*?무신 야습전[\s\S]*?이목 팔괘진[\s\S]*?ch7_houken_raid:\s*\{[\s\S]*?ch8_bagua_array:\s*\{/, 'v58 4-lang localization for Ch.7/8 tactical events, entities, boss visuals, and logs (0 CJK leak)'],
     ['index.html', /id="squad-invite-banner"[\s\S]*?id="btn-squad-share-invite"/, 'v58 Incoming Squad Invite preview banner and 1-click Invite Friend button present in index.html'],
     ['js/world.js', /function getClearedTacticalEventCount\([\s\S]*?function getUrlDailyTier\([\s\S]*?searchParams\.set\('vs'[\s\S]*?function clearInviteUrlParams\([\s\S]*?function buildInviteShareText\(/, 'v58 Route B ?vs= + ?duel= compat, ?daily=&tier=shura, URL param cleanup, 1-click invite, and upgraded ShareCard wired'],
-    ['styles.css', /\.squad-invite-banner[\s\S]*?\.seg-btn\.is-share-invite[\s\S]*?\.unit-key-target-pill\.is-houken[\s\S]*?\.unit-key-target-pill\.is-bagua/, 'v58 Styles for incoming squad invite banner, share button, and Ch.7/8 key-target pills present']
+    ['styles.css', /\.squad-invite-banner[\s\S]*?\.seg-btn\.is-share-invite[\s\S]*?\.unit-key-target-pill\.is-houken[\s\S]*?\.unit-key-target-pill\.is-bagua/, 'v58 Styles for incoming squad invite banner, share button, and Ch.7/8 key-target pills present'],
+    ['data/campaign.js', /stratagem:\s*\{[\s\S]*?spark_order[\s\S]*?dance_focus[\s\S]*?swift_logistics[\s\S]*?great_roar[\s\S]*?buildPresets:\s*\[[\s\S]*?sixGeneralsTrials:\s*\[[\s\S]*?trial_zhao_heavens[\s\S]*?trial_coalition_wall[\s\S]*?trial_supreme_duo/, 'v59 4 Strategist Stratagems, 3 Build Presets, and 3 Six Generals Endgame Trials (Lv.12/16/20) defined in campaign.js'],
+    ['js/engine.js', /function getLocStratagem\([\s\S]*?function applyQuickBuildPreset\([\s\S]*?six_generals_lord[\s\S]*?id="result-six-generals-pill"[\s\S]*?function executeStrategistStratagem\([\s\S]*?id = 'btn-drawer-stratagem'/, 'v59 Strategist Stratagem execution (0 SP/0 turn), 3-Preset builder, QTE/Bagua/Formation hooks, and Six Generals battle lifecycle wired'],
+    ['index.html', /id="boss-confirm-presets"/, 'v59 Pre-battle 3-preset quick-swap bar present inside #boss-confirm-dialog'],
+    ['js/world.js', /FX2_SIX_GENERALS_IDS[\s\S]*?id="squad-preset-panel"[\s\S]*?id="btn-camp-open-six-generals"[\s\S]*?function startSixGeneralsTrial\([\s\S]*?function renderSixGeneralsLobby\(/, 'v59 FX2 index 26 codec, Squad & Boss Confirm presets, CampHub shortcut, ShareCard 6-Gen tally, and Six Generals Lobby wired'],
+    ['data/i18n.js', /six_generals_lord[\s\S]*?Six Generals Lord[\s\S]*?육장 무쌍[\s\S]*?Spark Signal[\s\S]*?Shiyuu Focus[\s\S]*?Fluid Logistics[\s\S]*?Great General Roar/, 'v59 4-lang localization for Six Generals Lord title, 4 Stratagems, and endgame logs (0 CJK leak)'],
+    ['styles.css', /\.drawer-option\.is-stratagem[\s\S]*?\.preset-quick-grid[\s\S]*?\.boss-preset-strip[\s\S]*?\.rush-mode-tabs[\s\S]*?\.sixgen-trial-card/, 'v59 Responsive styles for Stratagem drawer button, Build Presets, and Six Generals lobby present']
   ];
   for (const [file, rx, desc] of domainChecks) {
     if (exists(file) && rx.test(readUtf8(file))) pass(desc);
