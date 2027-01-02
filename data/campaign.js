@@ -196,7 +196,7 @@ const GAME_CONFIG = {
       extraTonic: 0,
       extraShieldBreak: 1,
       requiresOukiUnlock: true,
-      passiveDesc: '開戰全軍士氣 +10、智力 98、火計／水計額外破盾 +1 段（需取得王騎令旗解鎖）。',
+      passiveDesc: '最大 SP +8・每回合回 SP +6・開戰全軍士氣 +10・火計／水計 +8% 且額外破盾 +1 段（僅套用軍師策略光環，需取得王騎令旗解鎖）。',
       quote: '「ンフフ……讓大將軍親自指點戰場大勢吧！」',
       stratagem: {
         id: 'great_roar',
@@ -757,7 +757,7 @@ const DUEL_CONFIG = {
   lines: {
     open: {
       ally: {
-        shin: '「縛虎申！由我信來砍下你的首級！」',
+        shin: '「{target}！由我信來砍下你的首級！」',
         kyokai: '「巫舞將起……一決勝負吧。」',
         default: '「敢與我飛信隊一騎討嗎！放馬過來！」'
       },

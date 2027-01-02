@@ -3337,9 +3337,9 @@ const V34_I18N = {
           html: `
             <ul style="margin:0;padding-left:18px;line-height:1.58;">
               <li><strong>ダメージ＆突撃公式</strong>：通常攻撃は「武力 × 残兵力比」で算出。士気 80 以上で <strong>1.4倍突撃</strong>（基礎率 28%・濃霧 +12%）。前衛は攻/被 +10%、後衛は被ダメ -18%。前後挟撃で <strong>+22%＆破盾 +1</strong>！</li>
-              <li><strong>総攻撃＆🛡固守</strong>：総攻撃＝<strong>生存各員の通常基礎ダメ × 80%</strong>・士気 -5・冷却 1T・各 1 層削盾。固守は被ダメ <strong>-55%</strong>・士気 +10・<strong>78%</strong> で敵攻撃を庇う（戦報に <code>🛡固守掩護</code> 表示）。</li>
-              <li><strong>BOSS 護盾破層表（被ダメ -60%）</strong>：見習い 3 撃／標準・千人将 5 撃で破壊；HP 50% 二段階は 4 撃（-48%）。<strong>削盾数</strong>：通常 <code>1</code>・突撃 <code>2</code>・挟撃 <code>+1</code>・火計/水計/解策/火油 <code>2+</code>（王騎軍師さらに +1）・総攻撃各 <code>1</code>・一騎討ち 2 本先取で<strong>即破盾</strong>！</li>
-              <li><strong>🐎 味方四陣倍率＆相性</strong>：<strong>散開陣</strong>（攻100%/被100%）・<strong>魚鱗陣</strong>（攻-10%/被-28%、火計弱点）・<strong>鶴翼陣</strong>（攻+25%/被+15%）・<strong>白馬陣</strong>（攻+5%/被+8%、通常22%追撃・敵沖方陣へ確定2連撃破陣）。</li>
+              <li><strong>総攻撃＆🛡固守</strong>：総攻撃＝<strong>当ターン未行動の生存味方のみ順に基礎ダメ × 80%</strong>（残り1名で発動時はその1名のみ）・士気 -5・冷却 1T・各 1 層削盾。固守は被ダメ <strong>-55%</strong>・士気 +10・<strong>78%</strong> で敵攻撃を庇う。</li>
+              <li><strong>BOSS 護盾破層表（被ダメ -60%）</strong>：見習い Ch.1–3 は 3 撃／Ch.4–8 は 4 撃、標準 5 撃、千人将 6 撃；HP 50% 二段階は再盾。<strong>一騎討ち</strong>は 1 戦につき上限 <strong>2 回</strong>（2 本先取で即破盾・軍気 +30%）、蓄力断招成功でさらに <strong>SP +6〜8 回復</strong>！</li>
+              <li><strong>🐎 味方四陣倍率＆相性（兵種相性なし）</strong>：本作は<strong>陣形相性</strong>＋前後衛／地形補正を採用（槍・騎・弓の三すくみ倍率なし）。<strong>散開陣</strong>（攻100%/被100%）・<strong>魚鱗陣</strong>（攻-10%/被-28%、火計弱点）・<strong>鶴翼陣</strong>（攻+25%/被+15%）・<strong>白馬陣</strong>（攻+5%/被+8%、22%追撃・敵沖方陣へ確定2連破陣）。</li>
               <li><strong>EXP 曲線とレベル減衰（上限 Lv.20）</strong>：目安 <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>。格下野戦は自動減衰（<code>+1Lv=70% / +2Lv=45% / +3Lv+=25%</code>；格上 -2Lv は <code>115%</code>）；Lv.9–20 は千人将精鋭・名将連戦・終盤オーラ向け！</li>
             </ul>`
         },
@@ -3380,9 +3380,9 @@ const V34_I18N = {
           html: `
             <ul style="margin:0;padding-left:18px;line-height:1.58;">
               <li><strong>Damage &amp; Charge</strong>: Attacks scale with STR × remaining HP ratio. Morale 80+ unlocks <strong>1.4× Charge</strong> (28% base, +12% in Fog). Front line: +10% DMG dealt/taken; Back line: -18% taken. Front+Back <strong>Flank Pincer</strong> adds +22% DMG &amp; +1 shield break!</li>
-              <li><strong>All-Out &amp; 🛡 Guard</strong>: All-Out deals <strong>each living ally's normal base DMG × 80%</strong> (-5 Morale, 1T cooldown, 1 shield tick/ally). Guard cuts damage taken by <strong>55%</strong>, grants +10 Morale, and intercepts enemy hits at <strong>78%</strong> chance (logged as <code>🛡 Guard Intercept</code>).</li>
-              <li><strong>Boss Shield Break Table (-60% DMG)</strong>: 3 hits in Story / 5 hits in Standard &amp; Grand; Phase-2 (&lt;50% HP) re-shields 4 hits (-48%). <strong>Break ticks</strong>: Normal <code>1</code> · Charge <code>2</code> · Pincer <code>+1</code> · Fire/Water/Dispel/Siege Oil <code>2+</code> (+1 w/ Ouki) · All-Out <code>1/ally</code> · Best-of-3 Duel Win <strong>instant shatter</strong>!</li>
-              <li><strong>🐎 4 Ally Formations</strong>: <strong>Dispersed</strong> (100% Atk / 100% Taken) · <strong>Fish-Scale</strong> (-10% Atk / -28% Taken, weak to Fire) · <strong>Crane Wing</strong> (+25% Atk / +15% Taken) · <strong>White Horse</strong> (+5% Atk / +8% Taken, 22% follow-up, guaranteed double-hit vs Enemy Wedge).</li>
+              <li><strong>All-Out &amp; 🛡 Guard</strong>: All-Out strikes with <strong>each remaining unacted ally × 80% base DMG</strong> (if cast on the last ally, only that ally strikes; -5 Morale, 1T cooldown, 1 shield tick/ally). Guard cuts damage taken by <strong>55%</strong>, grants +10 Morale, and intercepts enemy hits at <strong>78%</strong> chance.</li>
+              <li><strong>Boss Shields, Duels (2/Battle) &amp; Interrupts</strong>: Shields (-60% DMG): 3 hits in Story Ch.1–3 / 4 hits Ch.4–8, 5 hits Standard, 6 hits Grand. <strong>Duels</strong> are capped at <strong>2 uses per battle</strong> (remaining count shown on button; win instantly shatters shield &amp; +30% Bond). Interrupting a Heavy Charge also refunds <strong>+6–8 SP</strong>!</li>
+              <li><strong>🐎 4 Formations (No Weapon Triangle)</strong>: Counters are <strong>Formation-based</strong> + Line/Terrain (Spear/Cav/Bow have no extra RPS multiplier). <strong>Dispersed</strong> (100%/100%) · <strong>Fish-Scale</strong> (-10% Atk / -28% Taken, Fire-weak) · <strong>Crane Wing</strong> (+25% Atk / +15% Taken) · <strong>White Horse</strong> (+5% Atk / +8% Taken, 22% follow-up, double-hit breaks Enemy Wedge).</li>
               <li><strong>EXP Curve &amp; Overlevel Decay (Cap Lv.20)</strong>: Milestones <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>. Overleveled random fights decay EXP (<code>+1Lv=70% / +2Lv=45% / +3Lv+=25%</code>; underleveled -2Lv grants <code>115%</code>); Lv.9–20 powers Grand adaptive elites, Boss Rush &amp; Endgame Auras!</li>
             </ul>`
         },
@@ -3423,9 +3423,9 @@ const V34_I18N = {
           html: `
             <ul style="margin:0;padding-left:18px;line-height:1.58;">
               <li><strong>피해 &amp; 돌격 공식</strong>: 일반 공격은 「무력 × 잔여 병력비」로 계산. 사기 80+ 시 <strong>1.4배 돌격</strong> (기본 확률 28%, 짙은 안개 +12%). 전열 공/피격 +10%, 후열 피격 -18%, 전후 <strong>협공</strong> 시 +22% &amp; 방패파괴 +1!</li>
-              <li><strong>총공격 &amp; 🛡 고수</strong>: 총공격＝<strong>생존 아군별 일반 기초피해 × 80%</strong>·사기 -5·쿨타임 1턴·각 1타 차감. 고수는 피해 <strong>-55%</strong>·사기 +10·<strong>78%</strong> 확률로 적 공격 엄호!</li>
-              <li><strong>보스 보호막 파괴표 (피해 -60%)</strong>: 견습 3타 / 오장·천인장 5타 파괴; HP 50% 2단계는 4타 (-48%). <strong>차감량</strong>: 일반 <code>1</code>·돌격 <code>2</code>·협공 <code>+1</code>·화공/수계/해책/화유 <code>2+</code>(왕기 군사 +1)·총공격 각 <code>1</code>·일기토 2선승 시 <strong>즉시 파괴</strong>!</li>
-              <li><strong>🐎 아군 4대 진형 배율</strong>: <strong>산개진</strong>(공100%/피100%)·<strong>어린진</strong>(공-10%/피-28%, 화공 약점)·<strong>학익진</strong>(공+25%/피+15%)·<strong>백마진</strong>(공+5%/피+8%, 평상시 22% 추격·적 충방진 확정 2연격파).</li>
+              <li><strong>총공격 &amp; 🛡 고수</strong>: 총공격＝<strong>미행동 생존 아군만 순차로 기초피해 × 80%</strong>(마지막 1인만 남은 경우 본인만 타격)·사기 -5·쿨타임 1턴·각 1타 차감. 고수는 피해 <strong>-55%</strong>·사기 +10·<strong>78%</strong> 확률로 적 공격 엄호!</li>
+              <li><strong>보스 보호막 &amp; 일기토 (전투당 2회)</strong>: 보호막(-60%): 견습 Ch.1–3 3타/Ch.4–8 4타, 오장 5타, 천인장 6타. <strong>일기토</strong>는 전투당 <strong>최대 2회</strong>(버튼에 잔여 표시, 2선승 시 즉시 파방+군기 30%)이며, 적 차지 차단 시 <strong>SP +6~8 회복</strong>!</li>
+              <li><strong>🐎 아군 4대 진형 (병종 상성 없음)</strong>: 본작은 <strong>진형 상성</strong>과 전후열/지형 보정 기준(창·기·궁 별도 가위바위보 배율 없음). <strong>산개진</strong>(100%/100%)·<strong>어린진</strong>(-10%/-28%, 화공 약점)·<strong>학익진</strong>(+25%/+15%)·<strong>백마진</strong>(+5%/+8%, 22% 추격·적 충방진 확정 2연격파).</li>
               <li><strong>EXP 곡선 &amp; 고레벨 감쇠 (상한 Lv.20)</strong>: 기준 <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>. 권장 레벨 초과 야전은 EXP 자동 감쇠(<code>+1Lv=70% / +2Lv=45% / +3Lv+=25%</code>; -2Lv 도전은 <code>115%</code>); Lv.9–20은 천인장 정예·명장연전·종반 오라 전용!</li>
             </ul>`
         },

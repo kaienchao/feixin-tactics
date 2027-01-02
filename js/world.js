@@ -978,7 +978,7 @@ const MapExplorer = (() => {
 
           const relics = getRelicBonuses();
           state.maxSp = getMaxSpLimit();
-          applyProgressionBonusesToRoster(state.allies);
+          applyProgressionBonusesToRoster(state.allies, { grantDeltaHeal: true });
           const partialHeal = (pct = 0.45) => {
             state.allies.forEach((u) => {
               if (u.hp > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * pct));
@@ -1047,10 +1047,10 @@ const MapExplorer = (() => {
           if (ch.id === 'chest_bronze_blade') {
             v2Progress.strBonusChest = Math.max(v2Progress.strBonusChest || 0, 6);
           }
-          applyProgressionBonusesToRoster(state.allies);
+          applyProgressionBonusesToRoster(state.allies, { grantDeltaHeal: true });
         } else if (ch.rewardType === 'unlock_ouki') {
           v2Progress.oukiUnlocked = true;
-          applyProgressionBonusesToRoster(state.allies);
+          applyProgressionBonusesToRoster(state.allies, { grantDeltaHeal: true });
           ensureOukiInParty(true);
           unlockSticker('secret_code', true);
           RetroSFX.secret();
@@ -1238,6 +1238,7 @@ const MapExplorer = (() => {
   }
 
   function getDistanceToTargetGate(explicitNode = null) {
+    const stridePx = 40;
     if (CampaignEngine.isNodeChapter()) {
       const activeCh = CampaignEngine.getActiveChapter();
       const nd = explicitNode || CampaignEngine.getNextNode(activeCh.id) || CampaignEngine.getFinalNode(activeCh.id);
@@ -1245,7 +1246,7 @@ const MapExplorer = (() => {
       const dist = Math.hypot(mapState.x - nd.x, mapState.y - nd.y);
       return {
         dist,
-        steps: Math.max(1, Math.round(dist / MAP_CONFIG.trailSpacingPx)),
+        steps: Math.max(1, Math.round(dist / stridePx)),
         isRemote: dist > 130,
         targetLabel: nd.label
       };
@@ -1254,7 +1255,7 @@ const MapExplorer = (() => {
     const dist = Math.hypot(mapState.x - bg.bossX, mapState.y - bg.bossY);
     return {
       dist,
-      steps: Math.max(1, Math.round(dist / MAP_CONFIG.trailSpacingPx)),
+      steps: Math.max(1, Math.round(dist / stridePx)),
       isRemote: dist > 130,
       targetLabel: '東北隘口'
     };
@@ -1435,12 +1436,13 @@ const MapExplorer = (() => {
         : (isRemote ? `快速攻關・${baseTitle}` : baseTitle);
       DOM.bossConfirmQuote.textContent = node.bossQuote || '「阻擋飛信隊者，格殺勿論！」';
       const baseDesc = node.bossDesc || `即將攻打【${activeCh.shortTitle}・${node.label}】，是否立即開戰？`;
+      const recLvNode = Math.max(1, Number(activeCh.order) || 1);
       const shieldSuffix = isTacticalEvent ? '' : ' 🛡 守將首回合持有鐵壁護盾！';
       DOM.bossConfirmDesc.textContent = isDiffRematch
-        ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）。${shieldSuffix}`
+        ? `⚔ 【${diffLabel}】高難度制霸挑戰：擊破本章尾王將寫入獨立【${diffLabel}】制霸紀錄（首通暗寶已領取，不重複發放｜建議 Lv.${recLvNode}・目前 Lv.${rank.lv}）。${shieldSuffix}`
         : isRemote
-          ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）${isTacticalEvent ? `｜${baseDesc}` : shieldSuffix}`
-          : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${activeCh.order}・目前 Lv.${rank.lv}）｜${baseDesc}${shieldSuffix}`;
+          ? `⚠ 快速攻關提醒：目前距【${node.label}】約 ${gateInfo.steps} 步，立即開戰將跳過沿途行軍與隨機遭遇（過關暗寶仍會自動獲得）！（節點 ${nodeIdx}/${totalNodes}・建議 Lv.${recLvNode}・目前 Lv.${rank.lv}）${isTacticalEvent ? `｜${baseDesc}` : shieldSuffix}`
+          : `節點 ${nodeIdx}/${totalNodes}（建議 Lv.${recLvNode}・目前 Lv.${rank.lv}）｜${baseDesc}${shieldSuffix}`;
       const fightLabel = isDiffRematch
         ? (isDual ? `挑戰【${diffLabel}】雙連戰！` : `挑戰【${diffLabel}】${rawLeadName}！`)
         : isRemote
@@ -2408,10 +2410,15 @@ const MapExplorer = (() => {
         const distToNode = Math.hypot(mapState.x - nd.x, mapState.y - nd.y);
         if (CampaignEngine.isNodeCleared(activeCh.id, nd.id)) {
           if (nd.type === 'puzzle' && nd.puzzleMode === 'tactical_event' && nd.eventConfig && distToNode <= 30) {
-            if (Date.now() >= eventReplayCooldownUntilMs && !(DOM.bossConfirmDialog && DOM.bossConfirmDialog.open)) {
-              RetroSFX.target();
-              openEventReplayConfirm(activeCh, nd);
-              return;
+            // v62 P2-1：已破戰役事件格路過／自動尋路時絕不強彈攔截，改為非阻斷提示（點擊節點或軍營「戰役」分頁仍可隨時重演）
+            if (!mapRuntime.autoNavMode && nowMs - (mapRuntime.lastPuzzleEchoMs || 0) > 4000) {
+              mapRuntime.lastPuzzleEchoMs = nowMs;
+              const linkedC = (activeCh.mapChests || []).find((mc) => mc.id === nd.rewardItemId);
+              const picked = Boolean(linkedC && CampaignEngine.getProgress(activeCh.id).foundItems.includes(linkedC.id));
+              const echoMsg = linkedC && !picked
+                ? `⚡ 【${nd.label}】已突破！信物【${linkedC.name}】在旁待領（點擊此旗標或軍營「戰役」可重演）`
+                : `🔁 【${nd.label}】已突破！直接點擊此旗標或於軍營「戰役」分頁隨時重演`;
+              showBanner(echoMsg, 2200);
             }
           } else if (nd.type === 'puzzle' && distToNode <= 30 && nowMs - (mapRuntime.lastPuzzleEchoMs || 0) > 3500) {
             mapRuntime.lastPuzzleEchoMs = nowMs;
@@ -3669,7 +3676,7 @@ const MapExplorer = (() => {
           ? (pT.mapHintNodeFmt || '隘口條件：依序破 1→{t} 節點（下關：{node}・建議 Lv.{lv}）')
               .replace('{t}', String(totalNodes))
               .replace('{node}', nextNodeLabel)
-              .replace('{lv}', String(activeCh.order))
+              .replace('{lv}', String(Math.max(1, Number(activeCh.order) || 1)))
           : (pT.mapHintNodeClrFmt || '★ {ch}已制霸・點左上標題可開「天下輿圖」切章')
               .replace('{ch}', locCh.shortTitle);
       } else {
@@ -3857,9 +3864,25 @@ const MapExplorer = (() => {
       DOM.mapCanvas.addEventListener('pointerdown', (e) => {
         if (state.gamePhase !== 'map' || mapRuntime.encounterLocked) return;
         e.preventDefault();
+        const worldPt = screenToWorld(e.clientX, e.clientY);
+        // v62 P2-1：主動直接點擊地圖上已突破的戰役事件節點可隨時重演（路過／導航則不攔截）
+        if (CampaignEngine.isNodeChapter() && !(DOM.bossConfirmDialog && DOM.bossConfirmDialog.open)) {
+          const activeChTap = CampaignEngine.getActiveChapter();
+          const tappedEvent = (activeChTap && activeChTap.nodes || []).find((nd) =>
+            nd && nd.type === 'puzzle' && nd.puzzleMode === 'tactical_event' && nd.eventConfig
+            && CampaignEngine.isNodeCleared(activeChTap.id, nd.id)
+            && Math.hypot(worldPt.x - nd.x, worldPt.y - nd.y) <= 30
+          );
+          if (tappedEvent) {
+            clearAutoNav(false);
+            RetroSFX.target();
+            openEventReplayConfirm(activeChTap, tappedEvent);
+            return;
+          }
+        }
         clearAutoNav(true);
         mapRuntime.pointerDown = true;
-        mapRuntime.moveTarget = screenToWorld(e.clientX, e.clientY);
+        mapRuntime.moveTarget = worldPt;
         if (DOM.mapCanvas.setPointerCapture) {
           try { DOM.mapCanvas.setPointerCapture(e.pointerId); } catch (_) {}
         }
@@ -5103,9 +5126,9 @@ const CampHub = (() => {
       html: `
         <ul style="margin:0;padding-left:18px;line-height:1.58;">
           <li><strong>傷害與突擊公式</strong>：普攻依「武力 × 剩餘兵力比」計算；士氣 ≥ 80（士80★）觸發 <strong>1.4× 突擊</strong>（基礎率 28%，濃霧 +12%）。前排攻／受擊 +10%、後排受擊 -18%；前＋後排同回合合擊發動<strong>側翼夾擊</strong>（+22% 傷・破盾 +1）。</li>
-          <li><strong>總攻擊與 🛡 固守</strong>：總攻擊＝<strong>各存活武將普攻基傷 × 80%</strong>，全體士氣 -5、冷卻 1 回合、每人計 1 層破盾。固守受擊 <strong>減傷 55%</strong>、士氣 +10，並以 <strong>78% 機率攔截敵襲</strong>（戰報標示 <code>🛡固守掩護</code>）。</li>
-          <li><strong>BOSS 護盾破層表（減傷 60%）</strong>：童子兵 3 擊／伍長與千人將 5 擊破盾；二階半血再盾 4 擊（減傷 48%）。<strong>破層速查</strong>：普攻 <code>1</code>・突擊 <code>2</code>・側翼夾擊 <code>+1</code>・火計／水計／解策／破城火油 <code>2+</code>（王騎軍師再 +1）・總攻每人 <code>1</code>・一騎討三戰兩勝<strong>直接碎盾</strong>！</li>
-          <li><strong>🐎 我方四陣倍率＆剋制</strong>：<strong>散開陣</strong>（攻100%／受100%）・<strong>魚鱗陣</strong>（攻-10%／受-28%，怕火計）・<strong>鶴翼陣</strong>（攻+25%／受+15%）・<strong>白馬陣</strong>（攻+5%／受+8%，平時 22% 追擊、剋敵沖方陣必二連破陣）。</li>
+          <li><strong>總攻擊與 🛡 固守</strong>：總攻擊由<strong>本回合尚未行動的存活武將依序聯手 80% 齊攻</strong>（若只剩最後 1 人施放則僅該員出擊），全體士氣 -5、冷卻 1 回合、每人計 1 層破盾。固守受擊 <strong>減傷 55%</strong>、士氣 +10，並以 <strong>78% 機率攔截敵襲</strong>（戰報標示 <code>🛡固守吸火</code>）。</li>
+          <li><strong>BOSS 護盾、一騎討（限 2 次）與斷招回氣</strong>：護盾（減傷 60%）＝童子兵 Ch.1–3 3 擊／Ch.4–8 4 擊、伍長 5 擊、千人將 6 擊；半血觸發二階再盾。<strong>一騎討</strong>單場上限 <strong>2 次</strong>（按鈕顯示剩餘次數，三戰兩勝直接碎盾＋軍氣 +30%）；成功打斷敵軍蓄力再回饋 <strong>+6～8 SP</strong>！</li>
+          <li><strong>🐎 我方四陣倍率＆剋制（無兵種剪刀石頭布）</strong>：本作採<strong>陣型剋制</strong>與前後排／地形加成，<strong>槍／騎／弓無額外兵種相剋倍率</strong>。<strong>散開陣</strong>（攻100%／受100%）・<strong>魚鱗陣</strong>（攻-10%／受-28%，怕火計）・<strong>鶴翼陣</strong>（攻+25%／受+15%）・<strong>白馬陣</strong>（攻+5%／受+8%，平時 22% 追擊、剋敵沖方陣必二連破陣）。</li>
           <li><strong>EXP 曲線與越級／高打低衰減（上限 Lv.20）</strong>：門檻 <code>Lv.2(120) / Lv.5(840) / Lv.8(2100) / Lv.10(3250) / Lv.15(7750) / Lv.20(14800)</code>。野怪超過章節建議等級時自動衰減（<code>+1級=70% / +2級=45% / +3級+=25%</code>；越級 2 級以上 <code>115%</code>）；Lv.9–20 供千人將動態精銳、名將連戰與終盤光環使用！</li>
         </ul>`
     },
@@ -6462,7 +6485,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v61</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v62</div>
     `;
 
     // v56＋v57：語音引擎即時診斷＋桌機 Chrome 試聽／換聲線按鈕（被動讀取語音表，靜音時零排程）
@@ -7467,7 +7490,7 @@ const CampHub = (() => {
 
   function renderTab() {
     if (typeof CampDrillMinigame !== 'undefined' && activeTab !== 'drill') {
-      CampDrillMinigame.stop();
+      CampDrillMinigame.stop(true);
     }
     if (DOM.hubTabs) {
       DOM.hubTabs.querySelectorAll('.v2-tab-btn').forEach((btn) => {
@@ -7515,7 +7538,7 @@ const CampHub = (() => {
     DOM.hubDialog.addEventListener('close', () => {
       DOM.hubDialog.returnValue = '';
       destroyCodexSprite();
-      if (typeof CampDrillMinigame !== 'undefined') CampDrillMinigame.stop();
+      if (typeof CampDrillMinigame !== 'undefined') CampDrillMinigame.stop(true);
       const curBgm = RetroSFX.getState ? RetroSFX.getState().bgmMode : 'none';
       if (curBgm === 'camp') {
         if (state.gamePhase === 'map') {
@@ -7593,13 +7616,27 @@ const CampDrillMinigame = (() => {
     keyHandlerBound = false;
   }
 
-  function stop() {
+  function stop(resetState = false) {
+    const wasRunning = running;
     running = false;
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
     unbindKeys();
+    // v62 P3：按 Esc 或切換分頁中斷演武時重置狀態，避免重開演武頁顯示殘留凍結分數／箭數
+    if (resetState && (wasRunning || timeLeft < 15.0 || arrowsLeft < 5 || drumNotes.length > 0)) {
+      timeLeft = 15.0;
+      score = 0;
+      combo = 0;
+      arrowsLeft = 5;
+      cursorPos = 18;
+      cursorDir = 1;
+      drumNotes = [];
+      drumSpawnAcc = 0;
+      drumBeatIdx = 0;
+      feedbackMsg = '';
+    }
   }
 
   const DRUM_HIT_RATIO = 0.78;
@@ -13219,7 +13256,7 @@ const SquadChallengeArena = (() => {
     const branchLabel = (curLang !== 'zh' && branchDef && typeof replaceV34Entities === 'function') ? replaceV34Entities(rawBranch, curLang) : rawBranch;
     const relicLbl = curLang === 'en' ? 'Relics' : curLang === 'ja' ? '暗宝' : curLang === 'ko' ? '비보' : '暗寶';
     const rushLbl = curLang === 'en' ? 'Rush' : curLang === 'ja' ? '連戦' : curLang === 'ko' ? '연전' : '連戰';
-    return `Lv.${meta.lv} ${locRank}｜${branchLabel}｜${locForm}｜${relicLbl} ${meta.relicCount}/25｜${rushLbl} W.${meta.rushBest}`;
+    return `Lv.${meta.lv} ${locRank}｜${branchLabel}｜${locForm}｜${relicLbl} ${Math.min(25, meta.relicCount || 0)}/25｜${rushLbl} W.${meta.rushBest}`;
   }
 
   function getRosterIdsFromMeta(meta) {
@@ -14312,7 +14349,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v61';
+  const APP_BUILD_VERSION = 'feixin-tactics-v62';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {
@@ -14463,3 +14500,42 @@ const schedulePrebake = window.requestIdleCallback || ((cb) => setTimeout(cb, 26
 schedulePrebake(() => {
   ShinVoxelSprite.prebakeAll(56);
 });
+
+// v62 P3：瀏覽器返回鍵站內導航保護（零背景排程；開啟彈窗優先關窗 → 戰鬥開撤退選單 → 地圖回標題 → 標題放行離站）
+(() => {
+  if (typeof window === 'undefined' || !window.history || typeof window.history.pushState !== 'function') return;
+  const armHistoryGuard = (tag) => {
+    try {
+      if (!window.history.state || window.history.state.feixinGuard !== tag) {
+        window.history.pushState({ feixinGuard: tag }, '', window.location.href);
+      }
+    } catch (_) {}
+  };
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest && e.target.closest('#btn-start-map, #btn-continue, #btn-start-new, #btn-title-daily, #btn-title-rush, #btn-title-codex, #btn-title-settings, #btn-title-guide');
+    if (btn) armHistoryGuard('active');
+  }, true);
+  window.addEventListener('popstate', () => {
+    const openDialogs = [...document.querySelectorAll('dialog[open]')];
+    if (openDialogs.length > 0) {
+      openDialogs[openDialogs.length - 1].close();
+      if (state.gamePhase !== 'title') armHistoryGuard('active');
+      return;
+    }
+    if (state.gamePhase === 'battle') {
+      if (v2Prefs.autoBattle) {
+        v2Prefs.autoBattle = false;
+        saveV2Prefs();
+        applyV2VisualPrefs();
+      }
+      if (!state.isResolving && !duelState.active && typeof openDrawer === 'function') {
+        openDrawer('retreat');
+      }
+      armHistoryGuard('active');
+      return;
+    }
+    if (state.gamePhase === 'map') {
+      if (typeof returnToTitle === 'function') returnToTitle();
+    }
+  });
+})();
