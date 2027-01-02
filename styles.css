@@ -7991,6 +7991,61 @@ progress.xp-progress-bar::-moz-progress-bar {
   margin-top: 3px;
 }
 
+/* v60：非戰鬥復活與一鍵回營休整樣式（不膨脹既有行高，維持 0 橫向溢位） */
+button.map-pip {
+  appearance: none;
+  margin: 0;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+button.map-pip:hover {
+  filter: brightness(1.15);
+}
+button.map-pip:active {
+  transform: scale(0.95);
+}
+button.map-pip.is-dead.is-actionable {
+  opacity: 0.92;
+  text-decoration: none;
+  border-style: dashed;
+  border-color: #ff7f6e;
+  background: rgba(112, 22, 22, 0.72);
+  color: #ffd0c6;
+}
+button.map-pip.is-actionable:not(.is-dead):hover {
+  border-color: #79ff9d;
+}
+.map-camp-btn.is-urgent {
+  border-color: #ff9c5a;
+  background: linear-gradient(135deg, rgba(168, 42, 24, 0.88), rgba(118, 66, 16, 0.9));
+  color: #fff0c2;
+  animation: v60CampReviveGlow 1.6s ease-in-out infinite;
+}
+@keyframes v60CampReviveGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 168, 76, 0.45); }
+  50% { box-shadow: 0 0 8px 1px rgba(255, 198, 96, 0.65); }
+}
+.map-hint-text.is-fallen-warn {
+  color: #ffb8a8;
+  font-weight: 700;
+}
+.squad-camp-rest-bar {
+  border: 1px solid rgba(84, 240, 120, 0.45);
+  background: rgba(14, 42, 26, 0.55);
+  padding: 6px 8px;
+}
+.squad-camp-rest-bar.is-urgent {
+  border-color: rgba(255, 134, 92, 0.7);
+  background: linear-gradient(135deg, rgba(78, 20, 18, 0.72), rgba(22, 28, 48, 0.85));
+}
+.squad-rest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
 /* 無障礙動態減少：針對性停用位移動畫，保留狀態色變換（遵守 Modern Web Guidance） */
 @media (prefers-reduced-motion: reduce) {
   #app.is-screen-shake,
@@ -8018,12 +8073,13 @@ progress.xp-progress-bar::-moz-progress-bar {
   .duel-clash-beam,
   .duel-clash-callout,
   .map-next-ch-btn,
+  .map-camp-btn.is-urgent,
   .world-atlas-callout.is-locked-warn,
   .instinct-spark-pill,
   .tactical-event-pill.is-urgent {
     animation: none !important;
   }
-  .title-btn:active, .cmd-btn:active, .duel-move-btn:active, .map-next-ch-btn:active {
+  .title-btn:active, .cmd-btn:active, .duel-move-btn:active, .map-next-ch-btn:active, button.map-pip:active {
     transform: none !important;
   }
 }

@@ -1759,23 +1759,244 @@ const MapExplorer = (() => {
     showBanner(`📜 向【${trav.name}】請益兵法！全軍回復 ${Math.round(healPct * 100)}%，下戰享「士氣+${state.drillWarmupBuff.moraleBonus}・軍氣+${state.drillWarmupBuff.bondBonus}%${fullSp ? '・SP全滿' : ''}」！`, 2800);
   }
 
-  function campRest() {
-    if (state.gamePhase !== 'map' || mapState.zone !== 'camp') return;
+  const FIELD_RECOVERY_I18N = {
+    zh: {
+      btnCampHeal: '⛺ 營地休整',
+      btnCampRevive: '✨ 營地復活',
+      btnReturnHeal: '⛺ 回營休整',
+      btnReturnRevive: '✨ 回營復活',
+      btnCampTip: '於營地免費復活陣亡隊友並補滿兵力、SP 與行囊',
+      btnReturnTip: '一鍵速返本章營地，免費復活陣亡隊友並補滿兵力、SP 與行囊',
+      campSafeFull: '⛺ 進入前進營地（安全區，全軍狀態滿載）',
+      autoRestRevive: '✨ 返營自動休整！已復活 {rev} 名隊友，全軍滿血、SP 與行囊（×{bag}）補滿！',
+      autoRestHeal: '⛺ 返營自動休整！全軍兵力、士氣、SP 與行囊（×{bag}）已補滿！',
+      restRevive: '✨ 營地復活整補完成！已喚醒 {rev} 名隊友，全軍滿血、SP 與行囊（×{bag}）補滿！',
+      restHeal: '營地休整完成！全軍兵力、士氣、SP 與行軍行囊（共 ×{bag}）恢復！',
+      returnRevive: '✨ 已速返營地並復活 {rev} 名隊友！全軍滿血、SP 與行囊（×{bag}）補滿！',
+      returnHeal: '⛺ 已速返營地完成休整！全軍兵力、士氣、SP 與行囊（×{bag}）補滿！',
+      fieldReviveOk: '✨ 使用【招魂丹】喚醒 {name}（兵力 {hp}/{maxHp}，餘 ×{left}）！',
+      fieldReviveEmpty: '✨ 招魂丹已用盡！點「✨ 回營復活」即可免費全員復活補滿！',
+      fieldHealOk: '🍙 使用【軍糧】為 {name} 回復 +{gain} 兵力（{hp}/{maxHp}，餘 ×{left}）！',
+      fieldHealEmpty: '🍙 軍糧已用盡！點「⛺ 回營休整」即可免費補滿全員與行囊！',
+      fieldFullHp: '✓ {name} 目前兵力已滿（{hp}/{maxHp}）！',
+      pipDeadTip: '點擊消耗 1 顆招魂丹復活 {name}（餘 ×{pill}），或點「✨ 回營復活」免費全復',
+      pipHurtTip: '點擊消耗 1 份軍糧為 {name} 補血（餘 ×{rat}），或點「⛺ 回營休整」免費補滿',
+      pipFullTip: '{name} 兵力已滿（{hp}/{maxHp}）',
+      hintFallen: '⚠ 有 {n} 名隊友陣亡：點名字吃招魂丹，或點「✨ 回營復活」免費滿血！'
+    },
+    ja: {
+      btnCampHeal: '⛺ 陣営休養',
+      btnCampRevive: '✨ 陣営復活',
+      btnReturnHeal: '⛺ 帰営休養',
+      btnReturnRevive: '✨ 帰営復活',
+      btnCampTip: '陣営で戦闘不能を無料蘇生し、兵力・SP・携行品を全快',
+      btnReturnTip: 'ワンタップで本章の陣営へ帰還し、無料蘇生＆全快補給',
+      campSafeFull: '⛺ 前進陣営に入りました（安全区域・全軍万全）',
+      autoRestRevive: '✨ 帰営自動休養！{rev}名を蘇生し、兵力・SP・携行品（×{bag}）全快！',
+      autoRestHeal: '⛺ 帰営自動休養！全軍の兵力・士気・SP・携行品（×{bag}）全快！',
+      restRevive: '✨ 陣営蘇生完了！{rev}名を復活させ、兵力・SP・携行品（×{bag}）全快！',
+      restHeal: 'キャンプ休養完了！兵力・士気・SP・携行品（計 ×{bag}）全回復！',
+      returnRevive: '✨ 陣営へ急帰還し {rev}名を無料蘇生！全軍全快・携行品（×{bag}）補給！',
+      returnHeal: '⛺ 陣営へ帰還し休養完了！全軍兵力・SP・携行品（×{bag}）全快！',
+      fieldReviveOk: '✨【招魂丹】で {name} を蘇生（兵力 {hp}/{maxHp}・残 ×{left}）！',
+      fieldReviveEmpty: '✨ 招魂丹が尽きました！「✨ 帰営復活」で無料全員蘇生できます！',
+      fieldHealOk: '🍙【兵糧】で {name} の兵力 +{gain} 回復（{hp}/{maxHp}・残 ×{left}）！',
+      fieldHealEmpty: '🍙 兵糧が尽きました！「⛺ 帰営休養」で無料全快補給できます！',
+      fieldFullHp: '✓ {name} の兵力は満タンです（{hp}/{maxHp}）！',
+      pipDeadTip: 'タップで招魂丹を使い {name} を蘇生（残 ×{pill}）、または「✨ 帰営復活」',
+      pipHurtTip: 'タップで兵糧を使い {name} を回復（残 ×{rat}）、または「⛺ 帰営休養」',
+      pipFullTip: '{name} 兵力満タン（{hp}/{maxHp}）',
+      hintFallen: '⚠ {n}名が戦闘不能：名前タップで招魂丹、または「✨ 帰営復活」で無料全快！'
+    },
+    en: {
+      btnCampHeal: '⛺ Camp Rest',
+      btnCampRevive: '✨ Camp Revive',
+      btnReturnHeal: '⛺ Quick Camp',
+      btnReturnRevive: '✨ Camp Revive',
+      btnCampTip: 'Free camp rest: revive all fallen allies & restore full HP, SP & supplies',
+      btnReturnTip: '1-tap return to Base Camp: free full revive, HP, SP & supply refill',
+      campSafeFull: '⛺ Entered Base Camp (Safe Zone · Squad at full strength)',
+      autoRestRevive: '✨ Auto Camp Rest! Revived {rev} fallen hero(es) & refilled HP, SP & bag (×{bag})!',
+      autoRestHeal: '⛺ Auto Camp Rest! Full HP, Morale, SP & supplies (×{bag}) restored!',
+      restRevive: '✨ Camp Revive Complete! Revived {rev} fallen hero(es) & refilled HP, SP & bag (×{bag})!',
+      restHeal: 'Camp rest complete! HP, Morale, SP & supplies (×{bag}) fully restored!',
+      returnRevive: '✨ Returned to Camp & revived {rev} fallen hero(es)! Full HP, SP & bag (×{bag})!',
+      returnHeal: '⛺ Returned to Camp & rested! Full HP, Morale, SP & supplies (×{bag})!',
+      fieldReviveOk: '✨ Used Revive Pill on {name} (HP {hp}/{maxHp} · left ×{left})!',
+      fieldReviveEmpty: '✨ No Revive Pills left! Tap [✨ Camp Revive] for a free full revive!',
+      fieldHealOk: '🍙 Used Rations on {name} (+{gain} HP · {hp}/{maxHp} · left ×{left})!',
+      fieldHealEmpty: '🍙 No Rations left! Tap [⛺ Quick Camp] for a free full refill!',
+      fieldFullHp: '✓ {name} is already at full HP ({hp}/{maxHp})!',
+      pipDeadTip: 'Tap to use 1 Revive Pill on {name} (×{pill} left), or tap [✨ Camp Revive]',
+      pipHurtTip: 'Tap to use 1 Rations on {name} (×{rat} left), or tap [⛺ Quick Camp]',
+      pipFullTip: '{name} is at full HP ({hp}/{maxHp})',
+      hintFallen: '⚠ {n} fallen: tap name for Revive Pill, or tap [✨ Camp Revive] for free full heal!'
+    },
+    ko: {
+      btnCampHeal: '⛺ 캠프 휴식',
+      btnCampRevive: '✨ 캠프 부활',
+      btnReturnHeal: '⛺ 귀영 휴식',
+      btnReturnRevive: '✨ 귀영 부활',
+      btnCampTip: '캠프에서 전투불능 아군을 무료 부활하고 병력·SP·행낭 완전 회복',
+      btnReturnTip: '원탭으로 본장 캠프 복귀: 무료 전원 부활 + 병력·SP·행낭 완전 보급',
+      campSafeFull: '⛺ 전진 캠프 진입 (안전 구역 · 전군 상태 최상)',
+      autoRestRevive: '✨ 귀영 자동 휴식! {rev}명 부활 완료 · 병력·SP·행낭(×{bag}) 완전 보급!',
+      autoRestHeal: '⛺ 귀영 자동 휴식! 전군 병력·사기·SP·행낭(×{bag}) 완전 회복!',
+      restRevive: '✨ 캠프 부활 완료! {rev}명 부활 · 병력·SP·행낭(×{bag}) 완전 보급!',
+      restHeal: '캠프 휴식 완료! 병력·사기·SP·행낭(총 ×{bag}) 모두 회복!',
+      returnRevive: '✨ 캠프로 즉시 복귀해 {rev}명 무료 부활! 전군 완전회복·행낭(×{bag})!',
+      returnHeal: '⛺ 캠프로 즉시 복귀해 휴식 완료! 병력·사기·SP·행낭(×{bag}) 보급!',
+      fieldReviveOk: '✨ 【초혼단】으로 {name} 부활 (병력 {hp}/{maxHp} · 잔여 ×{left})!',
+      fieldReviveEmpty: '✨ 초혼단이 부족합니다! [✨ 귀영 부활]로 무료 전원 부활하세요!',
+      fieldHealOk: '🍙 【군량】으로 {name} 병력 +{gain} 회복 ({hp}/{maxHp} · 잔여 ×{left})!',
+      fieldHealEmpty: '🍙 군량이 부족합니다! [⛺ 귀영 휴식]으로 무료 완전 보급하세요!',
+      fieldFullHp: '✓ {name} 병력이 이미 가득합니다 ({hp}/{maxHp})!',
+      pipDeadTip: '탭하여 초혼단으로 {name} 부활 (잔여 ×{pill}) 또는 [✨ 귀영 부활]',
+      pipHurtTip: '탭하여 군량으로 {name} 회복 (잔여 ×{rat}) 또는 [⛺ 귀영 휴식]',
+      pipFullTip: '{name} 병력 만땅 ({hp}/{maxHp})',
+      hintFallen: '⚠ {n}명 전투불능: 이름 탭으로 초혼단 사용, 또는 [✨ 귀영 부활] 무료 완전회복!'
+    }
+  };
+
+  function getFieldRecoveryText(langOverride) {
+    const l = langOverride || (typeof MuseCopy !== 'undefined' ? MuseCopy.getLang() : (v2Prefs.lang || 'zh'));
+    return FIELD_RECOVERY_I18N[l] || FIELD_RECOVERY_I18N.zh;
+  }
+
+  function needsCampRest() {
+    if (!Array.isArray(state.allies) || state.allies.length === 0) return false;
+    const hasHpNeed = state.allies.some((u) => u && u.hp < u.maxHp);
+    const hasSpNeed = (state.sp || 0) < (state.maxSp || getMaxSpLimit());
+    const hasBagNeed = (GAME_CONFIG.items || []).some((it) => (state.items[it.id] || 0) < getItemInitCount(it));
+    return hasHpNeed || hasSpNeed || hasBagNeed;
+  }
+
+  function campRest(options = {}) {
+    const { force = false, auto = false, returned = false } = options;
+    if (!force && (state.gamePhase !== 'map' || mapState.zone !== 'camp')) {
+      return { ok: false, revivedCount: 0, totalBagRest: 0, msg: '' };
+    }
+    const revivedCount = state.allies.filter((u) => u && u.hp <= 0).length;
     state.maxSp = getMaxSpLimit();
     state.allies.forEach((u) => {
+      if (!u) return;
       const def = getAllStandardAllyDefs().find((d) => d.id === u.id) || (u.id === 'ouki' ? V2_CONFIG.oukiUnit : null);
       u.hp = u.maxHp;
-      u.morale = Math.max(u.morale, def ? def.morale : 72);
+      u.morale = Math.max(u.morale || 0, def ? def.morale : 72);
     });
     state.sp = state.maxSp;
     GAME_CONFIG.items.forEach((it) => {
       state.items[it.id] = Math.max(state.items[it.id] || 0, getItemInitCount(it));
     });
     const totalBagRest = GAME_CONFIG.items.reduce((acc, it) => acc + (state.items[it.id] || 0), 0);
+    const frT = getFieldRecoveryText();
+    const tpl = returned
+      ? (revivedCount > 0 ? frT.returnRevive : frT.returnHeal)
+      : auto
+        ? (revivedCount > 0 ? frT.autoRestRevive : frT.autoRestHeal)
+        : (revivedCount > 0 ? frT.restRevive : frT.restHeal);
+    const msg = tpl.replace('{rev}', String(revivedCount)).replace('{bag}', String(totalBagRest));
     RetroSFX.heal();
-    showBanner(`營地休整完成！全軍兵力、士氣、SP 與行軍行囊（共 ×${totalBagRest}）恢復！`, 2200);
-    syncMapUi(true);
+    if (state.gamePhase === 'map') {
+      showBanner(msg, revivedCount > 0 ? 2800 : 2200);
+      syncMapUi(true);
+    }
     saveProgress(false);
+    return { ok: true, revivedCount, totalBagRest, msg };
+  }
+
+  function returnToCampAndRest() {
+    if (state.gamePhase === 'battle' || mapRuntime.encounterLocked) {
+      return { ok: false, revivedCount: 0, totalBagRest: 0, msg: '' };
+    }
+    if (typeof ensurePartyInitialized === 'function') ensurePartyInitialized();
+    const activeCh = CampaignEngine.getActiveChapter();
+    const sp = activeCh ? CampaignEngine.getMapSpawn(activeCh.id) : { x: 84, y: 318, facing: 1 };
+    const wasOutsideCamp = mapState.zone !== 'camp';
+    if (state.gamePhase === 'map') {
+      clearAutoNav(false);
+      mapState.x = sp.x;
+      mapState.y = sp.y;
+      mapState.facing = sp.facing || 1;
+      mapState.zone = 'camp';
+      mapState.trail = createDefaultTrail(mapState.x, mapState.y, mapState.facing);
+      mapRuntime.followerPos.clear();
+      mapState.safeUntilMs = Date.now() + 1800;
+      mapState.safeSteps = Math.max(mapState.safeSteps || 0, 6);
+    }
+    return campRest({ force: true, auto: false, returned: wasOutsideCamp && state.gamePhase === 'map' });
+  }
+
+  function useFieldItemOnAlly(allyId) {
+    if (state.gamePhase === 'battle' || mapRuntime.encounterLocked) return { ok: false, reason: 'in_battle', msg: '' };
+    if (typeof ensurePartyInitialized === 'function') ensurePartyInitialized();
+    const target = state.allies.find((u) => u && u.id === allyId);
+    if (!target) return { ok: false, reason: 'not_found', msg: '' };
+    const frT = getFieldRecoveryText();
+    const locName = getLocCodex(target.id).name || target.name;
+
+    if (target.hp <= 0) {
+      const pillCount = state.items.revive_pill || 0;
+      if (pillCount <= 0) {
+        RetroSFX.debuff();
+        if (state.gamePhase === 'map') showBanner(frT.fieldReviveEmpty, 2600);
+        return { ok: false, reason: 'no_revive_pill', msg: frT.fieldReviveEmpty };
+      }
+      state.items.revive_pill = pillCount - 1;
+      const itemDef = GAME_CONFIG.items.find((i) => i.id === 'revive_pill') || { revivePct: 0.5, moraleSet: 68 };
+      target.hp = Math.max(1, Math.round(target.maxHp * (itemDef.revivePct || 0.5)));
+      target.morale = Math.max(target.morale || 0, itemDef.moraleSet || 68);
+      const msg = frT.fieldReviveOk
+        .replace('{name}', locName)
+        .replace('{hp}', String(target.hp))
+        .replace('{maxHp}', String(target.maxHp))
+        .replace('{left}', String(state.items.revive_pill));
+      RetroSFX.heal();
+      if (state.gamePhase === 'map') {
+        showBanner(msg, 2400);
+        syncMapUi(true);
+      }
+      saveProgress(false);
+      return { ok: true, itemId: 'revive_pill', targetId: target.id, msg };
+    }
+
+    if (target.hp < target.maxHp) {
+      const ratCount = state.items.rations || 0;
+      if (ratCount <= 0) {
+        RetroSFX.debuff();
+        if (state.gamePhase === 'map') showBanner(frT.fieldHealEmpty, 2400);
+        return { ok: false, reason: 'no_rations', msg: frT.fieldHealEmpty };
+      }
+      state.items.rations = ratCount - 1;
+      const itemDef = GAME_CONFIG.items.find((i) => i.id === 'rations') || { healAmount: 230, moraleBonus: 6 };
+      const strat = getActiveStrategist();
+      const diff = getDifficultyCfg();
+      const healAmt = Math.round((itemDef.healAmount || 230) * (diff.allyHealMult || 1) * (strat.healBonusMult || 1));
+      const before = target.hp;
+      target.hp = Math.min(target.maxHp, target.hp + healAmt);
+      const gained = target.hp - before;
+      adjustMorale(target, itemDef.moraleBonus || 6);
+      const msg = frT.fieldHealOk
+        .replace('{name}', locName)
+        .replace('{gain}', String(gained))
+        .replace('{hp}', String(target.hp))
+        .replace('{maxHp}', String(target.maxHp))
+        .replace('{left}', String(state.items.rations));
+      RetroSFX.heal();
+      if (state.gamePhase === 'map') {
+        showBanner(msg, 2200);
+        syncMapUi(true);
+      }
+      saveProgress(false);
+      return { ok: true, itemId: 'rations', targetId: target.id, gained, msg };
+    }
+
+    const fullMsg = frT.fieldFullHp
+      .replace('{name}', locName)
+      .replace('{hp}', String(target.hp))
+      .replace('{maxHp}', String(target.maxHp));
+    if (state.gamePhase === 'map') showBanner(fullMsg, 1500);
+    return { ok: false, reason: 'full_hp', msg: fullMsg };
   }
 
   function clearAutoNav(refreshUi = false) {
@@ -2107,10 +2328,15 @@ const MapExplorer = (() => {
     const nextZone = getZoneAt(mapState.x, mapState.y);
     mapState.zone = nextZone;
 
-    // 進入新區域提示與自動存檔
+    // 進入新區域提示與自動存檔（v60：返抵營地自動免費復活＋補滿）
     if (nextZone !== prevZone) {
-      if (nextZone === 'camp') showBanner('進入前進營地（安全區，可點擊休整）', 1700);
-      else if (nextZone === 'tallgrass') {
+      if (nextZone === 'camp') {
+        if (needsCampRest()) {
+          campRest({ auto: true });
+        } else {
+          showBanner(getFieldRecoveryText().campSafeFull, 1600);
+        }
+      } else if (nextZone === 'tallgrass') {
         const az = getAmbushZoneAt(mapState.x, mapState.y);
         const azLabel = az ? az.label : '草叢地帶';
         const modeNote = v2Prefs.encounterMode === 'lure'
@@ -3302,21 +3528,47 @@ const MapExplorer = (() => {
       }
     }
 
+    const frT = getFieldRecoveryText(curLang);
+    const fallenCount = state.allies.filter((u) => u && u.hp <= 0).length;
+    const pillNow = state.items.revive_pill || 0;
+    const ratNow = state.items.rations || 0;
+
     if (DOM.mapPartyPips) {
       DOM.mapPartyPips.innerHTML = state.allies.map((u) => {
         const isDead = u.hp <= 0;
+        const isHurt = !isDead && u.hp < u.maxHp;
         const isLeader = leader && u.id === leader.id;
         const isLow = !isDead && u.hp / u.maxHp <= 0.45;
-        const cls = isDead ? 'is-dead' : isLeader ? 'is-leader' : isLow ? 'is-low' : '';
+        const cls = [
+          isDead ? 'is-dead' : isLeader ? 'is-leader' : isLow ? 'is-low' : '',
+          (isDead || isHurt) ? 'is-actionable' : ''
+        ].filter(Boolean).join(' ');
         const pct = Math.round((u.hp / u.maxHp) * 100);
         const locUnitName = getLocCodex(u.id).name || u.name;
-        return `<span class="map-pip ${cls}">${locUnitName} ${isDead ? (pT.mapDeadShort || '休') : `${pct}%`}</span>`;
+        const tip = isDead
+          ? frT.pipDeadTip.replace('{name}', locUnitName).replace('{pill}', String(pillNow))
+          : isHurt
+            ? frT.pipHurtTip.replace('{name}', locUnitName).replace('{rat}', String(ratNow))
+            : frT.pipFullTip.replace('{name}', locUnitName).replace('{hp}', String(u.hp)).replace('{maxHp}', String(u.maxHp));
+        const safeTip = tip.replace(/"/g, '&quot;');
+        const labelTxt = isDead ? `${locUnitName} ${pT.mapDeadShort || '休'}` : `${locUnitName} ${pct}%`;
+        return `<button type="button" class="map-pip ${cls}" data-field-ally="${u.id}" title="${safeTip}" aria-label="${safeTip}">${labelTxt}</button>`;
       }).join('');
     }
 
-    const needsHeal = state.allies.some((u) => u.hp < u.maxHp) || state.sp < state.maxSp;
+    const needsHeal = needsCampRest();
     if (DOM.btnMapCampHeal) {
-      DOM.btnMapCampHeal.classList.toggle('hidden', !(zone === 'camp' && needsHeal));
+      DOM.btnMapCampHeal.classList.toggle('hidden', !needsHeal);
+      DOM.btnMapCampHeal.classList.toggle('is-urgent', fallenCount > 0);
+      if (needsHeal) {
+        if (zone === 'camp') {
+          DOM.btnMapCampHeal.textContent = fallenCount > 0 ? frT.btnCampRevive : frT.btnCampHeal;
+          DOM.btnMapCampHeal.title = frT.btnCampTip;
+        } else {
+          DOM.btnMapCampHeal.textContent = fallenCount > 0 ? frT.btnReturnRevive : frT.btnReturnHeal;
+          DOM.btnMapCampHeal.title = frT.btnReturnTip;
+        }
+      }
     }
     const isAutoNav = Boolean(mapRuntime.autoNavLabel && mapRuntime.moveTarget);
     const chCleared = isCurrentChapterCleared();
@@ -3382,7 +3634,10 @@ const MapExplorer = (() => {
       DOM.mapObjectiveChip.classList.toggle('is-autonav', isAutoNav);
     }
     if (DOM.mapHintText) {
-      if (chCleared) {
+      DOM.mapHintText.classList.toggle('is-fallen-warn', fallenCount > 0);
+      if (fallenCount > 0) {
+        DOM.mapHintText.textContent = frT.hintFallen.replace('{n}', String(fallenCount));
+      } else if (chCleared) {
         if (hasNextCh) {
           DOM.mapHintText.textContent = unopenedCount > 0
             ? (mpUi.hintClearedChestsFmt || '★ 本章已破！尚餘 {n} 箱暗寶可尋，或走進終點旗門／點「🚀 前進 Ch.{next}」出關')
@@ -3600,6 +3855,15 @@ const MapExplorer = (() => {
       const endPointer = () => { mapRuntime.pointerDown = false; };
       DOM.mapCanvas.addEventListener('pointerup', endPointer);
       DOM.mapCanvas.addEventListener('pointercancel', endPointer);
+    }
+
+    if (DOM.mapPartyPips) {
+      DOM.mapPartyPips.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-field-ally]');
+        if (!btn) return;
+        e.stopPropagation();
+        useFieldItemOnAlly(btn.dataset.fieldAlly);
+      });
     }
 
     if (DOM.btnMapAutoNav) {
@@ -3846,7 +4110,10 @@ const MapExplorer = (() => {
     deactivate,
     resize,
     syncMapUi,
+    needsCampRest,
     campRest,
+    returnToCampAndRest,
+    useFieldItemOnAlly,
     getDistanceToTargetGate,
     getNextObjectivePoint,
     autoNavigateToObjective,
@@ -5169,6 +5436,60 @@ const CampHub = (() => {
             .replace('{t}', String(CAMPAIGN_CHAPTERS.length))}</div>
         </div>
       </div>
+      ${(() => {
+        if (state.gamePhase === 'battle' || typeof MapExplorer === 'undefined' || !MapExplorer.needsCampRest()) return '';
+        const fallenAllies = (state.allies || []).filter((u) => u && u.hp <= 0);
+        const hurtCount = (state.allies || []).filter((u) => u && u.hp > 0 && u.hp < u.maxHp).length;
+        const pillCnt = state.items.revive_pill || 0;
+        const ratCnt = state.items.rations || 0;
+        const isUrgent = fallenAllies.length > 0;
+        const headTxt = isUrgent
+          ? (curLang === 'en' ? `🚑 ${fallenAllies.length} Fallen Hero(es) — Out-of-Battle Revive & Camp Rest`
+              : curLang === 'ja' ? `🚑 戦闘不能 ${fallenAllies.length}名 — 非戦闘復活・陣営休養`
+                : curLang === 'ko' ? `🚑 전투불능 ${fallenAllies.length}명 — 비전투 부활 · 캠프 휴식`
+                  : `🚑 有 ${fallenAllies.length} 名隊友陣亡 — 非戰鬥復活與營地休整`)
+          : (curLang === 'en' ? `⛺ Squad Needs Rest (${hurtCount} injured · SP/Supplies)`
+              : curLang === 'ja' ? `⛺ 隊伍休養可能（負傷 ${hurtCount}名・SP/携行品）`
+                : curLang === 'ko' ? `⛺ 부대 휴식 가능 (부상 ${hurtCount}명 · SP/행낭)`
+                  : `⛺ 隊伍可整補休整（${hurtCount > 0 ? `傷員 ${hurtCount} 名・` : ''}SP／行囊待補滿）`);
+        const bagBadge = curLang === 'en'
+          ? `✨ Pill ×${pillCnt} · 🍙 Rations ×${ratCnt}`
+          : curLang === 'ja'
+            ? `✨ 招魂丹 ×${pillCnt}・🍙 兵糧 ×${ratCnt}`
+            : curLang === 'ko'
+              ? `✨ 초혼단 ×${pillCnt} · 🍙 군량 ×${ratCnt}`
+              : `✨ 招魂丹 ×${pillCnt}・🍙 軍糧 ×${ratCnt}`;
+        const campBtnTxt = isUrgent
+          ? (curLang === 'en' ? '✨ Free Camp Revive & Full Refill'
+              : curLang === 'ja' ? '✨ 無料帰営復活＆全快補給'
+                : curLang === 'ko' ? '✨ 무료 귀영 부활 & 완전보급'
+                  : '✨ 免費回營復活＆全員補滿')
+          : (curLang === 'en' ? '⛺ Free Camp Rest & Full Refill'
+              : curLang === 'ja' ? '⛺ 無料帰営休養＆全快補給'
+                : curLang === 'ko' ? '⛺ 무료 귀영 휴식 & 완전보급'
+                  : '⛺ 免費回營休整＆補滿行囊');
+        const reviveBtns = fallenAllies.length > 0 && pillCnt > 0
+          ? fallenAllies.map((u) => {
+              const nm = getLocCodex(u.id).name || u.name;
+              const lbl = curLang === 'en' ? `✨ Revive ${nm}`
+                : curLang === 'ja' ? `✨ ${nm}を蘇生`
+                  : curLang === 'ko' ? `✨ ${nm} 부활`
+                    : `✨ 招魂復活 ${nm}`;
+              return `<button type="button" class="seg-btn" data-squad-field-revive="${u.id}">${lbl}</button>`;
+            }).join('')
+          : '';
+        return `
+      <div class="setting-row squad-camp-rest-bar ${isUrgent ? 'is-urgent' : ''}" id="squad-camp-rest-bar" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="setting-label" style="color:${isUrgent ? '#ff9f8e' : '#a4ffbb'};">${headTxt}</span>
+          <span class="hud-tag">${bagBadge}</span>
+        </div>
+        <div class="squad-rest-actions">
+          <button type="button" class="seg-btn is-active" id="btn-squad-camp-rest">${campBtnTxt}</button>
+          ${reviveBtns}
+        </div>
+      </div>`;
+      })()}
       <div class="setting-row" id="squad-preset-panel" style="flex-direction:column;align-items:stretch;gap:6px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
           <span class="setting-label" style="color:var(--accent-gold);">${curLang === 'en' ? '⚡ 1-Tap Build Presets (Formation · Seal · Strategist · 2 Master Slots)' : curLang === 'ja' ? '⚡ ワンタップ流派切替（陣形・戦印・軍師・暗宝主枠）' : curLang === 'ko' ? '⚡ 원탭 유파 프리셋 (진형·전인·군사·비보 주슬롯)' : '⚡ 一鍵 3 套流派快換（陣型・名器戰印・軍師・2 格暗寶主槽）'}</span>
@@ -5550,6 +5871,29 @@ const CampHub = (() => {
         else RetroSFX.debuff();
         squadStatusMsg = res.msg;
         renderSquad();
+      });
+    }
+
+    const squadRestBar = document.getElementById('squad-camp-rest-bar');
+    if (squadRestBar && typeof MapExplorer !== 'undefined') {
+      squadRestBar.addEventListener('click', (e) => {
+        const restBtn = e.target.closest('#btn-squad-camp-rest');
+        if (restBtn) {
+          const res = MapExplorer.returnToCampAndRest();
+          if (res && res.ok) {
+            squadStatusMsg = res.msg;
+            renderSquad();
+          }
+          return;
+        }
+        const revBtn = e.target.closest('button[data-squad-field-revive]');
+        if (revBtn) {
+          const res = MapExplorer.useFieldItemOnAlly(revBtn.dataset.squadFieldRevive);
+          if (res && res.msg) {
+            squadStatusMsg = res.msg;
+            renderSquad();
+          }
+        }
       });
     }
 
@@ -6067,7 +6411,7 @@ const CampHub = (() => {
           </div>
         </div>
       </div>
-      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v59</div>
+      <div class="setting-version-foot" id="settings-version-foot">Feixin Tactics · Build v60</div>
     `;
 
     // v56＋v57：語音引擎即時診斷＋桌機 Chrome 試聽／換聲線按鈕（被動讀取語音表，靜音時零排程）
@@ -13542,7 +13886,10 @@ if (DOM.mapHudTitle) {
   });
 }
 if (DOM.btnMapCampHeal) {
-  DOM.btnMapCampHeal.addEventListener('click', () => MapExplorer.campRest());
+  DOM.btnMapCampHeal.addEventListener('click', () => {
+    if (mapState.zone === 'camp') MapExplorer.campRest();
+    else MapExplorer.returnToCampAndRest();
+  });
 }
 const handleQuickSfxToggle = () => {
   RetroSFX.toggle();
@@ -13914,7 +14261,7 @@ const SwUpdater = (() => {
     buttons.forEach((btn) => btn.classList.toggle('hidden', !updateReady));
   }
 
-  const APP_BUILD_VERSION = 'feixin-tactics-v59';
+  const APP_BUILD_VERSION = 'feixin-tactics-v60';
   let silentTakeover = false;
 
   function queryWorkerVersion(worker) {
